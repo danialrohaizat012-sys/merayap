@@ -681,6 +681,48 @@ for (let i = 0; i < 10; i++) {
   c.userData = { horiz, lane: lane + (i % 4 < 2 ? 2 : -2), t: Math.random(), sp: 8 + Math.random() * 6, dir: i % 4 < 2 ? 1 : -1 };
   city.add(c); cars.push(c);
 }
+// Billboards for rent: tall roadside boards at busy spots (arrival points, main crossings, landmarks).
+// Each shows who to call. Posts get small colliders; a board is skipped if its posts would sit inside a building.
+const BB_THEMES = { emas: ['#FFC93C', '#1A1B3A', '#E03E36'], teal: ['#1FA5A0', '#FFF7E6', '#FFC93C'], merah: ['#E03E36', '#FFF7E6', '#FFC93C'], malam: ['#1A1B3A', '#FFC93C', '#7AE2FF'] };
+function billTex(where, theme) {
+  const [bg, fg, ac] = BB_THEMES[theme], c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, 1024, 512); x.fillStyle = ac; x.fillRect(0, 0, 1024, 26); x.fillRect(0, 486, 1024, 26);
+  x.globalAlpha = .12; x.fillStyle = fg; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(110 + i * 110, 256 + (i % 2 ? 60 : -60), 70, 0, 7); x.fill(); } x.globalAlpha = 1;
+  x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '800 118px "Baloo 2", sans-serif'; x.fillText('RUANG IKLAN', 512, 150); x.fillText('DISEWA', 512, 262);
+  x.fillStyle = ac; x.fillRect(250, 322, 524, 8);
+  x.fillStyle = fg; x.font = '700 40px "Baloo 2", sans-serif'; x.fillText(where, 512, 372);
+  x.font = '800 46px "Baloo 2", sans-serif'; x.fillText('WhatsApp Danial 019-940 0004', 512, 430);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const billboards = [];
+function billboard(x, z, rotY, where, theme) {
+  const hit = (px, pz) => colliders.some(([a, b, c, d]) => px > a - 1 && px < b + 1 && pz > c - 1 && pz < d + 1);
+  const dx = Math.cos(rotY) * 7, dz = -Math.sin(rotY) * 7;
+  if (hit(x + dx, z + dz) || hit(x - dx, z - dz) || hit(x, z)) return false;
+  const g = new THREE.Group(), post = mat('#3B3F4C');
+  [-7, 7].forEach(o => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.55, .7, 9, 8), post); p.position.set(o, 4.5, 0); g.add(p); });
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(21.2, 11.2, .7), mat('#26272E')); frame.position.set(0, 14.2, -.05); g.add(frame);
+  const tex = billTex(where, theme);
+  [1, -1].forEach(s => { const pl = new THREE.Mesh(new THREE.PlaneGeometry(20, 10), new THREE.MeshBasicMaterial({ map: tex })); pl.position.set(0, 14.2, .32 * s); if (s < 0) pl.rotation.y = Math.PI; g.add(pl); });
+  [-8, 0, 8].forEach(o => { const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, .5, 1.6), mat('#FFE9A8', { emissive: '#FFE9A8', emissiveIntensity: .6 })); l.position.set(o, 20.2, .9); g.add(l); });
+  g.position.set(x, 0, z); g.rotation.y = rotY; g.scale.setScalar(.8); g.traverse(o => { o.castShadow = true; }); city.add(g);
+  addCol(x + dx * .8, z + dz * .8, 1.6, 1.6); addCol(x - dx * .8, z - dz * .8, 1.6, 1.6); billboards.push(g); return true;
+}
+// Each board is placed on the free spot nearest to a landmark: beside a horizontal road, clear of every building, facing south.
+const freeSpot = (x, z) => !colliders.some(([a, b, c, d]) => x + 8.8 > a && x - 8.8 < b && z + 2.4 > c && z - 2.4 < d);
+function placeNear(poiName, caption, theme, minD = 12) {
+  const poi = POIS.find(q => q.name.includes(poiName)); if (!poi) return false; const ax = poi.at[0], az = poi.at[1]; let best = null, bd = 1e9;
+  for (let x = -70; x <= 90; x += 2) for (let z = -70; z <= 100; z += 2) {
+    const dr = Math.min(...HZ.map(h => Math.abs(z - h))); if (dr < 9 || dr > 16 || !freeSpot(x, z)) continue;
+    if (billboards.some(g => Math.hypot(g.position.x - x, g.position.z - z) < 30)) continue;
+    const d = Math.hypot(x - ax, z - az); if (d >= minD && d < bd) { bd = d; best = [x, z]; }
+  }
+  return best ? billboard(best[0], best[1], 0, caption, theme) : false;
+}
+[['ECRL', 'Depan Stesen ECRL Tunjong', 'emas'], ['Terminal Bas', 'Berhampiran Terminal Bas', 'teal'], ['Lapangan Terbang', 'Laluan dari Pengkalan Chepa', 'merah'], ['Pasar Siti', 'Dekat Pasar Siti Khadijah', 'malam'],
+ ['Masjid', 'Dekat Masjid Muhammadi', 'emas'], ['Stadium', 'Dekat Stadium', 'teal'], ['JPJ', 'Dekat JPJ Kota Bharu', 'merah'], ['Bazar', 'Dekat Bazar Tok Guru', 'malam']].forEach(a => placeNear(...a));
+
 // NPC walkers
 const npcs = [];
 for (let i = 0; i < 14; i++) {
@@ -1541,4 +1583,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, get mode() { return mode; } };
