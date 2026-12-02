@@ -8,6 +8,7 @@ import * as CB from './chibi.js';
 import { sfx } from './sfx.js';
 import { startFishing } from './fishing.js';
 import { startRace } from './kart.js';
+import { openLobby } from './kartnet.js';
 import CHANGELOG from '../data/changelog.json';
 import { music } from './audio.js';
 import { queueSync, loadProgress } from '../lib/sync';
@@ -1250,7 +1251,7 @@ function startKstFishing(free) {
     el = document.createElement('div'); el.id = 'testmenu';
     const goto = poi => { ensureCity(); const q = POIS.find(x => x.name === poi); if (q) { player.position.set(q.at[0], 0, q.at[1]); toast('Di ' + q.name); } };
     const acts = [
-      ['Minigame', [['Lumba kart', () => { ensureCity(); runKart(); }], ['Memancing (bebas)', () => { ensureCity(); startKstFishing(true); }], ['Quest KST (Pak Su Mat)', () => { ensureCity(); S.flags.kstAsk = 0; S.flags.kstDone = false; S.flags.kstFish = 0; save(); kstAsk(); }], ['Panggang ikan', () => { ensureCity(); startGrill(POIS.find(q => q.name === 'KST Ikan Bakar')); }], ['Ujian lesen JPJ', () => { ensureCity(); startLicence(POIS.find(q => q.name.includes('JPJ'))); }]]],
+      ['Minigame', [['Lumba kart', () => { ensureCity(); runKart(); }], ['Lumba online (bilik)', () => { ensureCity(); runKartOnline(); }], ['Memancing (bebas)', () => { ensureCity(); startKstFishing(true); }], ['Quest KST (Pak Su Mat)', () => { ensureCity(); S.flags.kstAsk = 0; S.flags.kstDone = false; S.flags.kstFish = 0; save(); kstAsk(); }], ['Panggang ikan', () => { ensureCity(); startGrill(POIS.find(q => q.name === 'KST Ikan Bakar')); }], ['Ujian lesen JPJ', () => { ensureCity(); startLicence(POIS.find(q => q.name.includes('JPJ'))); }]]],
       ['Paparan', [['Ketibaan', () => { $('title').hidden = true; showArrival(); }], ['Rupa kau', () => { ensureCity(); openLook('city'); }], ['Profil', () => { ensureCity(); openProfile(); }], ['Pasport', () => { ensureCity(); openPassport(); }], ['Cop baru (pop)', () => { const q = POIS[Math.floor(Math.random() * POIS.length)]; stampPop(q.stamp); }]]],
       ['Masa', [['Pagi 9.00', () => { timeOverride = 540; skyT = 0; }], ['Petang 4.30', () => { timeOverride = 990; skyT = 0; }], ['Senja 6.10', () => { timeOverride = 1090; skyT = 0; }], ['Malam 10.00', () => { timeOverride = 1320; skyT = 0; }], ['Masa sebenar', () => { timeOverride = null; skyT = 0; }]]],
       ['Pitis & cop', [['+1000 pitis', () => { S.kupang += 1000; save(); updateHUD(); }], ['Semua cop', () => { POIS.forEach(q => { if (!S.stamps.includes(q.stamp)) S.stamps.push(q.stamp); }); save(); updateHUD(); }], ['Buka beg & lesen', () => { S.bag = true; S.licence = true; save(); updateHUD(); }], ['Reset simpanan', () => { if (confirm('Padam semua simpanan di peranti ini?')) { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); } }]]],
@@ -1267,16 +1268,20 @@ function startKstFishing(free) {
 /* ---------------- Mos Kart race ---------------- */
 let raceCtl = null;
 const KART_BOTS = [{ style: 'kn', cv: 'mc', sex: 'l', head: 'topi', acc: 'none' }, { style: 'kk', cv: 'Mage', sex: 'p', head: 'tudung', hj: 7, acc: 'none' }, { style: 'kn', cv: 'fb', sex: 'p', head: 'none', acc: 'none' }];
-function runKart() {
+function runKartOnline() {
+  if (!kartPath || raceCtl) return; mode = 'ui'; joy.hidden = true; joyId = null; const look = ensureLook();
+  openLobby({ nick: S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Pemain'), look, onStart: net => { mode = 'city'; runKart(net); }, onClose: () => { mode = 'city'; } });
+}
+function runKart(net) {
   if (!kartPath || raceCtl) return; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = 'none'; } mode = 'kart'; joy.hidden = true; joyId = null; wantLandscape();
   player.visible = false; playerRing.visible = false; npcs.forEach(n => { n.visible = false; }); karts.forEach(k => { k.visible = false; });
   ['hud', 'nav', 'mini', 'compass', 'prompt', 'hint'].forEach(id => { const e = $(id); if (e) e.hidden = true; }); cityLabels.forEach(l => l.el.style.display = 'none'); copLabels.forEach(l => l.el.style.display = 'none');
-  raceCtl = startRace({ scene: city, path: kartPath, look: ensureLook(), botLooks: KART_BOTS, buildDriver: async look => { try { const c = await CB.buildChibi(look); return { root: c.root, rig: c.rig }; } catch (e) { return null; } },
+  raceCtl = startRace({ net, scene: city, path: kartPath, look: ensureLook(), botLooks: KART_BOTS, buildDriver: async look => { try { const c = await CB.buildChibi(look); return { root: c.root, rig: c.rig }; } catch (e) { return null; } },
     onFrame: me => { sun.position.set(me.x - 40, 80, me.z + 30); sun.target.position.set(me.x, 0, me.z); },
     onExit: res => {
       raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); player.position.set(72, 0, 58);
       if (res && res.reward) { S.kupang += res.reward; const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
-      if (res && res.again) { mode = 'city'; runKart(); return; }
+      if (res && res.again && !net) { mode = 'city'; runKart(); return; }
       if (/[?&]lumba\b/.test(location.search)) { location.reload(); return; }
       goCity();
     } });
@@ -1292,12 +1297,14 @@ function openSheet(p) {
     <div style="font:700 13.5px/1.3 var(--body);color:#5A4E6E">Cop pasport: <b style="color:var(--ink)">${has ? 'Dah dapat' : 'Belum dapat'}</b></div>
     ${p.name === 'KST Ikan Bakar' && !S.flags.kstDone ? `<button class="btn red" id="fishBtn">${S.flags.kstAsk ? 'Pancing ikan (' + (S.flags.kstFish || 0) + '/' + KST_NEED + ')' : 'Pak Su Mat nak jumpa mu'}</button>` : ''}
     ${p.mg ? `<button class="btn ${p.name === 'KST Ikan Bakar' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Lumba sekarang' : 'Main (akan datang)'}</button>` : ''}
+    ${p.game === 'kart' ? '<button class="btn line" id="kartNet">Lumba dengan kawan (online)</button>' : ''}
     ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
     ${p.name === 'KST Ikan Bakar' && S.flags.kstDone ? '<button class="btn line" id="fishFree">Memancing di sungai</button>' : ''}
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
   if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'kart') { closeSheet(); runKart(); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
+  if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
   if ($('fishFree')) $('fishFree').onclick = () => { closeSheet(); startKstFishing(true); };
   if ($('shopBtn')) $('shopBtn').onclick = () => { if (p.url) window.open(p.url, '_blank', 'noopener'); else toast('Laman kedai (Connect Card / Bina Menu) dibuka di sini.'); };
   if ($('dirBtn')) $('dirBtn').onclick = () => toast('Arah ke kedai sebenar dibuka di Google Maps / Waze bila alamat disahkan.');

@@ -46,28 +46,43 @@ export function startRace(env) {
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
   // ---- racers: index 0 is the player
-  const racers = []; const mk = (name, color, num, isPlayer, skill, gridIdx, gridLat) => {
-    const k = buildKart(color, num), a = at(gridIdx, gridLat); k.position.set(a.x, 0, a.z); group.add(k);
-    const r = { name, k, isPlayer, skill, x: a.x, z: a.z, h: a.h, v: 0, idx: gridIdx, lat: gridLat, prog: gridIdx, lap: 0, last: gridIdx, spin: 0, boost: 0, item: null, itemT: 5 + Math.random() * 8, lapT: [], finished: false, finT: 0, rig: null, driver: null, wrong: 0, lt: gridLat };
+  let countdown = -1, raceT = 0, shake = 0, fovT = 60, done = false, wrongT = 0; const finishOrder = [];
+  const net = env.net || null, myId = net ? net.id : 'me', racers = []; let me = null;
+  const mk = (spec, gridIdx, gridLat) => {
+    const k = buildKart(spec.color, spec.num || 7), a = at(gridIdx, gridLat); k.position.set(a.x, 0, a.z); group.add(k);
+    const r = { id: spec.id, name: spec.name, k, isPlayer: !!spec.isPlayer, remote: !!spec.remote, skill: spec.skill || .9, x: a.x, z: a.z, h: a.h, v: 0, idx: gridIdx, lat: gridLat, prog: gridIdx - N, lap: -1, last: gridIdx, spin: 0, boost: 0, item: null, itemT: 5 + Math.random() * 8, lapT: [], finished: false, finT: 0, rig: null, wrong: 0, lt: gridLat, tx: a.x, tz: a.z, th: a.h, tv: 0, tprog: gridIdx - N, look: spec.look };
     racers.push(r); return r;
   };
-  const gridStart = N - 7;
-  const me = mk('Kau', '#E03E36', 7, true, 1, gridStart, -1.2);
-  BOTS.forEach((b, i) => mk(b.n, b.c, 11 + i * 4, false, b.skill, gridStart + (i % 2 ? 0 : 3) - (i >= 2 ? 3 : 0) + 3, i % 2 ? 1.2 : -1.2));
-  racers.forEach((r, i) => { r.prog = r.idx - N; r.last = r.idx; });
-  Promise.all(racers.map((r, i) => env.buildDriver(i === 0 ? env.look : env.botLooks[(i - 1) % env.botLooks.length]).then(d => { if (!d) return; d.root.position.set(-.3, -.1, 0); d.root.rotation.y = Math.PI / 2; d.root.scale.multiplyScalar(1.1); r.k.add(d.root); r.rig = d.rig; }).catch(() => {})));
+  const gridStart = N - 7, slots = [[gridStart, -1.2], [gridStart + 3, 1.2], [gridStart - 3, -1.2], [gridStart, 1.2]];
+  if (net) net.players.forEach((pl, i) => { const mine = pl.id === net.id, r = mk({ id: pl.id, name: mine ? 'Kau' : pl.nick, color: pl.color, num: 7 + i * 4, isPlayer: mine, remote: !mine && (!pl.bot || !net.isHost), skill: BOTS[i % 3].skill, look: pl.look }, slots[i][0], slots[i][1]); if (mine) me = r; });
+  else { me = mk({ id: 'me', name: 'Kau', color: '#E03E36', num: 7, isPlayer: true, look: env.look }, slots[0][0], slots[0][1]); BOTS.forEach((b, i) => mk({ id: 'bot' + (i + 1), name: b.n, color: b.c, num: 11 + i * 4, skill: b.skill, look: env.botLooks[i % env.botLooks.length] }, slots[i + 1][0], slots[i + 1][1])); }
+  Promise.all(racers.map((r, i) => env.buildDriver(r.look || env.botLooks[i % env.botLooks.length]).then(d => { if (!d) return; d.root.position.set(-.3, -.1, 0); d.root.rotation.y = Math.PI / 2; d.root.scale.multiplyScalar(1.1); r.k.add(d.root); r.rig = d.rig; }).catch(() => {})));
 
   // ---- item boxes, hazards, missiles
   const boxes = []; [N * .08, N * .3, N * .55, N * .8].forEach(i0 => [-1.5, 0, 1.5].forEach(l => { const m = boxMesh(), a = at(i0, l); m.position.set(a.x, 1.2, a.z); group.add(m); boxes.push({ m, i: i0, lat: l, t: 0 }); }));
   const hazards = [], missiles = [];
 
+  // ---- network (optional): everyone simulates their own kart and shares its state about eight times a second; the host also drives the robots
+  let sendT = 0, goAt = null; const hzId = () => Math.random().toString(36).slice(2, 8), byId = id => racers.find(r => r.id === id), local = r => !r.remote;
+  const stateOf = r => ({ i: r.id, x: +r.x.toFixed(2), z: +r.z.toFixed(2), h: +r.h.toFixed(3), v: +r.v.toFixed(1), p: +r.prog.toFixed(2), a: +r.lat.toFixed(2), s: r.spin > 0 ? 1 : 0, b: r.boost > 0 ? 1 : 0, f: r.finished ? 1 : 0 });
+  if (net) {
+    goAt = performance.now() + 12000;
+    net.handlers.msg = (ev, pl) => {
+      if (ev === 'st') (pl.s || []).forEach(q => { const r = byId(q.i); if (!r || !r.remote) return; r.tx = q.x; r.tz = q.z; r.th = q.h; r.tv = q.v; r.tprog = q.p; r.lat = q.a; r.tspin = q.s; r.boost = q.b ? 1 : 0; if (q.f && !r.finished) { r.finished = true; r.finT = r.finT || raceT; if (!finishOrder.includes(r)) finishOrder.push(r); } });
+      else if (ev === 'banana') { const m = bananaMesh(); m.position.set(pl.x, .3, pl.z); group.add(m); hazards.push({ m, x: pl.x, z: pl.z, owner: null, life: 40, nid: pl.id }); }
+      else if (ev === 'hz') { const i = hazards.findIndex(h => h.nid === pl.id); if (i >= 0) { group.remove(hazards[i].m); hazards.splice(i, 1); } }
+      else if (ev === 'hit') { const r = byId(pl.to); if (r && local(r)) spinOut(r, 'Kena Wau Pemburu!'); }
+      else if (ev === 'fin') { const r = byId(pl.id); if (r && r.remote && !r.finished) { r.finished = true; r.finT = pl.t; if (!finishOrder.includes(r)) finishOrder.push(r); } }
+    };
+    net.handlers.left = id => { const r = byId(id); if (!r) return; group.remove(r.k); racers.splice(racers.indexOf(r), 1); say(r.name + ' keluar'); };
+  }
   // ---- UI
   const ui = document.createElement('div'); ui.id = 'race';
   ui.innerHTML = `<div class="rtop"><div class="rpos" id="rPos">4/4</div><div class="rlap" id="rLap">Pusingan 1/${LAPS}</div><div class="rtime" id="rTime">0:00.0</div><button class="rx" id="rQuit" aria-label="Keluar">&times;</button></div>
     <div class="ritem" id="rItem"><b id="rItemN">Tiada item</b><small id="rItemH">Langgar kotak ?</small></div>
     <div class="rmsg" id="rMsg"></div><div class="rcount" id="rCount"></div><div class="rsp"><i id="rSp"></i></div>
     <div class="rbtns"><button id="rBrake">BREK</button><button id="rUse">GUNA</button></div>
-    <div class="rstart" id="rStart"><div class="eyebrow">Mos Kart · ${LAPS} pusingan</div><div class="tag" style="font-size:34px">Lumba lawan 3 kart</div><div class="small" style="max-width:420px">Pegang telefon macam stereng dan condongkan ke kiri atau kanan. Langgar kotak ? untuk dapat kuasa. Tekan GUNA atau goncang telefon untuk lepaskan.</div>
+    <div class="rstart" id="rStart"><div class="eyebrow">Mos Kart · ${LAPS} pusingan</div><div class="tag" style="font-size:34px">Lumba lawan 3 kart</div><div class="small" id="rWait"></div><div class="small" style="max-width:420px">Pegang telefon macam stereng dan condongkan ke kiri atau kanan. Langgar kotak ? untuk dapat kuasa. Tekan GUNA atau goncang telefon untuk lepaskan.</div>
       <button class="btn" id="rGo">Mula dengan gerakan telefon</button><button class="btn ghost" id="rTouch">Guna sentuhan (kiri / kanan skrin)</button></div>
     <div class="rres" id="rRes" hidden></div><div class="rside l" id="rL"></div><div class="rside r" id="rR"></div>`;
   document.body.appendChild(ui);
@@ -83,7 +98,7 @@ export function startRace(env) {
     if (Math.abs(mag - 9.8) > 17 && started && performance.now() - (onMotion.last || 0) > 900) { onMotion.last = performance.now(); useItem(me); } // shake to use the item
   };
   const askMotion = async () => { try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) { const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') return false; } if (typeof DeviceMotionEvent === 'undefined') return false; window.addEventListener('devicemotion', onMotion); return true; } catch (e) { return false; } };
-  const begin = async mot => { useMotion = mot ? await askMotion() : false; if (mot && !useMotion) say('Gerakan tak dibenarkan. Guna sentuhan.', 2500); $('rStart').hidden = true; phi0 = null; countdown = 3.2; sfx.engineStart(); (env.onStart || (() => {}))(); if (!useMotion) { $('rL').style.display = 'block'; $('rR').style.display = 'block'; } };
+  const begin = async mot => { useMotion = mot ? await askMotion() : false; if (mot && !useMotion) say('Gerakan tak dibenarkan. Guna sentuhan.', 2500); $('rStart').hidden = true; phi0 = null; if (!net) countdown = 3.2; sfx.engineStart(); (env.onStart || (() => {}))(); if (!useMotion) { $('rL').style.display = 'block'; $('rR').style.display = 'block'; } };
   $('rGo').onclick = () => begin(true); $('rTouch').onclick = () => begin(false);
   const hold = (el, f) => { el.addEventListener('pointerdown', e => { e.preventDefault(); f(true); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, () => f(false))); };
   hold($('rBrake'), v => brake = v); hold($('rL'), v => touchL = v); hold($('rR'), v => touchR = v); $('rUse').onclick = () => useItem(me);
@@ -102,12 +117,12 @@ export function startRace(env) {
   function useItem(r) {
     if (!r.item || !started) return; const it = r.item; r.item = null; if (r.isPlayer) refreshItem();
     if (it === 'boost') { r.boost = 1.8; if (r.isPlayer) { sfx.boost(); buzz(80); say('Pecut!'); } }
-    else if (it === 'banana') { const o = at(r.idx - 3, 0), m = bananaMesh(); m.position.set(o.x, .3, o.z); group.add(m); hazards.push({ m, x: o.x, z: o.z, owner: r, life: 40 }); }
+    else if (it === 'banana') { const o = at(r.idx - 3, 0), m = bananaMesh(); m.position.set(o.x, .3, o.z); group.add(m); const nid = hzId(); hazards.push({ m, x: o.x, z: o.z, owner: r, life: 40, nid }); if (net) net.send('banana', { id: nid, x: o.x, z: o.z }); }
     else if (it === 'wau') { const m = wauMesh(), o = at(r.idx + 2, r.lat); m.position.set(o.x, 0, o.z); group.add(m); missiles.push({ m, p: r.prog + 3, owner: r, life: 4, lat: r.lat }); if (r.isPlayer) say('Wau Pemburu!'); sfx.cast(); }
   }
 
   // ---- loop
-  let countdown = -1, raceT = 0, shake = 0, fovT = 60, done = false, wrongT = 0, finishOrder = [];
+  
   const cpos = new THREE.Vector3(), clook = new THREE.Vector3(); let camH = me.h, camInit = false;
   function stepPlayer(r, dt) {
     let s = 0;
@@ -123,6 +138,7 @@ export function startRace(env) {
     }
     r.x += Math.cos(r.h) * r.v * dt; r.z += Math.sin(r.h) * r.v * dt;
   }
+  const stepRemoteVis = dt => r => { if (!r.remote) return; r.tx += Math.cos(r.th) * r.tv * dt; r.tz += Math.sin(r.th) * r.tv * dt; r.tprog += r.tv / path.ds * dt; const k = Math.min(1, dt * 9); r.x += (r.tx - r.x) * k; r.z += (r.tz - r.z) * k; r.h += wrap(r.th - r.h) * k + (r.tspin ? dt * 6 : 0); r.v = r.tv; r.prog += (r.tprog - r.prog) * k; r.lap = Math.floor(r.prog / N); r.spin = r.tspin ? .2 : 0; r.idx = ((Math.round(r.prog) % N) + N) % N; };
   function track(r) { // find the nearest centreline sample near the last one and unwrap the lap counter
     let best = 1e9, bi = r.last; for (let d = -25; d <= 60; d++) { const i = (((Math.round(r.last) + d) % N) + N) % N, p = pts[i], dd = (p.x - r.x) ** 2 + (p.z - r.z) ** 2; if (dd < best) { best = dd; bi = i; } }
     let di = bi - (((Math.round(r.last)) % N) + N) % N; if (di < -N / 2) di += N; else if (di > N / 2) di -= N; r.prog += di; r.last = bi; r.idx = bi;
@@ -136,22 +152,24 @@ export function startRace(env) {
     const a = at(r.prog, r.lat); r.x = a.x; r.z = a.z; if (r.spin <= 0) r.h = a.h; r.idx = ((Math.round(r.prog) % N) + N) % N; r.lap = Math.floor(r.prog / N);
     r.itemT -= dt; if (r.itemT <= 0) { r.itemT = 8 + Math.random() * 8; if (!r.item) giveItem(r); else { const it = r.item; if (it !== 'boost' || Math.random() < .8) useItem(r); } }
   }
-  function finishCheck(r) { if (!r.finished && r.lap >= LAPS) { r.finished = true; r.finT = raceT; finishOrder.push(r); if (r.isPlayer) { sfx.fish(); say('Tamat!', 2500); } } }
+  function finishCheck(r) { if (r.remote) return; if (!r.finished && r.lap >= LAPS) { r.finished = true; r.finT = raceT; finishOrder.push(r); if (net) net.send('fin', { id: r.id, t: raceT }); if (r.isPlayer) { sfx.fish(); say('Tamat!', 2500); } } }
   function update(dt) {
     if (closed) return; dt = Math.min(dt, .05);
+    if (net && !started) { const left = (goAt - performance.now()) / 1000; if (!$('rStart').hidden) $('rWait').textContent = 'Lumba bermula dalam ' + Math.max(0, Math.ceil(left)) + ' saat. Pilih kawalan.'; if (left <= 3.2 && countdown < 0) { if (!$('rStart').hidden) { useMotion = false; $('rStart').hidden = true; $('rL').style.display = 'block'; $('rR').style.display = 'block'; sfx.engineStart(); } countdown = Math.max(.05, left); } }
     if (countdown > 0) { const prev = Math.ceil(countdown); countdown -= dt; const cur = Math.ceil(Math.max(0, countdown)); const c = $('rCount'); if (cur !== prev || c.textContent === '') { if (cur > 0) { c.textContent = cur; sfx.beep(false); } } if (countdown <= 0) { started = true; c.textContent = 'GO!'; sfx.beep(true); setTimeout(() => { c.textContent = ''; }, 900); } }
     if (started && !done) raceT += dt;
-    racers.forEach(r => { if (r.boost > 0) r.boost -= dt; if (r.isPlayer) { stepPlayer(r, dt); track(r); } else stepBot(r, dt); });
+    racers.forEach(r => { if (r.remote) return; if (r.boost > 0) r.boost -= dt; if (r.isPlayer) { stepPlayer(r, dt); track(r); } else stepBot(r, dt); });
     // kart-to-kart bumping
     for (let a = 0; a < racers.length; a++) for (let b = a + 1; b < racers.length; b++) { const A = racers[a], B = racers[b], dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz); if (d < 2.1 && d > .01) { const push = (2.1 - d) / 2; if (A.isPlayer || A.spin <= 0) { A.x -= dx / d * push; A.z -= dz / d * push; } if (B.isPlayer) { B.x += dx / d * push; B.z += dz / d * push; B.v *= .97; } if (A.isPlayer) A.v *= .97; if (A.isPlayer || B.isPlayer) { shake = .15; buzz(15); } } }
     // item boxes
     boxes.forEach(b => { b.m.rotation.y += dt * 2; b.m.position.y = 1.2 + Math.sin(raceT * 3 + b.i) * .15; if (b.t > 0) { b.t -= dt; b.m.visible = b.t <= 0; return; } const a = at(b.i, b.lat); for (const r of racers) if ((r.x - a.x) ** 2 + (r.z - a.z) ** 2 < 2.4) { b.t = 4; b.m.visible = false; giveItem(r); break; } });
     // hazards and missiles
-    for (let i = hazards.length - 1; i >= 0; i--) { const h = hazards[i]; h.life -= dt; let hit = false; for (const r of racers) if (!(r === h.owner && h.life > 38) && (r.x - h.x) ** 2 + (r.z - h.z) ** 2 < 1.6) { spinOut(r, 'Terpijak kulit pisang!'); hit = true; break; } if (hit || h.life <= 0) { group.remove(h.m); hazards.splice(i, 1); } }
+    for (let i = hazards.length - 1; i >= 0; i--) { const h = hazards[i]; h.life -= dt; let hit = false; for (const r of racers) if (local(r) && !(r === h.owner && h.life > 38) && (r.x - h.x) ** 2 + (r.z - h.z) ** 2 < 1.6) { spinOut(r, 'Terpijak kulit pisang!'); hit = true; if (net && h.nid) net.send('hz', { id: h.nid }); break; } if (hit || h.life <= 0) { group.remove(h.m); hazards.splice(i, 1); } }
     for (let i = missiles.length - 1; i >= 0; i--) { const q = missiles[i]; q.life -= dt; q.p += 110 * dt; const tgt = racers.filter(r => r !== q.owner && r.prog + 0 > q.owner.prog - 4).sort((a, b) => a.prog - b.prog).find(r => r.prog > q.p - 20) || null; if (tgt) q.lat += (tgt.lat - q.lat) * Math.min(1, dt * 4); const a = at(q.p, q.lat); q.m.position.set(a.x, 0, a.z); q.m.rotation.y = -a.h; q.m.children[0].rotation.z = Math.sin(raceT * 12) * .2;
-      let hit = null; for (const r of racers) if (r !== q.owner && Math.abs(r.prog - q.p) < 3.2 && Math.abs(r.lat - q.lat) < 2.2) { hit = r; break; } if (hit) { spinOut(hit, 'Kena Wau Pemburu!'); if (hit.isPlayer) { sfx.hit(); } else if (q.owner.isPlayer) { sfx.hit(); say('Kena!'); } }
+      let hit = null; for (const r of racers) if (r !== q.owner && Math.abs(r.prog - q.p) < 3.2 && Math.abs(r.lat - q.lat) < 2.2) { hit = r; break; } if (hit) { if (hit.remote) net && net.send('hit', { to: hit.id }); else spinOut(hit, 'Kena Wau Pemburu!'); if (hit.isPlayer) { sfx.hit(); } else if (q.owner.isPlayer) { sfx.hit(); say('Kena!'); } }
       if (hit || q.life <= 0) { group.remove(q.m); missiles.splice(i, 1); } }
     racers.forEach(finishCheck);
+    if (net) { sendT -= dt; if (sendT <= 0) { sendT = .125; net.send('st', { s: racers.filter(r => local(r) && (r.isPlayer || net.isHost)).map(stateOf) }); } racers.forEach(stepRemoteVis(dt)); }
     // visuals
     racers.forEach(r => { const k = r.k; k.position.set(r.x, 0, r.z); k.rotation.y = -r.h; const roll = r.isPlayer ? -steerIn * Math.min(1, r.v / 20) * .1 : 0; k.rotation.x = roll; k.userData.wheels.forEach(w => { w.tire.rotation.y += r.v * dt / w.r; w.hub.rotation.y = w.tire.rotation.y; if (w.front) w.grp.rotation.y = -(r.isPlayer ? steerIn : 0) * .45; }); if (k.userData.wheel) k.userData.wheel.rotation.z = (r.isPlayer ? steerIn : 0) * .9; if (r.spin > 0) k.rotation.y = -r.h; if (r.rig) r.rig.mixer.update(dt); });
     // camera
@@ -169,10 +187,10 @@ export function startRace(env) {
   function showResult() {
     const rest = racers.filter(r => !r.finished).sort((a, b) => b.prog - a.prog); const order = finishOrder.concat(rest), place = order.indexOf(me) + 1, reward = [0, 150, 100, 60, 30][place] || 30;
     const el = $('rRes'); el.hidden = false; const mm = Math.floor(me.finT / 60);
-    el.innerHTML = `<div class="eyebrow">Keputusan</div><div class="tag" style="font-size:44px">${place === 1 ? 'Juara!' : place === 2 ? 'Tempat kedua' : place === 3 ? 'Tempat ketiga' : 'Tempat keempat'}</div><ol class="rlist">${order.map((r, i) => `<li class="${r === me ? 'me' : ''}"><b>${i + 1}</b>${r.name}<span>${r.finished ? mm + ':' + (r.finT % 60).toFixed(1).padStart(4, '0') : 'belum tamat'}</span></li>`).join('')}</ol><div class="pill" style="font-size:22px"><span class="coin">P</span>+${reward} pitis</div><div class="col"><button class="btn" id="rAgain">Lumba lagi</button><button class="btn ghost" id="rDone">Keluar</button></div>`;
-    el.querySelector('#rDone').onclick = () => stop({ place, reward }); el.querySelector('#rAgain').onclick = () => stop({ place, reward, again: true });
+    el.innerHTML = `<div class="eyebrow">Keputusan</div><div class="tag" style="font-size:44px">${place === 1 ? 'Juara!' : place === 2 ? 'Tempat kedua' : place === 3 ? 'Tempat ketiga' : 'Tempat keempat'}</div><ol class="rlist">${order.map((r, i) => `<li class="${r === me ? 'me' : ''}"><b>${i + 1}</b>${r.name}<span>${r.finished ? mm + ':' + (r.finT % 60).toFixed(1).padStart(4, '0') : 'belum tamat'}</span></li>`).join('')}</ol><div class="pill" style="font-size:22px"><span class="coin">P</span>+${reward} pitis</div><div class="col">${net ? '' : '<button class="btn" id="rAgain">Lumba lagi</button>'}<button class="btn ghost" id="rDone">Keluar</button></div>`;
+    el.querySelector('#rDone').onclick = () => stop({ place, reward }); const ag = el.querySelector('#rAgain'); if (ag) ag.onclick = () => stop({ place, reward, again: true });
   }
-  function stop(result) { if (closed) return; closed = true; sfx.engineStop(); window.removeEventListener('devicemotion', onMotion); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); scene.remove(group); ui.remove(); env.onExit && env.onExit(result || null); }
+  function stop(result) { if (closed) return; closed = true; if (net) { try { net.leave(); } catch (e) {} } sfx.engineStop(); window.removeEventListener('devicemotion', onMotion); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); scene.remove(group); ui.remove(); env.onExit && env.onExit(result || null); }
   $('rQuit').onclick = () => stop(null);
   refreshItem();
   return { racers, camera: cam, update, stop, resize: (w, h) => { cam.aspect = w / h; cam.updateProjectionMatrix(); } };
