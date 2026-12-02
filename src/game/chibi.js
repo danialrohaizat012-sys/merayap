@@ -6,18 +6,18 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { CLOTH, TUNICS, KAIN } from './chars.js';
+import { CLOTH, TUNICS, KAIN, SKINS, HAIRC } from './chars.js';
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
 const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
 const load = f => { if (!cache.has(f)) cache.set(f, loader.loadAsync(`${base}models/chibi/${f}.glb`)); return cache.get(f); };
 
-export const STYLES = { kn: 'Chibi Kenney', kk: 'Chibi KayKit' };
-export const VARIANTS = {
-  kn: [['fa', 'Ayu', 'p'], ['fb', 'Bunga', 'p'], ['fc', 'Cahaya', 'p'], ['fd', 'Dara', 'p'], ['fe', 'Elin', 'p'], ['ff', 'Farah', 'p'],
-    ['ma', 'Amir', 'l'], ['mb', 'Borhan', 'l'], ['mc', 'Che Mat', 'l'], ['md', 'Danish', 'l'], ['me', 'Esa', 'l'], ['mf', 'Fendi', 'l']],
-  kk: [['Rogue', 'Pengembara'], ['Rogue_Hooded', 'Berhud'], ['Knight', 'Pahlawan'], ['Barbarian', 'Pendekar'], ['Mage', 'Penyihir']],
+export const STYLES = { kn: 'Gaya petak', kk: 'Gaya bulat' }; // two art styles; the player's own look comes from the colour choices below
+export const VARIANTS = { // [id, label, sex]: numbered looks, not named people
+  kn: [['fa', 'Rupa 1', 'p'], ['fb', 'Rupa 2', 'p'], ['fc', 'Rupa 3', 'p'], ['fd', 'Rupa 4', 'p'], ['fe', 'Rupa 5', 'p'], ['ff', 'Rupa 6', 'p'],
+    ['ma', 'Rupa 1', 'l'], ['mb', 'Rupa 2', 'l'], ['mc', 'Rupa 3', 'l'], ['md', 'Rupa 4', 'l'], ['me', 'Rupa 5', 'l'], ['mf', 'Rupa 6', 'l']],
+  kk: [['Rogue', 'Rupa 1'], ['Rogue_Hooded', 'Rupa 2'], ['Knight', 'Rupa 3'], ['Barbarian', 'Rupa 4'], ['Mage', 'Rupa 5']],
 };
 export const CHIBI_SCALE = { kn: 3.6, kk: 3.4 }; // model height is normalised to ~1.45 m first, then x this
 export const defaultVariant = (style, sex) => style === 'kn' ? (sex === 'p' ? 'fa' : 'ma') : 'Rogue';
@@ -25,11 +25,64 @@ export const defaultVariant = (style, sex) => style === 'kn' ? (sex === 'p' ? 'f
 const M = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: .8, metalness: 0, flatShading: true }, o));
 const TARGET_H = 1.45;
 
+
+// ---- personal colours: the models use one palette texture, so colours are baked to vertex colours and swapped by body region
+const palCache = new WeakMap();
+function palette(img) { if (!palCache.has(img)) { const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); palCache.set(img, { d: x.getImageData(0, 0, cv.width, cv.height), w: cv.width, h: cv.height }); } return palCache.get(img); }
+const _a = new THREE.Color(), _h = { h: 0, s: 0, l: 0 }, _t = { h: 0, s: 0, l: 0 };
+function groupOf(name) { return /head/i.test(name) ? 'head' : /arm|hand|wrist|shoulder/i.test(name) ? 'arm' : /leg|foot|toe|knee/i.test(name) ? 'leg' : 'torso'; }
+function recolor(root, look) {
+  const want = { skin: look.skin >= 0 ? SKINS[look.skin] : null, hair: look.hc >= 0 ? HAIRC[look.hc] : null, shirt: look.tc >= 0 ? CLOTH[look.tc] : null, pants: look.lc >= 0 ? CLOTH[look.lc] : null };
+  if (!want.skin && !want.hair && !want.shirt && !want.pants) return;
+  const meshes = []; root.traverse(o => { if (o.isSkinnedMesh && o.material && o.material.map && o.material.map.image) meshes.push(o); });
+  const verts = []; let top = -1e9, bot = 1e9;
+  for (const o of meshes) { // sample the palette for every vertex and note its body region
+    o.geometry = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); const g = o.geometry, uv = g.attributes.uv, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pal = palette(o.material.map.image), bones = o.skeleton.bones;
+    const col = new Float32Array(pos.count * 3); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    for (let i = 0; i < pos.count; i++) {
+      const px = Math.min(pal.w - 1, Math.max(0, Math.floor(uv.getX(i) * pal.w))), py = Math.min(pal.h - 1, Math.max(0, Math.floor(uv.getY(i) * pal.h))), k = (py * pal.w + px) * 4;
+      let bi = 0, bw = -1; for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (w > bw) { bw = w; bi = si.getComponent(i, j); } }
+      const y = pos.getY(i); top = Math.max(top, y); bot = Math.min(bot, y);
+      verts.push({ g, i, tk: py * pal.w + px, y, z: pos.getZ(i), r: pal.d.data[k] / 255, gr: pal.d.data[k + 1] / 255, b: pal.d.data[k + 2] / 255, grp: groupOf(bones[bi] ? bones[bi].name : 'torso') });
+    }
+    // flat shading per triangle: every corner takes the first corner's colour and region, and the triangle's centre height, so big faces never blend two regions
+    const base = verts.length - pos.count; for (let t = base; t + 2 < verts.length; t += 3) { const v0 = verts[t], v1 = verts[t + 1], v2 = verts[t + 2], cy = (v0.y + v1.y + v2.y) / 3, cz = (v0.z + v1.z + v2.z) / 3; [v0, v1, v2].forEach(v => { v.y = cy; v.z = cz; v.r = v0.r; v.gr = v0.gr; v.b = v0.b; v.grp = v0.grp; v.tk = v0.tk; }); }
+  }
+  const H = top - bot, head = verts.filter(v => v.grp === 'head'); if (!head.length) return;
+  let hTop = -1e9, hBot = 1e9, zMin = 1e9, zMax = -1e9; head.forEach(v => { hTop = Math.max(hTop, v.y); hBot = Math.min(hBot, v.y); zMin = Math.min(zMin, v.z); zMax = Math.max(zMax, v.z); });
+  const lum = v => .3 * v.r + .59 * v.gr + .11 * v.b, hh = hTop - hBot, zMid = (zMin + zMax) / 2;
+  // classify whole palette cells (not single triangles) so a face never speckles: skin = cells on the front/middle of the face
+  const skinTex = new Set(), hairTop = new Set(); let faceV = [];
+  head.forEach(v => { if (v.z > zMid && v.y > hBot + hh * .12 && v.y < hTop - hh * .3 && lum(v) > .16) { skinTex.add(v.tk); faceV.push(v); } if (v.y > hTop - hh * .3) hairTop.add(v.tk); });
+  if (!faceV.length) return;
+  const cnt = new Map(); faceV.forEach(v => cnt.set(v.tk, (cnt.get(v.tk) || 0) + 1)); let best = faceV[0], bn = 0; cnt.forEach((n, k) => { if (n > bn) { bn = n; best = faceV.find(v => v.tk === k); } });
+  const hsl = v => { _a.setRGB(v.r, v.gr, v.b, THREE.SRGBColorSpace).getHSL(_h, THREE.SRGBColorSpace); return { h: _h.h, s: _h.s, l: _h.l }; }, sk = hsl(best);
+  const family = v => { const q = hsl(v), dh = Math.min(Math.abs(q.h - sk.h), 1 - Math.abs(q.h - sk.h)); return dh < .045 && Math.abs(q.s - sk.s) < .3 && q.l > .12; };
+  const isSkin = v => v.grp === 'head' ? skinTex.has(v.tk) : family(v);
+  const isHairV = v => v.grp === 'head' && !skinTex.has(v.tk) && (lum(v) >= .16 || hairTop.has(v.tk));
+  const refL = list => list.length ? list.reduce((s, v) => s + lum(v), 0) / list.length : .5;
+  const hairV = head.filter(isHairV), shirtV = verts.filter(v => (v.grp === 'torso' || v.grp === 'arm') && !isSkin(v)), pantsV = verts.filter(v => v.grp === 'leg' && !isSkin(v) && v.y > bot + H * .14);
+  const L = { hair: refL(hairV), shirt: refL(shirtV), pants: refL(pantsV), skin: lum(best) };
+  const tone = (v, hex, ref, keep = .85) => { _a.set(hex).getHSL(_t, THREE.SRGBColorSpace); const l = Math.max(.04, Math.min(.96, _t.l + (lum(v) - ref) * keep)); _a.setHSL(_t.h, _t.s, l, THREE.SRGBColorSpace); return _a; };
+  const dark = v => lum(v) < .16;
+  for (const v of verts) {
+    let out = null;
+    if (isSkin(v)) { if (want.skin) out = tone(v, want.skin, L.skin, 1); }
+    else if (v.grp === 'head') { if (want.hair && isHairV(v)) out = tone(v, want.hair, L.hair); }
+    else if ((v.grp === 'torso' || v.grp === 'arm') && want.shirt) out = tone(v, want.shirt, L.shirt);
+    else if (v.grp === 'leg' && want.pants && v.y > bot + H * .14) out = tone(v, want.pants, L.pants);
+    if (!out) out = _a.setRGB(v.r, v.gr, v.b, THREE.SRGBColorSpace);
+    v.g.attributes.color.setXYZ(v.i, out.r, out.g, out.b);
+  }
+  for (const o of meshes) { const m = o.material.clone(); m.map = null; m.vertexColors = true; m.color.set(0xffffff); m.needsUpdate = true; o.material = m; o.geometry.attributes.color.needsUpdate = true; }
+}
+
 export async function buildChibi(look) {
   const style = look.style, list = VARIANTS[style];
   const cv = list.some(v => v[0] === look.cv) ? look.cv : defaultVariant(style, look.sex);
   const g = await load((style === 'kn' ? 'kn_' : 'kk_') + cv);
   const m = SkeletonUtils.clone(g.scene); m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  recolor(m, look);
   const mixer = new THREE.AnimationMixer(m), actions = {};
   for (const c of g.animations) actions[c.name] = mixer.clipAction(c);
   if (actions.Idle) actions.Idle.play();

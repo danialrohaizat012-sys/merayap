@@ -2,6 +2,8 @@
 // traditional tops (tunics), kain, headwear and accessories. Rare items need a requirement set in main.js.
 // The old realistic Quaternius builder was removed in v0.25; it is kept in git on the branch
 // `archive/realistic-characters` (see docs/ARCHITECTURE.md to bring it back).
+export const SKINS = ['#F2D0B0', '#E8B48A', '#C99A6E', '#A9744F', '#7A4A2E', '#4E2F1E'];
+export const HAIRC = ['#1A1B3A', '#3B2417', '#6B4A2E', '#B5543A', '#C9B06B', '#8A8FA3', '#E03E36', '#1FA5A0', '#FFF3DC', '#8E5BD6'];
 export const CLOTH = ['#E03E36', '#3A6FD8', '#2E9D5B', '#F3C24E', '#F4F1E8', '#26272E', '#1FA5A0', '#8E5BD6', '#FF7AD9', '#B5543A', '#1F6E8C', '#5A5F7A'];
 
 // Traditional / special tops are drawn as a tunic shell over the chibi body. len = hem height (m), 0 = shirt only.

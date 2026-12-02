@@ -880,7 +880,7 @@ async function dressModel(g, look) {
   } catch (e) { console.warn('[merayap] character model failed, keeping the fallback', e); return false; }
 }
 function newLook(sex, watak) {
-  return { sex, tc: -1, hj: -1, head: watak === 'pelancong' ? 'jerami' : 'none', acc: watak === 'pelancong' ? 'kamera' : 'beg', skirt: null, tunic: null, style: 'kk', cv: CB.defaultVariant('kk', sex) };
+  return { sex, skin: -1, hc: -1, tc: -1, lc: -1, hj: -1, head: watak === 'pelancong' ? 'jerami' : 'none', acc: watak === 'pelancong' ? 'kamera' : 'beg', skirt: null, tunic: null, style: 'kk', cv: CB.defaultVariant('kk', sex) };
 }
 function ensureLook() { // older saves (realistic style, separate parts) are moved to the chibi look; headwear and accessory are kept
   const o = S.look;
@@ -901,7 +901,7 @@ const lkPed = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, .35, 24), mat(
 const lkGroup = new THREE.Group(); lookScene.add(lkGroup);
 const lookCam = new THREE.PerspectiveCamera(30, 1, .1, 100);
 let LK = null, lkTab = 'gaya', lkRot = .5, lkDrag = null, lkReturn = 'arrive', lkPrevMode = 'title', lkItems = {};
-const LKT = [['gaya', 'Watak'], ['baju', 'Baju'], ['seluar', 'Kain'], ['kepala', 'Kepala'], ['acc', 'Aksesori']];
+const LKT = [['gaya', 'Rupa'], ['kulit', 'Kulit'], ['rambut', 'Rambut'], ['baju', 'Baju'], ['seluar', 'Seluar'], ['kepala', 'Kepala'], ['acc', 'Aksesori']];
 const styleItems = () => Object.entries(CB.STYLES).map(([id, n]) => ({ field: 'style', id, n }));
 const variantItems = () => CB.VARIANTS[LK.style].filter(v => !v[2] || v[2] === LK.sex).map(([id, n]) => ({ field: 'cv', id, n }));
 function renderLook(dt) {
@@ -928,9 +928,11 @@ function renderLookUI() {
   const sw = (list, cur, key, asal) => `<div class="sws">${asal ? `<button class="sw asal ${cur < 0 ? 'on' : ''}" data-k="${key}" data-i="-1" aria-label="Warna asal">A</button>` : ''}${list.map((c, i) => `<button class="sw ${i === cur ? 'on' : ''}" data-k="${key}" data-i="${i}" style="background:${c}" aria-label="Warna ${i + 1}"></button>`).join('')}</div>`;
   const chips = arr => arr.map(it => { const ok = !it.req || it.req(); lkItems[it.field + ':' + it.id] = it; return `<button class="ch ${lkActive(it) ? 'on' : ''} ${ok ? '' : 'lock'}" data-f="${it.field}" data-id="${it.id}">${it.c ? `<i style="background:${it.c}"></i>` : ''}<b>${it.n}</b>${it.rare ? `<em>${ok ? 'RARE' : '&#128274; RARE'}</em>` : ''}</button>`; }).join('');
   let h = '';
-  if (lkTab === 'gaya') h = `<h4>Gaya</h4>${chips(styleItems())}<h4>Pilih watak</h4>${chips(variantItems())}`;
+  if (lkTab === 'gaya') h = `<h4>Gaya</h4>${chips(styleItems())}<h4>Bentuk badan & rambut asal</h4>${chips(variantItems())}<div class="small" style="text-align:left">Lepas tu tukar warna kulit, rambut, baju dan seluar supaya jadi rupa kau sendiri.</div>`;
+  else if (lkTab === 'kulit') h = `<h4>Warna kulit</h4>${sw(CH.SKINS, LK.skin, 'skin', true)}`;
+  else if (lkTab === 'rambut') h = `<h4>Warna rambut</h4>${sw(CH.HAIRC, LK.hc, 'hc', true)}`;
   else if (lkTab === 'baju') h = `<h4>Tradisi & khas</h4>${chips(tunicItems())}<h4>Warna baju</h4>${sw(CH.CLOTH, LK.tc, 'tc', true)}`;
-  else if (lkTab === 'seluar') h = `<h4>Kain</h4>${chips(kainItems())}`;
+  else if (lkTab === 'seluar') h = `<h4>Warna seluar</h4>${sw(CH.CLOTH, LK.lc, 'lc', true)}<h4>Kain</h4>${chips(kainItems())}`;
   else if (lkTab === 'kepala') h = `<h4>Penutup kepala</h4>${chips(headItems())}${LK.head === 'tudung' ? `<h4>Warna tudung</h4>${sw(CH.CLOTH, LK.hj, 'hj')}` : ''}`;
   else h = `<h4>Aksesori</h4>${chips(accItems())}`;
   $('lkGrid').innerHTML = h; $('lkGrid').scrollTop = 0;
@@ -940,7 +942,7 @@ function lkApply() {
   dressModel(lkGroup, LK).then(ok => { $('lkBusy').hidden = true; if (!ok && !lkGroup.children.length) dressInto(lkGroup, defaultLook(S.watak)); });
 }
 function openLook(ret) {
-  lkReturn = ret; lkPrevMode = mode; LK = Object.assign({}, ensureLook()); lkTab = 'gaya';
+  $('lkName').value = S.nick || ''; lkReturn = ret; lkPrevMode = mode; LK = Object.assign({}, ensureLook()); lkTab = 'gaya';
   mode = 'look'; $('app').classList.add('looking'); $('look').hidden = false; lkApply();
 }
 $('lkSex').onclick = e => {
@@ -963,11 +965,12 @@ $('lkRand').onclick = () => {
   const r = a => a[Math.floor(Math.random() * a.length)], free = a => a.filter(x => !x.req || x.req());
   LK.style = r(['kn', 'kk']); LK.cv = r(variantItems()).id;
   LK.tunic = Math.random() < .3 ? r(free(tunicItems())).id : null; LK.skirt = Math.random() < .2 ? r(free(kainItems())).id : null;
-  LK.tc = Math.random() < .6 ? Math.floor(Math.random() * CH.CLOTH.length) : -1;
+  LK.skin = Math.floor(Math.random() * CH.SKINS.length); LK.hc = Math.floor(Math.random() * CH.HAIRC.length); LK.lc = Math.floor(Math.random() * CH.CLOTH.length);
+  LK.tc = Math.floor(Math.random() * CH.CLOTH.length);
   LK.head = r(free(headItems())).id; LK.hj = Math.floor(Math.random() * CH.CLOTH.length); LK.acc = r(free(accItems())).id; lkApply();
 };
 $('lkDone').onclick = () => {
-  S.look = LK; save(); $('look').hidden = true; $('app').classList.remove('looking'); mode = lkPrevMode;
+  S.nick = ($('lkName').value || '').trim().slice(0, 16) || null; S.look = LK; save(); $('look').hidden = true; $('app').classList.remove('looking'); mode = lkPrevMode;
   if (lkReturn === 'arrive') showArrival(); else { buildPlayer(); toast('Rupa baru disimpan'); }
 };
 $('look').addEventListener('pointerdown', e => { if (e.target.closest('.lk-panel')) return; lkDrag = { x: e.clientX, r: lkRot }; });
@@ -1412,7 +1415,7 @@ function openProfile() {
     <input class="nick" id="pfNick" maxlength="16" value="${nm.replace(/"/g, '&quot;')}" aria-label="Nama panggilan" autocomplete="off">
     <div class="pbadge" style="margin:0">${PLAYER ? (PLAYER.title === 'Pemain' ? 'Pemain' : PLAYER.title) + ' ' + fmtNo(PLAYER.player_no) : 'Tetamu · belum daftar'}</div>
     <div class="grid"><div class="pstat"><b>${S.kupang}</b><span>Pitis</span></div><div class="pstat"><b>${done}/${total}</b><span>Cop pasport</span></div><div class="pstat"><b>${S.mission}/${MISSIONS.length}</b><span>Quest</span></div>
-      <div class="pstat"><b>${S.licence ? 'Ada' : 'Belum'}</b><span>Lesen JPJ</span></div><div class="pstat"><b>${S.items.length}</b><span>Barang rare</span></div><div class="pstat"><b style="font-size:16px">${vr ? vr[1] : '-'}</b><span>Watak</span></div></div>
+      <div class="pstat"><b>${S.licence ? 'Ada' : 'Belum'}</b><span>Lesen JPJ</span></div><div class="pstat"><b>${S.items.length}</b><span>Barang rare</span></div><div class="pstat"><b>${S.flags.fishTotal || 0}</b><span>Ikan dipancing</span></div></div>
     <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'}${arr ? ' · tiba melalui ' + arr.n : ''}</div>
     ${rare.length ? `<div class="chips">${rare.map(i => `<i>${i}</i>`).join('')}</div>` : ''}
     <div class="row"><button class="btn ghost" id="pfLook">Tukar rupa</button><button class="btn ghost" id="pfPP">Pasport</button></div>
