@@ -751,21 +751,26 @@ function placeNear(poiName, caption, theme, minD = 12) {
 [['ECRL', 'Depan Stesen ECRL Tunjong', 'emas'], ['Terminal Bas', 'Berhampiran Terminal Bas', 'teal'], ['Lapangan Terbang', 'Laluan dari Pengkalan Chepa', 'merah'], ['Pasar Siti', 'Dekat Pasar Siti Khadijah', 'malam'],
  ['Masjid', 'Dekat Masjid Muhammadi', 'emas'], ['Stadium', 'Dekat Stadium', 'teal'], ['JPJ', 'Dekat JPJ Kota Bharu', 'merah'], ['Bazar', 'Dekat Bazar Tok Guru', 'malam']].forEach(a => placeNear(...a));
 
-// Trackside ad boards for rent around the Mos Kart circuit: low boards on two posts, set outside the kerbs and facing the track
+// Trackside ad hoardings, like the boards around a football pitch: a continuous low wall of LED-style panels along both
+// edges of the Mos Kart circuit, outside the kerbs. Each panel offers advertising space for rent. Instanced, so it stays cheap on phones.
 (function () {
-  if (!kartPath) return; const { pts, tan, N, W2 } = kartPath, themes = ['emas', 'teal', 'merah', 'malam'], caps = ['Tepi litar Mos Kart', 'Selekoh U', 'Lurus utama', 'Hairpin dalam'], placed = [];
-  const stI = 0, pvx = pts[0].x + 7, pvz = pts[0].z + 7; let n = 0;
-  for (let k = 0; k < 20 && n < 14; k++) {
-    const i = Math.round((k + .5) * N / 20) % N, p = pts[i], t = tan[i], j = (i + 8) % N, cr = t.x * tan[j].z - t.z * tan[j].x; // cr > 0 turns right (towards +normal)
-    const side = Math.abs(cr) > .02 ? (cr > 0 ? -1 : 1) : (k % 2 ? 1 : -1), off = W2 + 3.4, nx = -t.z * side, nz = t.x * side, x = p.x + nx * off, z = p.z + nz * off;
-    if (Math.hypot(x - pts[0].x, z - pts[0].z) < 12 || Math.hypot(x - pvx, z - pvz) < 12 || placed.some(q => Math.hypot(q[0] - x, q[1] - z) < 11)) continue;
-    if (pts.some(q => Math.hypot(q.x - x, q.z - z) < W2 + 2.2)) continue; // never on another stretch of track
-    const g = new THREE.Group(), tex = billTex(caps[n % caps.length], themes[n % themes.length]), post = mat('#3B3F4C');
-    [-3.2, 3.2].forEach(o => { const c = new THREE.Mesh(new THREE.CylinderGeometry(.22, .28, 3.2, 6), post); c.position.set(o, 1.6, 0); g.add(c); });
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(7.6, 4, .4), mat('#26272E')); frame.position.set(0, 3.3, 0); g.add(frame);
-    [1, -1].forEach(s => { const pl = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.6), new THREE.MeshBasicMaterial({ map: tex })); pl.position.set(0, 3.3, .22 * s); if (s < 0) pl.rotation.y = Math.PI; g.add(pl); });
-    g.position.set(x, .3, z); g.rotation.y = Math.atan2(-nx, -nz); g.traverse(o => { o.castShadow = true; }); city.add(g); addCol(x, z, 2, 2); placed.push([x, z]); n++;
+  if (!kartPath) return; const { pts, tan, N, W2 } = kartPath, PW = 5.6, PH = 1.15, off = W2 + 1.9, texs = ['emas', 'teal', 'merah', 'malam'].map((t, v) => {
+    const [bg, fg, ac] = BB_THEMES[t], c = document.createElement('canvas'); c.width = 1024; c.height = 210; const x = c.getContext('2d');
+    x.fillStyle = bg; x.fillRect(0, 0, 1024, 210); x.fillStyle = ac; x.fillRect(0, 0, 1024, 14); x.fillRect(0, 196, 1024, 14); x.textBaseline = 'middle';
+    x.fillStyle = fg; x.textAlign = 'left'; x.font = '800 88px "Baloo 2",sans-serif'; x.fillText(v % 2 ? 'KEDAI ANDA DI SINI' : 'RUANG IKLAN DISEWA', 36, 82);
+    x.font = '700 46px "Baloo 2",sans-serif'; x.fillStyle = ac; x.fillText('WhatsApp Danial 019-940 0004', 36, 158); x.fillStyle = fg; x.globalAlpha = .18; x.font = '800 150px "Baloo 2",sans-serif'; x.textAlign = 'right'; x.fillText('MK', 1000, 112);
+    const t2 = new THREE.CanvasTexture(c); t2.colorSpace = THREE.SRGBColorSpace; t2.anisotropy = 4; return t2;
+  }), slots = [[], [], [], []], px = pts[0].x + 7, pz = pts[0].z + 7;
+  const step = Math.max(1, Math.round(PW / kartPath.ds)); let n = 0;
+  for (let side of [-1, 1]) for (let i = 0; i < N; i += step) {
+    const p = pts[i], t = tan[i], nx = -t.z * side, nz = t.x * side, x = p.x + nx * off, z = p.z + nz * off;
+    if (Math.hypot(x - pts[0].x, z - pts[0].z) < 9 || Math.hypot(x - px, z - pz) < 13 || pts.some(q => Math.hypot(q.x - x, q.z - z) < W2 + 1.3)) continue; // keep the start area clear and never sit on another stretch of track
+    slots[(n++) % 4].push({ x, z, ry: Math.atan2(-nx, -nz) });
   }
+  const dark = new THREE.InstancedMesh(new THREE.BoxGeometry(PW + .15, PH + .35, .25), mat('#26272E'), n), o = new THREE.Object3D(); let di = 0;
+  slots.forEach((list, v) => { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({ map: texs[v] }), list.length * 2);
+    list.forEach((s, k) => { [1, -1].forEach((f, q) => { o.position.set(s.x, .3 + PH / 2 + .2, s.z); o.rotation.set(0, s.ry + (f < 0 ? Math.PI : 0), 0); o.translateZ(.14); o.updateMatrix(); im.setMatrixAt(k * 2 + q, o.matrix); }); o.position.set(s.x, .3 + PH / 2 + .2, s.z); o.rotation.set(0, s.ry, 0); o.scale.set(1, 1, 1); o.updateMatrix(); dark.setMatrixAt(di++, o.matrix); });
+    im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; city.add(im); }); dark.instanceMatrix.needsUpdate = true; dark.castShadow = true; dark.frustumCulled = false; city.add(dark);
 })();
 // NPC walkers
 const npcs = [];
@@ -1238,17 +1243,38 @@ function startKstFishing(free) {
       const el = $('talk'); el.hidden = false; el.innerHTML = `<div class="eyebrow">Pak Su Mat</div><div class="tag" style="font-size:26px;max-width:520px">"Alhamdulillah! Cukup ${KST_NEED} ekor. Ini upah mu: 100 pitis. Datanglah makan ikan bakar kat sini."</div><div class="pill" style="font-size:22px"><span class="coin">P</span>+100 pitis</div><button class="btn" id="kOk">Terima kasih</button>`; sfx.coin(); $('kOk').onclick = () => { el.hidden = true; mode = 'city'; toast('Seterusnya: ' + MISSIONS[S.mission].t); }; },
     onClose: () => { mode = 'city'; updateHUD(); } });
 }
+/* ---------------- test menu: merayap.my/kb/?ujian, or tap the version line five times ---------------- */
+(function () {
+  const open = () => {
+    let el = document.getElementById('testmenu'); if (el) { el.remove(); return; }
+    el = document.createElement('div'); el.id = 'testmenu';
+    const goto = poi => { ensureCity(); const q = POIS.find(x => x.name === poi); if (q) { player.position.set(q.at[0], 0, q.at[1]); toast('Di ' + q.name); } };
+    const acts = [
+      ['Minigame', [['Lumba kart', () => { ensureCity(); runKart(); }], ['Memancing (bebas)', () => { ensureCity(); startKstFishing(true); }], ['Quest KST (Pak Su Mat)', () => { ensureCity(); S.flags.kstAsk = 0; S.flags.kstDone = false; S.flags.kstFish = 0; save(); kstAsk(); }], ['Panggang ikan', () => { ensureCity(); startGrill(POIS.find(q => q.name === 'KST Ikan Bakar')); }], ['Ujian lesen JPJ', () => { ensureCity(); startLicence(POIS.find(q => q.name.includes('JPJ'))); }]]],
+      ['Paparan', [['Ketibaan', () => { $('title').hidden = true; showArrival(); }], ['Rupa kau', () => { ensureCity(); openLook('city'); }], ['Profil', () => { ensureCity(); openProfile(); }], ['Pasport', () => { ensureCity(); openPassport(); }], ['Cop baru (pop)', () => { const q = POIS[Math.floor(Math.random() * POIS.length)]; stampPop(q.stamp); }]]],
+      ['Masa', [['Pagi 9.00', () => { timeOverride = 540; skyT = 0; }], ['Petang 4.30', () => { timeOverride = 990; skyT = 0; }], ['Senja 6.10', () => { timeOverride = 1090; skyT = 0; }], ['Malam 10.00', () => { timeOverride = 1320; skyT = 0; }], ['Masa sebenar', () => { timeOverride = null; skyT = 0; }]]],
+      ['Pitis & cop', [['+1000 pitis', () => { S.kupang += 1000; save(); updateHUD(); }], ['Semua cop', () => { POIS.forEach(q => { if (!S.stamps.includes(q.stamp)) S.stamps.push(q.stamp); }); save(); updateHUD(); }], ['Buka beg & lesen', () => { S.bag = true; S.licence = true; save(); updateHUD(); }], ['Reset simpanan', () => { if (confirm('Padam semua simpanan di peranti ini?')) { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); } }]]],
+    ];
+    el.innerHTML = '<div class="tmc"><div class="tmh"><b>Menu ujian</b><button id="tmX">&times;</button></div>' + acts.map(([h, bs], i) => `<h5>${h}</h5><div class="tmg">${bs.map(([n], j) => `<button data-i="${i}" data-j="${j}">${n}</button>`).join('')}</div>`).join('') + `<h5>Pergi ke</h5><div class="tmg"><select id="tmSel">${POIS.map(q => `<option>${q.name}</option>`).join('')}</select><button id="tmGo">Pergi</button></div></div>`;
+    document.body.appendChild(el);
+    el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'tmX') { el.remove(); return; } if (b.id === 'tmGo') { goto($('tmSel').value); el.remove(); return; } if (b.dataset.i !== undefined) { el.remove(); acts[+b.dataset.i][1][+b.dataset.j][1](); } };
+  };
+  function ensureCity() { if (mode === 'city') return; S.watak = S.watak || 'pelancong'; $('title').hidden = true; ['pick', 'arrive', 'look', 'sheet'].forEach(id => { const e = $(id); if (e) e.hidden = true; }); buildPlayer(); if (mode === 'title' || mode === 'state' || mode === 'look') { spawn(S.arrival || 'ecrl'); goCity(); } }
+  const show = () => { if (document.getElementById('tmBtn')) return; const b = document.createElement('button'); b.id = 'tmBtn'; b.textContent = 'Ujian'; b.onclick = open; document.body.appendChild(b); };
+  if (/[?&]ujian\b/.test(location.search)) show();
+  let taps = 0, tT = 0; $('verLine').addEventListener('click', () => { const n = performance.now(); taps = n - tT < 900 ? taps + 1 : 1; tT = n; if (taps >= 5) { taps = 0; show(); toast('Menu ujian dibuka (butang Ujian)'); } });
+})();
 /* ---------------- Mos Kart race ---------------- */
 let raceCtl = null;
 const KART_BOTS = [{ style: 'kn', cv: 'mc', sex: 'l', head: 'topi', acc: 'none' }, { style: 'kk', cv: 'Mage', sex: 'p', head: 'tudung', hj: 7, acc: 'none' }, { style: 'kn', cv: 'fb', sex: 'p', head: 'none', acc: 'none' }];
 function runKart() {
-  if (!kartPath || raceCtl) return; mode = 'kart'; joy.hidden = true; joyId = null; wantLandscape();
+  if (!kartPath || raceCtl) return; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = 'none'; } mode = 'kart'; joy.hidden = true; joyId = null; wantLandscape();
   player.visible = false; playerRing.visible = false; npcs.forEach(n => { n.visible = false; }); karts.forEach(k => { k.visible = false; });
   ['hud', 'nav', 'mini', 'compass', 'prompt', 'hint'].forEach(id => { const e = $(id); if (e) e.hidden = true; }); cityLabels.forEach(l => l.el.style.display = 'none'); copLabels.forEach(l => l.el.style.display = 'none');
   raceCtl = startRace({ scene: city, path: kartPath, look: ensureLook(), botLooks: KART_BOTS, buildDriver: async look => { try { const c = await CB.buildChibi(look); return { root: c.root, rig: c.rig }; } catch (e) { return null; } },
     onFrame: me => { sun.position.set(me.x - 40, 80, me.z + 30); sun.target.position.set(me.x, 0, me.z); },
     onExit: res => {
-      raceCtl = null; player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); player.position.set(72, 0, 58);
+      raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); player.position.set(72, 0, 58);
       if (res && res.reward) { S.kupang += res.reward; const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
       if (res && res.again) { mode = 'city'; runKart(); return; }
       if (/[?&]lumba\b/.test(location.search)) { location.reload(); return; }
