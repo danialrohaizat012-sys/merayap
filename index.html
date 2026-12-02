@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Merayap KB · Game 3D Kota Bharu dalam browser</title>
-<meta name="description" content="Merayap Kota Bharu dalam 3D: siapkan quest di mercu tanda, tolong NPC, singgah kedai sebenar. Percuma, terus dari browser. Beta terbuka 11 Disember.">
+<meta name="description" content="Merayap Kota Bharu dalam 3D: siapkan quest di mercu tanda, tolong NPC, singgah kedai sebenar. Percuma, terus dari browser. Beta Perintis 7 Disember, dibuka umum 12 Disember.">
 <link rel="canonical" href="https://merayap.my/">
 <meta name="theme-color" content="#1A1B3A">
 <meta property="og:type" content="website">
@@ -13,14 +13,14 @@
 <meta property="og:url" content="https://merayap.my/">
 <meta property="og:title" content="Merayap KB · Kota Bharu dalam 3D">
 <meta property="og:description" content="Siapkan quest di mercu tanda, tolong NPC, singgah kedai sebenar. Percuma, terus dari browser.">
-<meta property="og:image" content="https://merayap.my/img/og.jpg">
+<meta property="og:image" content="https://merayap.my/img/og-v2.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Kota Bharu 3D waktu senja dengan logo Merayap KB">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Merayap KB · Kota Bharu dalam 3D">
 <meta name="twitter:description" content="Siapkan quest di mercu tanda, tolong NPC, singgah kedai sebenar. Percuma, terus dari browser.">
-<meta name="twitter:image" content="https://merayap.my/img/og.jpg">
+<meta name="twitter:image" content="https://merayap.my/img/og-v2.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
@@ -64,46 +64,60 @@ input,select{height:52px;border-radius:14px;border:2px solid #D9CDB4;padding:0 1
 .qtag.side{background:var(--teal)}
 .help{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0;padding:0;list-style:none}
 .help li{background:#fff;border-radius:18px;padding:16px 18px;font:700 16px/1.45 var(--body);color:var(--ink)}.help li b{display:block;font:800 19px/1.2 var(--display)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.tile{position:relative;border-radius:24px;overflow:hidden;min-height:300px;display:flex;flex-direction:column;justify-content:flex-end;padding:20px;color:var(--cream);background:#0D0E22 center/cover;box-shadow:0 14px 30px rgba(0,0,0,.3)}
+.tile::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(26,27,58,0) 30%,rgba(26,27,58,.92) 100%)}
+.tile>*{position:relative}.tile h3{margin:6px 0 2px;font:800 26px/1.1 var(--display)}.tile p{margin:0;font:700 15px/1.4 var(--body);color:#E8E0FF}
+.ticks{display:flex;flex-direction:column;gap:14px;margin:0;padding:0;list-style:none}
+.ticks li{display:flex;gap:14px;align-items:center;font:700 17px/1.35 var(--body)}
+.ticks li b{display:block;font:800 21px/1.15 var(--display)}
+.ticks i{flex:none;width:46px;height:46px;border-radius:50%;background:var(--gold);color:var(--ink);display:flex;align-items:center;justify-content:center;font:800 22px/1 var(--display);font-style:normal}
+.sand .ticks li{color:#5A4E6E}.sand .ticks li b{color:var(--ink)}
+.chev{display:flex;flex-wrap:wrap;gap:8px}
+.chev div{flex:1 1 180px;padding:16px 18px 16px 30px;color:var(--ink);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%,18px 50%);display:flex;flex-direction:column;gap:4px}
+.chev div:first-child{clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%);padding-left:18px}
+.chev small{font:800 12px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;opacity:.75}.chev b{font:800 22px/1.1 var(--display)}.chev span{font:700 14px/1.3 var(--body)}
+.honest{border-left:6px solid var(--gold);padding:6px 0 6px 18px;color:#E8E0FF;margin:0;font:700 17px/1.5 var(--body)}
+.honest b{color:var(--cream)}
+footer a{color:var(--gold);font-weight:800}
 footer{padding-block:40px;color:var(--muted);font-size:15px}
 </style>
 </head>
 <body>
 <header class="hero">
   <div class="wrap">
-    <div class="eb">Kota Bharu · Kelantan</div>
+    <div class="launch">Beta Perintis 7 Dis · Dibuka umum 12 Dis</div>
     <div class="logo"><b>Merayap</b><span>KB</span></div>
-    <div class="launch">Beta terbuka · Khamis 11 Disember · 8:30 malam</div>
-    <h1>Main di bandar sebenar. Dapat ganjaran sebenar.</h1>
-    <p style="margin:0;max-width:620px;color:#E8E0FF">Terokai Kota Bharu dalam 3D, siapkan quest di mercu tanda, tolong orang kampung, dan singgah kedai-kedai sebenar. Percuma, terus dari browser.</p>
-    <div class="btns"><a class="btn" href="/kb/">Main sekarang</a><a class="btn ghost" href="#beta">Jadi penguji perintis</a></div>
+    <h1>Kota Bharu sebenar, dalam game.</h1>
+    <p style="margin:0;max-width:560px;color:#E8E0FF">Siapkan quest, tolong orang kampung, singgah kedai sebenar. Percuma, terus dari browser.</p>
+    <div class="btns"><a class="btn" href="/kb/">Main sekarang</a><a class="btn ghost" href="#beta">Jadi Perintis</a></div>
   </div>
 </header>
 
 <section id="misi">
-  <div class="wrap" style="display:flex;flex-direction:column;gap:22px">
-    <div class="eb">Misi Merayap</div>
-    <h2>Bawa orang merayap ke kedai tempatan, dan tunjuk Kelantan kepada dunia.</h2>
-    <div class="grid">
-      <div class="card"><h3>Sokong peniaga tempatan</h3><p>Kedai sebenar di lokasi sebenar. Pemain jumpa kedai dalam game, kemudian singgah di dunia sebenar.</p></div>
-      <div class="card"><h3>Sokong pelancongan negeri</h3><p>Masjid Muhammadi, Pasar Siti Khadijah, Istana Jahar, Pantai Cahaya Bulan: kenal dulu dalam game, datang kemudian.</p></div>
-      <div class="card"><h3>Seronok dulu</h3><p>Ini game, bukan iklan. Cerita, quest dan minigame datang dulu. Tiada paksaan bayar.</p></div>
+  <div class="wrap split">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="eb">Misi Merayap</div>
+      <h2>Bawa orang ke kedai tempatan. Tunjuk Kelantan kepada dunia.</h2>
+      <ul class="ticks">
+        <li><i>1</i><div><b>Sokong peniaga</b>Kedai sebenar, di lokasi sebenar.</div></li>
+        <li><i>2</i><div><b>Sokong pelancongan</b>Kenal mercu tanda dalam game, datang kemudian.</div></li>
+        <li><i>3</i><div><b>Seronok dulu</b>Ini game, bukan iklan. Tiada paksaan bayar.</div></li>
+      </ul>
+      <p class="honest"><b>Telus:</b> Merayap projek perniagaan BinaLab, bukan badan kebajikan. Kami untung bila kedai rakan dapat pelanggan, bukan dari poket pemain. Kupang dalam game tiada nilai tunai.</p>
     </div>
-    <div class="note">
-      <div class="eb" style="color:var(--gold)">Kami telus dengan kau</div>
-      <p><b>Merayap ialah projek perniagaan BinaLab, bukan badan kebajikan.</b> Kami buat duit dari bisnes yang sertai Merayap (yuran bulanan atau komisen), bukan dengan memaksa pemain bayar.</p>
-      <p>Pada masa sama, menyokong peniaga tempatan dan pelancongan Kelantan memang sebahagian misi kami. Merayap ialah salah satu inisiatif ke arah itu. Kupang dalam game tiada nilai tunai.</p>
-    </div>
+    <div class="shot"><img src="/img/kart.jpg" alt="Litar kart di Kota Bharu 3D" loading="lazy"></div>
   </div>
 </section>
 
 <section class="sand" id="quest">
   <div class="wrap" style="display:flex;flex-direction:column;gap:22px">
     <div class="eb" style="color:var(--red)">Cara main</div>
-    <h2>Siapkan quest di mercu tanda. Tolong orang kampung di tepi jalan.</h2>
-    <div class="grid">
-      <div class="card"><span class="qtag">Main quest</span><h3>Mercu tanda Kota Bharu</h3><p>Setiap mercu tanda ada tugas sendiri: gotong-royong di Masjid Muhammadi, cari bahan nasi kerabu di Pasar Siti Khadijah, dan banyak lagi. Siap semua untuk buka daerah seterusnya.</p></div>
-      <div class="card"><span class="qtag side">Side quest</span><h3>NPC perlukan bantuan</h3><p>Pakcik beca, makcik kuih, pelancong sesat. Tolong mereka untuk dapat Kupang, pakaian dalam game, atau baucar dari kedai rakan.</p></div>
-      <div class="card"><span class="qtag" style="background:var(--gold);color:var(--ink)">Pasport</span><h3>Cop setiap tempat</h3><p>Setiap quest yang siap dapat cop dalam Pasport Merayap. Nombor pemain kau kekal selamanya.</p></div>
+    <h2>Quest buka peta. Peta buka kedai.</h2>
+    <div class="tiles">
+      <div class="tile" style="background-image:url(/img/masjid_dusk.jpg)"><span class="qtag">Main quest</span><h3>Di mercu tanda</h3><p>Masjid Muhammadi, Pasar Siti Khadijah… Siap semua, jajahan baru dibuka.</p></div>
+      <div class="tile" style="background-image:url(/img/pasar.jpg)"><span class="qtag side">Side quest</span><h3>Tolong orang kampung</h3><p>Dapat Kupang, baju baru, atau baucar kedai sebenar.</p></div>
+      <div class="tile" style="background-image:url(/img/ikanbakar_dusk.jpg)"><span class="qtag" style="background:var(--gold);color:var(--ink)">Kedai rakan</span><h3>Minigame & Cop</h3><p>Main di kedai dalam game, kumpul cop dalam Pasport.</p></div>
     </div>
   </div>
 </section>
@@ -112,23 +126,22 @@ footer{padding-block:40px;color:var(--muted);font-size:15px}
   <div class="wrap split">
     <div style="display:flex;flex-direction:column;gap:16px">
       <div class="eb">Peta sebenar · dalam kabus</div>
-      <h2>Seluruh Kelantan ikut sempadan sebenar. Kota Bharu dibuka dulu.</h2>
-      <p style="margin:0;color:var(--muted)">Pilih jadi perantau yang balik bercuti atau pelancong dari luar. Tiba dengan ECRL di Tunjong, bas di Lembah Sireh, atau kapal terbang di Pengkalan Chepa.</p>
+      <h2>Kelantan ikut sempadan sebenar. KB dibuka dulu.</h2>
+      <p style="margin:0;color:var(--muted)">Jadi perantau atau pelancong. Tiba naik ECRL di Tunjong, bas di Lembah Sireh, atau kapal terbang di Pengkalan Chepa.</p>
     </div>
-    <div class="shot"><img src="/img/kelantan_map.jpg" alt="Peta 3D Kelantan dengan Kota Bharu terbuka dan jajahan lain dalam kabus" loading="lazy"></div>
+    <div class="shot"><img src="/img/kelantan_map.jpg" alt="Peta 3D Kelantan, Kota Bharu terbuka, jajahan lain dalam kabus" loading="lazy"></div>
   </div>
 </section>
 
 <section id="peta-jalan" style="padding-top:0">
-  <div class="wrap" style="display:flex;flex-direction:column;gap:22px">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:18px">
     <div class="eb">Peta jalan</div>
-    <h2>Merayap tak berhenti di Kota Bharu, kalau kau ada bersama.</h2>
-    <p style="margin:0;color:var(--muted);max-width:760px">Jajahan lain di Kelantan sedang dalam kabus. Bila sambutan cukup, kami buka satu per satu. Lepas Kelantan, edisi Merayap seterusnya ke negeri lain, dengan akaun dan progres yang sama.</p>
-    <div class="road">
-      <div class="on"><small>11 Dis 2026</small><b>Beta Kota Bharu</b><em>Main quest pertama, side quest, Pasport.</em></div>
-      <div><small>Seterusnya</small><b>Kota Bharu penuh</b><em>Semua mercu tanda dan minigame kedai rakan.</em></div>
-      <div><small>Bila ada sambutan</small><b>Jajahan Kelantan</b><em>Pasir Mas, Tumpat, Bachok dan seterusnya.</em></div>
-      <div><small>Bila ada sambutan</small><b>Edisi lain</b><em>Merayap KT, Kuantan, Seremban, KL dan lain-lain.</em></div>
+    <h2>Lepas KB, ke mana? Kau yang tentukan.</h2>
+    <div class="chev">
+      <div style="background:var(--gold)"><small>Dis 2026</small><b>Beta KB</b><span>Quest, Pasport, nombor pemain</span></div>
+      <div style="background:#FFE6A3"><small>Seterusnya</small><b>KB penuh</b><span>Semua mercu tanda & kedai</span></div>
+      <div style="background:#9FE0DC"><small>Bila ramai main</small><b>Kelantan</b><span>Pasir Mas, Tumpat, Bachok…</span></div>
+      <div style="background:#F6B7B2"><small>Bila ramai main</small><b>Edisi lain</b><span>KT, Kuantan, Seremban, KL</span></div>
     </div>
   </div>
 </section>
@@ -136,13 +149,11 @@ footer{padding-block:40px;color:var(--muted);font-size:15px}
 <section class="sand" id="sokong">
   <div class="wrap" style="display:flex;flex-direction:column;gap:20px">
     <div class="eb" style="color:var(--red)">Sokong Merayap</div>
-    <h2>Kedai hanya sertai bila ada pemain. Pemain tu kau.</h2>
-    <p style="margin:0;max-width:760px">Setiap jajahan dan edisi baru bergantung pada berapa ramai yang main. Kau tak perlu keluar duit untuk sokong:</p>
-    <ul class="help">
-      <li><b>Main</b>Log masuk Google supaya progres dan nombor pemain kau disimpan.</li>
-      <li><b>Ajak kawan</b>Kongsi merayap.my dalam group WhatsApp keluarga dan kawan.</li>
-      <li><b>Singgah kedai</b>Jumpa kedai dalam game? Pergi betul-betul, dan bagitahu mereka kau datang dari Merayap.</li>
-      <li><b>Bagi maklum balas</b>Pepijat, idea quest, tempat yang patut ada. Kami baca semua.</li>
+    <h2>Kedai join bila ada pemain. Pemain tu kau.</h2>
+    <ul class="ticks">
+      <li><i>1</i><div><b>Main</b>Log masuk Google, simpan progres & nombor pemain.</div></li>
+      <li><i>2</i><div><b>Ajak kawan</b>Kongsi merayap.my dalam group WhatsApp.</div></li>
+      <li><i>3</i><div><b>Singgah kedai</b>Jumpa dalam game? Pergi betul-betul.</div></li>
     </ul>
     <div class="btns"><a class="btn" href="/kb/">Main sekarang</a></div>
   </div>
@@ -153,30 +164,32 @@ footer{padding-block:40px;color:var(--muted);font-size:15px}
     <div class="shot"><img src="/img/card_fan.jpg" alt="Kad Edisi Merayap: Perintis, Wau Hologram, Emas Senja, Siri Jajahan" loading="lazy"></div>
     <div style="display:flex;flex-direction:column;gap:14px">
       <div class="eb">Kad Edisi Merayap · akan datang</div>
-      <h2>Kumpul semua. Ketuk di kaunter. Dapat Cop Emas.</h2>
-      <p style="margin:0;color:var(--muted)">Kad fizikal pilihan. Cerita dan ganjaran utama sama untuk semua pemain.</p>
+      <h2>Kumpul. Ketuk di kaunter. Cop Emas.</h2>
+      <p style="margin:0;color:var(--muted)">Kad fizikal pilihan. Semua cerita boleh dimain tanpa kad.</p>
     </div>
-  </div>
-</section>
-<section class="sand" id="bisnes">
-  <div class="wrap" style="display:flex;flex-direction:column;gap:24px">
-    <div class="eb" style="color:var(--red)">Untuk bisnes</div>
-    <h2>Kedai anda, dalam peta game Kota Bharu.</h2>
-    <div class="grid">
-      <div class="card"><h3>Lokasi sebenar</h3><p>Kedai anda dipin di kedudukan sebenar dalam peta.</p></div>
-      <div class="card"><h3>Minigame bertema</h3><p>Satu permainan ikut bisnes anda: masak, repair, lumba, servis.</p></div>
-      <div class="card"><h3>Pelanggan datang</h3><p>Lihat Kedai, Arah ke Lokasi, baucar di kaunter, dan Cop Emas.</p></div>
-    </div>
-    <div class="shot"><img src="/img/vendors_row.jpg" alt="Deretan kedai rakan dalam dunia 3D MerayapKB" loading="lazy"></div>
-    <p style="margin:0">Program Rakan Vendor Perintis: percuma 60 hari, satu kedai bagi setiap kategori. Hubungi kami: <span id="contact">[WhatsApp]</span></p>
   </div>
 </section>
 
+<section class="sand" id="bisnes">
+  <div class="wrap split">
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="eb" style="color:var(--red)">Untuk bisnes</div>
+      <h2>Kedai anda, dalam game Kota Bharu.</h2>
+      <ul class="ticks">
+        <li><i>✓</i><div><b>60 hari percuma</b>Program Rakan Vendor Perintis.</div></li>
+        <li><i>✓</i><div><b>Pin lokasi & minigame</b>Ikut jenis bisnes anda.</div></li>
+        <li><i>✓</i><div><b>Pelanggan datang</b>Baucar & Cop Emas di kaunter.</div></li>
+      </ul>
+      <p style="margin:0">Hubungi kami: <span id="contact">[WhatsApp]</span></p>
+    </div>
+    <div class="shot"><img src="/img/vendors_row.jpg" alt="Deretan kedai rakan dalam dunia 3D MerayapKB" loading="lazy"></div>
+  </div>
+</section>
 
 <section class="sand" id="beta" style="border-top:2px solid #E9DCC0">
   <div class="wrap" style="display:flex;flex-direction:column;gap:18px">
-    <div class="eb" style="color:var(--red)">Penguji Perintis</div>
-    <h2>Main dulu sebelum orang lain, dan dapat cop Perintis.</h2>
+    <div class="eb" style="color:var(--red)">Beta Perintis · 7 Disember</div>
+    <h2>Main dulu. Dapat nombor bawah #051.</h2>
     <form id="betaForm" novalidate>
       <label for="bName">Nama</label><input id="bName" name="name" autocomplete="name" required>
       <label for="bWa">Nombor WhatsApp</label><input id="bWa" name="whatsapp" inputmode="tel" autocomplete="tel" required>
@@ -190,7 +203,7 @@ footer{padding-block:40px;color:var(--muted);font-size:15px}
   </div>
 </section>
 
-<footer><div class="wrap">Merayap ialah projek perniagaan BinaLab · Visual konsep, tertakluk kepada perubahan. Nama vendor dipaparkan sebagai contoh sehingga kerjasama disahkan.</div></footer>
+<footer><div class="wrap">Merayap ialah projek perniagaan <b>BinaLab</b> · Visual konsep, tertakluk kepada perubahan. Nama vendor dipaparkan sebagai contoh sehingga kerjasama disahkan.</div></footer>
 <script type="module" src="/src/site/main.ts"></script>
 </body>
 </html>

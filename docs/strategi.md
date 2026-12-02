@@ -472,4 +472,4 @@ Urutan: **pemain datang → PKS untung → data impak → perhatian kerajaan.**
 - **Side quest** dengan NPC: pilihan, tak menghalang kemajuan. Ganjaran: Kupang, wearable (kosmetik), atau baucar vendor.
 - Baucar vendor = nilai dunia sebenar: ditaja vendor, kuota terhad, dikeluarkan dan ditebus hanya melalui `supabase/functions/*`.
 - Kupang kekal tanpa nilai tunai. Hadiah tunai sebenar (jika ada) = pertandingan berhadiah, perlu semakan undang-undang dahulu.
-- Pelan pelancaran: beta terbuka 11 Dis 2026 dengan 3 main quest (ketibaan, Masjid Muhammadi, Pasar Siti Khadijah) dan 6 side quest.
+- Pelan pelancaran: Beta Perintis 7 Dis 2026, dibuka umum 12 Dis 2026, dengan 3 main quest (ketibaan, Masjid Muhammadi, Pasar Siti Khadijah) dan 6 side quest.
