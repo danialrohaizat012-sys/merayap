@@ -1049,9 +1049,21 @@ const MISSIONS = [
   { k: 'Teroka', t: 'Lawat Mos Kart', target: 'Mos Kart' },
   { k: 'Bebas', t: 'Kumpul semua cop di Kota Bharu', target: null },
 ];
+function firstFishingGuide() {
+  return S.mission === 0 && !S.flags.kstDone && !S.flags.kstFish && (!S.flags.tuto || S.flags.firstFishingGuide);
+}
 function updateHUD() {
+  const guided = firstFishingGuide();
+  $('app').classList.toggle('first-fishing', !!guided);
+  if (mode === 'city' || mode === 'ui' || mode === 'fishing') {
+    $('nav').hidden = !!guided;
+    $('mini').hidden = !!guided || !miniOpen;
+  }
   $('kupang').textContent = fmt(S.kupang); $('ppN').textContent = S.stamps.length + '/' + POIS.length;
-  const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)]; $('mK').textContent = S.wp ? 'Navigasi' : m.k; $('mT').textContent = S.wp ? 'Ke ' + S.wp : (S.mission === 0 && kstText()) || m.t;
+  const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)];
+  const waypoint = !guided && S.wp;
+  $('mK').textContent = waypoint ? 'Navigasi' : m.k;
+  $('mT').textContent = waypoint ? 'Ke ' + waypoint : (S.mission === 0 && kstText()) || m.t;
 }
 let toastT = 0;
 function toast(msg, secs = 3.2) { const t = $('toast'); t.textContent = msg; t.hidden = false; toastT = secs; }
@@ -1070,15 +1082,15 @@ function wantLandscape() {
   if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(lock).catch(lock); else lock();
 }
 function checkRotate() {
-  const playing = mode === 'city' || mode === 'state';
+  const playing = (mode === 'city' || mode === 'state') && !firstFishingGuide();
   const portrait = matchMedia('(orientation: portrait)').matches;
   $('rotate').hidden = !(touch && playing && portrait && !rotSkipped);
 }
 $('rotSkip').onclick = () => { rotSkipped = true; checkRotate(); };
 matchMedia('(orientation: portrait)').addEventListener('change', checkRotate);
 
-$('startBtn').onclick = () => { wantLandscape(); $('title').hidden = true; $('pick').hidden = false; };
-$('contBtn').onclick = () => { wantLandscape(); $('title').hidden = true; buildPlayer(); spawn(S.arrival); fade(() => goCity()); };
+$('startBtn').onclick = () => { if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; $('pick').hidden = false; };
+$('contBtn').onclick = () => { if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; buildPlayer(); spawn(S.arrival); fade(goCity); };
 document.querySelectorAll('#pick .card').forEach(c => c.onclick = () => { S.watak = c.dataset.w; S.look = null; save(); $('pick').hidden = true; openLook('arrive'); });
 const ARR = [
   { id: 'ecrl', m: 'ECRL', n: 'Stesen Tunjong', ic: '<path d="M6 3h12a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 11h16M7 21l2-3M17 21l-2-3"/>' },
@@ -1119,7 +1131,11 @@ function showArrival() {
     } };
   tick();
 }
-$('arriveBtn').onclick = () => { wantLandscape(); $('arrive').hidden = true; buildPlayer(); spawn(S.arrival); goState(); toast('Kelantan masih dalam kabus. Mula di Kota Bharu.'); };
+$('arriveBtn').onclick = () => {
+  $('arrive').hidden = true; buildPlayer(); spawn(S.arrival);
+  if (firstFishingGuide()) { fade(goCity); return; }
+  wantLandscape(); goState(); toast('Kelantan masih dalam kabus. Mula di Kota Bharu.');
+};
 
 function goState() {
   mode = 'state'; yawTween = null; stateZooming = false; stateZoomT = 0; checkRotate(); $('mini').hidden = true;
@@ -1128,23 +1144,33 @@ function goState() {
   $('nKel').classList.add('on'); $('nKB').classList.remove('on');
   cityLabels.forEach(l => l.el.style.display = 'none'); copLabels.forEach(l => l.el.style.display = 'none');
 }
+let kstRoute = [];
+function firstKstRoute(arrival) {
+  if (arrival === 'bas') return [[-10, -48], [-30, -48], [-30, 16]];
+  if (arrival === 'udara') return [[72, -8], [-30, -8], [-30, 16]];
+  return [[10, 32], [-30, 32], [-30, 16]];
+}
 function goCity() {
-  mode = 'city'; yawTween = null; if (!cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan, jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
+  kstRoute = firstFishingGuide() && !S.flags.kstAsk ? firstKstRoute(S.arrival) : [];
+  mode = 'city'; yawTween = null; if (!firstFishingGuide() && !cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan, jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
   stateLabels.forEach(l => l.el.style.display = 'none'); updateHUD();
   startCoach();
-  if (!S.seenHint && S.flags.tuto) { $('hint').hidden = false; S.seenHint = true; save(); setTimeout(() => $('hint').hidden = true, 6000); }
+  if (!firstFishingGuide() && !S.seenHint && S.flags.tuto) { $('hint').hidden = false; S.seenHint = true; save(); setTimeout(() => $('hint').hidden = true, 6000); }
 }
-// first-time coach: three short cards the first time the city opens
-const COACH = [
-  ['Langkah 1 / 3', 'Tekan dan seret satu jari di mana-mana atas skrin untuk berjalan. Seret dengan jari kedua untuk pusing pandangan.'],
-  ['Langkah 2 / 3', 'Bar misi di atas tunjuk tempat seterusnya dan jaraknya. Jalan ke arah itu, ikut jalan raya.'],
-  ['Langkah 3 / 3', 'Bila dekat tempat, butang Masuk muncul di bawah. Tekan untuk buat quest dan ambil cop pasport.'],
-];
+// Keep the first visit focused on one destination and one movement hint.
 function startCoach() {
-  if (S.flags.tuto) return; let i = 0; const el = $('coach');
-  const show = () => { $('coachStep').textContent = COACH[i][0]; $('coachText').textContent = COACH[i][1]; $('coachNext').textContent = i === COACH.length - 1 ? 'Faham, jom!' : 'Seterusnya'; el.hidden = false; };
-  const end = () => { el.hidden = true; S.flags.tuto = true; save(); };
-  $('coachNext').onclick = () => { if (++i >= COACH.length) end(); else show(); }; $('coachSkip').onclick = end; setTimeout(() => { if (mode === 'city' && !S.flags.tuto) show(); }, 1800);
+  if (!firstFishingGuide() || S.flags.tuto || S.flags.kstAsk) return;
+  const el = $('coach');
+  $('coachStep').textContent = 'Misi pertama';
+  $('coachText').textContent = touch ? 'Sentuh dan seret untuk berjalan. Ikut anak panah ke KST.' : 'Guna WASD atau kekunci anak panah untuk berjalan. Ikut penunjuk arah ke KST.';
+  $('coachNext').textContent = 'Jom!';
+  $('coachNext').onclick = () => {
+    el.hidden = true;
+    S.flags.firstFishingGuide = true;
+    S.flags.tuto = true;
+    save();
+  };
+  el.hidden = false;
 }
 // villagers say a short line when the player walks past (Kelantan dialect)
 const CHAT = ['"Apa khabar? Mu nok gi mano?"', '"Pasar Siti Khadijah ado kat sano, mari tengok."', '"Kalau lapa, cuba ikan bakar kat tepi sungai."', '"Hari ni panah gak, make air kelapa la."', '"Jange lupa singgah Bazar Tok Guru."', '"Mu dari mano ni? Baru sampai ko?"', '"Nasi kerabu sedap kat sini, serius."', '"Jale elok-elok, kereta banyok."', '"Wakaf Che Yeh bukak petang nanti."', '"Ambo tolong gak kalau mu sesat."'];
@@ -1165,7 +1191,8 @@ $('nZoom').onclick = () => {
 
 function spawn(id) {
   const p = POIS.find(q => q.spawn === id) || POIS.find(q => q.spawn === 'ecrl');
-  player.position.set(p.at[0], 0, p.at[1]); player.rotation.y = 0;
+  const at = S.mission === 0 && S.flags.kstAsk && !S.flags.kstDone ? POIS.find(q => q.name === 'KST Ikan Bakar').at : p.at;
+  player.position.set(at[0], 0, at[1]); player.rotation.y = 0;
 }
 
 /* ----- input ----- */
@@ -1228,17 +1255,25 @@ $('enterBtn').onclick = () => { if (nearPOI) openSheet(nearPOI); };
 window.addEventListener('keydown', e => { if ((e.key === 'e' || e.key === 'Enter') && mode === 'city' && nearPOI && $('sheet').hidden) openSheet(nearPOI); if (e.key === 'Escape') closeAll(); });
 /* ---------------- KST fishing quest ---------------- */
 const KST_NEED = 5; let kstBusy = false, kstCool = 0;
-function kstText() { return S.flags.kstAsk && !S.flags.kstDone ? `Pancing ${Math.min(S.flags.kstFish || 0, KST_NEED)}/${KST_NEED} ekor ikan di sungai untuk KST` : null; }
+function kstText() {
+  if (firstFishingGuide()) return S.flags.kstAsk ? 'Tangkap ikan pertama di KST' : 'Ikut anak panah ke KST Ikan Bakar';
+  if (S.flags.kstAsk && !S.flags.kstDone) return `Pancing ${Math.min(S.flags.kstFish || 0, KST_NEED)}/${KST_NEED} ekor ikan di sungai untuk KST`;
+  return null;
+}
 function kstAsk() { // a villager runs up to the player as they reach KST
-  kstBusy = true; mode = 'ui'; joy.hidden = true; joyId = null; sfx.bite(); const el = $('talk'); el.hidden = false;
-  el.innerHTML = `<div class="eyebrow">Pak Su Mat · KST Ikan Bakar</div><div class="tag" style="font-size:26px;max-width:520px">"Tolong! Tolong! Stok ikan kami habih doh! Mu boleh tolong pancing ${KST_NEED} ekor kat sungai tu? Kawe bayar pitis."</div>
+  if (firstFishingGuide() && !S.flags.tuto) {
+    S.flags.firstFishingGuide = true; S.flags.tuto = true; save();
+  }
+  kstBusy = true; $('coach').hidden = true; mode = 'ui'; joy.hidden = true; joyId = null; sfx.bite(); const el = $('talk'); el.hidden = false;
+  el.innerHTML = `<div class="eyebrow">Pak Su Mat · KST Ikan Bakar</div><div class="tag" style="font-size:26px;max-width:520px">"Tolong! Tolong! Stok ikan kami habih doh! Pinjam joran Pak Su ni. Pancing ${KST_NEED} ekor kat tebing sebelah kedai. Kawe bayar Pitis."</div>
     <div class="lqo"><button class="btn line" id="kYes">Boleh, jom pancing!</button><button class="btn line" id="kNo">Nanti dulu</button></div>`;
   $('kYes').onclick = () => { S.flags.kstAsk = 1; S.flags.kstFish = S.flags.kstFish || 0; save(); updateHUD(); el.hidden = true; mode = 'city'; kstBusy = false; startKstFishing(); };
   $('kNo').onclick = () => { el.hidden = true; mode = 'city'; kstCool = 90; kstBusy = false; toast('Pak Su Mat: "Kalu mu doh sedia, mari semula."'); };
 }
 function startKstFishing(free) {
-  mode = 'ui'; joy.hidden = true; joyId = null; const quest = !free && S.flags.kstAsk && !S.flags.kstDone;
-  startFishing({ need: quest ? KST_NEED : 0, have: quest ? (S.flags.kstFish || 0) : 0, title: quest ? 'Untuk KST' : 'Ikan',
+  $('coach').hidden = true;
+  mode = 'fishing'; joy.hidden = true; joyId = null; const quest = !free && S.flags.kstAsk && !S.flags.kstDone;
+  startFishing({ firstCatch: quest && !S.flags.kstFish, need: quest ? KST_NEED : 0, have: quest ? (S.flags.kstFish || 0) : 0, title: quest ? 'Untuk KST' : 'Ikan',
     onCatch: f => { S.kupang += f.value; S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; if (quest) S.flags.kstFish = (S.flags.kstFish || 0) + 1; save(); updateHUD(); sfx.coin(); },
     onDone: () => { S.flags.kstDone = true; S.kupang += 100; if (S.mission === 0) S.mission = 1; const kst = POIS.find(q => q.name === 'KST Ikan Bakar'); if (kst) giveStamp(kst); save(); updateHUD(); mode = 'ui';
       const el = $('talk'); el.hidden = false; el.innerHTML = `<div class="eyebrow">Pak Su Mat</div><div class="tag" style="font-size:26px;max-width:520px">"Alhamdulillah! Cukup ${KST_NEED} ekor. Ini upah mu: 100 pitis. Datanglah makan ikan bakar kat sini."</div><div class="pill" style="font-size:22px"><span class="coin">P</span>+100 pitis</div><button class="btn" id="kOk">Terima kasih</button>`; sfx.coin(); $('kOk').onclick = () => { el.hidden = true; mode = 'city'; toast('Seterusnya: ' + MISSIONS[S.mission].t); }; },
@@ -1287,6 +1322,11 @@ function runKart(net) {
     } });
 }
 function openSheet(p) {
+  if (firstFishingGuide() && p.name === 'KST Ikan Bakar') {
+    if (S.flags.kstAsk) startKstFishing();
+    else kstAsk();
+    return;
+  }
   mode = 'ui'; $('prompt').hidden = true; joy.hidden = true; joyId = null;
   const vendor = p.kind === 'v', has = S.stamps.includes(p.stamp);
   $('sheetIn').innerHTML = `<div class="grab"></div>
@@ -1446,6 +1486,8 @@ function tick() {
   carT -= dt; if (carT <= 0) { carT = 4 + Math.random() * 8; if (mode === 'city' && $('title').hidden) sfx.car(undefined, .8); } // distant traffic now and then
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
   $('clock').textContent = fmtMin(myMinutes()).replace(' tengah hari', ' tgh hari');
+  // The fishing canvas covers the city; keep its frame budget available.
+  if (mode === 'fishing') { requestAnimationFrame(tick); return; }
   if (mode === 'kart') { if (raceCtl) { raceCtl.update(dt); renderer.render(city, raceCtl.camera); } requestAnimationFrame(tick); return; }
   if (mode === 'look') renderLook(dt); else { const inCity = mode === 'city' || (mode === 'ui' && !$('hud').hidden); if (inCity) renderCity(dt); else renderState(dt); }
   requestAnimationFrame(tick);
@@ -1682,23 +1724,30 @@ function renderCity(dt) {
   smoke.forEach(s => { s.userData.t = (s.userData.t + dt * .35) % 1; const t = s.userData.t; s.position.set(-37.5 + Math.sin(t * 9) * .6, 2.4 + t * 7, 16 + Math.cos(t * 7) * .6); s.scale.setScalar(.5 + t * 1.4); s.material.opacity = .55 * (1 - t); });
   // POIs: proximity, stamps, labels
   let best = null, bd = 1e9;
-  POIS.forEach(p => { const dx = player.position.x - p.at[0], dz = player.position.z - p.at[1], dd = Math.hypot(dx, dz); if (dd < p.r * .6 && dd < bd) { bd = dd; best = p; } if (dd < p.r * .6 && mode === 'city') giveStamp(p); });
-  nearPOI = mode === 'city' ? best : null;
+  POIS.forEach(p => { const dx = player.position.x - p.at[0], dz = player.position.z - p.at[1], dd = Math.hypot(dx, dz); if (dd < p.r * .6 && dd < bd) { bd = dd; best = p; } if (dd < p.r * .6 && mode === 'city' && (p.name !== 'KST Ikan Bakar' || S.flags.kstDone)) giveStamp(p); });
+  const guided = firstFishingGuide();
+  const atKst = best?.name === 'KST Ikan Bakar';
+  nearPOI = mode === 'city' && (!guided || atKst) ? best : null;
   $('prompt').hidden = !nearPOI; if (nearPOI) $('enterBtn').textContent = (nearPOI.kind === 'v' ? 'Masuk ' : 'Lihat ') + nearPOI.name;
-  cityLabels.forEach(l => placeLabel(l.el, l.p.pos, cityCam, 150));
-  copLabels.forEach(l => { tmpV.copy(l.g.position); tmpV.y = 4.3; placeLabel(l.el, tmpV, cityCam, 70); });
-  copCool = Math.max(0, copCool - dt); npcChat(dt); kstCool = Math.max(0, kstCool - dt);
+  cityLabels.forEach(l => {
+    if (guided && l.p.name !== 'KST Ikan Bakar') l.el.style.display = 'none';
+    else placeLabel(l.el, l.p.pos, cityCam, 150);
+  });
+  copLabels.forEach(l => { if (guided) { l.el.style.display = 'none'; return; } tmpV.copy(l.g.position); tmpV.y = 4.3; placeLabel(l.el, tmpV, cityCam, 70); });
+  copCool = Math.max(0, copCool - dt); if (!guided) npcChat(dt); kstCool = Math.max(0, kstCool - dt);
   if (mode === 'city' && !S.flags.kstAsk && !kstBusy && kstCool <= 0 && $('sheet').hidden && $('title').hidden) { const k = POIS.find(q => q.name === 'KST Ikan Bakar'); if (k && Math.hypot(k.pos.x - player.position.x, k.pos.z - player.position.z) < 18) kstAsk(); }
-  if (mode === 'city' && copCool <= 0) for (const c of COPS) if (Math.hypot(c.position.x - player.position.x, c.position.z - player.position.z) < 6) {
+  if (!guided && mode === 'city' && copCool <= 0) for (const c of COPS) if (Math.hypot(c.position.x - player.position.x, c.position.z - player.position.z) < 6) {
     copCool = 20; toast(S.licence ? 'Polis Trafik: "Lesen mu doh ado? Bagus. Pandu elok-elok, jange laju sangat."' : 'Polis Trafik: "Hoi, jale elok-elok! Nok bawok kereta kena ado lesen. Gi JPJ ambik ujian dulu."', 4.5); break;
   }
   // mission marker
   const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)]; const mt = m.target && POIS.find(p => p.name === m.target);
-  const wpP = S.wp && POIS.find(p => p.name === S.wp); const tgt = wpP || mt;
+  const wpP = !guided && S.wp && POIS.find(p => p.name === S.wp); const tgt = wpP || mt;
   if (wpP && Math.hypot(player.position.x - wpP.at[0], player.position.z - wpP.at[1]) < wpP.r * .6) { toast('Sampai: ' + wpP.name); S.wp = null; save(); updateHUD(); }
   if (tgt) {
-    marker.visible = true; marker.position.set(tgt.pos.x, tgt.pos.y + 4 + Math.sin(time * 3) * .8, tgt.pos.z); marker.rotation.y = time * 2;
-    const dist = Math.hypot(player.position.x - tgt.at[0], player.position.z - tgt.at[1]); { const dx = tgt.at[0] - player.position.x, dz = tgt.at[1] - player.position.z, c = Math.cos(cityYaw), sn = Math.sin(cityYaw), sx = dx * c - dz * sn, sz = dx * sn + dz * c, rot = Math.atan2(sx, -sz); $('mD').innerHTML = `<svg width="18" height="18" viewBox="0 0 16 16" style="transform:rotate(${rot}rad);vertical-align:-3px;margin-right:5px" aria-hidden="true"><path d="M8 1l6 13-6-3-6 3z" fill="#E03E36" stroke="#1A1B3A" stroke-width="1.4" stroke-linejoin="round"/></svg>` + Math.round(dist * 4) + ' m'; }
+    marker.visible = !guided; marker.position.set(tgt.pos.x, tgt.pos.y + 4 + Math.sin(time * 3) * .8, tgt.pos.z); marker.rotation.y = time * 2;
+    if (guided && kstRoute.length && Math.hypot(player.position.x - kstRoute[0][0], player.position.z - kstRoute[0][1]) < 2) kstRoute.shift();
+    const [tx, tz] = (guided && !S.flags.kstAsk && kstRoute[0]) || tgt.at;
+    const dist = Math.hypot(player.position.x - tx, player.position.z - tz); { const dx = tx - player.position.x, dz = tz - player.position.z, c = Math.cos(cityYaw), sn = Math.sin(cityYaw), sx = dx * c - dz * sn, sz = dx * sn + dz * c, rot = Math.atan2(sx, -sz); $('mD').innerHTML = `<svg width="18" height="18" viewBox="0 0 16 16" style="transform:rotate(${rot}rad);vertical-align:-3px;margin-right:5px" aria-hidden="true"><path d="M8 1l6 13-6-3-6 3z" fill="#E03E36" stroke="#1A1B3A" stroke-width="1.4" stroke-linejoin="round"/></svg>` + Math.round(dist * 4) + ' m'; }
     if (!wpP && S.mission > 0 && S.mission < MISSIONS.length - 1 && m.target === tgt.name && (m.done ? m.done() : dist < tgt.r * .6)) completeMission(m);
   } else { marker.visible = false; $('mD').textContent = S.stamps.length + '/' + POIS.length; }
   renderer.render(city, cityCam);

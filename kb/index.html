@@ -119,6 +119,8 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .mg{background:var(--ink);color:var(--cream);border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .btn.line{background:transparent;border:3px solid var(--ink);color:var(--ink);box-shadow:none;height:50px;font-size:16px;border-radius:16px}
+.first-fishing #hud .row,.first-fishing #compass{display:none}
+.first-fishing #coach{top:calc(env(safe-area-inset-top,0px) + 82px);bottom:auto}
 #coach{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 132px);z-index:45;display:flex;justify-content:center;padding:0 16px;pointer-events:none}#coach .cc{pointer-events:auto;width:min(420px,100%);background:var(--ink);border:3px solid var(--gold);border-radius:20px;padding:14px 16px;box-shadow:0 12px 30px rgba(0,0,0,.5);color:var(--cream)}#coach .cs{font:900 11px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}#coach .ct{font:700 16px/1.35 var(--body);margin-bottom:10px}#coach .cb{display:flex;justify-content:space-between;align-items:center}
 @media (orientation:landscape) and (max-height:500px){#coach{top:auto;bottom:8px;justify-content:flex-end;padding-right:70px}#coach .cc{width:min(420px,52%);padding:10px 14px}}
 #toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 168px);transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--cream);border:2px solid var(--gold);border-radius:16px;padding:11px 16px;font:800 14px/1.3 var(--body);max-width:min(380px,88vw);text-align:center;pointer-events:none}
@@ -133,12 +135,13 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .slot .st{font:800 11.5px/1 var(--body);padding:4px 8px;border-radius:999px;background:var(--cream);color:var(--ink)}
 .res{background:rgba(26,27,58,.94);gap:14px;text-align:center}
 .stars{display:flex;gap:6px;align-items:flex-end}
-#fishing{position:fixed;inset:0;z-index:80;background:#0F4660;touch-action:none;user-select:none}#fishing canvas{position:absolute;inset:0;touch-action:none}
+#fishing{position:fixed;inset:0;z-index:80;background:#0F4660;touch-action:none;user-select:none}#fishing .friver{position:absolute;inset:0;touch-action:none}
 #fishing .fh{position:absolute;left:0;right:0;top:max(12px,env(safe-area-inset-top,0px));display:flex;justify-content:space-between;align-items:center;padding:0 14px;pointer-events:none}#fishing .fcount{background:var(--ink);color:var(--cream);border:2px solid var(--gold);border-radius:999px;padding:8px 16px;font:800 18px var(--display)}
 #fishing .fx{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);background:var(--ink);color:var(--cream);font:800 26px/1 var(--display);cursor:pointer}
 #fishing .fmsg{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);text-align:center;color:#FFF7E6;font:700 17px/1.35 var(--body);text-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none}#fishing .fmsg .hot{font:800 30px var(--display);color:#FFC93C}
 #fishing .fbtns{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;flex-direction:column;align-items:center;gap:6px}
-#fishing .fcard{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);background:#FFF7E6;border:4px solid var(--gold);border-radius:24px;padding:18px 28px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:sceneIn .3s ease-out both}#fishing .fn{font:800 38px/1 var(--display)}#fishing .fs{font:800 16px var(--body);color:#5A4E6E;margin:6px 0}#fishing .fv{font:800 24px var(--display);color:#1A1B3A}
+#fishing .fcard{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);background:#FFF7E6;border:4px solid var(--gold);border-radius:24px;padding:18px 28px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:fishCardIn .3s ease-out both}@keyframes fishCardIn{from{opacity:0}to{opacity:1}}#fishing .fn{font:800 38px/1 var(--display)}#fishing .fs{font:800 16px var(--body);color:#5A4E6E;margin:6px 0}#fishing .fmodel{display:block;width:144px;height:70px;margin:0 auto 6px}#fishing .fmotion{color:#FFF7E6;font-size:14px;min-height:44px}
+#fishing .fv{font:800 24px var(--display);color:#1A1B3A}
 .lkname{width:100%;box-sizing:border-box;height:44px;border-radius:14px;border:2px solid rgba(255,247,230,.25);background:rgba(255,247,230,.08);color:var(--cream);font:800 17px var(--display);padding:0 14px}.lkname:focus{outline:0;border-color:var(--gold)}#race{position:fixed;inset:0;z-index:60;pointer-events:none;color:var(--cream);font-family:var(--body)}#race button{pointer-events:auto}
 #race .rtop{position:absolute;left:12px;right:12px;top:max(10px,env(safe-area-inset-top,0px));display:flex;gap:10px;align-items:center}#race .rpos{font:800 38px/1 var(--display);background:var(--ink);border:3px solid var(--gold);border-radius:16px;padding:6px 14px;color:var(--gold)}#race .rlap,#race .rtime{font:800 17px var(--display);background:var(--ink);border:2px solid rgba(255,247,230,.3);border-radius:999px;padding:7px 13px}#race .rx{margin-left:auto;width:42px;height:42px;border-radius:50%;border:2px solid var(--gold);background:var(--ink);color:var(--cream);font:800 24px/1 var(--display);cursor:pointer}
 #race .ritem{position:absolute;right:12px;top:calc(max(10px,env(safe-area-inset-top,0px)) + 64px);width:150px;background:var(--ink);border:3px dashed rgba(255,247,230,.35);border-radius:16px;padding:8px 10px;text-align:center}#race .ritem.has{border-style:solid}#race .ritem b{display:block;font:800 17px var(--display)}#race .ritem small{font:700 11px var(--body);color:#C9C6E8}
@@ -357,7 +360,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <div id="talk" class="ov res" hidden></div>
   <div id="bag" class="ov res" hidden></div>
   <div id="profile" class="ov res" hidden></div>
-  <div id="coach" hidden><div class="cc"><div class="cs" id="coachStep"></div><div class="ct" id="coachText"></div><div class="cb"><button class="linkbtn" id="coachSkip">Langkau</button><button class="btn" id="coachNext" style="height:44px;font-size:16px">Seterusnya</button></div></div></div>
+  <div id="coach" hidden><div class="cc"><div class="cs" id="coachStep"></div><div class="ct" id="coachText"></div><div class="cb"><button class="btn" id="coachNext" style="height:44px;font-size:16px">Jom!</button></div></div></div>
   <div id="toast" hidden></div>
   <div id="rotate" hidden role="dialog" aria-label="Pusing telefon">
     <div class="ph" aria-hidden="true"></div>
