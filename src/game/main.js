@@ -1,3 +1,4 @@
+import { openPenalties } from './penalties.js';
 // @ts-nocheck
 // MerayapKB game (prototype port). Plain JS module; typed modules live in src/lib.
 import * as THREE from 'three';
@@ -566,7 +567,7 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
     box(2.1, .75, .12, '#FFF2CC', x + dx, 14, z + dz + (dz < 0 ? .32 : -.32), { cast: false });
   });
   addCol(x, z, 32, 26);
-  poi({ name: 'Stadium', kind: 'l', pos: new THREE.Vector3(x, 18, z), r: 18, stamp: 'Stadium', sub: 'Acara minggu ini', game: 'soon', mg: 'Sepakan Penalti', desc: 'Acara minggu ini. Minggu depan: lari 100m.', at: [x, z - 16], isEvent: true });
+  poi({ name: 'Stadium', kind: 'l', pos: new THREE.Vector3(x, 18, z), r: 18, stamp: 'Stadium', sub: 'Acara minggu ini', game: 'penalties', mg: 'Sepakan Penalti', desc: 'Lima sepakan. Skor terbaik masuk papan kedudukan minggu ini.', at: [x, z - 16], isEvent: true });
 })();
 // Mos Kart circuit, laid out from the club's concept plan (V2, 2 Dis 2026): start straight at the bottom, a small inner hairpin,
 // a long diagonal, a deep U and a big sweeping left side. Plan pixels are mapped to world units; tracing is approximate (plan has no scale).
@@ -1372,13 +1373,13 @@ function openSheet(p) {
     ${p.mg ? `<div class="mg"><div class="coin" style="width:46px;height:46px;font-size:18px;border-radius:14px">&#9654;</div><div><div style="font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">${p.isEvent ? 'Acara' : 'Minigame'}</div><div style="font:800 19px/1.15 var(--display)">${p.mg}</div><div style="font:700 13px/1.35 var(--body);color:var(--muted)">${p.desc}</div></div></div>` : `<div style="font:700 15px/1.45 var(--body);color:#5A4E6E">Mercu tanda Kota Bharu. Singgah untuk dapat cop dalam Pasport Merayap.</div>`}
     <div style="font:700 13.5px/1.3 var(--body);color:#5A4E6E">Cop pasport: <b style="color:var(--ink)">${has ? 'Dah dapat' : 'Belum dapat'}</b></div>
     ${p.name === 'KST Ikan Bakar' && !S.flags.kstDone ? `<button class="btn red" id="fishBtn">${S.flags.kstAsk ? 'Pancing ikan (' + (S.flags.kstFish || 0) + '/' + KST_NEED + ')' : 'Pak Su Mat nak jumpa mu'}</button>` : ''}
-    ${p.mg ? `<button class="btn ${p.name === 'KST Ikan Bakar' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Lumba sekarang' : 'Main (akan datang)'}</button>` : ''}
+    ${p.mg ? `<button class="btn ${p.name === 'KST Ikan Bakar' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'penalties' ? 'Buka acara stadium' : p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Lumba sekarang' : 'Main (akan datang)'}</button>` : ''}
     ${p.game === 'kart' ? '<button class="btn line" id="kartNet">Lumba dengan kawan (online)</button>' : ''}
     ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
     ${p.name === 'KST Ikan Bakar' && S.flags.kstDone ? '<button class="btn line" id="fishFree">Memancing di sungai</button>' : ''}
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
-  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'kart') { closeSheet(); runKart(); } else toast(p.mg + ' akan dibuka dalam beta.'); };
+  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'kart') { closeSheet(); runKart(); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
   if ($('fishFree')) $('fishFree').onclick = () => { closeSheet(); startKstFishing(true); };
@@ -1598,6 +1599,11 @@ function openProfile() {
   $('pfClose').onclick = close; $('pfLook').onclick = () => { close(); openLook(was === 'title' ? 'arrive' : 'city'); };
   $('pfPP').onclick = () => { close(); openPassport(); };
   snapAvatar().then(url => { const av = $('pfAv'); if (av && url) av.innerHTML = `<img src="${url}" alt="Watak kau">`; });
+}
+if (new URLSearchParams(location.search).has('stadium')) {
+  const button = document.createElement('button');
+  button.className = 'btn red'; button.textContent = 'Acara stadium';
+  button.onclick = openPenalties; $('startBtn').before(button);
 }
 // test shortcut: merayap.my/kb/?memancing adds an "Uji memancing" button on the title screen (opens the fishing game straight away)
 if (/[?&]lumba\b/.test(location.search)) { const b = document.createElement('button'); b.className = 'btn red'; b.textContent = 'Uji lumba kart'; b.onclick = () => { $('title').hidden = true; S.watak = S.watak || 'pelancong'; buildPlayer(); spawn(S.arrival || 'ecrl'); goCity(); runKart(); }; $('startBtn').before(b); }
