@@ -1019,7 +1019,7 @@ function showArrival() {
       setTimeout(() => { // collapse the other tickets and play the arrival scene
         els.forEach((e, j) => { if (j !== pick) e.style.display = 'none'; });
         const sc = document.createElement('div'); sc.className = 'scene'; sc.innerHTML = SCENES[S.arrival](); box.after(sc); ARR_SFX[S.arrival]();
-        setTimeout(() => { $('arriveBtn').textContent = 'Turun di ' + ARR[pick].n.split(' ').slice(-1)[0]; $('arriveBtn').hidden = false; }, 4700);
+        setTimeout(() => { $('arriveBtn').textContent = 'Turun di ' + ARR[pick].n; $('arriveBtn').hidden = false; }, 4700);
       }, 900);
     } };
   tick();
