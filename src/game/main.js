@@ -29,12 +29,27 @@ function showPlayer(p) {
   $('perintisLink').hidden = p.title !== 'Pemain';
   if (p.title !== 'Pemain') $('perintisForm').hidden = true;
 }
+// Sign-up lock: until public launch only beta testers (Perintis / Pengasas) may register or sign in.
+// Guests (anonymous play) are never blocked. The lock lifts by itself at 12 Dis 2026 00:00 Malaysia time.
+const SIGNUP_OPEN_AT = Date.UTC(2026, 11, 11, 16, 0);
+const signupOpen = () => Date.now() >= SIGNUP_OPEN_AT || (typeof location !== 'undefined' && /[?&]open=1\b/.test(location.search) && import.meta.env.DEV);
+const BETA_KEY = 'merayap_beta_code';
+const isBeta = p => !!p && p.title !== 'Pemain';
 if (supabase) {
   // The session lives in this browser's storage, so players stay signed in until they press Log keluar.
   async function refreshAccount() {
     const a = await accountInfo();
     const google = a && a.kind === 'google';
+    if (google) {
+      let pl = await getMyPlayer(), pending = null; try { pending = localStorage.getItem(BETA_KEY); } catch (e) {}
+      if (pending && !isBeta(pl)) { const r = await claimPerintis(pending); if (r.ok) { pl = r.player; toast('Selamat datang, ' + pl.title + ' ' + fmtNo(pl.player_no) + '!'); } else toast(r.error); }
+      try { localStorage.removeItem(BETA_KEY); } catch (e) {}
+      if (!signupOpen() && !isBeta(pl)) { // not a beta tester yet: back to guest play
+        await signOut(); toast('Pendaftaran dibuka 12 Dis. Buat masa ni beta tester sahaja. Kau masih boleh main sebagai tetamu.'); return;
+      }
+    }
     $('googleBtn').hidden = !!google;
+    $('googleBtn').textContent = signupOpen() ? 'Simpan progres dengan Google' : '🔒 Daftar / log masuk (beta tester)';
     $('acct').hidden = !google;
     if (google) {
       $('acctName').textContent = a.name || 'akaun Google';
@@ -49,12 +64,20 @@ if (supabase) {
   }
   refreshAccount();
   supabase.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') refreshAccount(); });
-  $('googleBtn').onclick = () => signInWithGoogle();
+  $('googleBtn').onclick = () => {
+    if (signupOpen()) { signInWithGoogle(); return; }
+    $('lockNote').hidden = false; $('betaLogin').hidden = false; $('perintisForm').hidden = !$('perintisForm').hidden; // locked: beta testers use a code or an existing account
+  };
+  $('betaLogin').onclick = () => signInWithGoogle();
   $('logoutBtn').onclick = async () => { await signOut(); toast('Dah log keluar. Progres masih ada dalam akaun Google kau.'); };
   $('perintisLink').onclick = () => { $('perintisForm').hidden = !$('perintisForm').hidden; };
   $('perintisForm').onsubmit = async e => {
-    e.preventDefault(); const msg = $('perintisMsg'); msg.textContent = 'Menyemak kod…';
-    const r = await claimPerintis($('perintisCode').value);
+    e.preventDefault(); const msg = $('perintisMsg'), code = $('perintisCode').value.trim();
+    if (!PLAYER) { // guest: keep the code, sign in with Google, and the code is claimed when this page comes back
+      try { localStorage.setItem(BETA_KEY, code); } catch (er) {} msg.textContent = 'Membuka log masuk Google…'; signInWithGoogle(); return;
+    }
+    msg.textContent = 'Menyemak kod…';
+    const r = await claimPerintis(code);
     if (r.ok) { showPlayer(r.player); msg.textContent = ''; toast('Selamat datang, ' + r.player.title + ' ' + fmtNo(r.player.player_no) + '!'); }
     else msg.textContent = r.error;
   };

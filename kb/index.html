@@ -8,9 +8,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Merayap KB">
-<link rel="apple-touch-icon" href="/kb/icon-192.png">
+
 <title>Main Merayap KB</title>
 <meta name="description" content="Merayap Kota Bharu dalam 3D. Siapkan quest, tolong NPC, singgah kedai sebenar. Percuma, terus dari browser.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#1A1B3A">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Merayap">
@@ -244,7 +247,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 
   <div id="title" class="ov">
     <div class="eyebrow">Kota Bharu · Kelantan</div>
-    <div class="logo"><b>Merayap</b><span>KB</span></div>
+    <img class="mark" src="/logo-mark.svg" width="96" height="96" alt="" style="display:block;margin:0 auto 6px;width:clamp(88px,22vw,120px);height:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))"><div class="logo"><b>Merayap</b><span>KB</span></div>
     <div class="tag">Main di bandar sebenar.<br>Dapat ganjaran sebenar.</div>
     <div class="small">Apa khabar? Jom kito jale!</div>
     <div class="col" style="margin-top:18px">
@@ -256,8 +259,10 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
       <div id="playerBadge" class="pbadge" hidden></div>
       <button class="linkbtn" id="perintisLink" hidden>Ada kod Perintis?</button>
       <form id="perintisForm" class="pform" hidden>
-        <label for="perintisCode" class="small">Kod jemputan Perintis</label>
-        <div class="row"><input id="perintisCode" autocomplete="off" autocapitalize="characters" placeholder="PERINTIS-XXXX-XXXX" required><button class="btn" type="submit" style="height:48px;font-size:17px">Tuntut</button></div>
+        <div class="small" id="lockNote" hidden>🔒 Pendaftaran dibuka kepada semua pada 12 Dis 2026. Sekarang untuk beta tester sahaja. Tetamu boleh terus main tanpa daftar.</div>
+        <label for="perintisCode" class="small">Kod jemputan beta tester</label>
+        <div class="row"><input id="perintisCode" autocomplete="off" autocapitalize="characters" placeholder="PERINTIS-XXXX-XXXX" required><button class="btn" type="submit" style="height:48px;font-size:17px" id="perintisGo">Tuntut &amp; masuk</button></div>
+        <button class="linkbtn" type="button" id="betaLogin" hidden style="font-size:14px">Dah ada akaun beta? Log masuk dengan Google</button>
         <div class="small" id="perintisMsg" role="status" aria-live="polite"></div>
       </form>
     </div>

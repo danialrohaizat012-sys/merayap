@@ -1,5 +1,16 @@
 [
  {
+  "v": "0.22",
+  "d": "2026-12-02",
+  "t": "14:22",
+  "title": "Logo dan ikon baru",
+  "items": [
+   "Logo Merayap baru: wau bulan berwarna-warni, dalam game dan di merayap.my",
+   "Ikon PWA baru yang lebih cantik (letak di skrin utama telefon)",
+   "Pendaftaran dikunci sehingga 12 Dis: beta tester guna kod Perintis, tetamu masih boleh main tanpa daftar"
+  ]
+ },
+ {
   "v": "0.21",
   "d": "2026-12-02",
   "t": "14:20",
