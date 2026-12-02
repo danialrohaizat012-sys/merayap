@@ -37,6 +37,13 @@ export const sfx = {
   draw() { if (!ac()) return; const t = now(); noise(t, .35, .1, { type: 'bandpass', f0: 500, f1: 3500, q: 1.2, a: .05 }); [72, 76, 79, 84].forEach((m, i) => osc('sine', N(m), t + .28 + i * .09, 1.1, .1, { rel: .9 })); },
   card() { if (!ac()) return; const t = now(); noise(t, .22, .08, { type: 'bandpass', f0: 700, f1: 4000, q: 1, a: .03 }); osc('sine', N(79), t + .18, .7, .09, { rel: .6 }); osc('sine', N(84), t + .27, .9, .09, { rel: .8 }); },
   stamp() { if (!ac()) return; const t = now() + .28; noise(t, .12, .4, { f0: 220, f1: 70, a: .003, rel: .1 }); osc('sine', 90, t, .22, .22, { f1: 50, a: .003, rel: .2 }); noise(t + .02, .18, .07, { type: 'highpass', f0: 2500, f1: 1500, a: .004, rel: .15 }); noise(t - .28, .26, .05, { type: 'bandpass', f0: 800, f1: 2400, q: 1, a: .12, rel: .1 }); },
+  // fishing
+  cast() { if (!ac()) return; const t = now(); noise(t, .45, .1, { type: 'bandpass', f0: 500, f1: 2600, q: 1.1, a: .06, rel: .3 }); osc('sine', 330, t, .3, .03, { f1: 220 }); },
+  splash(big = false) { if (!ac()) return; const t = now(); noise(t, big ? .7 : .45, big ? .22 : .14, { type: 'lowpass', f0: 3000, f1: 400, a: .005, rel: big ? .55 : .35 }); noise(t + .03, .3, .06, { type: 'highpass', f0: 3500, f1: 2500, a: .005, rel: .25 }); osc('sine', 170, t, .2, .06, { f1: 80 }); },
+  bite() { if (!ac()) return; const t = now(); osc('square', 880, t, .12, .06, { cutoff: 2600 }); osc('square', 1175, t + .13, .16, .06, { cutoff: 2600 }); this.splash(); },
+  reel() { if (!ac()) return; const t = now(); noise(t, .03, .08, { type: 'bandpass', f0: 2200, f1: 1600, q: 5, a: .002, rel: .025 }); },
+  snap() { if (!ac()) return; const t = now(); noise(t, .08, .3, { type: 'highpass', f0: 4000, f1: 2500, a: .002, rel: .07 }); osc('triangle', 300, t + .05, .35, .07, { f1: 110, rel: .3 }); },
+  fish() { if (!ac()) return; const t = now(); this.splash(true); [72, 76, 79, 84].forEach((m, i) => osc('triangle', N(m), t + .25 + i * .1, .5, .09, { rel: .4 })); },
   coin() { if (!ac()) return; const t = now(); osc('square', N(83), t, .08, .04, { cutoff: 3000 }); osc('square', N(88), t + .07, .35, .04, { cutoff: 3000, rel: .3 }); },
   // a passing car: engine hum with a doppler bend, tyre hiss, sometimes a short honk
   car(pan = (Math.random() < .5 ? -1 : 1) * (.3 + Math.random() * .6), vol = 1, honk = Math.random() < .12) {

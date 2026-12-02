@@ -18,7 +18,7 @@ export async function ensureSession(): Promise<string | null> {
 
 /**
  * Google login. If the player is already playing as a guest (anonymous), the Google identity is LINKED to the
- * same user, so stamps and Kupang are kept. Otherwise a normal Google sign-in starts.
+ * same user, so stamps and Pitih are kept. Otherwise a normal Google sign-in starts.
  * Needs: Supabase Auth → Providers → Google enabled, and "Manual linking" turned on for identity linking.
  */
 export async function signInWithGoogle(): Promise<void> {

@@ -6,6 +6,7 @@ import MY from '../data/malaysia.json';
 import * as CH from './chars.js';
 import * as CB from './chibi.js';
 import { sfx } from './sfx.js';
+import { startFishing } from './fishing.js';
 import CHANGELOG from '../data/changelog.json';
 import { music } from './audio.js';
 import { queueSync, loadProgress } from '../lib/sync';
@@ -998,7 +999,7 @@ const MISSIONS = [
 ];
 function updateHUD() {
   $('kupang').textContent = fmt(S.kupang); $('ppN').textContent = S.stamps.length + '/' + POIS.length;
-  const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)]; $('mK').textContent = S.wp ? 'Navigasi' : m.k; $('mT').textContent = S.wp ? 'Ke ' + S.wp : m.t;
+  const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)]; $('mK').textContent = S.wp ? 'Navigasi' : m.k; $('mT').textContent = S.wp ? 'Ke ' + S.wp : (S.mission === 0 && kstText()) || m.t;
 }
 let toastT = 0;
 function toast(msg, secs = 3.2) { const t = $('toast'); t.textContent = msg; t.hidden = false; toastT = secs; }
@@ -1173,6 +1174,24 @@ function updateCompass() { const show = mode === 'state' || mode === 'city', y =
 let nearPOI = null;
 $('enterBtn').onclick = () => { if (nearPOI) openSheet(nearPOI); };
 window.addEventListener('keydown', e => { if ((e.key === 'e' || e.key === 'Enter') && mode === 'city' && nearPOI && $('sheet').hidden) openSheet(nearPOI); if (e.key === 'Escape') closeAll(); });
+/* ---------------- KST fishing quest ---------------- */
+const KST_NEED = 5; let kstBusy = false, kstCool = 0;
+function kstText() { return S.flags.kstAsk && !S.flags.kstDone ? `Pancing ${Math.min(S.flags.kstFish || 0, KST_NEED)}/${KST_NEED} ekor ikan di sungai untuk KST` : null; }
+function kstAsk() { // a villager runs up to the player as they reach KST
+  kstBusy = true; mode = 'ui'; joy.hidden = true; joyId = null; sfx.bite(); const el = $('talk'); el.hidden = false;
+  el.innerHTML = `<div class="eyebrow">Pak Su Mat · KST Ikan Bakar</div><div class="tag" style="font-size:26px;max-width:520px">"Tolong! Tolong! Stok ikan kami habih doh! Mu boleh tolong pancing ${KST_NEED} ekor kat sungai tu? Kawe bayar pitih."</div>
+    <div class="lqo"><button class="btn line" id="kYes">Boleh, jom pancing!</button><button class="btn line" id="kNo">Nanti dulu</button></div>`;
+  $('kYes').onclick = () => { S.flags.kstAsk = 1; S.flags.kstFish = S.flags.kstFish || 0; save(); updateHUD(); el.hidden = true; mode = 'city'; kstBusy = false; startKstFishing(); };
+  $('kNo').onclick = () => { el.hidden = true; mode = 'city'; kstCool = 90; kstBusy = false; toast('Pak Su Mat: "Kalu mu doh sedia, mari semula."'); };
+}
+function startKstFishing(free) {
+  mode = 'ui'; joy.hidden = true; joyId = null; const quest = !free && S.flags.kstAsk && !S.flags.kstDone;
+  startFishing({ need: quest ? KST_NEED : 0, have: quest ? (S.flags.kstFish || 0) : 0, title: quest ? 'Untuk KST' : 'Ikan',
+    onCatch: f => { S.kupang += f.value; S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; if (quest) S.flags.kstFish = (S.flags.kstFish || 0) + 1; save(); updateHUD(); sfx.coin(); },
+    onDone: () => { S.flags.kstDone = true; S.kupang += 100; if (S.mission === 0) S.mission = 1; const kst = POIS.find(q => q.name === 'KST Ikan Bakar'); if (kst) giveStamp(kst); save(); updateHUD(); mode = 'ui';
+      const el = $('talk'); el.hidden = false; el.innerHTML = `<div class="eyebrow">Pak Su Mat</div><div class="tag" style="font-size:26px;max-width:520px">"Alhamdulillah! Cukup ${KST_NEED} ekor. Ini upah mu: 100 pitih. Datanglah makan ikan bakar kat sini."</div><div class="pill" style="font-size:22px"><span class="coin">P</span>+100 pitih</div><button class="btn" id="kOk">Terima kasih</button>`; sfx.coin(); $('kOk').onclick = () => { el.hidden = true; mode = 'city'; toast('Seterusnya: ' + MISSIONS[S.mission].t); }; },
+    onClose: () => { mode = 'city'; updateHUD(); } });
+}
 function openSheet(p) {
   mode = 'ui'; $('prompt').hidden = true; joy.hidden = true; joyId = null;
   const vendor = p.kind === 'v', has = S.stamps.includes(p.stamp);
@@ -1182,11 +1201,15 @@ function openSheet(p) {
     ${(() => { const st = shopStatus(p); return st ? `<div class="stat ${st.kind}">&#9679; ${st.msg}</div>${p.hoursText ? `<div style="font:700 12.5px/1.3 var(--body);color:#7A6E8E">${p.hoursText}</div>` : ''}` : ''; })()}
     ${p.mg ? `<div class="mg"><div class="coin" style="width:46px;height:46px;font-size:18px;border-radius:14px">&#9654;</div><div><div style="font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">${p.isEvent ? 'Acara' : 'Minigame'}</div><div style="font:800 19px/1.15 var(--display)">${p.mg}</div><div style="font:700 13px/1.35 var(--body);color:var(--muted)">${p.desc}</div></div></div>` : `<div style="font:700 15px/1.45 var(--body);color:#5A4E6E">Mercu tanda Kota Bharu. Singgah untuk dapat cop dalam Pasport Merayap.</div>`}
     <div style="font:700 13.5px/1.3 var(--body);color:#5A4E6E">Cop pasport: <b style="color:var(--ink)">${has ? 'Dah dapat' : 'Belum dapat'}</b></div>
-    ${p.mg ? `<button class="btn red" id="playBtn">${p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : 'Main (akan datang)'}</button>` : ''}
+    ${p.name === 'KST Ikan Bakar' && !S.flags.kstDone ? `<button class="btn red" id="fishBtn">${S.flags.kstAsk ? 'Pancing ikan (' + (S.flags.kstFish || 0) + '/' + KST_NEED + ')' : 'Pak Su Mat nak jumpa mu'}</button>` : ''}
+    ${p.mg ? `<button class="btn ${p.name === 'KST Ikan Bakar' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : 'Main (akan datang)'}</button>` : ''}
     ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
+    ${p.name === 'KST Ikan Bakar' && S.flags.kstDone ? '<button class="btn line" id="fishFree">Memancing di sungai</button>' : ''}
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
   if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else toast(p.mg + ' akan dibuka dalam beta.'); };
+  if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
+  if ($('fishFree')) $('fishFree').onclick = () => { closeSheet(); startKstFishing(true); };
   if ($('shopBtn')) $('shopBtn').onclick = () => { if (p.url) window.open(p.url, '_blank', 'noopener'); else toast('Laman kedai (Connect Card / Bina Menu) dibuka di sini.'); };
   if ($('dirBtn')) $('dirBtn').onclick = () => toast('Arah ke kedai sebenar dibuka di Google Maps / Waze bila alamat disahkan.');
   $('closeBtn').onclick = closeAll;
@@ -1202,7 +1225,7 @@ function shopStatus(p) {
 function giveStamp(p) {
   if (S.stamps.includes(p.stamp)) return;
   if (p.gate) { const st = shopStatus(p); if (st && !st.open) { if (!p._w || time - p._w > 25) { p._w = time; toast(p.name + ' tutup sekarang. ' + st.msg + '. Datang masa buka untuk cop.', 4.5); } return; } }
-  S.stamps.push(p.stamp); S.kupang += 20; save(); updateHUD(); sfx.coin(); stampPop(p.stamp); toast('Cop baru: ' + p.stamp + '  ·  +20 Kupang');
+  S.stamps.push(p.stamp); S.kupang += 20; save(); updateHUD(); sfx.coin(); stampPop(p.stamp); toast('Cop baru: ' + p.stamp + '  ·  +20 Pitih');
 }
 /* ----- passport stamps: every place has its own shape, colour and icon ----- */
 const scallop = () => { const pts = []; for (let i = 0; i < 96; i++) { const a = i / 96 * Math.PI * 2, r = 44 + 3.2 * Math.sin(a * 16); pts.push((50 + r * Math.cos(a)).toFixed(1) + ',' + (50 + r * Math.sin(a)).toFixed(1)); } return `<polygon points="${pts.join(' ')}"/>`; };
@@ -1300,7 +1323,7 @@ function endGrill(quit) {
   $('result').innerHTML = `<div class="stars">${star(stars >= 1)}${star(stars >= 2)}${star(stars >= 3)}</div>
     <div style="font:800 56px/1 var(--display);color:var(--gold);text-shadow:0 4px 0 var(--red-d)">${stars >= 2 ? 'Mantap!' : stars === 1 ? 'Boleh la!' : 'Cuba lagi!'}</div>
     <div class="small">Panggang Kilat · ${g.served} ikan dihidang · ${g.burnt} hangus</div>
-    <div class="pill" style="font-size:24px;padding:8px 16px 8px 8px"><span class="coin">K</span>+${reward} Kupang</div>
+    <div class="pill" style="font-size:24px;padding:8px 16px 8px 8px"><span class="coin">P</span>+${reward} Pitih</div>
     ${stars >= 2 ? `<div style="background:var(--sand);color:var(--ink);border-radius:20px;padding:12px 16px;display:flex;gap:12px;align-items:center;max-width:360px;text-align:left"><div style="width:52px;height:52px;border-radius:14px;background:var(--red);color:var(--cream);display:flex;align-items:center;justify-content:center;font:800 15px/1 var(--display);flex:none">BAUCAR</div><div><div style="font:800 16px/1.2 var(--display)">Baucar air percuma di KST Ikan Bakar</div><div style="font:700 12px/1.3 var(--body);color:#5A4E6E">Contoh baucar · tebus di kaunter sebenar</div></div></div>` : ''}
     <div class="col"><button class="btn" id="rCont">Sambung merayap</button><button class="btn ghost" id="rAgain">Main lagi</button></div>`;
   $('result').hidden = false;
@@ -1388,7 +1411,7 @@ function openProfile() {
   $('profile').innerHTML = `<div class="pf"><div class="eyebrow">Profil pemain</div><div class="av" id="pfAv"></div>
     <input class="nick" id="pfNick" maxlength="16" value="${nm.replace(/"/g, '&quot;')}" aria-label="Nama panggilan" autocomplete="off">
     <div class="pbadge" style="margin:0">${PLAYER ? (PLAYER.title === 'Pemain' ? 'Pemain' : PLAYER.title) + ' ' + fmtNo(PLAYER.player_no) : 'Tetamu · belum daftar'}</div>
-    <div class="grid"><div class="pstat"><b>${S.kupang}</b><span>Kupang</span></div><div class="pstat"><b>${done}/${total}</b><span>Cop pasport</span></div><div class="pstat"><b>${S.mission}/${MISSIONS.length}</b><span>Quest</span></div>
+    <div class="grid"><div class="pstat"><b>${S.kupang}</b><span>Pitih</span></div><div class="pstat"><b>${done}/${total}</b><span>Cop pasport</span></div><div class="pstat"><b>${S.mission}/${MISSIONS.length}</b><span>Quest</span></div>
       <div class="pstat"><b>${S.licence ? 'Ada' : 'Belum'}</b><span>Lesen JPJ</span></div><div class="pstat"><b>${S.items.length}</b><span>Barang rare</span></div><div class="pstat"><b>${vr ? vr[1] : '-'}</b><span>Watak</span></div></div>
     <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'}${arr ? ' · tiba melalui ' + arr.n : ''}</div>
     ${rare.length ? `<div class="chips">${rare.map(i => `<i>${i}</i>`).join('')}</div>` : ''}
@@ -1432,7 +1455,7 @@ function startLicence() {
     if (pass) { S.licence = true; if (first) { S.kupang += 100; if (!S.items.includes('Lencana Lesen')) S.items.push('Lencana Lesen'); } save(); updateHUD(); }
     el.innerHTML = `<div class="eyebrow">Ujian lesen (permainan)</div><div class="tag" style="font-size:34px">${pass ? 'Tahniah, lulus!' : 'Belum lulus'}</div>
       <div class="small">Markah: <b>${ok} / ${qs.length}</b> · lulus bila 4 betul</div>
-      ${pass ? `<div class="small">${first ? 'Lesen dalam game kau aktif · +100 Kupang · Lencana Lesen dibuka (Tukar rupa → Aksesori).' : 'Lesen kau memang dah aktif.'}</div>` : '<div class="small">Baca soalan elok-elok, cuba lagi.</div>'}
+      ${pass ? `<div class="small">${first ? 'Lesen dalam game kau aktif · +100 Pitih · Lencana Lesen dibuka (Tukar rupa → Aksesori).' : 'Lesen kau memang dah aktif.'}</div>` : '<div class="small">Baca soalan elok-elok, cuba lagi.</div>'}
       ${pass ? '' : '<button class="btn" id="lqAgain">Cuba lagi</button>'}<button class="btn ${pass ? '' : 'ghost'}" id="lqClose">Tutup</button>
       <div class="small" style="max-width:300px;opacity:.7">Ini permainan, bukan ujian JPJ sebenar. Lesen sebenar perlu diambil di JPJ.</div>`;
     $('lqClose').onclick = close; if ($('lqAgain')) $('lqAgain').onclick = startLicence;
@@ -1564,7 +1587,8 @@ function renderCity(dt) {
   $('prompt').hidden = !nearPOI; if (nearPOI) $('enterBtn').textContent = (nearPOI.kind === 'v' ? 'Masuk ' : 'Lihat ') + nearPOI.name;
   cityLabels.forEach(l => placeLabel(l.el, l.p.pos, cityCam, 150));
   copLabels.forEach(l => { tmpV.copy(l.g.position); tmpV.y = 4.3; placeLabel(l.el, tmpV, cityCam, 70); });
-  copCool = Math.max(0, copCool - dt); npcChat(dt);
+  copCool = Math.max(0, copCool - dt); npcChat(dt); kstCool = Math.max(0, kstCool - dt);
+  if (mode === 'city' && !S.flags.kstAsk && !kstBusy && kstCool <= 0 && $('sheet').hidden && $('title').hidden) { const k = POIS.find(q => q.name === 'KST Ikan Bakar'); if (k && Math.hypot(k.pos.x - player.position.x, k.pos.z - player.position.z) < 18) kstAsk(); }
   if (mode === 'city' && copCool <= 0) for (const c of COPS) if (Math.hypot(c.position.x - player.position.x, c.position.z - player.position.z) < 6) {
     copCool = 20; toast(S.licence ? 'Polis Trafik: "Lesen mu doh ado? Bagus. Pandu elok-elok, jange laju sangat."' : 'Polis Trafik: "Hoi, jale elok-elok! Nok bawok kereta kena ado lesen. Gi JPJ ambik ujian dulu."', 4.5); break;
   }
@@ -1583,4 +1607,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, startKstFishing, kstAsk, get mode() { return mode; } };
