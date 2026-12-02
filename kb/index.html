@@ -114,6 +114,26 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .linkbtn{background:none;border:0;color:#FFE6A3;font:800 14px/1 var(--body);text-decoration:underline;cursor:pointer;padding:6px}
 .pform{display:flex;flex-direction:column;gap:8px;text-align:left}
 .pform input{flex:1;min-width:0;height:48px;border-radius:14px;border:2px solid rgba(255,247,230,.5);background:rgba(26,27,58,.7);color:var(--cream);padding:0 12px;font:800 15px/1 var(--body);text-transform:uppercase}
+#rotate{position:absolute;inset:0;z-index:60;background:var(--night);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
+#rotate .ph{width:70px;height:116px;border:5px solid var(--gold);border-radius:16px;animation:rot 2.2s ease-in-out infinite}
+@keyframes rot{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+#rotate b{font:800 28px/1.1 var(--display)}
+#rotate p{margin:0;color:var(--muted);font:700 15px/1.4 var(--body);max-width:300px}
+.ov{overflow-y:auto}
+@media (orientation:landscape) and (max-height:520px){
+  .ov{justify-content:flex-start;padding-top:14px;padding-bottom:14px}
+  #title .logo b{font-size:56px}#title .tag{font-size:20px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));width:min(720px,100%)}
+  #hud{flex-direction:row;align-items:flex-start;gap:10px;padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
+  #hud .row{flex:1}
+  .mission{max-width:300px;padding:6px 10px}.mission .t{font-size:14px}
+  #nav{left:auto;top:50%;bottom:auto;transform:translateY(-50%);grid-template-columns:1fr;width:68px;padding:6px}
+  #nav button{padding:8px 0}
+  #prompt{bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+  #hint{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
+  #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
+  #sheet .in{width:min(560px,100%);max-height:92vh;overflow-y:auto}
+}
 @media (prefers-reduced-motion:reduce){.btn,.ticket{transition:none}}
 </style>
 </head>
@@ -185,6 +205,12 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <div id="result" class="ov res" hidden></div>
   <div id="pport" class="ov res" hidden></div>
   <div id="toast" hidden></div>
+  <div id="rotate" hidden role="dialog" aria-label="Pusing telefon">
+    <div class="ph" aria-hidden="true"></div>
+    <b>Pusing telefon</b>
+    <p>Merayap lebih best dalam paparan melintang: skrin lebih luas, kawalan lebih selesa.</p>
+    <button class="linkbtn" id="rotSkip">Main menegak juga</button>
+  </div>
   <div id="fade"></div>
 </div>
 <script type="module" src="/src/game/main.js"></script>

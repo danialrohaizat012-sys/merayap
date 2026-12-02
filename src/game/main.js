@@ -459,8 +459,25 @@ let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; toastT = 3.2; }
 function fade(cb) { const f = $('fade'); f.style.opacity = 1; setTimeout(() => { cb(); f.style.opacity = 0; }, 470); }
 
-$('startBtn').onclick = () => { $('title').hidden = true; $('pick').hidden = false; };
-$('contBtn').onclick = () => { $('title').hidden = true; buildPlayer(); spawn(S.arrival); fade(() => goCity()); };
+/* ---------------- landscape play ---------------- */
+const touch = matchMedia('(pointer: coarse)').matches;
+let rotSkipped = false;
+function wantLandscape() {
+  if (!touch) return;
+  const el = document.documentElement;
+  const lock = () => screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape').catch(() => {}) : null;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(lock).catch(lock); else lock();
+}
+function checkRotate() {
+  const playing = mode === 'city' || mode === 'state';
+  const portrait = matchMedia('(orientation: portrait)').matches;
+  $('rotate').hidden = !(touch && playing && portrait && !rotSkipped);
+}
+$('rotSkip').onclick = () => { rotSkipped = true; checkRotate(); };
+matchMedia('(orientation: portrait)').addEventListener('change', checkRotate);
+
+$('startBtn').onclick = () => { wantLandscape(); $('title').hidden = true; $('pick').hidden = false; };
+$('contBtn').onclick = () => { wantLandscape(); $('title').hidden = true; buildPlayer(); spawn(S.arrival); fade(() => goCity()); };
 document.querySelectorAll('#pick .card').forEach(c => c.onclick = () => { S.watak = c.dataset.w; save(); $('pick').hidden = true; showArrival(); });
 const ARR = [
   { id: 'ecrl', m: 'ECRL', n: 'Stesen Tunjong', ic: '<path d="M6 3h12a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 11h16M7 21l2-3M17 21l-2-3"/>' },
@@ -474,16 +491,16 @@ function showArrival() {
   const tick = () => { els.forEach(e => e.classList.remove('hot')); els[i % 3].classList.add('hot'); if (i < steps) { i++; setTimeout(tick, 90 + i * 22); } else { els.forEach((e, j) => { if (j !== pick) e.classList.add('dim'); }); S.arrival = ARR[pick].id; save(); $('arriveBtn').textContent = 'Turun di ' + ARR[pick].n.split(' ').slice(-1)[0]; $('arriveBtn').hidden = false; } };
   tick();
 }
-$('arriveBtn').onclick = () => { $('arrive').hidden = true; buildPlayer(); spawn(S.arrival); goState(); toast('Kelantan masih dalam kabus. Mula di Kota Bharu.'); };
+$('arriveBtn').onclick = () => { wantLandscape(); $('arrive').hidden = true; buildPlayer(); spawn(S.arrival); goState(); toast('Kelantan masih dalam kabus. Mula di Kota Bharu.'); };
 
 function goState() {
-  mode = 'state'; stateZooming = false; stateZoomT = 0;
+  mode = 'state'; stateZooming = false; stateZoomT = 0; checkRotate();
   $('hud').hidden = true; $('nav').hidden = false; $('prompt').hidden = true; $('hint').hidden = true;
   $('nKel').classList.add('on'); $('nKB').classList.remove('on');
   cityLabels.forEach(l => l.el.style.display = 'none');
 }
 function goCity() {
-  mode = 'city'; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
+  mode = 'city'; checkRotate(); $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
   stateLabels.forEach(l => l.el.style.display = 'none'); updateHUD();
   if (!S.seenHint) { $('hint').hidden = false; S.seenHint = true; save(); setTimeout(() => $('hint').hidden = true, 6000); }
 }
