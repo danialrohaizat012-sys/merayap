@@ -108,6 +108,8 @@ function syncSnd(muted) {
   $('sndLine').textContent = muted ? 'Muzik: tutup (ketik untuk buka)' : 'Muzik: buka (ketik untuk senyap)';
 }
 music.onChange(syncSnd); syncSnd(music.muted);
+function setQual(q, persist = true) { QUAL = q; if (persist) { try { localStorage.setItem('merayap_q', q); } catch (e) {} } renderer.setPixelRatio(q === 'rendah' ? 1 : Math.min(window.devicePixelRatio || 1, 1.75)); renderer.shadowMap.enabled = q !== 'rendah'; sun.castShadow = q !== 'rendah'; [city, stateScene, lookScene].forEach(sc => sc.traverse(o => { if (o.material) [].concat(o.material).forEach(x => x.needsUpdate = true); })); if (typeof resize === 'function') resize(); $('qLine').textContent = 'Grafik: ' + (q === 'rendah' ? 'rendah (telefon ringan)' : 'biasa') + ' · ketik untuk tukar'; }
+$('qLine').onclick = () => setQual(QUAL === 'rendah' ? 'biasa' : 'rendah');
 $('nSnd').onclick = () => music.toggle(); $('sndLine').onclick = () => music.toggle();
 window.addEventListener('pointerdown', () => { music.start(); sfx.unlock(); }, { once: true, capture: true });
 // every button, card and chip gets a soft tap sound
@@ -119,8 +121,10 @@ setInterval(() => music.setMood(nightNow() ? 'night' : 'day'), 15000);
 /* ---------------- renderer ---------------- */
 const canvas = $('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-renderer.shadowMap.enabled = true;
+// graphics quality: 'rendah' for cheap phones (1x pixels, no shadows), 'biasa' otherwise. Chosen automatically the first time.
+let QUAL = 'biasa'; try { QUAL = localStorage.getItem('merayap_q') || ((navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ? 'rendah' : 'biasa'); } catch (e) {}
+renderer.setPixelRatio(QUAL === 'rendah' ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.shadowMap.enabled = QUAL !== 'rendah';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const C = (h) => new THREE.Color(h);
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0, flatShading: true }, o));
@@ -295,7 +299,7 @@ function applySky() {
   sun.color.copy(_c1.set(a[4])).lerp(_c2.set(b[4]), t); sun.intensity = (a[5] + (b[5] - a[5]) * t) * Math.PI;
 }
 applySky();
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+sun.castShadow = QUAL !== 'rendah'; sun.shadow.mapSize.set(2048, 2048); $('qLine').textContent = 'Grafik: ' + (QUAL === 'rendah' ? 'rendah (telefon ringan)' : 'biasa') + ' · ketik untuk tukar';
 Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 220 }); sun.shadow.bias = -0.0008;
 city.add(sun); city.add(sun.target);
 
@@ -1032,7 +1036,27 @@ function goState() {
 function goCity() {
   mode = 'city'; yawTween = null; if (!cityHinted) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Tahan joystik, seret jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
   stateLabels.forEach(l => l.el.style.display = 'none'); updateHUD();
+  startCoach();
   if (!S.seenHint) { $('hint').hidden = false; S.seenHint = true; save(); setTimeout(() => $('hint').hidden = true, 6000); }
+}
+// first-time coach: three short cards the first time the city opens
+const COACH = [
+  ['Langkah 1 / 3', 'Tahan joystik di bawah kiri untuk berjalan. Seret jari kedua untuk pusing pandangan.'],
+  ['Langkah 2 / 3', 'Bar misi di atas tunjuk tempat seterusnya dan jaraknya. Jalan ke arah itu, ikut jalan raya.'],
+  ['Langkah 3 / 3', 'Bila dekat tempat, butang Masuk muncul di bawah. Tekan untuk buat quest dan ambil cop pasport.'],
+];
+function startCoach() {
+  if (S.flags.tuto) return; let i = 0; const el = $('coach');
+  const show = () => { $('coachStep').textContent = COACH[i][0]; $('coachText').textContent = COACH[i][1]; $('coachNext').textContent = i === COACH.length - 1 ? 'Faham, jom!' : 'Seterusnya'; el.hidden = false; };
+  const end = () => { el.hidden = true; S.flags.tuto = true; save(); };
+  $('coachNext').onclick = () => { if (++i >= COACH.length) end(); else show(); }; $('coachSkip').onclick = end; setTimeout(() => { if (mode === 'city' && !S.flags.tuto) show(); }, 1800);
+}
+// villagers say a short line when the player walks past (Kelantan dialect)
+const CHAT = ['"Apa khabar? Mu nok gi mano?"', '"Pasar Siti Khadijah ado kat sano, mari tengok."', '"Kalau lapa, cuba ikan bakar kat tepi sungai."', '"Hari ni panah gak, make air kelapa la."', '"Jange lupa singgah Bazar Tok Guru."', '"Mu dari mano ni? Baru sampai ko?"', '"Nasi kerabu sedap kat sini, serius."', '"Jale elok-elok, kereta banyok."', '"Wakaf Che Yeh bukak petang nanti."', '"Ambo tolong gak kalau mu sesat."'];
+let chatCool = 8, chatI = 0;
+function npcChat(dt) {
+  chatCool -= dt; if (chatCool > 0 || !$('sheet').hidden || mode !== 'city') return;
+  for (const n of npcs) { if (n.userData.cop || !n.userData.rig) continue; if (Math.hypot(n.position.x - player.position.x, n.position.z - player.position.z) < 6) { toast('Orang kampung: ' + CHAT[chatI++ % CHAT.length], 3.4); chatCool = 14; sfx.click(); break; } }
 }
 function enterCity() { if (mode !== 'state' || stateZooming) return; stateZooming = true; stateZoomT = 0; }
 $('nKel').onclick = () => { if (mode === 'city') fade(goState); else if (mode === 'state' && !stateZooming) { stateTween = { t: 0, p0: stateTarget.clone(), p1: STATE_HOME.clone(), z0: sz, z1: 1 }; yawTween = { t: 0, a: stateYaw, b: Math.round(stateYaw / (Math.PI * 2)) * Math.PI * 2 }; } };
@@ -1221,10 +1245,11 @@ function collide(x, z) {
   for (const c of colliders) if (x > c[0] - r && x < c[1] + r && z > c[2] - r && z < c[3] + r) return true;
   return false;
 }
-let carT = 3;
+let carT = 3, qT = 0, qN = 0, qChecked = false;
 function tick() {
   updateCompass();
   const dt = Math.min(.05, clock.getDelta()); time += dt;
+  if (mode === 'city' && QUAL === 'biasa' && !qChecked) { qT += dt; qN++; if (qT > 6) { qChecked = true; if (qN / qT < 24) { setQual('rendah', false); toast('Grafik dilaraskan ke rendah supaya lancar. Tukar di skrin tajuk.', 4); } } } // auto-lower on slow phones
   carT -= dt; if (carT <= 0) { carT = 4 + Math.random() * 8; if (mode === 'city' && $('title').hidden) sfx.car(undefined, .8); } // distant traffic now and then
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
   $('clock').textContent = fmtMin(myMinutes()).replace(' tengah hari', ' tgh hari');
@@ -1427,7 +1452,7 @@ function renderCity(dt) {
   $('prompt').hidden = !nearPOI; if (nearPOI) $('enterBtn').textContent = (nearPOI.kind === 'v' ? 'Masuk ' : 'Lihat ') + nearPOI.name;
   cityLabels.forEach(l => placeLabel(l.el, l.p.pos, cityCam, 150));
   copLabels.forEach(l => { tmpV.copy(l.g.position); tmpV.y = 4.3; placeLabel(l.el, tmpV, cityCam, 70); });
-  copCool = Math.max(0, copCool - dt);
+  copCool = Math.max(0, copCool - dt); npcChat(dt);
   if (mode === 'city' && copCool <= 0) for (const c of COPS) if (Math.hypot(c.position.x - player.position.x, c.position.z - player.position.z) < 6) {
     copCool = 20; toast(S.licence ? 'Polis Trafik: "Lesen mu doh ado? Bagus. Pandu elok-elok, jange laju sangat."' : 'Polis Trafik: "Hoi, jale elok-elok! Nok bawok kereta kena ado lesen. Gi JPJ ambik ujian dulu."', 4.5); break;
   }
