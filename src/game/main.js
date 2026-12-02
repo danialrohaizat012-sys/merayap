@@ -717,7 +717,7 @@ function dressCops() { // upgrade the patrol and pedestrian cylinders to the chi
   const hats = ['none', 'songkok', 'tudung', 'none', 'kopiah', 'jerami', 'none'];
   npcs.forEach((g, i) => { if (g.userData.cop) return; const [style, cv] = pool[(i * 5 + 3) % pool.length], fem = cv[0] === 'f';
     const head = style === 'kk' ? 'none' : (fem ? (i % 2 ? 'tudung' : 'none') : hats[i % hats.length]);
-    dressModel(g, { style, cv, sex: fem ? 'p' : 'l', head: head === 'tudung' && !fem ? 'none' : head, hj: i % 3 === 0 ? -1 : (i * 3) % 12, acc: 'none', skirt: null, tunic: null }).then(done(g, .8)); });
+    dressModel(g, { style, cv, sex: fem ? 'p' : 'l', head: head === 'tudung' && !fem ? 'none' : head, hj: (i * 3 + 1) % 12, acc: 'none', skirt: null, tunic: null }).then(done(g, .8)); });
 }
 // grill smoke at KST
 const smoke = [];
@@ -1442,7 +1442,7 @@ function renderCity(dt) {
   const sp = cSeaGeo.attributes.position.array; for (let i = 0; i < sp.length; i += 3) sp[i + 1] = cSeaBase[i + 1] + Math.sin(cSeaBase[i] * .08 + time * 1.3) * .35; cSeaGeo.attributes.position.needsUpdate = true;
   boats.forEach(b => { const u = b.userData; u.z += u.sp * u.dir * dt; if (u.z > 110) u.dir = -1; if (u.z < -70) u.dir = 1; b.position.set(riverX(u.z) + u.off, .5 + Math.sin(time * 2 + u.z) * .12, u.z); b.rotation.y = u.dir > 0 ? Math.PI : 0; });
   cars.forEach(c => { const u = c.userData; u.t += u.sp * u.dir * dt / 140; if (u.t > 1) u.t -= 1; if (u.t < 0) u.t += 1; const a = -48 + u.t * 140; if (u.horiz) { c.position.set(a, 0, u.lane); c.rotation.y = u.dir > 0 ? 0 : Math.PI; } else { c.position.set(u.lane, 0, -72 + u.t * 168); c.rotation.y = u.dir > 0 ? -Math.PI / 2 : Math.PI / 2; } });
-  npcs.forEach(n => { const u = n.userData; u.a += u.sp * u.dir * dt; if (u.a > 90) u.dir = -1; if (u.a < -45) u.dir = 1; if (u.horiz) n.position.set(u.a, n.userData.rig ? 0 : Math.abs(Math.sin(time * 8 + u.ph)) * .15, u.line); else n.position.set(u.line, n.userData.rig ? 0 : Math.abs(Math.sin(time * 8 + u.ph)) * .15, u.a); n.rotation.y = u.horiz ? (u.dir > 0 ? -Math.PI / 2 : Math.PI / 2) : (u.dir > 0 ? Math.PI : 0); if (n.userData.rig) { n.position.y = 0; n.userData.rig.mixer.update(dt); } });
+  npcs.forEach(n => { const u = n.userData; u.a += u.sp * u.dir * dt; if (u.a > 90) u.dir = -1; if (u.a < -45) u.dir = 1; if (u.horiz) n.position.set(u.a, n.userData.rig ? 0 : Math.abs(Math.sin(time * 8 + u.ph)) * .15, u.line); else n.position.set(u.line, n.userData.rig ? 0 : Math.abs(Math.sin(time * 8 + u.ph)) * .15, u.a); n.rotation.y = u.horiz ? (u.dir > 0 ? -Math.PI / 2 : Math.PI / 2) : (u.dir > 0 ? Math.PI : 0); if (n.userData.rig) { n.position.y = 0; const far = Math.hypot(n.position.x - player.position.x, n.position.z - player.position.z) > 90; n.visible = !far; if (!far) n.userData.rig.mixer.update(dt); } });
   karts.forEach(k => { const u = k.userData; u.t += dt * u.sp; const a = u.t; k.position.set(u.x + Math.cos(a) * 13.1, 0, u.z + Math.sin(a) * 10.5); k.rotation.y = -a - Math.PI / 2; });
   smoke.forEach(s => { s.userData.t = (s.userData.t + dt * .35) % 1; const t = s.userData.t; s.position.set(-37.5 + Math.sin(t * 9) * .6, 2.4 + t * 7, 16 + Math.cos(t * 7) * .6); s.scale.setScalar(.5 + t * 1.4); s.material.opacity = .55 * (1 - t); });
   // POIs: proximity, stamps, labels

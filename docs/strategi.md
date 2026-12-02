@@ -487,3 +487,9 @@ Tempat penting seperti kampus dan hospital jadi main quest. Pemain bantu NPC mel
 - Bangunan dibina generik, tanpa logo atau lambang rasmi (universiti, hospital, JPJ, Palang Merah). Logo hanya dengan izin bertulis.
 - Kedudukan dalam game anggaran (UMK di timur laut dekat lapangan terbang, HRPZ di tebing barat), bukan kedudukan tepat.
 - Wakaf Che Yeh: operasi 6 petang hingga 12 malam, rehat azan 7 hingga 7.30 malam, ikut waktu Malaysia sebenar.
+
+## Status game (2 Dis 2026)
+
+Siap dalam game: watak chibi (Kenney dan KayKit, CC0) dengan songkok, tudung, baju Melayu, kurung dan kain pelikat; masa sebenar Malaysia dan Wakaf Che Yeh (6 petang hingga 12 malam, rehat azan); JPJ (ujian lesen), UMK dan HRPZ sebagai quest; polis trafik dan orang kampung chibi yang menegur dengan loghat Kelantan; peta Malaysia boleh seret, cubit dan pusing; muzik santai dan kesan bunyi (butang, kad, kereta, ketibaan); ketibaan beranimasi (kapal terbang mendarat, bas parking, ECRL berhenti); panduan 3 langkah; grafik rendah automatik untuk telefon ringan; "Apa baru" awam; pendaftaran Google dikunci untuk beta tester sehingga 12 Dis (tetamu bebas main).
+
+Belum: ujian di telefon sebenar, pengesahan kunci pendaftaran di server, deploy Edge Functions dan Stripe, pin kedai dan arah ke kedai sebenar, izin bertulis logo Meney.

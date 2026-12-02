@@ -52,7 +52,7 @@ export async function buildChibi(look) {
   // headwear (sizes follow the head so it fits every character)
   const hw = look.head;
   if (hw === 'tudung') {
-    const col = CLOTH[look.hj >= 0 ? look.hj : 4], mt = M(col, { side: THREE.DoubleSide, flatShading: false }), open = .85, rr = style === 'kn' ? r * 1.25 : r * 1.1; // the face stays open at the front
+    const col = CLOTH[look.hj >= 0 ? look.hj : 4], mt = M(col, { side: THREE.DoubleSide, flatShading: false }), open = .85, rr = style === 'kn' ? r * 1.12 : r * 1.06; // the face stays open at the front
     const shell = new THREE.Mesh(new THREE.SphereGeometry(rr, 26, 18, Math.PI / 2 + open, Math.PI * 2 - open * 2, 0, Math.PI * .78), mt); shell.position.set(hx, hy, hz - r * .02); shell.scale.set(1, 1.04, 1); put(shell, headBone);
     const top2 = new THREE.Mesh(new THREE.SphereGeometry(rr * 1.01, 26, 10, 0, Math.PI * 2, 0, Math.PI * .22), mt); top2.position.copy(shell.position); top2.scale.copy(shell.scale); put(top2, headBone);
   } else if (hw === 'topi_polis') { put(mk(cyl(r * .98, r * 1.05, r * .55), '#26427A', hx, headTop - r * .1, hz), headBone); put(mk(new THREE.BoxGeometry(r * 1.4, r * .08, r * .75), '#16161E', hx, headTop - r * .32, faceZ + r * .2), headBone); put(mk(new THREE.BoxGeometry(r * .3, r * .3, r * .06), '#FFC93C', hx, headTop - r * .08, faceZ + r * .06), headBone); }
