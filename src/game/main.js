@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import KEL from '../data/kelantan.json';
 import { queueSync } from '../lib/sync';
 import { supabase, signInWithGoogle, accountKind } from '../lib/supabase';
+import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('en-US');
@@ -15,9 +16,27 @@ try { const raw = localStorage.getItem(SAVE_KEY); if (raw) S = Object.assign(S, 
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} queueSync(S); };
 if (S.watak) $('contBtn').hidden = false;
 // Google login: play as guest first, then save progress to a Google account (identity linking keeps progress).
+let PLAYER = null; // { player_no, title } once signed in with Google
+function showPlayer(p) {
+  PLAYER = p; const b = $('playerBadge');
+  if (!p) { b.hidden = true; return; }
+  b.textContent = (p.title === 'Pemain' ? 'Pemain ' : p.title + ' ') + fmtNo(p.player_no); b.hidden = false;
+  $('perintisLink').hidden = p.title !== 'Pemain';
+  if (p.title !== 'Pemain') $('perintisForm').hidden = true;
+}
 if (supabase) {
-  accountKind().then(k => { $('googleBtn').hidden = k === 'google'; });
+  accountKind().then(async k => {
+    $('googleBtn').hidden = k === 'google';
+    if (k === 'google') showPlayer(await getMyPlayer());
+  });
   $('googleBtn').onclick = () => signInWithGoogle();
+  $('perintisLink').onclick = () => { $('perintisForm').hidden = !$('perintisForm').hidden; };
+  $('perintisForm').onsubmit = async e => {
+    e.preventDefault(); const msg = $('perintisMsg'); msg.textContent = 'Menyemak kod…';
+    const r = await claimPerintis($('perintisCode').value);
+    if (r.ok) { showPlayer(r.player); msg.textContent = ''; toast('Selamat datang, ' + r.player.title + ' ' + fmtNo(r.player.player_no) + '!'); }
+    else msg.textContent = r.error;
+  };
 }
 
 /* ---------------- renderer ---------------- */
@@ -530,6 +549,7 @@ function giveStamp(p) {
 function openPassport() {
   const was = mode; if (was === 'title') return; mode = 'ui';
   $('pport').innerHTML = `<div class="eyebrow">Merayap Malaysia</div><div class="tag" style="font-size:34px">Pasport Merayap</div>
+   ${PLAYER ? `<div class="pbadge">${PLAYER.title === 'Pemain' ? 'Pemain' : PLAYER.title} ${fmtNo(PLAYER.player_no)}</div>` : ''}
    <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'} · tiba melalui ${(ARR.find(a => a.id === S.arrival) || ARR[0]).n}</div>
    <div class="pp">${POIS.map(p => `<div class="stamp ${S.stamps.includes(p.stamp) ? '' : 'off'}">${S.stamps.includes(p.stamp) ? p.stamp.toUpperCase() : '?'}</div>`).join('')}</div>
    <div class="small">Kota Bharu ${S.stamps.length}/${POIS.length} · Jajahan lain dan negeri lain masih berkunci</div>

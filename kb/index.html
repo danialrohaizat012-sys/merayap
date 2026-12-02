@@ -97,6 +97,10 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .pp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(360px,100%)}
 .stamp{aspect-ratio:1;border-radius:50%;border:4px solid var(--red);color:var(--red);display:flex;align-items:center;justify-content:center;text-align:center;font:800 12px/1.05 var(--display);padding:6px;box-sizing:border-box;background:var(--cream)}
 .stamp.off{border:3px dashed #CDBF9E;color:#A8997A;background:transparent}
+.pbadge{display:inline-flex;align-items:center;gap:8px;align-self:center;background:linear-gradient(90deg,#FF7AD9,#7AE2FF,#FFE27A);color:var(--ink);border-radius:999px;padding:9px 16px;font:800 18px/1 var(--display);box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.linkbtn{background:none;border:0;color:#FFE6A3;font:800 14px/1 var(--body);text-decoration:underline;cursor:pointer;padding:6px}
+.pform{display:flex;flex-direction:column;gap:8px;text-align:left}
+.pform input{flex:1;min-width:0;height:48px;border-radius:14px;border:2px solid rgba(255,247,230,.5);background:rgba(26,27,58,.7);color:var(--cream);padding:0 12px;font:800 15px/1 var(--body);text-transform:uppercase}
 @media (prefers-reduced-motion:reduce){.btn,.ticket{transition:none}}
 </style>
 </head>
@@ -135,6 +139,13 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
       <button class="btn" id="startBtn">Mula Merayap</button>
       <button class="btn ghost" id="contBtn" hidden>Sambung</button>
       <button class="btn ghost" id="googleBtn" hidden>Simpan progres dengan Google</button>
+      <div id="playerBadge" class="pbadge" hidden></div>
+      <button class="linkbtn" id="perintisLink" hidden>Ada kod Perintis?</button>
+      <form id="perintisForm" class="pform" hidden>
+        <label for="perintisCode" class="small">Kod jemputan Perintis</label>
+        <div class="row"><input id="perintisCode" autocomplete="off" autocapitalize="characters" placeholder="PERINTIS-XXXX-XXXX" required><button class="btn" type="submit" style="height:48px;font-size:17px">Tuntut</button></div>
+        <div class="small" id="perintisMsg" role="status" aria-live="polite"></div>
+      </form>
     </div>
     <div class="small" style="margin-top:8px">Prototaip beta · BinaLab</div>
   </div>
