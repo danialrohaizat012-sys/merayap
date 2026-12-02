@@ -35,3 +35,14 @@ async function flush(): Promise<void> {
   });
   if (error) console.warn('[merayap] sync failed', error.message);
 }
+
+/** Progress saved on the server for the signed-in player, used to continue on a new device or browser. */
+export async function loadProgress(): Promise<Progress | null> {
+  if (!supabase) return null;
+  const { data: sess } = await supabase.auth.getSession();
+  const uid = sess.session?.user.id;
+  if (!uid) return null;
+  const { data, error } = await supabase.from('player_progress').select('kupang, stamps, watak, arrival, mission').eq('player_id', uid).eq('city', 'kb').maybeSingle();
+  if (error || !data) return null;
+  return data as Progress;
+}

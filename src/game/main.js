@@ -2,8 +2,8 @@
 // MerayapKB game (prototype port). Plain JS module; typed modules live in src/lib.
 import * as THREE from 'three';
 import KEL from '../data/kelantan.json';
-import { queueSync } from '../lib/sync';
-import { supabase, signInWithGoogle, accountKind } from '../lib/supabase';
+import { queueSync, loadProgress } from '../lib/sync';
+import { supabase, signInWithGoogle, accountInfo, signOut } from '../lib/supabase';
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
 
 const $ = id => document.getElementById(id);
@@ -25,11 +25,27 @@ function showPlayer(p) {
   if (p.title !== 'Pemain') $('perintisForm').hidden = true;
 }
 if (supabase) {
-  accountKind().then(async k => {
-    $('googleBtn').hidden = k === 'google';
-    if (k === 'google') showPlayer(await getMyPlayer());
-  });
+  // The session lives in this browser's storage, so players stay signed in until they press Log keluar.
+  async function refreshAccount() {
+    const a = await accountInfo();
+    const google = a && a.kind === 'google';
+    $('googleBtn').hidden = !!google;
+    $('acct').hidden = !google;
+    if (google) {
+      $('acctName').textContent = a.name || 'akaun Google';
+      showPlayer(await getMyPlayer());
+      // continue on a new device/browser: take the server copy when it is further along
+      const srv = await loadProgress();
+      if (srv && (srv.stamps?.length || 0) + (srv.mission || 0) > S.stamps.length + S.mission) {
+        Object.assign(S, srv); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+        if (S.watak) $('contBtn').hidden = false;
+      }
+    } else showPlayer(null);
+  }
+  refreshAccount();
+  supabase.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') refreshAccount(); });
   $('googleBtn').onclick = () => signInWithGoogle();
+  $('logoutBtn').onclick = async () => { await signOut(); toast('Dah log keluar. Progres masih ada dalam akaun Google kau.'); };
   $('perintisLink').onclick = () => { $('perintisForm').hidden = !$('perintisForm').hidden; };
   $('perintisForm').onsubmit = async e => {
     e.preventDefault(); const msg = $('perintisMsg'); msg.textContent = 'Menyemak kod…';

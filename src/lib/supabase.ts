@@ -4,7 +4,7 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 /** Null when the env vars are missing: the game then runs fully offline with local saves. */
-export const supabase: SupabaseClient | null = url && key ? createClient(url, key, { auth: { persistSession: true } }) : null;
+export const supabase: SupabaseClient | null = url && key ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 
 /** Signs the player in anonymously on first visit (enable "Anonymous sign-ins" in Supabase Auth). */
 export async function ensureSession(): Promise<string | null> {
@@ -39,4 +39,21 @@ export async function accountKind(): Promise<'google' | 'guest' | null> {
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
   return data.user.identities?.some((i) => i.provider === 'google') ? 'google' : 'guest';
+}
+
+/** Who is signed in, for the title screen. */
+export async function accountInfo(): Promise<{ kind: 'google' | 'guest'; name: string | null } | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  const u = data.session?.user;
+  if (!u) return null;
+  const google = u.identities?.some((i) => i.provider === 'google');
+  const meta = u.user_metadata as Record<string, unknown>;
+  const name = (meta.full_name as string) || (meta.name as string) || u.email || null;
+  return { kind: google ? 'google' : 'guest', name: google ? name : null };
+}
+
+export async function signOut(): Promise<void> {
+  if (!supabase) return;
+  await supabase.auth.signOut();
 }
