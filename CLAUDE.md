@@ -4,7 +4,7 @@
 - Jangan commit `.env*`, kata laluan database atau `service_role` key.
 - Nilai dunia sebenar (Cop Emas, baucar, imbasan kad) hanya melalui `supabase/functions/*`. Jangan tambah polisi RLS yang benarkan klien tulis ke `stamps`, `cards` atau `voucher_claims`.
 - Semua bayaran wang sebenar melalui Stripe, dicipta dan disahkan hanya di `supabase/functions/*` (Checkout + webhook bertandatangan). Klien tak boleh tandakan bayaran sendiri. Kunci Stripe hanya dalam Supabase secrets.
-- Pitih tiada nilai tunai; jangan bina laluan tukar Pitih → baucar/duit.
+- Pitis tiada nilai tunai; jangan bina laluan tukar Pitis → baucar/duit.
 - Logo rasmi (PDRM, JPJ, kerajaan, vendor) hanya dengan izin bertulis.
 - Prestasi: sasar telefon murah. Uji pada saiz 390×844.
 - `npm run build` mesti lulus (typecheck + build) sebelum commit.

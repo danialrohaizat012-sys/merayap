@@ -22,7 +22,7 @@ Semua bayaran wang sebenar melalui Stripe. Klien tak pernah tentukan harga atau 
   - Pelan vendor: Stripe Subscription, percubaan 60 hari (`trial_period_days: 60`), kemudian bulanan. Komisen (jika ada) dikira berasingan.
   - Kad Edisi Merayap: bayaran sekali (Checkout), ambil di kedai rakan atau pos.
   - Kemudian: papan iklan dalam peta, slot promosi.
-- **Tidak dijual:** Pitih tiada nilai tunai dan tiada jalan tukar Pitih ke duit atau baucar. Tiada tabung atau pop-up bayaran semasa beta.
+- **Tidak dijual:** Pitis tiada nilai tunai dan tiada jalan tukar Pitis ke duit atau baucar. Tiada tabung atau pop-up bayaran semasa beta.
 - **Rahsia:** `STRIPE_SECRET_KEY` dan `STRIPE_WEBHOOK_SECRET` hanya dalam Supabase Function secrets. Jangan masuk repo atau `.env` klien.
 - **App Store / Play Store (masa depan):** barang fizikal (kad) boleh guna Stripe; barang digital dalam app mungkin wajib guna bayaran dalam app kedai tersebut. Semak dasar sebelum terbit di app store.
 

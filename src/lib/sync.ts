@@ -19,7 +19,7 @@ let extrasMissing = false;
 
 /**
  * Debounced upload of the player's progress to `player_progress` (one row per player, RLS: own row only).
- * Pitih and stamps here are client-reported and therefore cosmetic; anything with real-world value
+ * Pitis and stamps here are client-reported and therefore cosmetic; anything with real-world value
  * (Cop Emas, vouchers) is awarded only by Edge Functions, never by this call.
  */
 export function queueSync(state: Progress): void {

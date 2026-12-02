@@ -179,7 +179,7 @@ Ini calon vendor sahaja. Kerjasama belum disahkan, kecuali Meney Gaming.
 | KST Ikan Bakar | Kedai makan | Panggang Kilat: terbalikkan ikan tepat pada masa, hidang sebelum hangus | Baucar di kaunter |
 | Fix Mobile | Repair telefon | Puzzle repair: skru, skrin, bateri | Tempahan / kod |
 | Meney Gaming | Kedai game | Repair konsol atau teka game | Kod promo |
-| Nasrom | Dealer kereta | Pandu Uji KB, dan bilik pameran tempat beli kereta dengan Pitih (Fasa 2) | Pandu uji hadir |
+| Nasrom | Dealer kereta | Pandu Uji KB, dan bilik pameran tempat beli kereta dengan Pitis (Fasa 2) | Pandu uji hadir |
 | Min House Camp | Kem / rekreasi | Paintball sasaran (pandangan atas, mesra keluarga) | Tempahan |
 | Hana Is Cleaning | Servis cucian | Cuci Karpet Kilat: pergi ke rumah pelanggan, vakum, buang kotoran, sental, bilas. Acara "Kalut Raya" sebelum Hari Raya. | Tempahan servis |
 
@@ -219,11 +219,11 @@ Vendor baru masuk dengan reskin, bukan game baru.
 ## 4B. Ciri Fasa 2 – 3 ✅
 
 ### Kenderaan, lesen & polis trafik (Fasa 2)
-- **Beli kenderaan dengan Pitih** (bukan duit sebenar) di bilik pameran dealer rakan, contohnya Nasrom.
+- **Beli kenderaan dengan Pitis** (bukan duit sebenar) di bilik pameran dealer rakan, contohnya Nasrom.
 - **Ubah suai** di bengkel atau kedai aksesori rakan: warna, rim, pelekat, plat.
 - **Ujian lesen** wajib sebelum memandu di jalan: lampu isyarat, bukit, parkir selari.
 - **Polis trafik** di sekatan jalan. Mereka hanya tahan pemain yang **tiada lesen, langgar lampu merah atau terlalu laju**.
-  - Kesalahan pertama: **amaran**. Selepas tu: saman kecil dalam Pitih.
+  - Kesalahan pertama: **amaran**. Selepas tu: saman kecil dalam Pitis.
   - Boleh dielak dengan memandu betul. Jadikan ia cabaran, bukan perangkap.
 - Guna "Polis Trafik" dan "Ujian Lesen" yang **generik**. Tiada logo PDRM atau JPJ tanpa kerjasama rasmi.
 - Pembeza dari Geng Pekan (yang pun ada ujian lesen dan memandu): **kereta dari dealer sebenar, jalan sebenar KB, dan modifikasi dari kedai rakan**.
@@ -259,7 +259,7 @@ Vendor baru masuk dengan reskin, bukan game baru.
 - **Kebanggaan tempat:** ranking jajahan lawan jajahan, kemudian negeri lawan negeri. Pilihan "kampung aku" untuk perantau.
 - **Loghat penuh:** dialog dan suara dalam loghat Kelantan, dan kamus loghat untuk orang luar.
 - **Tabung Komuniti bertaja:** bila pemain capai sasaran bersama, penaja menderma duit sebenar kepada komuniti setempat.
-- ⚠️ **Pitih tak boleh ditukar kepada duit atau baucar secara terus.** Baucar kekal sebagai ganjaran pencapaian sahaja.
+- ⚠️ **Pitis tak boleh ditukar kepada duit atau baucar secara terus.** Baucar kekal sebagai ganjaran pencapaian sahaja.
 
 ### Multiplayer berperingkat
 | Fasa | Apa |
@@ -415,7 +415,7 @@ Urutan: **pemain datang → PKS untung → data impak → perhatian kerajaan.**
 | Pelancaran | Pelancaran awam di browser. Pilot 60 hari bermula. Komuniti WhatsApp dan acara mingguan. |
 | Hari 55 – 60 | Laporan dan tawaran pakej kepada vendor. |
 | Seterusnya | Jajahan Kelantan satu demi satu. Google Play, kemudian App Store. |
-| Fasa 2 | Kenderaan (Pitih), ubah suai, ujian lesen, polis trafik, bilik multiplayer. |
+| Fasa 2 | Kenderaan (Pitis), ubah suai, ujian lesen, polis trafik, bilik multiplayer. |
 | Bila ada trafik | **Check-in QR di kedai sebenar** ✅. Sekali setiap vendor untuk setiap pemain, ganjaran dalam game (cop koleksi "Merayap Sebenar"), QR yang bertukar setiap hari, dan laporan lawatan fizikal untuk vendor. |
 | Selepas Kelantan lengkap | Negeri kedua, dengan perjalanan guna pengangkutan sebenar. |
 
@@ -438,7 +438,7 @@ Urutan: **pemain datang → PKS untung → data impak → perhatian kerajaan.**
 - Hana Is Cleaning sebagai calon vendor (servis ke rumah)
 - Tempat ikonik dan bangunan awam dalam peta, dan tanda "Dalam Pembinaan" untuk yang belum siap
 - Domain merayap.my, dengan bandar di laluan /kb
-- Kenderaan dibeli dengan Pitih, lesen dan polis trafik (Fasa 2)
+- Kenderaan dibeli dengan Pitis, lesen dan polis trafik (Fasa 2)
 - Multiplayer berperingkat, bermula dengan bilik kawasan dan emote
 - Kad Edisi Merayap (Connect Card fizikal), pilihan sahaja, dengan app imbas untuk vendor
 
@@ -469,20 +469,20 @@ Urutan: **pemain datang → PKS untung → data impak → perhatian kerajaan.**
 ## Sistem quest (tambahan 2 Dis 2026)
 
 - **Main quest** di mercu tanda: cerita + tugas/minigame (budaya, khidmat masyarakat). Cop mercu tanda hanya diberi selepas quest siap. Daerah seterusnya dibuka bila semua main quest daerah semasa siap.
-- **Side quest** dengan NPC: pilihan, tak menghalang kemajuan. Ganjaran: Pitih, wearable (kosmetik), atau baucar vendor.
+- **Side quest** dengan NPC: pilihan, tak menghalang kemajuan. Ganjaran: Pitis, wearable (kosmetik), atau baucar vendor.
 - Baucar vendor = nilai dunia sebenar: ditaja vendor, kuota terhad, dikeluarkan dan ditebus hanya melalui `supabase/functions/*`.
-- Pitih kekal tanpa nilai tunai. Hadiah tunai sebenar (jika ada) = pertandingan berhadiah, perlu semakan undang-undang dahulu.
+- Pitis kekal tanpa nilai tunai. Hadiah tunai sebenar (jika ada) = pertandingan berhadiah, perlu semakan undang-undang dahulu.
 - Pelan pelancaran: Beta Perintis 7 Dis 2026, dibuka umum 12 Dis 2026, dengan 3 main quest (ketibaan, Masjid Muhammadi, Pasar Siti Khadijah) dan 6 side quest.
 
 ## Main quest tambahan (2 Dis 2026)
 
-Tempat penting seperti kampus dan hospital jadi main quest. Pemain bantu NPC melalui dialog pendek (loghat Kelantan), dan dapat Pitih serta pakaian RARE.
+Tempat penting seperti kampus dan hospital jadi main quest. Pemain bantu NPC melalui dialog pendek (loghat Kelantan), dan dapat Pitis serta pakaian RARE.
 
 | # | Tempat | Tugas | Ganjaran |
 | --- | --- | --- | --- |
-| 4 | JPJ Kota Bharu | Ujian lesen 5 soalan (lulus 4) | Lencana Lesen, 250 Pitih |
-| 5 | UMK Pengkalan Chepa | Bantu pelajar baharu (2 soalan) | Topi graduasi, 200 Pitih |
-| 6 | HRPZ (Hospital Raja Perempuan Zainab II) | Bantu pelawat hospital (2 soalan) | Kot sukarelawan, 200 Pitih |
+| 4 | JPJ Kota Bharu | Ujian lesen 5 soalan (lulus 4) | Lencana Lesen, 250 Pitis |
+| 5 | UMK Pengkalan Chepa | Bantu pelajar baharu (2 soalan) | Topi graduasi, 200 Pitis |
+| 6 | HRPZ (Hospital Raja Perempuan Zainab II) | Bantu pelawat hospital (2 soalan) | Kot sukarelawan, 200 Pitis |
 
 - Bangunan dibina generik, tanpa logo atau lambang rasmi (universiti, hospital, JPJ, Palang Merah). Logo hanya dengan izin bertulis.
 - Kedudukan dalam game anggaran (UMK di timur laut dekat lapangan terbang, HRPZ di tebing barat), bukan kedudukan tepat.

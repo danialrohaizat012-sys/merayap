@@ -1,14 +1,23 @@
 [
  {
+  "v": "0.34",
+  "d": "2026-12-02",
+  "t": "20:41",
+  "title": "Pitis",
+  "items": [
+   "Nama mata wang dibetulkan kepada Pitis"
+  ]
+ },
+ {
   "v": "0.33",
   "d": "2026-12-02",
   "t": "20:40",
-  "title": "Memancing di KST dan Kupang jadi Pitih",
+  "title": "Memancing di KST dan Kupang jadi Pitis",
   "items": [
    "Sampai di KST, Pak Su Mat minta tolong: stok ikan habis, pancing 5 ekor di sungai",
    "Minigame memancing: hayun telefon untuk lontar joran, sentap bila ikan sambar, tahan skrin untuk tarik tali (bergetar bila ikan menyambar)",
    "Ada Haruan, Keli, Sepat Siam, Puyu, Baung dan ikan jarang Toman serta Tapah",
-   "Mata wang bertukar nama kepada Pitih"
+   "Mata wang bertukar nama kepada Pitis"
   ]
  },
  {
@@ -27,7 +36,7 @@
   "t": "19:41",
   "title": "Profil pemain",
   "items": [
-   "Butang Profil baru: gambar watak kau, nama panggilan yang boleh diubah, nombor pemain, Pitih, cop pasport, quest, lesen dan barang rare",
+   "Butang Profil baru: gambar watak kau, nama panggilan yang boleh diubah, nombor pemain, Pitis, cop pasport, quest, lesen dan barang rare",
    "Boleh dibuka dari menu bawah dan dari skrin tajuk"
   ]
  },
@@ -48,7 +57,7 @@
   "title": "Laman web dikemas kini",
   "items": [
    "Gambar hero dan pratonton pautan guna tangkapan skrin game sebenar dengan logo baru",
-   "Soalan lazim ditambah: percuma, daftar, telefon, Pitih dan cara jadi Perintis"
+   "Soalan lazim ditambah: percuma, daftar, telefon, Pitis dan cara jadi Perintis"
   ]
  },
  {
@@ -290,7 +299,7 @@
   "title": "Bayaran melalui Stripe",
   "items": [
    "Semua bayaran wang sebenar akan guna Stripe dan disahkan di server",
-   "Pitih tiada nilai tunai"
+   "Pitis tiada nilai tunai"
   ]
  },
  {

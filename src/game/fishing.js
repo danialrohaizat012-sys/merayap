@@ -59,7 +59,7 @@ export function startFishing(opts) {
   function strike() { if (state !== 'bite') return; state = 'fight'; st = 0; fight = { p: .85, ten: .45, rush: false, rt: rnd(.5, 1), x: fl.x, ph: rnd(0, 6), slack: 0 }; sfx.splash(); buzz(80); act(null); msg('<b>Tahan skrin</b> untuk tarik · jange biar tali tegang sangat!'); }
   function lose(why) { state = 'lost'; st = 0; fight = null; if (why === 'snap') { sfx.snap(); buzz([60, 40, 200]); } msg(why === 'snap' ? '<b>Tali putus!</b> Cuba lagi' : why === 'miss' ? '<b>Terlepas!</b> Mu lambat sikit' : '<b>Ikan lepas!</b> Cuba lagi'); act('Lontar semula', toIdle); setTimeout(() => { if (state === 'lost') toIdle(); }, 2600); }
   function win() { state = 'caught'; st = 0; have++; count(); sfx.fish(); buzz([80, 40, 80, 40, 160]); opts.onCatch && opts.onCatch(fish);
-    const c = $('fCard'); c.hidden = false; c.innerHTML = `<div class="fn" style="color:${fish.c}">${fish.n}</div><div class="fs">${fish.cm} cm${fish.rare ? ' · <b>JARANG</b>' : ''}</div><div class="fv">+${fish.value} pitih</div>`; msg(''); act(null);
+    const c = $('fCard'); c.hidden = false; c.innerHTML = `<div class="fn" style="color:${fish.c}">${fish.n}</div><div class="fs">${fish.cm} cm${fish.rare ? ' · <b>JARANG</b>' : ''}</div><div class="fv">+${fish.value} pitis</div>`; msg(''); act(null);
     const done = opts.need && have >= opts.need; setTimeout(() => { c.hidden = true; if (done) { finish(true); } else toIdle(); }, 2200); }
   function finish(ok) { if (closed) return; closed = true; cleanup(); if (ok) opts.onDone && opts.onDone(); else opts.onClose && opts.onClose(); }
   function cleanup() { cancelAnimationFrame(raf); window.removeEventListener('devicemotion', onMotion); window.removeEventListener('resize', size); root.remove(); }

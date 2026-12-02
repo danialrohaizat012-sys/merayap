@@ -6,7 +6,7 @@ Baca fail ini dahulu. Peraturan penuh ada dalam `CLAUDE.md`; ringkasannya di sin
 - UI dalam Bahasa Melayu (dialog NPC loghat Kelantan). Kod dan komen dalam Bahasa Inggeris.
 - Jangan commit `.env*`, kata laluan database, `service_role`, kunci Stripe atau rahsia Google. Repo ini awam. Jangan tampal rahsia dalam chat.
 - Nilai dunia sebenar (Cop Emas, baucar, imbasan kad, bayaran) hanya melalui `supabase/functions/*`. Jangan tambah polisi RLS yang benarkan klien tulis ke `stamps`, `cards` atau `voucher_claims`. Bayaran guna Stripe sahaja, disahkan di server.
-- Pitih tiada nilai tunai. Jangan bina laluan Pitih ke baucar atau duit.
+- Pitis tiada nilai tunai. Jangan bina laluan Pitis ke baucar atau duit.
 - Logo rasmi (PDRM, JPJ, kerajaan, vendor) hanya dengan izin bertulis.
 - Sasar telefon murah. Uji pada 390x844.
 - `npm run build` mesti lulus (typecheck dan build) sebelum commit.

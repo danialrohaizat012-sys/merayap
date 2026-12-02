@@ -36,7 +36,7 @@ docs/                 strategi, seni bina, setup Supabase
 ## Prinsip
 - Main terus sebagai tetamu. Simpan progres dengan Google bila pemain mahu.
 - Apa-apa yang ada nilai dunia sebenar (Cop Emas, baucar, imbasan kad) hanya ditulis oleh Edge Functions, bukan oleh telefon pemain.
-- Pitih ialah duit dalam game, tiada nilai tunai, dan tak boleh ditukar kepada baucar secara terus.
+- Pitis ialah duit dalam game, tiada nilai tunai, dan tak boleh ditukar kepada baucar secara terus.
 - Jangan letak `service_role` key atau kata laluan database dalam repo ini.
 
 ## Kredit
