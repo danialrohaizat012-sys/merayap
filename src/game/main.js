@@ -372,9 +372,15 @@ for (const z of [-12.8, -3.2]) {
   box(26, .65, .4, '#C3473E', bridgeX, deckHeight + .55, z);
   addCol(bridgeX, z, 43.5, .4);
 }
+const clockCircle = { x: 10, z: -48, island: 6, radius: 8.3, outer: 10.6 };
 // roundabout + Jam Besar clock tower
 (function () {
-  const isl = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, .4, 24), mat('#8FBF5A')); isl.position.set(10, .2, -48); isl.receiveShadow = true; city.add(isl);
+  const asphalt = new THREE.Mesh(new THREE.RingGeometry(clockCircle.island, clockCircle.outer, 48), roadM);
+  asphalt.rotation.x = -Math.PI / 2;
+  asphalt.position.set(clockCircle.x, .16, clockCircle.z);
+  asphalt.receiveShadow = true;
+  city.add(asphalt);
+  const isl = new THREE.Mesh(new THREE.CylinderGeometry(clockCircle.island, clockCircle.island, .4, 48), mat('#8FBF5A')); isl.position.set(10, .2, -48); isl.receiveShadow = true; city.add(isl);
   box(2.6, 12, 2.6, '#FFF3DC', 10, 6.2, -48); box(3.2, 3, 3.2, '#E8B13A', 10, 11, -48);
   const cap = new THREE.Mesh(new THREE.ConeGeometry(2.4, 3, 4), mat('#E03E36')); cap.position.set(10, 14, -48); cap.rotation.y = Math.PI / 4; cap.castShadow = true; city.add(cap);
   [[0, 1.62], [0, -1.62], [1.62, 0], [-1.62, 0]].forEach(([dx, dz]) => { const f = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, .1, 16), new THREE.MeshBasicMaterial({ color: '#FFFFFF' })); f.rotation.x = dz ? Math.PI / 2 : 0; f.rotation.z = dx ? Math.PI / 2 : 0; f.position.set(10 + dx, 11, -48 + dz); city.add(f); });
@@ -776,8 +782,10 @@ const cars = [];
 for (let i = 0; i < 10; i++) {
   const c = new THREE.Group(); const body = new THREE.Mesh(new THREE.BoxGeometry(4, 1.3, 2.1), mat(['#E03E36', '#FFFFFF', '#1A1B3A', '#1FA5A0', '#FFC93C'][i % 5])); body.position.y = .95; c.add(body);
   const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 1.9), mat('#BFE7EE')); cab.position.set(-.2, 2, 0); c.add(cab); c.traverse(o => o.castShadow = true);
-  const horiz = i % 2 === 0, lane = horiz ? HZ[i % HZ.length] : VX[i % VX.length];
-  c.userData = { vehicle: true, horiz, line: lane + (i % 4 < 2 ? 2 : -2), t: Math.random(), sp: 8 + Math.random() * 6, dir: i % 4 < 2 ? 1 : -1 };
+  const horiz = i % 2 === 0;
+  const lane = horiz ? HZ[1 + i % 3] : VX[i % 4 === 1 ? 0 : 2];
+  c.userData = { vehicle: true, horiz, line: lane + (i % 4 < 2 ? 2 : -2), sp: 8 + Math.random() * 6, dir: i % 4 < 2 ? 1 : -1 };
+  if (i < 2) Object.assign(c.userData, { circle: clockCircle, angle: i * Math.PI, sp: 5.8 });
   city.add(c); cars.push(c);
 }
 // Billboards for rent: tall roadside boards at busy spots (arrival points, main crossings, landmarks).
@@ -1544,6 +1552,9 @@ const clock = new THREE.Clock(); let time = 0;
 const tmpV = new THREE.Vector3();
 function blockedFootprint(x, z, rx, rz) {
   if (x - rx < -96.1 || x + rx > 96.1 || z - rz < -73.1 || z + rz > 97.1) return true;
+  const islandX = Math.max(0, Math.abs(x - clockCircle.x) - rx);
+  const islandZ = Math.max(0, Math.abs(z - clockCircle.z) - rz);
+  if (islandX ** 2 + islandZ ** 2 < clockCircle.island ** 2) return true;
   const onBridge = Math.abs(z + 8) + rz < 5.6;
   if (!onBridge && Math.abs(x - riverX(z)) < 8.4 + rx) return true;
   return colliders.some(([a, b, c, d]) => x + rx > a && x - rx < b && z + rz > c && z - rz < d);

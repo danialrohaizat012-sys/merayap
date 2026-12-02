@@ -15,8 +15,13 @@ export function loadSedans(cars) {
   });
 }
 
+function circlePoint(circle, angle) {
+  return [circle.x + circle.radius * Math.cos(angle), circle.z + circle.radius * Math.sin(angle)];
+}
+
 function footprint(actor) {
-  const { vehicle, horiz } = actor.userData;
+  const { vehicle, horiz, circle, angle } = actor.userData;
+  if (circle) return [2.2 * Math.abs(Math.sin(angle)) + 1.05 * Math.abs(Math.cos(angle)), 2.2 * Math.abs(Math.cos(angle)) + 1.05 * Math.abs(Math.sin(angle))];
   return vehicle ? (horiz ? [2.2, 1.05] : [1.05, 2.2]) : [.8, .8];
 }
 
@@ -30,6 +35,12 @@ export function setupTraffic(cars, walkers, blocked) {
   const placed = [];
   for (const actor of actors) {
     const u = actor.userData, [rx, rz] = footprint(actor);
+    if (u.circle) {
+      const [x, z] = circlePoint(u.circle, u.angle);
+      actor.position.set(x, 0, z);
+      placed.push(actor);
+      continue;
+    }
     const min = u.horiz ? -48 : -71, max = u.horiz ? 92 : 95;
     const length = max - min;
     const start = Math.floor(Math.random() * length);
@@ -46,6 +57,17 @@ export function setupTraffic(cars, walkers, blocked) {
     update(dt, player, surfaceHeight) {
       for (const actor of placed) {
         const u = actor.userData, [rx, rz] = footprint(actor);
+        if (u.circle) {
+          const next = (u.angle + dt * u.sp / u.circle.radius) % (2 * Math.PI);
+          const [x, z] = circlePoint(u.circle, next);
+          const clearPlayer = Math.abs(x - player.x) >= rx + 1.1 || Math.abs(z - player.z) >= rz + 1.1;
+          if (clearPlayer && !placed.some(other => other !== actor && overlaps(x, z, rx, rz, other))) {
+            actor.position.set(x, 0, z);
+            u.angle = next;
+          }
+          actor.rotation.y = -u.angle - Math.PI / 2;
+          continue;
+        }
         const step = dt * u.sp * u.dir;
         const x = actor.position.x + (u.horiz ? step : 0), z = actor.position.z + (u.horiz ? 0 : step);
         if (blocked(x, z, rx, rz)) u.dir *= -1;
