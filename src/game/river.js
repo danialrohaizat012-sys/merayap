@@ -37,3 +37,28 @@ export function dressBoats(boats) {
     for (const boat of boats) { boat.clear(); boat.add(scene.clone()); }
   });
 }
+
+// Four equally spaced boats share an oval route, including the turns at both ends.
+const straight = 172, radius = 3.7, bend = Math.PI * radius;
+const circuit = 2 * (straight + bend);
+export function positionBoat(boat, index, time, riverX) {
+  const distance = (time * 2.8 + index * circuit / 4) % circuit;
+  let z, offset, dx = 0, dz;
+  if (distance < straight) {
+    z = -66 + distance; offset = radius; dz = 1;
+  } else if (distance < straight + bend) {
+    const angle = (distance - straight) / radius;
+    z = 106 + radius * Math.sin(angle); offset = radius * Math.cos(angle);
+    dx = -Math.sin(angle); dz = Math.cos(angle);
+  } else if (distance < 2 * straight + bend) {
+    z = 106 - (distance - straight - bend); offset = -radius; dz = -1;
+  } else {
+    const angle = (distance - 2 * straight - bend) / radius;
+    z = -66 - radius * Math.sin(angle); offset = -radius * Math.cos(angle);
+    dx = Math.sin(angle); dz = -Math.cos(angle);
+  }
+  const gradient = (riverX(z + .1) - riverX(z - .1)) * 5;
+  boat.position.set(riverX(z) + offset, .2 + Math.sin(time * 1.5 + z) * .07, z);
+  boat.rotation.y = Math.atan2(dx + gradient * dz, dz) + Math.PI;
+  boat.rotation.z = .025 * Math.sin(time * 1.3 + z);
+}

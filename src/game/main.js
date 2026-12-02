@@ -1,4 +1,4 @@
-import { flowingWater, dressBoats } from './river.js';
+import { flowingWater, dressBoats, positionBoat } from './river.js';
 import { setupTraffic, loadSedans } from './traffic.js';
 import { openPenalties } from './penalties.js';
 // @ts-nocheck
@@ -414,8 +414,10 @@ function house(x, z) {
 }
 // trees (instanced)
 const treePts = [], palmPts = [];
-function tree(x, z) { treePts.push([x, z]); addCol(x, z, 1.4, 1.4); }
-function palm(x, z) { palmPts.push([x, z]); }
+// Reserve the deck, ramps and canopy clearance on both banks.
+function nearBridge(x, z) { return Math.abs(x - bridgeX) < 27 && Math.abs(z + 8) < 11; }
+function tree(x, z) { if (nearBridge(x, z)) return; treePts.push([x, z]); addCol(x, z, 1.4, 1.4); }
+function palm(x, z) { if (nearBridge(x, z)) return; palmPts.push([x, z]); }
 
 const excl = []; const ex = (x0, x1, z0, z1) => excl.push([x0, x1, z0, z1]);
 const isEx = (x, z) => excl.some(e => x > e[0] - 4 && x < e[1] + 4 && z > e[2] - 4 && z < e[3] + 4);
@@ -758,7 +760,7 @@ const boats = [];
 for (let i = 0; i < 4; i++) {
   const b = new THREE.Group(); const hull = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 7), mat(['#B5543A', '#1FA5A0', '#FFC93C', '#7A1F2B'][i])); b.add(hull);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(2, .2, 3), mat('#FFF3DC')); roof.position.y = 1.6; b.add(roof);
-  b.userData = { z: -60 + i * 40, sp: 2 + i * .5, dir: i % 2 ? 1 : -1, off: (i % 2 ? 3 : -3) }; b.traverse(o => o.castShadow = true); city.add(b); boats.push(b);
+  positionBoat(b, i, 0, riverX); b.traverse(o => o.castShadow = true); city.add(b); boats.push(b);
 }
 let boatsDressed = false;
 // cars
@@ -1786,7 +1788,7 @@ function renderCity(dt) {
   // ambient life
   seaWater.clock.value = riverWater.clock.value = time;
   const sp = cSeaGeo.attributes.position.array; for (let i = 0; i < sp.length; i += 3) sp[i + 1] = cSeaBase[i + 1] + Math.sin(cSeaBase[i] * .08 + time * 1.3) * .35; cSeaGeo.attributes.position.needsUpdate = true;
-  boats.forEach(b => { const u = b.userData; u.z += u.sp * u.dir * dt; if (u.z > 110) u.dir = -1; if (u.z < -70) u.dir = 1; b.position.set(riverX(u.z) + u.off, .2 + Math.sin(time * 1.5 + u.z) * .07, u.z); b.rotation.y = Math.atan2(4 * .045 * Math.cos(u.z * .045), 1) + (u.dir > 0 ? Math.PI : 0); b.rotation.z = .025 * Math.sin(time * 1.3 + u.z); });
+  boats.forEach((boat, i) => positionBoat(boat, i, time, riverX));
   traffic.update(dt, player.position, bridgeHeight);
   if (kartPath) karts.forEach(k => { const u = k.userData; u.t += dt * u.sp; const q = kartPath.at(u.t); k.position.set(q.p.x, .3, q.p.z); k.rotation.y = Math.atan2(-q.d.z, q.d.x); });
   smoke.forEach(s => { s.userData.t = (s.userData.t + dt * .35) % 1; const t = s.userData.t; s.position.set(-37.5 + Math.sin(t * 9) * .6, 2.4 + t * 7, 16 + Math.cos(t * 7) * .6); s.scale.setScalar(.5 + t * 1.4); s.material.opacity = .55 * (1 - t); });
