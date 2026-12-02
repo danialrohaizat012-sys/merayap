@@ -1412,7 +1412,7 @@ function openProfile() {
     <input class="nick" id="pfNick" maxlength="16" value="${nm.replace(/"/g, '&quot;')}" aria-label="Nama panggilan" autocomplete="off">
     <div class="pbadge" style="margin:0">${PLAYER ? (PLAYER.title === 'Pemain' ? 'Pemain' : PLAYER.title) + ' ' + fmtNo(PLAYER.player_no) : 'Tetamu · belum daftar'}</div>
     <div class="grid"><div class="pstat"><b>${S.kupang}</b><span>Pitis</span></div><div class="pstat"><b>${done}/${total}</b><span>Cop pasport</span></div><div class="pstat"><b>${S.mission}/${MISSIONS.length}</b><span>Quest</span></div>
-      <div class="pstat"><b>${S.licence ? 'Ada' : 'Belum'}</b><span>Lesen JPJ</span></div><div class="pstat"><b>${S.items.length}</b><span>Barang rare</span></div><div class="pstat"><b>${vr ? vr[1] : '-'}</b><span>Watak</span></div></div>
+      <div class="pstat"><b>${S.licence ? 'Ada' : 'Belum'}</b><span>Lesen JPJ</span></div><div class="pstat"><b>${S.items.length}</b><span>Barang rare</span></div><div class="pstat"><b style="font-size:16px">${vr ? vr[1] : '-'}</b><span>Watak</span></div></div>
     <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'}${arr ? ' · tiba melalui ' + arr.n : ''}</div>
     ${rare.length ? `<div class="chips">${rare.map(i => `<i>${i}</i>`).join('')}</div>` : ''}
     <div class="row"><button class="btn ghost" id="pfLook">Tukar rupa</button><button class="btn ghost" id="pfPP">Pasport</button></div>
