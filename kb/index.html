@@ -61,6 +61,20 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .card h3{margin:0;font:800 22px/1.1 var(--display)}
 .card p{margin:0;font:700 14px/1.4 var(--body);color:#5A4E6E}
 .card .lb{align-self:flex-start;font:800 11px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;padding:6px 9px;border-radius:999px;background:var(--ink);color:var(--gold)}
+.scene{width:min(380px,100%);border-radius:18px;overflow:hidden;border:3px solid rgba(255,247,230,.25);background:#7AC8F2;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:sceneIn .4s ease-out both}.scene svg{display:block;width:100%;height:auto}
+@keyframes sceneIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes planeLand{0%{transform:translate(-90px,14px) rotate(7deg)}64%{transform:translate(150px,98px) rotate(3deg);animation-timing-function:ease-out}68%{transform:translate(158px,98px) rotate(0)}100%{transform:translate(262px,98px) rotate(0)}}
+@keyframes puff{0%,66%{opacity:0;transform:scale(.3)}70%{opacity:.85}100%{opacity:0;transform:scale(2.6)}}
+@keyframes busPark{0%{transform:translate(-150px,0)}72%{transform:translate(150px,0)}100%{transform:translate(150px,0)}}
+@keyframes brake{0%,66%{opacity:.25}70%,84%{opacity:1}100%{opacity:1}}
+@keyframes doorOpen{0%,84%{transform:scaleX(1)}100%{transform:scaleX(.15)}}
+@keyframes trainStop{0%{transform:translate(0,0)}74%{transform:translate(335px,0)}100%{transform:translate(335px,0)}}
+@keyframes lampBlink{0%,100%{opacity:.4}50%{opacity:1}}
+@keyframes wheel{to{transform:rotate(360deg)}}
+@keyframes cloud{from{transform:translateX(0)}to{transform:translateX(-60px)}}
+.scene .a{animation-fill-mode:both}.scene .plane{animation:planeLand 4.6s linear both}.scene .bus{animation:busPark 4.6s cubic-bezier(.2,.7,.3,1) both}.scene .train{animation:trainStop 4.6s cubic-bezier(.18,.75,.3,1) both}
+.scene .brk{animation:brake 4.6s linear both}.scene .door{transform-origin:100% 50%;transform-box:fill-box;animation:doorOpen 4.6s ease-in-out both}.scene .smoke{transform-origin:center;transform-box:fill-box;animation:puff 4.6s ease-out both}.scene .cl{animation:cloud 12s linear infinite alternate}.scene .blink{animation:lampBlink 1s steps(2) infinite}
+@media (prefers-reduced-motion:reduce){.scene .plane,.scene .bus,.scene .train{animation-duration:.01s}}
 .tickets{display:flex;flex-direction:column;gap:10px;width:min(380px,100%)}
 .ticket{display:flex;align-items:center;gap:14px;background:var(--night2);border-radius:18px;padding:14px 16px;transition:all .25s}
 .ticket .m{font:800 12px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:#9D9AC8}

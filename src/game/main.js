@@ -5,6 +5,7 @@ import KEL from '../data/kelantan.json';
 import MY from '../data/malaysia.json';
 import * as CH from './chars.js';
 import * as CB from './chibi.js';
+import { sfx } from './sfx.js';
 import CHANGELOG from '../data/changelog.json';
 import { music } from './audio.js';
 import { queueSync, loadProgress } from '../lib/sync';
@@ -108,7 +109,9 @@ function syncSnd(muted) {
 }
 music.onChange(syncSnd); syncSnd(music.muted);
 $('nSnd').onclick = () => music.toggle(); $('sndLine').onclick = () => music.toggle();
-window.addEventListener('pointerdown', () => music.start(), { once: true, capture: true });
+window.addEventListener('pointerdown', () => { music.start(); sfx.unlock(); }, { once: true, capture: true });
+// every button, card and chip gets a soft tap sound
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('button, .btn, .ch, .card, .ticket, .sw'); if (!t || t.disabled) return; if (t.id === 'arriveBtn') sfx.coin(); else if (/close|Close|Rawak|back/.test(t.id + ' ' + t.className)) sfx.back(); else sfx.click(); }, true);
 window.addEventListener('keydown', () => music.start(), { once: true, capture: true });
 const nightNow = () => { const t = myMinutes(); return t < 390 || t >= 1170; };
 setInterval(() => music.setMood(nightNow() ? 'night' : 'day'), 15000);
@@ -983,11 +986,38 @@ const ARR = [
   { id: 'bas', m: 'Bas ekspres', n: 'Terminal Bas Lembah Sireh', ic: '<path d="M5 4h14a1 1 0 0 1 1 1v12H4V5a1 1 0 0 1 1-1zM4 11h16M7 17v3M17 17v3"/>' },
   { id: 'udara', m: 'Kapal terbang', n: 'Lapangan Terbang Pengkalan Chepa', ic: '<path d="M2 13l8 2 3 7h2l-1-7 5-1c2 0 3-1 3-2s-1-2-3-2l-5 1-4-7H8l2 7-5 1-2-2H2l1 3z"/>' },
 ];
+// little animated scenes shown after the ticket draw: a plane landing, a bus parking, the ECRL pulling in
+const ASKY = '<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5BB4EE"/><stop offset="1" stop-color="#FFE3B0"/></linearGradient></defs><rect width="360" height="150" fill="url(#sk)"/><circle cx="300" cy="32" r="16" fill="#FFE9A8"/><g fill="#fff" opacity=".9"><g class="cl"><ellipse cx="70" cy="34" rx="26" ry="8"/><ellipse cx="88" cy="28" rx="16" ry="8"/></g><g class="cl" style="animation-delay:-5s"><ellipse cx="205" cy="52" rx="22" ry="6"/><ellipse cx="220" cy="47" rx="13" ry="6"/></g></g>';
+const ASKYLINE = '<g fill="#3F5E8C" opacity=".55"><rect x="20" y="78" width="26" height="40"/><rect x="52" y="64" width="20" height="54"/><rect x="80" y="84" width="34" height="34"/><rect x="250" y="70" width="24" height="48"/><rect x="282" y="86" width="38" height="32"/></g><g fill="#2E7D4F"><rect x="128" y="86" width="3" height="32" fill="#7A5230"/><path d="M129 86c-14 0-20 6-24 12 10-6 16-6 24-4 8-2 14-2 24 4-4-6-10-12-24-12z"/><rect x="214" y="92" width="3" height="26" fill="#7A5230"/><path d="M215 92c-12 0-17 5-20 10 8-5 13-5 20-3 7-2 12-2 20 3-3-5-8-10-20-10z"/></g>';
+const SCENES = {
+  udara: () => `<svg viewBox="0 0 360 150" role="img" aria-label="Kapal terbang mendarat di Lapangan Terbang Pengkalan Chepa">${ASKY}${ASKYLINE}<rect y="118" width="360" height="32" fill="#4A4F5E"/><rect y="118" width="360" height="3" fill="#FFC93C"/><g fill="#fff" opacity=".9"><rect x="14" y="134" width="30" height="4"/><rect x="74" y="134" width="30" height="4"/><rect x="134" y="134" width="30" height="4"/><rect x="194" y="134" width="30" height="4"/><rect x="254" y="134" width="30" height="4"/><rect x="314" y="134" width="30" height="4"/></g>
+    <circle class="smoke" cx="150" cy="116" r="12" fill="#E8E4DC"/><circle class="smoke" cx="170" cy="117" r="9" fill="#E8E4DC" style="animation-delay:.08s"/>
+    <g class="plane"><g transform="translate(-52 -22)"><path d="M6 24c0-7 8-11 24-11h62c14 0 24 4 28 11-4 6-14 10-28 10H30C14 34 6 30 6 24z" fill="#F7F3EA"/><path d="M96 14l12-14h12l-8 16z" fill="#E03E36"/><path d="M52 20l-22-20h14l30 20zM52 30l-22 16h14l30-14z" fill="#CFC8B8"/><rect x="104" y="19" width="14" height="5" rx="2" fill="#7AE2FF"/><g fill="#7AC8F2"><circle cx="38" cy="24" r="2"/><circle cx="48" cy="24" r="2"/><circle cx="58" cy="24" r="2"/><circle cx="68" cy="24" r="2"/><circle cx="78" cy="24" r="2"/></g><rect x="40" y="32" width="3" height="8" fill="#333"/><circle cx="41.5" cy="42" r="3.4" fill="#222"/><rect x="100" y="32" width="3" height="7" fill="#333"/><circle cx="101.5" cy="41" r="3" fill="#222"/></g></g></svg>`,
+  bas: () => `<svg viewBox="0 0 360 150" role="img" aria-label="Bas ekspres parking di Terminal Bas Lembah Sireh">${ASKY}${ASKYLINE}<rect y="116" width="360" height="34" fill="#454A59"/><rect y="116" width="360" height="3" fill="#CFC8B8"/><g stroke="#fff" stroke-width="2.4" opacity=".85"><path d="M172 124v20M276 124v20"/></g><g fill="#fff" opacity=".7" font-family="sans-serif" font-size="8" font-weight="700"><text x="196" y="140">BAY 3</text></g>
+    <g class="bus"><g transform="translate(0 -4)"><rect x="-8" y="62" width="116" height="52" rx="9" fill="#FFC93C"/><rect x="-8" y="96" width="116" height="9" fill="#E03E36"/><g fill="#7AE2FF"><rect x="0" y="70" width="18" height="16" rx="2"/><rect x="22" y="70" width="18" height="16" rx="2"/><rect x="44" y="70" width="18" height="16" rx="2"/><rect x="66" y="70" width="18" height="16" rx="2"/></g><rect class="door" x="88" y="68" width="16" height="36" rx="2" fill="#1FA5A0"/><rect class="brk" x="-10" y="92" width="5" height="9" rx="1" fill="#FF3B30"/><rect x="104" y="94" width="5" height="6" rx="1" fill="#FFF3B0"/><circle cx="16" cy="114" r="9" fill="#222"/><circle cx="16" cy="114" r="4" fill="#9AA"/><circle cx="82" cy="114" r="9" fill="#222"/><circle cx="82" cy="114" r="4" fill="#9AA"/></g></g></svg>`,
+  ecrl: () => `<svg viewBox="0 0 360 150" role="img" aria-label="ECRL berhenti di Stesen Tunjong">${ASKY}${ASKYLINE}<rect y="112" width="360" height="38" fill="#3B3F4C"/><rect y="106" width="360" height="8" fill="#D9D2C2"/><rect y="106" width="360" height="2.5" fill="#FFC93C"/><g stroke="#8A8F9E" stroke-width="2"><path d="M0 134h360M0 142h360"/></g><g fill="#7A8094"><path d="M0 138h360" stroke="#7A8094" stroke-width="1" stroke-dasharray="3 6"/></g>
+    <g fill="#FFF7E6"><rect x="236" y="62" width="104" height="22" rx="4"/></g><text x="288" y="77" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="800" fill="#1A1B3A">TUNJONG</text><rect x="244" y="84" width="3" height="22" fill="#8A8F9E"/><rect x="329" y="84" width="3" height="22" fill="#8A8F9E"/><circle class="blink" cx="240" cy="58" r="3" fill="#FF3B30"/>
+    <g class="train"><g transform="translate(0 -2)">
+      <path d="M-330 116V70c0-8 6-12 14-12h206c8 0 14 4 22 14l8 16c3 6 3 10 3 14v14z" fill="#F4F1E8"/><path d="M-330 100h260" stroke="#1FA5A0" stroke-width="9"/><path d="M-330 108h260" stroke="#E03E36" stroke-width="4"/>
+      <path d="M-114 66l18 0c6 0 10 3 13 8l6 10h-37z" fill="#7AE2FF"/><g fill="#7AE2FF"><rect x="-318" y="70" width="26" height="18" rx="3"/><rect x="-282" y="70" width="26" height="18" rx="3"/><rect x="-246" y="70" width="26" height="18" rx="3"/><rect x="-210" y="70" width="26" height="18" rx="3"/><rect x="-174" y="70" width="26" height="18" rx="3"/></g>
+      <g fill="#1FA5A0"><rect class="door" x="-146" y="72" width="22" height="40" rx="2"/><rect class="door" x="-226" y="94" width="1" height="1" opacity="0"/></g><rect x="-14" y="92" width="8" height="6" rx="1" fill="#FFF3B0"/>
+      <g fill="#222"><circle cx="-300" cy="118" r="6"/><circle cx="-260" cy="118" r="6"/><circle cx="-190" cy="118" r="6"/><circle cx="-150" cy="118" r="6"/><circle cx="-90" cy="118" r="6"/><circle cx="-50" cy="118" r="6"/></g></g></g></svg>`,
+};
+const ARR_SFX = { udara: () => sfx.plane(), bas: () => sfx.bus(), ecrl: () => sfx.train() };
 function showArrival() {
-  $('arrive').hidden = false; const box = $('tickets');
+  $('arrive').hidden = false; const box = $('tickets'); $('arriveBtn').hidden = true; const old = $('arrive').querySelector('.scene'); if (old) old.remove();
   box.innerHTML = ARR.map(a => `<div class="ticket" data-id="${a.id}"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF7E6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${a.ic}</svg></div><div><div class="m">${a.m}</div><div class="n">${a.n}</div></div></div>`).join('');
   const els = [...box.children]; const pick = Math.floor(Math.random() * 3); let i = 0, steps = 9 + pick;
-  const tick = () => { els.forEach(e => e.classList.remove('hot')); els[i % 3].classList.add('hot'); if (i < steps) { i++; setTimeout(tick, 90 + i * 22); } else { els.forEach((e, j) => { if (j !== pick) e.classList.add('dim'); }); S.arrival = ARR[pick].id; save(); $('arriveBtn').textContent = 'Turun di ' + ARR[pick].n.split(' ').slice(-1)[0]; $('arriveBtn').hidden = false; } };
+  const tick = () => { els.forEach(e => e.classList.remove('hot')); els[i % 3].classList.add('hot'); sfx.tick(i);
+    if (i < steps) { i++; setTimeout(tick, 90 + i * 22); }
+    else {
+      sfx.draw(); els.forEach((e, j) => { if (j !== pick) e.classList.add('dim'); }); S.arrival = ARR[pick].id; save();
+      setTimeout(() => { // collapse the other tickets and play the arrival scene
+        els.forEach((e, j) => { if (j !== pick) e.style.display = 'none'; });
+        const sc = document.createElement('div'); sc.className = 'scene'; sc.innerHTML = SCENES[S.arrival](); box.after(sc); ARR_SFX[S.arrival]();
+        setTimeout(() => { $('arriveBtn').textContent = 'Turun di ' + ARR[pick].n.split(' ').slice(-1)[0]; $('arriveBtn').hidden = false; }, 4700);
+      }, 900);
+    } };
   tick();
 }
 $('arriveBtn').onclick = () => { wantLandscape(); $('arrive').hidden = true; buildPlayer(); spawn(S.arrival); goState(); toast('Kelantan masih dalam kabus. Mula di Kota Bharu.'); };
@@ -1106,9 +1136,10 @@ function shopStatus(p) {
 function giveStamp(p) {
   if (S.stamps.includes(p.stamp)) return;
   if (p.gate) { const st = shopStatus(p); if (st && !st.open) { if (!p._w || time - p._w > 25) { p._w = time; toast(p.name + ' tutup sekarang. ' + st.msg + '. Datang masa buka untuk cop.', 4.5); } return; } }
-  S.stamps.push(p.stamp); S.kupang += 20; save(); updateHUD(); toast('Cop baru: ' + p.stamp + '  ·  +20 Kupang');
+  S.stamps.push(p.stamp); S.kupang += 20; save(); updateHUD(); sfx.card(); sfx.coin(); toast('Cop baru: ' + p.stamp + '  ·  +20 Kupang');
 }
 function openPassport() {
+  sfx.card();
   const was = mode; if (was === 'title') return; mode = 'ui';
   $('pport').innerHTML = `<div class="eyebrow">Merayap Malaysia</div><div class="tag" style="font-size:34px">Pasport Merayap</div>
    ${PLAYER ? `<div class="pbadge">${PLAYER.title === 'Pemain' ? 'Pemain' : PLAYER.title} ${fmtNo(PLAYER.player_no)}</div>` : ''}
@@ -1190,9 +1221,11 @@ function collide(x, z) {
   for (const c of colliders) if (x > c[0] - r && x < c[1] + r && z > c[2] - r && z < c[3] + r) return true;
   return false;
 }
+let carT = 3;
 function tick() {
   updateCompass();
   const dt = Math.min(.05, clock.getDelta()); time += dt;
+  carT -= dt; if (carT <= 0) { carT = 4 + Math.random() * 8; if (mode === 'city' && $('title').hidden) sfx.car(undefined, .8); } // distant traffic now and then
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
   $('clock').textContent = fmtMin(myMinutes()).replace(' tengah hari', ' tgh hari');
   if (mode === 'look') renderLook(dt); else { const inCity = mode === 'city' || (mode === 'ui' && !$('hud').hidden); if (inCity) renderCity(dt); else renderState(dt); }
@@ -1227,7 +1260,7 @@ function completeMission(m) {
   if (r.kupang) S.kupang += r.kupang;
   if (r.bag && !S.bag) S.bag = true;
   if (r.item && !S.items.includes(r.item)) S.items.push(r.item);
-  S.mission++; save(); updateHUD();
+  S.mission++; save(); updateHUD(); sfx.draw();
   if (r.bag) { toast('Beg Merayap percuma! Inventori dibuka.'); setTimeout(openBag, 900); }
   else toast('Quest selesai' + (r.item && S.bag ? ' · ' + r.item + ' masuk beg' : '') + '. Seterusnya: ' + MISSIONS[S.mission].t);
 }
@@ -1413,4 +1446,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, get mode() { return mode; } };
