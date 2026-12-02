@@ -1,3 +1,4 @@
+import { createClockFace } from './clockFace.js';
 import { buildKbMall } from './kbMallModel.js';
 import { showMall } from './mall.js';
 import { flowingWater, dressBoats, positionBoat } from './river.js';
@@ -252,7 +253,7 @@ const clouds = [];
     for (let i = 0; i < n; i++) {
       const g = new THREE.Group();
       for (let j = 0; j < 4; j++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(.25 + Math.random() * .25, 0), cm); s.position.set(j * .3 - .45, Math.random() * .12, Math.random() * .2); g.add(s); }
-      g.position.set(c.x + (Math.random() - .5) * 2.2, .9 + Math.random() * .4, c.z + (Math.random() - .5) * 2.2); g.scale.setScalar(.8);
+      g.position.set(c.x + (Math.random() - .5) * 2.2, .9 + Math.random() * .4, c.z + (Math.random() - .5) * 2.2); g.scale.setScalar(.58);
       g.userData.ph = Math.random() * 6; stateScene.add(g); clouds.push(g);
     }
   });
@@ -373,6 +374,8 @@ for (const z of [-12.8, -3.2]) {
   addCol(bridgeX, z, 43.5, .4);
 }
 const clockCircle = { x: 10, z: -48, island: 6, radius: 8.3, outer: 10.6 };
+const clockFace = createClockFace();
+clockFace.update(myMinutes());
 // roundabout + Jam Besar clock tower
 (function () {
   const asphalt = new THREE.Mesh(new THREE.RingGeometry(clockCircle.island, clockCircle.outer, 48), roadM);
@@ -383,7 +386,15 @@ const clockCircle = { x: 10, z: -48, island: 6, radius: 8.3, outer: 10.6 };
   const isl = new THREE.Mesh(new THREE.CylinderGeometry(clockCircle.island, clockCircle.island, .4, 48), mat('#8FBF5A')); isl.position.set(10, .2, -48); isl.receiveShadow = true; city.add(isl);
   box(2.6, 12, 2.6, '#FFF3DC', 10, 6.2, -48); box(3.2, 3, 3.2, '#E8B13A', 10, 11, -48);
   const cap = new THREE.Mesh(new THREE.ConeGeometry(2.4, 3, 4), mat('#E03E36')); cap.position.set(10, 14, -48); cap.rotation.y = Math.PI / 4; cap.castShadow = true; city.add(cap);
-  [[0, 1.62], [0, -1.62], [1.62, 0], [-1.62, 0]].forEach(([dx, dz]) => { const f = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, .1, 16), new THREE.MeshBasicMaterial({ color: '#FFFFFF' })); f.rotation.x = dz ? Math.PI / 2 : 0; f.rotation.z = dx ? Math.PI / 2 : 0; f.position.set(10 + dx, 11, -48 + dz); city.add(f); });
+  const dial = new THREE.CircleGeometry(.98, 32);
+  const face = new THREE.MeshBasicMaterial({ map: clockFace.texture });
+  for (let i = 0; i < 4; i++) {
+    const angle = i * Math.PI / 2;
+    const mesh = new THREE.Mesh(dial, face);
+    mesh.rotation.y = angle;
+    mesh.position.set(10 + 1.62 * Math.sin(angle), 11, -48 + 1.62 * Math.cos(angle));
+    city.add(mesh);
+  }
   addCol(10, -48, 4, 4);
 })();
 
@@ -816,17 +827,26 @@ function billboard(x, z, rotY, where, theme) {
   const tex = billTex(where, theme);
   [1, -1].forEach(s => { const pl = new THREE.Mesh(new THREE.PlaneGeometry(20, 10), new THREE.MeshBasicMaterial({ map: tex })); pl.position.set(0, 14.2, .32 * s); if (s < 0) pl.rotation.y = Math.PI; g.add(pl); });
   [-8, 0, 8].forEach(o => { const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, .5, 1.6), mat('#FFE9A8', { emissive: '#FFE9A8', emissiveIntensity: .6 })); l.position.set(o, 20.2, .9); g.add(l); });
-  g.position.set(x, 0, z); g.rotation.y = rotY; g.scale.setScalar(.8); g.traverse(o => { o.castShadow = true; }); city.add(g);
-  addCol(x + dx * .8, z + dz * .8, 1.6, 1.6); addCol(x - dx * .8, z - dz * .8, 1.6, 1.6); billboards.push(g); return true;
+  g.position.set(x, 0, z); g.rotation.y = rotY; g.scale.setScalar(.58); g.traverse(o => { o.castShadow = true; }); city.add(g);
+  addCol(x + dx * .58, z + dz * .58, 1.2, 1.2); addCol(x - dx * .58, z - dz * .58, 1.2, 1.2); billboards.push(g); return true;
 }
-// Each board is placed on the free spot nearest to a landmark: beside a horizontal road, clear of every building, facing south.
-const freeSpot = (x, z) => !colliders.some(([a, b, c, d]) => x + 8.8 > a && x - 8.8 < b && z + 2.4 > c && z - 2.4 < d);
-function placeNear(poiName, caption, theme, minD = 12) {
-  const poi = POIS.find(q => q.name.includes(poiName)); if (!poi) return false; const ax = poi.at[0], az = poi.at[1]; let best = null, bd = 1e9;
-  for (let x = -70; x <= 90; x += 2) for (let z = -70; z <= 100; z += 2) {
-    const dr = Math.min(...HZ.map(h => Math.abs(z - h))); if (dr < 9 || dr > 16 || !freeSpot(x, z)) continue;
-    if (billboards.some(g => Math.hypot(g.position.x - x, g.position.z - z) < 30)) continue;
-    const d = Math.hypot(x - ax, z - az); if (d >= minD && d < bd) { bd = d; best = [x, z]; }
+// Keep the full sign span out of roads, door approaches and the clock sightline.
+const freeSpot = (x, z) => !blockedFootprint(x, z, 6.4, 1.8)
+  && VX.every(road => Math.abs(x - road) >= 11)
+  && Math.abs(x - riverX(z)) >= 17
+  && Math.hypot(x - clockCircle.x, z - clockCircle.z) >= 30
+  && POIS.every(p => Math.hypot(x - p.at[0], z - p.at[1]) >= 16)
+  && POIS.every(p => Math.abs(x - p.pos.x) >= 13 || Math.abs(z - p.pos.z) >= 24);
+function placeNear(poiName, caption, theme) {
+  const poi = POIS.find(q => q.name.includes(poiName));
+  if (!poi) return false;
+  let best = null, distance = 34;
+  for (let x = -70; x <= 86; x += 2) for (let z = -68; z <= 92; z += 2) {
+    const roadGap = Math.min(...HZ.map(h => Math.abs(z - h)));
+    if (roadGap < 8 || roadGap > 14 || !freeSpot(x, z)) continue;
+    if (billboards.some(g => Math.hypot(g.position.x - x, g.position.z - z) < 24)) continue;
+    const d = Math.hypot(x - poi.at[0], z - poi.at[1]);
+    if (d < distance) { distance = d; best = [x, z]; }
   }
   return best ? billboard(best[0], best[1], 0, caption, theme) : false;
 }
@@ -1572,7 +1592,9 @@ function tick() {
   if (mode === 'city' && QUAL === 'biasa' && !qChecked) { qT += dt; qN++; if (qT > 6) { qChecked = true; if (qN / qT < 24) { setQual('rendah', false); toast('Grafik dilaraskan ke rendah supaya lancar. Tukar di skrin tajuk.', 4); } } } // auto-lower on slow phones
   carT -= dt; if (carT <= 0) { carT = 4 + Math.random() * 8; if (mode === 'city' && $('title').hidden) sfx.car(undefined, .8); } // distant traffic now and then
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
-  $('clock').textContent = fmtMin(myMinutes()).replace(' tengah hari', ' tgh hari');
+  const minutes = myMinutes();
+  clockFace.update(minutes);
+  $('clock').textContent = fmtMin(minutes).replace(' tengah hari', ' tgh hari');
   // The fishing canvas covers the city; keep its frame budget available.
   if (mode === 'fishing') { requestAnimationFrame(tick); return; }
   if (mode === 'kart') { if (raceCtl) { raceCtl.update(dt); renderer.render(city, raceCtl.camera); } requestAnimationFrame(tick); return; }
