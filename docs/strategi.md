@@ -473,3 +473,17 @@ Urutan: **pemain datang → PKS untung → data impak → perhatian kerajaan.**
 - Baucar vendor = nilai dunia sebenar: ditaja vendor, kuota terhad, dikeluarkan dan ditebus hanya melalui `supabase/functions/*`.
 - Kupang kekal tanpa nilai tunai. Hadiah tunai sebenar (jika ada) = pertandingan berhadiah, perlu semakan undang-undang dahulu.
 - Pelan pelancaran: Beta Perintis 7 Dis 2026, dibuka umum 12 Dis 2026, dengan 3 main quest (ketibaan, Masjid Muhammadi, Pasar Siti Khadijah) dan 6 side quest.
+
+## Main quest tambahan (2 Dis 2026)
+
+Tempat penting seperti kampus dan hospital jadi main quest. Pemain bantu NPC melalui dialog pendek (loghat Kelantan), dan dapat Kupang serta pakaian RARE.
+
+| # | Tempat | Tugas | Ganjaran |
+| --- | --- | --- | --- |
+| 4 | JPJ Kota Bharu | Ujian lesen 5 soalan (lulus 4) | Lencana Lesen, 250 Kupang |
+| 5 | UMK Pengkalan Chepa | Bantu pelajar baharu (2 soalan) | Topi graduasi, 200 Kupang |
+| 6 | HRPZ (Hospital Raja Perempuan Zainab II) | Bantu pelawat hospital (2 soalan) | Kot sukarelawan, 200 Kupang |
+
+- Bangunan dibina generik, tanpa logo atau lambang rasmi (universiti, hospital, JPJ, Palang Merah). Logo hanya dengan izin bertulis.
+- Kedudukan dalam game anggaran (UMK di timur laut dekat lapangan terbang, HRPZ di tebing barat), bukan kedudukan tepat.
+- Wakaf Che Yeh: operasi 6 petang hingga 12 malam, rehat azan 7 hingga 7.30 malam, ikut waktu Malaysia sebenar.

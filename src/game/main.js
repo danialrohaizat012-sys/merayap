@@ -12,7 +12,7 @@ const fmt = n => n.toLocaleString('en-US');
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'merayapkb-v1';
-let S = { kupang: 1250, stamps: [], watak: null, arrival: null, mission: 0, bag: false, items: [], wp: null, look: null, licence: false };
+let S = { kupang: 1250, stamps: [], watak: null, arrival: null, mission: 0, bag: false, items: [], wp: null, look: null, licence: false, flags: {} };
 try { const raw = localStorage.getItem(SAVE_KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} queueSync(S); };
 if (S.watak) $('contBtn').hidden = false;
@@ -492,6 +492,46 @@ const karts = [];
   addCol(x, z, 26, 11);
   poi({ name: 'JPJ Kota Bharu', kind: 'l', pos: new THREE.Vector3(x, 14, z), r: 15, stamp: 'JPJ', sub: 'Ujian lesen', game: 'licence', mg: 'Ujian Lesen', desc: 'Jawab soalan peraturan jalan raya. Lulus untuk dapat Lesen dalam game dan Lencana Lesen. Ini permainan, bukan ujian JPJ sebenar.', at: [x, z + 9.5] });
 })();
+// UMK Pengkalan Chepa campus (north-east, toward the airport). Generic buildings, no official logo.
+(function () {
+  const x = 72; ex(54, 92, -72, -50);
+  box(34, .2, 12, '#D9CFB8', x, .1, -60, { cast: false });
+  box(18, 7, 8, '#F1ECDF', x, 3.5, -66); box(19, .8, 9, '#1F6E5A', x, 7.4, -66);
+  box(5, 13, 5, '#F7F3E8', x, 6.5, -66); const cap = new THREE.Mesh(new THREE.ConeGeometry(3.8, 3, 4), mat('#1F6E5A')); cap.position.set(x, 14.5, -66); cap.rotation.y = Math.PI / 4; cap.castShadow = true; city.add(cap);
+  [60, 84].forEach(bx => { box(10, 6, 6, '#E7E0CE', bx, 3, -58); box(10.6, .6, 6.6, '#2F8F74', bx, 6.3, -58); for (let i = 0; i < 3; i++) box(1.4, 1.6, .1, '#BFE7EE', bx - 3 + i * 3, 3.6, -54.95, { cast: false }); addCol(bx, -58, 10, 6); });
+  addCol(x, -66, 18, 8);
+  [66, 78].forEach(px => { box(1.6, 8, 1.6, '#F1ECDF', px, 4, -53.5); addCol(px, -53.5, 1.6, 1.6); });
+  box(14.4, 3.2, 1.8, '#1F6E5A', x, 6.8, -53.5);
+  sign('UMK · KAMPUS PENGKALAN CHEPA', '#1F6E5A', '#FFF7E6', x, 6.8, -52.5, 12.8);
+  box(.3, 10, .3, '#C9C2B6', x, 5, -60); box(2.4, 1.5, .1, '#E03E36', x + 1.3, 9.2, -60);
+  poi({ name: 'UMK Pengkalan Chepa', kind: 'l', pos: new THREE.Vector3(x, 15, -62), r: 16, stamp: 'UMK PC', sub: 'Main quest', game: 'talk', mg: 'Bantu pelajar baharu',
+    desc: 'Kampus Universiti Malaysia Kelantan di Pengkalan Chepa. Ada pelajar baharu yang perlukan bantuan kau.',
+    talk: { key: 'umk', who: 'Aisyah, pelajar baharu', steps: [
+      { say: 'Mu, tolong sikit. Aku pelajar baru, nok gi daftar tapi tak tahu hok mano.', opts: ['Ikut papan tanda ke bangunan pentadbiran, tanya pengawal kalau ragu', 'Masuk mana-mana bilik, nanti jumpa jugok', 'Tunggu je di parkir sampai ado orang panggil'], bad: 'Eh, bukan gitu. Cuba fikir cara hok lebih senang.' },
+      { say: 'Doh, aku risau lambat. Apo aku patut bawok?', opts: ['Kad pengenalan, surat tawaran dan alat tulis', 'Main game je cukup', 'Tak payah bawok apo-apo'], bad: 'Hmm, takut kena tolak nanti. Fikir lagi.' }],
+      done: 'Terima kasih banyok! Ambik topi graduasi ni, simpan dulu sampai mu graduat betul-betul, hehe.' }, at: [x, -51.2] });
+})();
+// HRPZ: Hospital Raja Perempuan Zainab II on the west bank. Generic building, no official logo or red cross.
+(function () {
+  const x = -81, z = 20; ex(-95, -66, 6, 36);
+  box(24, 9, 10, '#EEF3F2', x, 4.5, z); box(24.3, 1, 10.3, '#1FA5A0', x, 2.2, z, { cast: false }); box(24.3, 1, 10.3, '#1FA5A0', x, 7.2, z, { cast: false });
+  box(8, 15, 8, '#E4ECEB', x, 7.5, z - 1); box(8.5, 1, 8.5, '#1FA5A0', x, 15.5, z - 1);
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) if (c !== 2 && c !== 3) box(1.5, 1.4, .1, '#BFE7EE', x - 9.2 + c * 3.7, 3.8 + r * 3.1, z + 5.1, { cast: false });
+  box(10, .6, 5, '#1FA5A0', x, 5.2, z + 7.4); [-4.5, 4.5].forEach(dx => box(.4, 5, .4, '#F4F1E8', x + dx, 2.5, z + 9.6, { cast: false }));
+  const hs = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: signTex('H', '#2F7DD8', '#FFFFFF', 256, 256), transparent: true })); hs.position.set(x, 11.5, z + 3.05); city.add(hs);
+  const hb = new THREE.Mesh(new THREE.PlaneGeometry(20, 3.6), new THREE.MeshBasicMaterial({ map: signTex('HOSPITAL RAJA PEREMPUAN ZAINAB II', '#1F6E5A', '#FFF7E6', 1024, 184), transparent: true }));
+  hb.position.set(x, 13.2, z + 4.8); hb.rotation.x = -.42; city.add(hb);
+  box(.4, 2.8, .4, '#C9C2B6', x - 9, 10.6, z + 4.6, { cast: false }); box(.4, 2.8, .4, '#C9C2B6', x + 9, 10.6, z + 4.6, { cast: false });
+  // ambulance at the bay
+  box(4.4, 2.2, 2.1, '#FFFFFF', x + 9, 1.4, z + 8); box(4.5, .5, 2.15, '#E03E36', x + 9, 1.3, z + 8, { cast: false }); box(1.6, 1.2, 2.1, '#BFE7EE', x + 10.6, 1.9, z + 8, { cast: false }); box(.8, .3, .8, '#2F7DD8', x + 8, 2.7, z + 8, { cast: false });
+  addCol(x, z, 24, 10); addCol(x + 9, z + 8, 4.6, 2.4);
+  poi({ name: 'HRPZ', kind: 'l', pos: new THREE.Vector3(x, 17, z), r: 15, stamp: 'HRPZ', sub: 'Hospital Raja Perempuan Zainab II', game: 'talk', mg: 'Bantu pelawat hospital',
+    desc: 'Hospital besar di Kota Bharu. Ada pelawat yang perlukan bantuan sebelum masuk wad.',
+    talk: { key: 'hrpz', who: 'Mak Nab, pelawat', steps: [
+      { say: 'Anok makcik dok wad. Makcik nok tanya, nok gi mano dulu ni?', opts: ['Pi kaunter pertanyaan di pintu masuk, tanya wad dan waktu melawat', 'Terus masuk mana-mana wad', 'Tanya doktor hok tengah sibuk di bilik bedah'], bad: 'Eh, bahaya gitu. Fikir cara hok lebih betul.' },
+      { say: 'Bila doh jumpa anok, apo makcik patut jaga?', opts: ['Bercakap perlahan, cuci tangan dan ikut arahan jururawat', 'Bawok ramai orang sekali gus', 'Ambik gambar pesakit lain'], bad: 'Jange gitu. Hospital kena tenang dan jaga privasi.' }],
+      done: 'Terima kasih nak. Ambik kot putih ni, Mak Nab pinjamkan untuk jadi sukarelawan sehari.' }, at: [x, z + 11] });
+})();
 // Wakaf Che Yeh: night market with its iconic gerbang. Real Malaysia time: open 6 pm to 12 midnight,
 // with a short azan break 7 to 7.30 pm. Lights and stamp follow the opening hours.
 const WAKAF = { from: 1080, to: 1440, breaks: [[1140, 1170]] };
@@ -546,7 +586,7 @@ fillBlock(-26, 6, -4, 28); fillBlock(14, 46, -4, 28);
 for (let x = 58; x <= 90; x += 11) [-62, 80, 90].forEach(z => { if (!isEx(x, z)) house(x, z); });
 for (let x = 58; x <= 90; x += 11) if (!isEx(x, -58)) house(x, -58);
 // west bank kampung (Tumpat direction) + riverbank palms
-for (let i = 0; i < 7; i++) house(-82 + (i % 2) * 12, -60 + i * 22);
+for (let i = 0; i < 7; i++) { const hx = -82 + (i % 2) * 12, hz = -60 + i * 22; if (!isEx(hx, hz)) house(hx, hz); }
 for (let z = -70; z < 100; z += 9) { palm(riverX(z) + 12 + Math.random() * 2, z + Math.random() * 3); palm(riverX(z) - 12 - Math.random() * 2, z + Math.random() * 3); }
 for (let x = -90; x < 95; x += 8) palm(x + Math.random() * 3, -74 - Math.random() * 3);
 for (let i = 0; i < 26; i++) { const x = -44 + Math.random() * 8, z = -66 + Math.random() * 160; if (!isEx(x, z)) tree(x, z); }
@@ -623,6 +663,7 @@ const TOPS = [
   { id: 'jersi', n: 'Jersi bola', c: '#E03E36', trim: '#FFF7E6', stripe: true }, { id: 'kemeja', n: 'Kemeja kotak', c: '#B5543A', trim: '#1A1B3A', long: true },
   { id: 'batik', n: 'Kemeja batik', c: '#1F6E8C', trim: '#FFC93C', long: true }, { id: 'hoodie', n: 'Hoodie', c: '#5A5F7A', long: true },
   { id: 'jaket_perintis', n: 'Jaket Perintis', c: '#101711', trim: '#FFC93C', long: true, rare: true, hint: 'Untuk Perintis #001 hingga #050', req: () => PLAYER && PLAYER.title !== 'Pemain' },
+  { id: 'kot_putih', n: 'Kot sukarelawan', c: '#F4F1E8', trim: '#1FA5A0', long: true, rare: true, hint: 'Hadiah Main quest 6 (HRPZ)', req: () => has('Kot sukarelawan') },
   { id: 'jersi_stadium', n: 'Jersi Emas Stadium', c: '#E8B13A', trim: '#7A1F2B', stripe: true, rare: true, hint: 'Hadiah acara Stadium (akan datang)', req: () => has('Jersi Emas Stadium') },
   { id: 'baju_wau', n: 'Baju Wau Hologram', c: '#FF7AD9', trim: '#7AE2FF', long: true, rare: true, hint: 'Hadiah Musim Wau (akan datang)', req: () => has('Baju Wau Hologram') },
 ];
@@ -636,6 +677,7 @@ const HEADS = [
   { id: 'none', n: 'Tiada', c: '#8A8FA3' }, { id: 'kopiah', n: 'Kopiah putih', c: '#F4F1E8' }, { id: 'songkok', n: 'Songkok hitam', c: '#1A1B3A' }, { id: 'topi', n: 'Topi besbol', c: '#E03E36' },
   { id: 'jerami', n: 'Topi jerami', c: '#F3C24E' }, { id: 'beanie', n: 'Beanie', c: '#5A5F7A' },
   { id: 'songkok_wau', n: 'Songkok corak wau', c: '#E8B13A', rare: true, hint: 'Hadiah Main quest 2 (Masjid Muhammadi)', req: () => has('Songkok corak wau') },
+  { id: 'graduasi', n: 'Topi graduasi', c: '#1A1B3A', rare: true, hint: 'Hadiah Main quest 5 (UMK Pengkalan Chepa)', req: () => has('Topi graduasi') },
   { id: 'mahkota', n: 'Mahkota Wau Emas', c: '#FFC93C', rare: true, hint: 'Hadiah Pesta Wau (akan datang)', req: () => has('Mahkota Wau Emas') },
 ];
 const ACCS = [
@@ -691,6 +733,7 @@ function dressInto(g, LK) {
     case 'topi': { const hh = new THREE.Mesh(new THREE.SphereGeometry(.75, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#E03E36')); hh.position.y = 4.05; g.add(hh); add(new THREE.BoxGeometry(.9, .08, .7), '#B5251E', 0, 4.2, -.85); break; }
     case 'jerami': add(new THREE.CylinderGeometry(1.1, 1.1, .12, 16), '#F3C24E', 0, 4.45, 0); add(new THREE.CylinderGeometry(.6, .66, .5, 16), '#F3C24E', 0, 4.7, 0); add(new THREE.CylinderGeometry(.67, .67, .14, 16), '#E03E36', 0, 4.55, 0); break;
     case 'beanie': { const hh = new THREE.Mesh(new THREE.SphereGeometry(.76, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#5A5F7A')); hh.position.y = 4.05; g.add(hh); break; }
+    case 'graduasi': add(new THREE.CylinderGeometry(.58, .62, .35, 12), '#1A1B3A', 0, 4.55, 0); add(new THREE.BoxGeometry(1.7, .12, 1.7), '#1A1B3A', 0, 4.8, 0); add(new THREE.BoxGeometry(.08, .55, .08), '#FFC93C', .7, 4.5, 0); break;
     case 'mahkota': add(new THREE.CylinderGeometry(.62, .7, .4, 12), '#FFC93C', 0, 4.7, 0); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; add(new THREE.ConeGeometry(.14, .4, 5), '#FFC93C', Math.cos(a) * .6, 5.05, Math.sin(a) * .6); } break;
   }
   // accessory
@@ -788,6 +831,8 @@ const MISSIONS = [
   { k: 'Main quest 2', t: 'Gotong-royong di Masjid Muhammadi', target: 'Masjid Muhammadi', reward: { item: 'Songkok corak wau', kupang: 150 } },
   { k: 'Main quest 3', t: 'Hidupkan Bazar Tok Guru', target: 'Bazar Tok Guru', reward: { item: 'Kain pelikat Bazar', kupang: 200 } },
   { k: 'Main quest 4', t: 'Ambil ujian lesen di JPJ', target: 'JPJ Kota Bharu', done: () => S.licence, reward: { item: 'Lencana Lesen', kupang: 250 } },
+  { k: 'Main quest 5', t: 'Bantu pelajar baharu di UMK Pengkalan Chepa', target: 'UMK Pengkalan Chepa', done: () => S.flags.umk, reward: { item: 'Topi graduasi', kupang: 200 } },
+  { k: 'Main quest 6', t: 'Bantu pelawat di HRPZ', target: 'HRPZ', done: () => S.flags.hrpz, reward: { item: 'Kot sukarelawan', kupang: 200 } },
   { k: 'Acara', t: 'Tengok acara di Stadium', target: 'Stadium' },
   { k: 'Teroka', t: 'Lawat Mos Kart', target: 'Mos Kart' },
   { k: 'Bebas', t: 'Kumpul semua cop di Kota Bharu', target: null },
@@ -918,11 +963,11 @@ function openSheet(p) {
     ${(() => { const st = shopStatus(p); return st ? `<div class="stat ${st.kind}">&#9679; ${st.msg}</div>${p.hoursText ? `<div style="font:700 12.5px/1.3 var(--body);color:#7A6E8E">${p.hoursText}</div>` : ''}` : ''; })()}
     ${p.mg ? `<div class="mg"><div class="coin" style="width:46px;height:46px;font-size:18px;border-radius:14px">&#9654;</div><div><div style="font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">${p.isEvent ? 'Acara' : 'Minigame'}</div><div style="font:800 19px/1.15 var(--display)">${p.mg}</div><div style="font:700 13px/1.35 var(--body);color:var(--muted)">${p.desc}</div></div></div>` : `<div style="font:700 15px/1.45 var(--body);color:#5A4E6E">Mercu tanda Kota Bharu. Singgah untuk dapat cop dalam Pasport Merayap.</div>`}
     <div style="font:700 13.5px/1.3 var(--body);color:#5A4E6E">Cop pasport: <b style="color:var(--ink)">${has ? 'Dah dapat' : 'Belum dapat'}</b></div>
-    ${p.mg ? `<button class="btn red" id="playBtn">${p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : 'Main (akan datang)'}</button>` : ''}
+    ${p.mg ? `<button class="btn red" id="playBtn">${p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : 'Main (akan datang)'}</button>` : ''}
     ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
-  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else toast(p.mg + ' akan dibuka dalam beta.'); };
+  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('shopBtn')) $('shopBtn').onclick = () => { if (p.url) window.open(p.url, '_blank', 'noopener'); else toast('Laman kedai (Connect Card / Bina Menu) dibuka di sini.'); };
   if ($('dirBtn')) $('dirBtn').onclick = () => toast('Arah ke kedai sebenar dibuka di Google Maps / Waze bila alamat disahkan.');
   $('closeBtn').onclick = closeAll;
@@ -1104,6 +1149,29 @@ function startLicence() {
       const right = +b.dataset.k === 0; if (right) ok++;
       b.style.background = right ? '#6EE7A0' : '#FF9A94'; el.querySelectorAll('.lqo button').forEach(x => { x.disabled = true; if (+x.dataset.k === 0) x.style.background = '#6EE7A0'; });
       setTimeout(() => { i++; i < qs.length ? show() : result(); }, 750);
+    });
+  };
+  show();
+}
+
+/* ---------------- talk quests (UMK, HRPZ) ---------------- */
+function startTalk(p) {
+  mode = 'ui'; const T = p.talk, el = $('talk'); el.hidden = false; let i = 0, msg = '';
+  const close = () => { el.hidden = true; mode = 'city'; };
+  const done = () => {
+    const first = !S.flags[T.key]; S.flags[T.key] = true; save(); updateHUD();
+    el.innerHTML = `<div class="eyebrow">${T.who}</div><div class="tag" style="font-size:24px;max-width:520px">${first ? T.done : 'Terima kasih lagi! Mu memang baik.'}</div><button class="btn" id="tkClose">Tutup</button>`;
+    $('tkClose').onclick = close;
+  };
+  const show = () => {
+    if (S.flags[T.key] && i === 0 && !msg) { done(); return; }
+    const st = T.steps[i], opts = shuf(st.opts.map((t, k) => ({ t, k })));
+    el.innerHTML = `<div class="eyebrow">${T.who} · ${i + 1} / ${T.steps.length}</div><div class="tag" style="font-size:24px;max-width:520px">${msg || st.say}</div>
+      <div class="lqo">${opts.map(o => `<button class="btn line" data-k="${o.k}">${o.t}</button>`).join('')}</div><button class="linkbtn" id="tkQuit">Tutup</button>`;
+    $('tkQuit').onclick = close;
+    el.querySelectorAll('.lqo button').forEach(b => b.onclick = () => {
+      if (+b.dataset.k === 0) { b.style.background = '#6EE7A0'; msg = ''; setTimeout(() => { i++; i < T.steps.length ? show() : done(); }, 500); }
+      else { b.style.background = '#FF9A94'; b.disabled = true; msg = st.bad; setTimeout(() => { el.querySelector('.tag').textContent = msg; }, 150); }
     });
   };
   show();
