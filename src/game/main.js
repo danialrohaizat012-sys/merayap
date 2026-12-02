@@ -751,6 +751,22 @@ function placeNear(poiName, caption, theme, minD = 12) {
 [['ECRL', 'Depan Stesen ECRL Tunjong', 'emas'], ['Terminal Bas', 'Berhampiran Terminal Bas', 'teal'], ['Lapangan Terbang', 'Laluan dari Pengkalan Chepa', 'merah'], ['Pasar Siti', 'Dekat Pasar Siti Khadijah', 'malam'],
  ['Masjid', 'Dekat Masjid Muhammadi', 'emas'], ['Stadium', 'Dekat Stadium', 'teal'], ['JPJ', 'Dekat JPJ Kota Bharu', 'merah'], ['Bazar', 'Dekat Bazar Tok Guru', 'malam']].forEach(a => placeNear(...a));
 
+// Trackside ad boards for rent around the Mos Kart circuit: low boards on two posts, set outside the kerbs and facing the track
+(function () {
+  if (!kartPath) return; const { pts, tan, N, W2 } = kartPath, themes = ['emas', 'teal', 'merah', 'malam'], caps = ['Tepi litar Mos Kart', 'Selekoh U', 'Lurus utama', 'Hairpin dalam'], placed = [];
+  const stI = 0, pvx = pts[0].x + 7, pvz = pts[0].z + 7; let n = 0;
+  for (let k = 0; k < 20 && n < 14; k++) {
+    const i = Math.round((k + .5) * N / 20) % N, p = pts[i], t = tan[i], j = (i + 8) % N, cr = t.x * tan[j].z - t.z * tan[j].x; // cr > 0 turns right (towards +normal)
+    const side = Math.abs(cr) > .02 ? (cr > 0 ? -1 : 1) : (k % 2 ? 1 : -1), off = W2 + 3.4, nx = -t.z * side, nz = t.x * side, x = p.x + nx * off, z = p.z + nz * off;
+    if (Math.hypot(x - pts[0].x, z - pts[0].z) < 12 || Math.hypot(x - pvx, z - pvz) < 12 || placed.some(q => Math.hypot(q[0] - x, q[1] - z) < 11)) continue;
+    if (pts.some(q => Math.hypot(q.x - x, q.z - z) < W2 + 2.2)) continue; // never on another stretch of track
+    const g = new THREE.Group(), tex = billTex(caps[n % caps.length], themes[n % themes.length]), post = mat('#3B3F4C');
+    [-3.2, 3.2].forEach(o => { const c = new THREE.Mesh(new THREE.CylinderGeometry(.22, .28, 3.2, 6), post); c.position.set(o, 1.6, 0); g.add(c); });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(7.6, 4, .4), mat('#26272E')); frame.position.set(0, 3.3, 0); g.add(frame);
+    [1, -1].forEach(s => { const pl = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.6), new THREE.MeshBasicMaterial({ map: tex })); pl.position.set(0, 3.3, .22 * s); if (s < 0) pl.rotation.y = Math.PI; g.add(pl); });
+    g.position.set(x, .3, z); g.rotation.y = Math.atan2(-nx, -nz); g.traverse(o => { o.castShadow = true; }); city.add(g); addCol(x, z, 2, 2); placed.push([x, z]); n++;
+  }
+})();
 // NPC walkers
 const npcs = [];
 for (let i = 0; i < 14; i++) {
