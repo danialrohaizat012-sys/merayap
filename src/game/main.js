@@ -1,3 +1,4 @@
+import { buildKbMall } from './kbMallModel.js';
 import { showMall } from './mall.js';
 import { flowingWater, dressBoats, positionBoat } from './river.js';
 import { setupTraffic, loadSedans } from './traffic.js';
@@ -418,7 +419,7 @@ const treePts = [], palmPts = [];
 // Reserve the deck, ramps and canopy clearance on both banks.
 function nearBridge(x, z) { return Math.abs(x - bridgeX) < 27 && Math.abs(z + 8) < 11; }
 function tree(x, z) { if (nearBridge(x, z)) return; treePts.push([x, z]); addCol(x, z, 1.4, 1.4); }
-function palm(x, z) { if (nearBridge(x, z)) return; palmPts.push([x, z]); }
+function palm(x, z) { if (nearBridge(x, z) || (Math.abs(x - mallX) < 8 && Math.abs(z - mallZ) < 14)) return; palmPts.push([x, z]); }
 
 const excl = []; const ex = (x0, x1, z0, z1) => excl.push([x0, x1, z0, z1]);
 const isEx = (x, z) => excl.some(e => x > e[0] - 4 && x < e[1] + 4 && z > e[2] - 4 && z < e[3] + 4);
@@ -493,11 +494,12 @@ function vendorShop(o) {
   sign(sgn, sgnBg, sgnFg, x, h - 1.4, z + face * (d / 2 + .12), Math.min(w - .5, 10), face > 0 ? 0 : Math.PI);
   addCol(x, z, w, d); ex(x - w / 2, x + w / 2, z - d / 2, z + d / 2);
 }
-// A mall storefront facing the east-west road, with a recessed upper storey.
-vendorShop({ x: -10, z: 20, w: 20, d: 10, h: 7, color: '#CFB48F', sgn: 'KB MALL', sgnBg: '#482941', sgnFg: '#FFF7DF', face: 1, awning: '#883E58' });
-box(17, 3, 8, '#87ADB6', -10, 9, 19);
-box(18, .5, 9, '#EAD9BC', -10, 10.75, 19);
-poi({ name: 'KB Mall', kind: 'l', pos: new THREE.Vector3(-10, 12, 20), r: 9, stamp: 'KB Mall', sub: 'Beli-belah dalam talian', at: [-10, 28] });
+// The real mall is southwest of Stadium Sultan Muhammad IV on Jalan Hamzah.
+const mallX = -41, mallZ = 83;
+buildKbMall(city, mallX, mallZ, sign);
+addCol(mallX, mallZ, 9.7, 23);
+ex(mallX - 5.6, mallX + 5.6, mallZ - 12, mallZ + 12);
+poi({ name: 'KB Mall', kind: 'l', pos: new THREE.Vector3(mallX, 11, mallZ), r: 9, stamp: 'KB Mall', sub: 'Jalan Hamzah · Beli-belah dalam talian', at: [mallX + 7.5, mallZ + 2.1] });
 // KST Ikan Bakar — riverside stall
 (function () {
   const x = -41, z = 16; ex(-48, -34, 4, 28);
