@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Merayap</title>
+<meta name="description" content="Main di bandar sebenar. Dapat ganjaran sebenar. Game merayap Kota Bharu, terus dari browser.">
+<meta property="og:title" content="Merayap KB">
+<meta property="og:description" content="Main di bandar sebenar. Dapat ganjaran sebenar.">
+<meta property="og:image" content="/img/hero_city_dusk.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
+<style>
+:root{--night:#1A1B3A;--night2:#26285A;--sand:#FFF3DC;--cream:#FFF7E6;--gold:#FFC93C;--gold-d:#C8871B;--red:#E03E36;--red-d:#8E1F1A;--teal:#1FA5A0;--muted:#C9C6E8;--ink:#1A1B3A;--display:"Baloo 2",ui-rounded,system-ui,sans-serif;--body:"Nunito",ui-rounded,system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;background:var(--night);color:var(--cream);font:600 17px/1.6 var(--body)}
+a{color:var(--gold)}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+.hero{position:relative;min-height:min(92vh,820px);display:flex;align-items:flex-end;background:linear-gradient(180deg,rgba(26,27,58,.25),rgba(26,27,58,.1) 40%,var(--night) 96%),url(/img/hero_city_dusk.jpg) center/cover}
+.hero .wrap{padding-block:120px 64px;display:flex;flex-direction:column;gap:18px}
+.eb{font:800 13px/1 var(--body);letter-spacing:.22em;text-transform:uppercase;color:#FFE6A3}
+.logo{display:flex;align-items:flex-end;gap:10px}.logo b{font:800 clamp(64px,12vw,120px)/.9 var(--display);text-shadow:0 6px 0 #3B2350,0 12px 30px rgba(0,0,0,.45)}.logo span{background:var(--red);font:800 clamp(24px,4vw,40px)/1 var(--display);padding:.2em .3em .08em;border-radius:12px;transform:rotate(-6deg);box-shadow:0 4px 0 var(--red-d);margin-bottom:.35em}
+h1{margin:0;font:800 clamp(28px,4.5vw,48px)/1.1 var(--display);text-wrap:balance}
+h2{margin:0;font:800 clamp(28px,4vw,44px)/1.1 var(--display);text-wrap:balance}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:58px;padding:0 26px;border-radius:20px;font:800 21px/1 var(--display);text-decoration:none;color:var(--ink);background:var(--gold);box-shadow:0 6px 0 var(--gold-d);border:0;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--cream);border:2px solid rgba(255,247,230,.55);box-shadow:none}
+.btn:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+section{padding-block:72px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.card{background:var(--night2);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font:800 24px/1.15 var(--display)}
+.card p{margin:0;color:var(--muted)}
+.shot{border-radius:24px;overflow:hidden;border:6px solid #0D0E22;box-shadow:0 20px 50px rgba(0,0,0,.45)}.shot img{display:block;width:100%;height:auto}
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center}
+@media (max-width:820px){.split{grid-template-columns:1fr}}
+.sand{background:var(--sand);color:var(--ink)}.sand .card{background:#fff}.sand .card p{color:#5A4E6E}
+.cities{display:flex;gap:10px;flex-wrap:wrap}.cities span{border-radius:999px;padding:10px 16px;font:800 17px/1 var(--display);background:rgba(255,255,255,.08);color:#9DA9C8}.cities span.on{background:var(--gold);color:var(--ink)}
+form{display:flex;flex-direction:column;gap:12px;max-width:520px}
+label{font:800 14px/1 var(--body);color:#5A4E6E}
+input,select{height:52px;border-radius:14px;border:2px solid #D9CDB4;padding:0 14px;font:700 17px var(--body);background:#fff;color:var(--ink)}
+.msg{font:800 16px/1.4 var(--body)}
+footer{padding-block:40px;color:var(--muted);font-size:15px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eb">Kota Bharu · Kelantan</div>
+    <div class="logo"><b>Merayap</b><span>KB</span></div>
+    <h1>Main di bandar sebenar. Dapat ganjaran sebenar.</h1>
+    <p style="margin:0;max-width:620px;color:#E8E0FF">Terokai Kota Bharu dalam 3D, main di kedai-kedai sebenar, kumpul cop dalam Pasport Merayap, dan bawa baucar ke kaunter sebenar. Percuma, terus dari browser.</p>
+    <div class="btns"><a class="btn" href="/kb/">Main sekarang</a><a class="btn ghost" href="#beta">Jadi penguji perintis</a></div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap split">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="eb">Peta sebenar · dalam kabus</div>
+      <h2>Seluruh Kelantan ikut sempadan sebenar. Kota Bharu dibuka dulu.</h2>
+      <p style="margin:0;color:var(--muted)">Pilih jadi perantau yang balik bercuti atau pelancong dari luar. Terokai setiap jajahan untuk buka pintu ke negeri seterusnya.</p>
+      <div class="cities"><span class="on">Merayap KB</span><span>KT</span><span>Kuantan</span><span>Seremban</span><span>KL</span></div>
+    </div>
+    <div class="shot"><img src="/img/kelantan_map.jpg" alt="Peta 3D Kelantan dengan Kota Bharu terbuka dan jajahan lain dalam kabus" loading="lazy"></div>
+  </div>
+</section>
+
+<section class="sand" id="bisnes">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:24px">
+    <div class="eb" style="color:var(--red)">Untuk bisnes</div>
+    <h2>Kedai anda, dalam peta game Kota Bharu.</h2>
+    <div class="grid">
+      <div class="card"><h3>Lokasi sebenar</h3><p>Kedai anda dipin di kedudukan sebenar dalam peta.</p></div>
+      <div class="card"><h3>Minigame bertema</h3><p>Satu permainan ikut bisnes anda: masak, repair, lumba, servis.</p></div>
+      <div class="card"><h3>Pelanggan datang</h3><p>Lihat Kedai, Arah ke Lokasi, baucar di kaunter, dan Cop Emas.</p></div>
+    </div>
+    <div class="shot"><img src="/img/vendors_row.jpg" alt="Deretan kedai rakan dalam dunia 3D MerayapKB" loading="lazy"></div>
+    <p style="margin:0">Program Rakan Vendor Perintis: percuma 60 hari, satu kedai bagi setiap kategori. Hubungi kami: <span id="contact">[WhatsApp]</span></p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div class="shot"><img src="/img/card_fan.jpg" alt="Kad Edisi Merayap: Perintis, Wau Hologram, Emas Senja, Siri Jajahan" loading="lazy"></div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="eb">Kad Edisi Merayap · akan datang</div>
+      <h2>Kumpul semua. Ketuk di kaunter. Dapat Cop Emas.</h2>
+      <p style="margin:0;color:var(--muted)">Kad fizikal pilihan. Cerita dan ganjaran utama sama untuk semua pemain.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sand" id="beta">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:18px">
+    <div class="eb" style="color:var(--red)">Penguji Perintis</div>
+    <h2>Main dulu sebelum orang lain, dan dapat cop Perintis.</h2>
+    <form id="betaForm" novalidate>
+      <label for="bName">Nama</label><input id="bName" name="name" autocomplete="name" required>
+      <label for="bWa">Nombor WhatsApp</label><input id="bWa" name="whatsapp" inputmode="tel" autocomplete="tel" required>
+      <label for="bSeg">Kau ni…</label>
+      <select id="bSeg" name="segment"><option value="tempatan">Anak Kelantan (tinggal di Kelantan)</option><option value="perantau">Perantau Kelantan</option><option value="luar">Orang luar Kelantan</option></select>
+      <label for="bPhone">Jenis telefon</label><input id="bPhone" name="phone" placeholder="contoh: Samsung A15">
+      <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4"><input id="bConsent" type="checkbox" required style="height:22px;width:22px;flex:none"> Saya setuju data ini disimpan dan saya dihubungi tentang program beta MerayapKB (PDPA).</label>
+      <button class="btn" type="submit">Daftar</button>
+      <div class="msg" id="bMsg" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+</section>
+
+<footer><div class="wrap">Merayap · BinaLab · Visual konsep, tertakluk kepada perubahan. Nama vendor dipaparkan sebagai contoh sehingga kerjasama disahkan.</div></footer>
+<script type="module" src="/src/site/main.ts"></script>
+</body>
+</html>

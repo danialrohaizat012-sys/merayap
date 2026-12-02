@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Merayap KB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
+<style>
+/* Single-world game look: dusk sky, songket gold, Kelantan red, sea teal. Fullscreen canvas + DOM overlays. */
+:root{
+  --night:#1A1B3A; --night2:#26285A; --sand:#FFF3DC; --cream:#FFF7E6; --gold:#FFC93C; --gold-d:#C8871B;
+  --red:#E03E36; --red-d:#8E1F1A; --teal:#1FA5A0; --muted:#C9C6E8; --ink:#1A1B3A;
+  --display:"Baloo 2", ui-rounded, system-ui, sans-serif; --body:"Nunito", ui-rounded, system-ui, sans-serif;
+  color-scheme: dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overflow:hidden;font-family:var(--body);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+#app{position:relative;width:100%;height:100%;overflow:hidden}
+#gl{position:absolute;inset:0;display:block;width:100%;height:100%}
+.ov{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px max(16px,env(safe-area-inset-left,0px)) 24px max(16px,env(safe-area-inset-right,0px));box-sizing:border-box}
+.btn{font:800 22px/1 var(--display);border:0;border-radius:20px;padding:0 26px;height:60px;display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;color:var(--ink);background:var(--gold);box-shadow:0 6px 0 var(--gold-d);transition:transform .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--gold-d)}
+.btn.red{background:var(--red);color:var(--cream);box-shadow:0 6px 0 var(--red-d)}
+.btn.ghost{background:transparent;color:var(--cream);border:2px solid rgba(255,247,230,.5);box-shadow:none;height:52px;font-size:18px}
+.btn:focus-visible,.chip:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.logo{display:flex;align-items:flex-end;gap:8px}
+.logo b{font:800 clamp(56px,14vw,96px)/.9 var(--display);color:var(--cream);text-shadow:0 5px 0 #3B2350,0 10px 24px rgba(30,20,60,.5)}
+.logo span{background:var(--red);font:800 clamp(22px,5vw,34px)/1 var(--display);padding:7px 9px 3px;border-radius:12px;transform:rotate(-6deg);box-shadow:0 4px 0 var(--red-d);margin-bottom:10px}
+#title{background:linear-gradient(180deg,rgba(43,42,107,.55) 0%,rgba(122,62,126,.35) 45%,rgba(26,27,58,.85) 100%);gap:14px;text-align:center}
+.eyebrow{font:800 13px/1 var(--body);letter-spacing:.22em;text-transform:uppercase;color:#FFE6A3}
+.tag{font:800 22px/1.25 var(--display)}
+.small{font:700 15px/1.45 var(--body);color:var(--muted)}
+.col{display:flex;flex-direction:column;gap:12px;width:min(360px,100%)}
+#pick,#arrive{background:rgba(26,27,58,.92);gap:16px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(560px,100%)}
+@media (max-width:520px){.cards{grid-template-columns:1fr}}
+.card{background:var(--cream);color:var(--ink);border:3px solid var(--ink);border-radius:22px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:6px;cursor:pointer;box-shadow:0 6px 0 #0D0E22;font-family:var(--body)}
+.card h3{margin:0;font:800 22px/1.1 var(--display)}
+.card p{margin:0;font:700 14px/1.4 var(--body);color:#5A4E6E}
+.card .lb{align-self:flex-start;font:800 11px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;padding:6px 9px;border-radius:999px;background:var(--ink);color:var(--gold)}
+.tickets{display:flex;flex-direction:column;gap:10px;width:min(380px,100%)}
+.ticket{display:flex;align-items:center;gap:14px;background:var(--night2);border-radius:18px;padding:14px 16px;transition:all .25s}
+.ticket .m{font:800 12px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:#9D9AC8}
+.ticket .n{font:800 19px/1.1 var(--display)}
+.ticket.hot{background:var(--sand);color:var(--ink);transform:scale(1.04) rotate(-1.5deg);box-shadow:0 0 0 4px var(--gold),0 8px 0 var(--gold-d)}
+.ticket.hot .m{color:var(--red)}
+.ticket.dim{opacity:.35}
+.ic{width:44px;height:44px;border-radius:14px;background:var(--red);display:flex;align-items:center;justify-content:center;flex:none}
+#hud{position:absolute;left:0;right:0;top:0;z-index:10;padding:calc(env(safe-area-inset-top,0px) + 12px) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.row{display:flex;gap:8px;align-items:center}
+.pill{display:flex;align-items:center;gap:8px;background:var(--night);color:var(--cream);border-radius:999px;padding:6px 12px 6px 6px;font:800 17px/1 var(--display);box-shadow:0 4px 0 rgba(0,0,0,.25);pointer-events:auto}
+.pill.p2{padding:9px 12px;font:800 14px/1 var(--body)}
+.coin{width:28px;height:28px;border-radius:50%;background:var(--gold);border:2px solid var(--gold-d);color:#7A4A0E;display:flex;align-items:center;justify-content:center;font:800 14px/1 var(--display)}
+.chip{border:0;cursor:pointer;font-family:var(--body)}
+.mission{display:flex;align-items:center;gap:10px;background:var(--cream);color:var(--ink);border:3px solid var(--ink);border-radius:18px;padding:9px 12px;box-shadow:0 4px 0 var(--ink);max-width:420px;pointer-events:auto}
+.mission .k{font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--red)}
+.mission .t{font:800 15.5px/1.2 var(--display)}
+.mission .d{margin-left:auto;font:800 13px/1 var(--body);color:#5A4E6E;white-space:nowrap}
+#labels{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;white-space:nowrap}
+.lbl .b{display:flex;align-items:center;gap:6px;border:3px solid var(--ink);border-radius:13px;padding:4px 9px 3px;font:800 13px/1 var(--display);box-shadow:0 3px 0 var(--ink)}
+.lbl .b.v{background:var(--red);color:var(--cream)}
+.lbl .b.l{background:var(--gold);color:var(--ink)}
+.lbl .b.a{background:var(--teal);color:var(--cream)}
+.lbl .b.x{background:rgba(26,27,58,.85);color:#C9D2EA;border-color:#5D6E8E;box-shadow:none;font-size:12px}
+.lbl .b.kb{background:var(--gold);color:var(--ink);font-size:16px;padding:7px 12px 5px;pointer-events:auto;cursor:pointer}
+.lbl .t{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid var(--ink)}
+.lbl .sub{font:800 9.5px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;background:var(--cream);color:var(--red);border-radius:999px;padding:3px 6px;margin-top:3px}
+#prompt{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);transform:translateX(-50%);z-index:12}
+#prompt .btn{white-space:nowrap;font-size:18px;height:54px;padding:0 20px}
+#nav{position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:12;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--night);border-radius:22px;padding:7px;max-width:460px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#nav button{border:0;background:transparent;color:var(--muted);font:800 11.5px/1 var(--body);display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0;border-radius:15px;cursor:pointer}
+#nav button.on{background:var(--gold);color:var(--ink)}
+#joy{position:absolute;z-index:11;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(26,27,58,.35);border:3px solid rgba(255,247,230,.5);pointer-events:none}
+#joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:var(--gold);box-shadow:0 4px 0 var(--gold-d)}
+#hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 172px);transform:translateX(-50%);z-index:11;background:rgba(26,27,58,.82);border-radius:999px;padding:9px 14px;font:800 13px/1 var(--body);white-space:nowrap;pointer-events:none}
+#sheet{position:absolute;left:0;right:0;bottom:0;z-index:25;display:flex;justify-content:center}
+#sheet .in{width:min(460px,100%);background:var(--cream);color:var(--ink);border-radius:30px 30px 0 0;padding:12px 18px calc(env(safe-area-inset-bottom,0px) + 22px);box-sizing:border-box;display:flex;flex-direction:column;gap:12px;box-shadow:0 -10px 40px rgba(0,0,0,.4)}
+.grab{align-self:center;width:44px;height:5px;border-radius:9px;background:#D9CDB4}
+.ok{align-self:flex-start;display:flex;align-items:center;gap:5px;background:#E3F5F4;color:#0F6F6B;border-radius:999px;padding:5px 9px;font:800 11.5px/1 var(--body);letter-spacing:.06em;text-transform:uppercase}
+.mg{background:var(--ink);color:var(--cream);border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btn.line{background:transparent;border:3px solid var(--ink);color:var(--ink);box-shadow:none;height:50px;font-size:16px;border-radius:16px}
+#toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 168px);transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--cream);border:2px solid var(--gold);border-radius:16px;padding:11px 16px;font:800 14px/1.3 var(--body);max-width:min(380px,88vw);text-align:center;pointer-events:none}
+#fade{position:absolute;inset:0;z-index:50;background:#0D0E22;opacity:0;pointer-events:none;transition:opacity .45s}
+#grill{background:#2A1F2E;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 18px);gap:12px;overflow:auto}
+.orders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(420px,100%)}
+.ord{background:var(--cream);color:var(--ink);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:5px;align-items:center;font:800 12px/1.15 var(--body);text-align:center}
+.pb{width:100%;height:7px;border-radius:9px;background:#F0DFB8;overflow:hidden}.pb i{display:block;height:100%}
+.grillbox{width:min(420px,100%);background:var(--ink);border:4px solid #0D0E22;border-radius:24px;padding:14px;box-sizing:border-box;background-image:repeating-linear-gradient(90deg,#4E4A5A 0 3px,transparent 3px 22px),radial-gradient(ellipse at 50% 120%,rgba(255,122,46,.55),transparent 65%)}
+.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.slot{height:110px;border-radius:16px;border:2px dashed #5A5A6E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;background:rgba(0,0,0,.15);font-family:var(--body);color:var(--cream)}
+.slot .st{font:800 11.5px/1 var(--body);padding:4px 8px;border-radius:999px;background:var(--cream);color:var(--ink)}
+.res{background:rgba(26,27,58,.94);gap:14px;text-align:center}
+.stars{display:flex;gap:6px;align-items:flex-end}
+.pp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(360px,100%)}
+.stamp{aspect-ratio:1;border-radius:50%;border:4px solid var(--red);color:var(--red);display:flex;align-items:center;justify-content:center;text-align:center;font:800 12px/1.05 var(--display);padding:6px;box-sizing:border-box;background:var(--cream)}
+.stamp.off{border:3px dashed #CDBF9E;color:#A8997A;background:transparent}
+@media (prefers-reduced-motion:reduce){.btn,.ticket{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <canvas id="gl" aria-label="Dunia 3D MerayapKB"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+
+  <div id="hud" hidden>
+    <div class="row">
+      <div class="pill"><span class="coin">K</span><span id="kupang">1,250</span></div>
+      <div class="pill p2" id="clock">--:--</div>
+      <button class="pill p2 chip" id="ppBtn" style="margin-left:auto;background:var(--red);box-shadow:0 4px 0 var(--red-d)">Pasport <span id="ppN">0</span></button>
+    </div>
+    <div class="mission" id="mission"><div><div class="k" id="mK">Misi</div><div class="t" id="mT">—</div></div><div class="d" id="mD"></div></div>
+  </div>
+
+  <div id="hint" hidden>Seret di skrin (atau WASD) untuk berjalan</div>
+  <div id="joy" hidden><i></i></div>
+  <div id="prompt" hidden><button class="btn red" id="enterBtn">Masuk</button></div>
+
+  <nav id="nav" hidden aria-label="Menu utama">
+    <button id="nKel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Kelantan</button>
+    <button id="nKB" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/></svg>Kota Bharu</button>
+    <button id="nPP"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM5 17a2 2 0 0 1 2-2h12"/></svg>Pasport</button>
+    <button id="nZoom"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5M8 11h6M11 8v6"/></svg>Zum</button>
+  </nav>
+
+  <div id="title" class="ov">
+    <div class="eyebrow">Kota Bharu · Kelantan</div>
+    <div class="logo"><b>Merayap</b><span>KB</span></div>
+    <div class="tag">Main di bandar sebenar.<br>Dapat ganjaran sebenar.</div>
+    <div class="small">Gapo khabar? Jom kito jale!</div>
+    <div class="col" style="margin-top:18px">
+      <button class="btn" id="startBtn">Mula Merayap</button>
+      <button class="btn ghost" id="contBtn" hidden>Sambung</button>
+      <button class="btn ghost" id="googleBtn" hidden>Simpan progres dengan Google</button>
+    </div>
+    <div class="small" style="margin-top:8px">Prototaip beta · BinaLab</div>
+  </div>
+
+  <div id="pick" class="ov" hidden>
+    <div class="eyebrow">Langkah 1 daripada 2</div>
+    <div class="tag" style="font-size:34px">Mu sapo?</div>
+    <div class="cards">
+      <button class="card" data-w="perantau"><span class="lb">Anak jati</span><h3>Perantau balik bercuti</h3><p>Kerja di KL, cuti seminggu. Mak dah masak, kawan lama dah tunggu.</p></button>
+      <button class="card" data-w="pelancong"><span class="lb" style="background:var(--teal);color:#fff">Orang luar</span><h3>Pelancong dari luar</h3><p>Kali pertama ke Kelantan. Ada senarai wajib dan kamus loghat.</p></button>
+    </div>
+  </div>
+
+  <div id="arrive" class="ov" hidden>
+    <div class="eyebrow">Langkah 2 daripada 2</div>
+    <div class="tag" style="font-size:32px">Naik apa ke KB?</div>
+    <div class="small">Tiket dicabut secara rawak…</div>
+    <div class="tickets" id="tickets"></div>
+    <button class="btn" id="arriveBtn" hidden>Teruskan</button>
+  </div>
+
+  <div id="sheet" hidden><div class="in" id="sheetIn"></div></div>
+  <div id="grill" class="ov" hidden></div>
+  <div id="result" class="ov res" hidden></div>
+  <div id="pport" class="ov res" hidden></div>
+  <div id="toast" hidden></div>
+  <div id="fade"></div>
+</div>
+<script type="module" src="/src/game/main.js"></script>
+</body>
+</html>

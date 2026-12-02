@@ -1,0 +1,9 @@
+# Merayap: nota untuk pembangun & AI
+
+- Bahasa UI: Bahasa Melayu (loghat Kelantan untuk dialog NPC). Kod & komen dalam Bahasa Inggeris.
+- Jangan commit `.env*`, kata laluan database atau `service_role` key.
+- Nilai dunia sebenar (Cop Emas, baucar, imbasan kad) hanya melalui `supabase/functions/*`. Jangan tambah polisi RLS yang benarkan klien tulis ke `stamps`, `cards` atau `voucher_claims`.
+- Kupang tiada nilai tunai; jangan bina laluan tukar Kupang → baucar/duit.
+- Logo rasmi (PDRM, JPJ, kerajaan, vendor) hanya dengan izin bertulis.
+- Prestasi: sasar telefon murah. Uji pada saiz 390×844.
+- `npm run build` mesti lulus (typecheck + build) sebelum commit.

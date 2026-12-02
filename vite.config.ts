@@ -1,0 +1,14 @@
+import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
+
+// One site: merayap.my (website) and merayap.my/kb (game). New cities get their own folder (kt/, kl/ ...).
+export default defineConfig({
+  build: {
+    rollupOptions: {
+      input: {
+        site: resolve(__dirname, 'index.html'),
+        kb: resolve(__dirname, 'kb/index.html'),
+      },
+    },
+  },
+});
