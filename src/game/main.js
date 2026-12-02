@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import KEL from '../data/kelantan.json';
 import MY from '../data/malaysia.json';
 import * as CH from './chars.js';
+import * as CB from './chibi.js';
 import CHANGELOG from '../data/changelog.json';
 import { music } from './audio.js';
 import { queueSync, loadProgress } from '../lib/sync';
@@ -789,11 +790,11 @@ function dressInto(g, LK) {
 async function dressModel(g, look) {
   const tok = (g.userData.tok = (g.userData.tok || 0) + 1);
   try {
-    const c = await CH.buildChar(look);
+    const chibi = look.style === 'kn' || look.style === 'kk', c = await (chibi ? CB.buildChibi(look) : CH.buildChar(look));
     if (g.userData.tok !== tok) { CH.disposeChar(c); return false; }
     CH.disposeChar(g.userData.model);
     while (g.children.length) g.remove(g.children[0]);
-    const mg = new THREE.Group(); c.root.rotation.y = Math.PI; mg.add(c.root); mg.scale.setScalar(CH.SCALE); g.add(mg);
+    const mg = new THREE.Group(); c.root.rotation.y = Math.PI; mg.add(c.root); mg.scale.setScalar(chibi ? CB.CHIBI_SCALE[look.style] : CH.SCALE); g.add(mg);
     g.userData.rig = c.rig; g.userData.legs = null; g.userData.model = c; return true;
   } catch (e) { console.warn('[merayap] character model failed, keeping the fallback', e); return false; }
 }
@@ -815,7 +816,11 @@ const lkPed = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, .35, 24), mat(
 const lkGroup = new THREE.Group(); lookScene.add(lkGroup);
 const lookCam = new THREE.PerspectiveCamera(30, 1, .1, 100);
 let LK = null, lkTab = 'baju', lkRot = .5, lkDrag = null, lkReturn = 'arrive', lkPrevMode = 'title', lkItems = {};
-const LKT = [['kulit', 'Kulit'], ['rambut', 'Rambut'], ['baju', 'Baju'], ['seluar', 'Seluar'], ['kasut', 'Kasut'], ['kepala', 'Kepala'], ['acc', 'Aksesori']];
+const LKT = [['gaya', 'Gaya'], ['kulit', 'Kulit'], ['rambut', 'Rambut'], ['baju', 'Baju'], ['seluar', 'Seluar'], ['kasut', 'Kasut'], ['kepala', 'Kepala'], ['acc', 'Aksesori']];
+const CHIBI_TABS = new Set(['gaya', 'baju', 'seluar', 'kepala', 'acc']); // chibi people come whole, so no skin/hair/shoe tabs
+const isChibi = () => LK.style === 'kn' || LK.style === 'kk';
+const styleItems = () => Object.entries(CB.STYLES).map(([id, n]) => ({ field: 'style', id, n }));
+const variantItems = () => CB.VARIANTS[LK.style].filter(v => !v[2] || v[2] === LK.sex).map(([id, n]) => ({ field: 'cv', id, n }));
 function renderLook(dt) {
   if (!lkDrag) lkRot += dt * .5;
   lkGroup.rotation.y = lkRot; if (lkGroup.userData.rig) lkGroup.userData.rig.mixer.update(dt);
@@ -831,20 +836,23 @@ const kainItems = () => Object.entries(CH.KAIN).map(([id, k]) => ({ field: 'skir
 const headItems = () => Object.entries(CH.HEADWEAR).map(([id, h]) => ({ field: 'head', id, n: h.n, rare: !!h.rare, hint: h.hint, req: h.rare ? () => has(h.item) : null }));
 const accItems = () => Object.entries(CH.ACCESSORIES).map(([id, a]) => ({ field: 'acc', id, n: a.n, rare: !!a.rare, hint: a.hint, req: a.bag ? () => S.bag : a.licence ? () => S.licence : null }));
 function lkActive(it) {
+  if (it.field === 'style') return (LK.style || 'real') === it.id; if (it.field === 'cv') return LK.cv === it.id;
   if (it.field === 'bs') return !LK.tunic && LK.bs === it.id; if (it.field === 'ls') return !LK.skirt && LK.ls === it.id;
   if (it.field === 'tunic') return LK.tunic === it.id; if (it.field === 'skirt') return LK.skirt === it.id; return LK[it.field] === it.id || (it.id === 'none' && !LK[it.field]);
 }
 function renderLookUI() {
   $('lkSex').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.sex === LK.sex));
-  $('lkTabs').innerHTML = LKT.map(([k, n]) => `<button data-t="${k}" class="${k === lkTab ? 'on' : ''}">${n}</button>`).join('');
+  if (isChibi() && !CHIBI_TABS.has(lkTab)) lkTab = 'gaya';
+  $('lkTabs').innerHTML = LKT.filter(t => !isChibi() || CHIBI_TABS.has(t[0])).map(([k, n]) => `<button data-t="${k}" class="${k === lkTab ? 'on' : ''}">${n}</button>`).join('');
   lkItems = {};
   const sw = (list, cur, key, asal) => `<div class="sws">${asal ? `<button class="sw asal ${cur < 0 ? 'on' : ''}" data-k="${key}" data-i="-1" aria-label="Warna asal">A</button>` : ''}${list.map((c, i) => `<button class="sw ${i === cur ? 'on' : ''}" data-k="${key}" data-i="${i}" style="background:${c}" aria-label="Warna ${i + 1}"></button>`).join('')}</div>`;
   const chips = arr => arr.map(it => { const ok = !it.req || it.req(); lkItems[it.field + ':' + it.id] = it; return `<button class="ch ${lkActive(it) ? 'on' : ''} ${ok ? '' : 'lock'}" data-f="${it.field}" data-id="${it.id}">${it.c ? `<i style="background:${it.c}"></i>` : ''}<b>${it.n}</b>${it.rare ? `<em>${ok ? 'RARE' : '&#128274; RARE'}</em>` : ''}</button>`; }).join('');
   let h = '';
-  if (lkTab === 'kulit') h = `<h4>Warna kulit</h4>${sw(CH.SKINS, LK.skin, 'skin')}`;
+  if (lkTab === 'gaya') h = `<h4>Gaya watak</h4>${chips(styleItems())}${isChibi() ? `<h4>Pilih watak</h4>${chips(variantItems())}` : ''}`;
+  else if (lkTab === 'kulit') h = `<h4>Warna kulit</h4>${sw(CH.SKINS, LK.skin, 'skin')}`;
   else if (lkTab === 'rambut') h = `<h4>Gaya rambut</h4>${chips(partItems('head', 'hs'))}<h4>Warna rambut</h4>${sw(CH.HAIRC, LK.hc, 'hc', true)}`;
-  else if (lkTab === 'baju') h = `<h4>Baju</h4>${chips(partItems('body', 'bs'))}<h4>Tradisi & khas</h4>${chips(tunicItems())}<h4>Warna baju</h4>${sw(CH.CLOTH, LK.tc, 'tc', true)}`;
-  else if (lkTab === 'seluar') h = `<h4>Seluar</h4>${chips(partItems('legs', 'ls'))}<h4>Kain</h4>${chips(kainItems())}<h4>Warna seluar</h4>${sw(CH.CLOTH, LK.lc, 'lc', true)}`;
+  else if (lkTab === 'baju') h = `${isChibi() ? '' : `<h4>Baju</h4>${chips(partItems('body', 'bs'))}`}<h4>Tradisi & khas</h4>${chips(tunicItems())}<h4>Warna baju</h4>${sw(CH.CLOTH, LK.tc, 'tc', true)}`;
+  else if (lkTab === 'seluar') h = `<h4>Seluar</h4>${chips(partItems('legs', 'ls'))}<h4>Kain</h4>${chips(kainItems())}${isChibi() ? '' : `<h4>Warna seluar</h4>${sw(CH.CLOTH, LK.lc, 'lc', true)}`}`;
   else if (lkTab === 'kasut') h = `<h4>Kasut</h4>${chips(partItems('feet', 'fs'))}`;
   else if (lkTab === 'kepala') h = `<h4>Penutup kepala</h4>${chips(headItems())}${LK.head === 'tudung' ? `<h4>Warna tudung</h4>${sw(CH.CLOTH, LK.hj, 'hj')}` : ''}`;
   else h = `<h4>Aksesori</h4>${chips(accItems())}`;
@@ -860,7 +868,7 @@ function openLook(ret) {
 }
 $('lkSex').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.dataset.sex === LK.sex) return; LK.sex = b.dataset.sex;
-  Object.assign(LK, CH.defaults(LK.sex)); LK.tunic = null; LK.skirt = null; lkApply();
+  Object.assign(LK, CH.defaults(LK.sex)); LK.tunic = null; LK.skirt = null; if (isChibi()) LK.cv = CB.defaultVariant(LK.style, LK.sex); lkApply();
 };
 $('lkTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; lkTab = b.dataset.t; renderLookUI(); };
 $('lkGrid').onclick = e => {
@@ -869,6 +877,7 @@ $('lkGrid').onclick = e => {
   const it = lkItems[cb.dataset.f + ':' + cb.dataset.id]; if (!it) return;
   if (it.req && !it.req()) { toast('Rare: ' + it.hint); return; }
   const f = it.field, v = it.id;
+  if (f === 'style') { LK.style = v; if (v !== 'real') LK.cv = CB.defaultVariant(v, LK.sex); LK.tunic = null; LK.skirt = null; lkApply(); return; }
   if (f === 'bs') { LK.bs = v; LK.tunic = null; } else if (f === 'ls') { LK.ls = v; LK.skirt = null; }
   else if (f === 'tunic') { LK.tunic = v; LK.tc = -1; } else if (f === 'skirt') LK.skirt = v;
   else LK[f] = v === 'none' ? (f === 'head' ? 'none' : 'none') : v;
@@ -876,6 +885,7 @@ $('lkGrid').onclick = e => {
 };
 $('lkRand').onclick = () => {
   const r = a => a[Math.floor(Math.random() * a.length)], free = a => a.filter(x => !x.req || x.req());
+  if (isChibi()) { const vs = variantItems(); LK.cv = r(vs).id; }
   LK.skin = Math.floor(Math.random() * CH.SKINS.length); LK.hc = Math.random() < .5 ? -1 : Math.floor(Math.random() * CH.HAIRC.length);
   LK.hs = r(free(partItems('head', 'hs'))).id; LK.bs = r(free(partItems('body', 'bs'))).id; LK.ls = r(free(partItems('legs', 'ls'))).id; LK.fs = r(free(partItems('feet', 'fs'))).id;
   LK.tunic = Math.random() < .3 ? r(free(tunicItems())).id : null; LK.skirt = Math.random() < .2 ? r(free(kainItems())).id : null;
@@ -1379,4 +1389,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, get mode() { return mode; } };
