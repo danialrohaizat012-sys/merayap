@@ -17,10 +17,10 @@ export const STYLES = { kn: 'Gaya petak', kk: 'Gaya bulat' }; // two art styles;
 export const VARIANTS = { // [id, label, sex]: numbered looks, not named people
   kn: [['fa', 'Rupa 1', 'p'], ['fb', 'Rupa 2', 'p'], ['fc', 'Rupa 3', 'p'], ['fd', 'Rupa 4', 'p'], ['fe', 'Rupa 5', 'p'], ['ff', 'Rupa 6', 'p'],
     ['ma', 'Rupa 1', 'l'], ['mb', 'Rupa 2', 'l'], ['mc', 'Rupa 3', 'l'], ['md', 'Rupa 4', 'l'], ['me', 'Rupa 5', 'l'], ['mf', 'Rupa 6', 'l']],
-  kk: [['Rogue', 'Rupa 1'], ['Rogue_Hooded', 'Rupa 2'], ['Knight', 'Rupa 3'], ['Barbarian', 'Rupa 4'], ['Mage', 'Rupa 5']],
+  kk: [['Rogue', 'Rupa 1', 'p'], ['Mage', 'Rupa 2'], ['Rogue_Hooded', 'Rupa 3'], ['Knight', 'Rupa 4', 'l'], ['Barbarian', 'Rupa 5', 'l']],
 };
 export const CHIBI_SCALE = { kn: 3.6, kk: 3.4 }; // model height is normalised to ~1.45 m first, then x this
-export const defaultVariant = (style, sex) => style === 'kn' ? (sex === 'p' ? 'fa' : 'ma') : 'Rogue';
+export const defaultVariant = (style, sex) => style === 'kn' ? (sex === 'p' ? 'fa' : 'ma') : (sex === 'p' ? 'Rogue' : 'Knight');
 
 const M = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: .8, metalness: 0, flatShading: true }, o));
 const TARGET_H = 1.45;
@@ -137,7 +137,7 @@ export async function buildChibi(look) {
   if (ac === 'cermin') { [-.36, .36].forEach(x => put(mk(new THREE.BoxGeometry(r * .5, r * .34, r * .06), '#1A1B3A', hx + x * r, hy + r * .05, faceZ + r * .02), headBone)); put(mk(new THREE.BoxGeometry(r * .22, r * .06, r * .06), '#1A1B3A', hx, hy + r * .12, faceZ + r * .02), headBone); }
   else if (ac === 'beg') put(mk(new THREE.BoxGeometry(bw * 1.7, (shoulder - waist) * .95, bw * .7), '#B5543A', tcx, ym, bb.min.z - bw * .25), torsoBone);
   else if (ac === 'beg_merayap') { put(mk(new THREE.BoxGeometry(bw * 1.8, (shoulder - waist) * 1.0, bw * .75), '#FFC93C', tcx, ym, bb.min.z - bw * .25), torsoBone); put(mk(new THREE.BoxGeometry(bw * 1.85, (shoulder - waist) * .3, bw * .8), '#E03E36', tcx, ym + (shoulder - waist) * .3, bb.min.z - bw * .25), torsoBone); }
-  else if (ac === 'kamera') { put(mk(new THREE.BoxGeometry(bw * .8, bw * .55, bw * .45), '#26272E', tcx + bw * .5, ym - (shoulder - waist) * .25, bb.max.z + bw * .15), torsoBone); put(mk(new THREE.BoxGeometry(bw * .1, (shoulder - waist) * 1.3, bw * .1), '#26272E', tcx + bw * .1, ym, bb.max.z + bw * .1, [0, 0, -.4]), torsoBone); }
+  else if (ac === 'kamera') { const bh = shoulder - waist; put(mk(new THREE.BoxGeometry(bw * .08, bh * .95, bw * 2.05), '#26272E', tcx, ym, tcz, [0, 0, .55]), torsoBone); put(mk(new THREE.BoxGeometry(bw * .75, bw * .5, bw * .4), '#26272E', tcx + bw * .55, waist + bh * .12, bb.max.z + bw * .12), torsoBone); put(mk(new THREE.CylinderGeometry(bw * .17, bw * .17, bw * .12, 10), '#9AA0AF', tcx + bw * .55, waist + bh * .12, bb.max.z + bw * .36, [Math.PI / 2, 0, 0]), torsoBone); }
   else if (ac === 'selempang') put(mk(new THREE.BoxGeometry(bw * .22, (shoulder - waist) * 1.4, bw * 2.3), '#E03E36', tcx, ym, tcz, [0, 0, .7]), torsoBone);
   else if (ac === 'lencana_lesen') put(mk(new THREE.BoxGeometry(bw * .3, bw * .3, bw * .1), '#FFC93C', tcx + bw * .5, shoulder - (shoulder - waist) * .25, bb.max.z + bw * .06), torsoBone);
   // normalise the size; the wrapper carries the scale so every overlay shrinks with the model

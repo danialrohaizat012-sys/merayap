@@ -440,7 +440,7 @@ function poi(o) { POIS.push(o); return o; }
   for (let i = 0; i < 3; i++) { box(13.5, 3.6, 3.4, i ? '#FFFDF5' : '#1A1B3A', x - 15 + i * 14, 2.4, z + 6.5); box(13, 1, 3.5, '#1FA5A0', x - 15 + i * 14, 3, z + 6.5, { cast: false }); }
   addCol(x, z + 2, 52, 14);
   sign('ECRL TUNJONG', '#FFF7E6', '#1A1B3A', x, 9, z - 5.2, 14);
-  poi({ name: 'Stesen ECRL Tunjong', kind: 'a', pos: new THREE.Vector3(x, 12, z), r: 14, stamp: 'Tunjong', sub: 'Ketibaan', at: [x, z - 10], spawn: 'ecrl' });
+  poi({ name: 'Stesen ECRL Tunjong', kind: 'a', pos: new THREE.Vector3(x, 12, z), r: 14, stamp: 'Tunjong', sub: 'Ketibaan', at: [x, z - 17], spawn: 'ecrl' });
 })();
 // Airport (Pengkalan Chepa)
 (function () {
@@ -952,7 +952,7 @@ const lookCam = new THREE.PerspectiveCamera(30, 1, .1, 100);
 let LK = null, lkTab = 'gaya', lkRot = .5, lkDrag = null, lkReturn = 'arrive', lkPrevMode = 'title', lkItems = {};
 const LKT = [['gaya', 'Rupa'], ['kulit', 'Kulit'], ['rambut', 'Rambut'], ['baju', 'Baju'], ['seluar', 'Seluar'], ['kepala', 'Kepala'], ['acc', 'Aksesori']];
 const styleItems = () => Object.entries(CB.STYLES).map(([id, n]) => ({ field: 'style', id, n }));
-const variantItems = () => CB.VARIANTS[LK.style].filter(v => !v[2] || v[2] === LK.sex).map(([id, n]) => ({ field: 'cv', id, n }));
+const variantItems = () => CB.VARIANTS[LK.style].filter(v => !v[2] || v[2] === LK.sex).map(([id], i) => ({ field: 'cv', id, n: 'Rupa ' + (i + 1) }));
 function renderLook(dt) {
   if (!lkDrag) lkRot += dt * .5;
   lkGroup.rotation.y = lkRot; if (lkGroup.userData.rig) lkGroup.userData.rig.mixer.update(dt);
@@ -1129,14 +1129,14 @@ function goState() {
   cityLabels.forEach(l => l.el.style.display = 'none'); copLabels.forEach(l => l.el.style.display = 'none');
 }
 function goCity() {
-  mode = 'city'; yawTween = null; if (!cityHinted) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Tahan joystik, seret jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
+  mode = 'city'; yawTween = null; if (!cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan, jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
   stateLabels.forEach(l => l.el.style.display = 'none'); updateHUD();
   startCoach();
-  if (!S.seenHint) { $('hint').hidden = false; S.seenHint = true; save(); setTimeout(() => $('hint').hidden = true, 6000); }
+  if (!S.seenHint && S.flags.tuto) { $('hint').hidden = false; S.seenHint = true; save(); setTimeout(() => $('hint').hidden = true, 6000); }
 }
 // first-time coach: three short cards the first time the city opens
 const COACH = [
-  ['Langkah 1 / 3', 'Tahan joystik di bawah kiri untuk berjalan. Seret jari kedua untuk pusing pandangan.'],
+  ['Langkah 1 / 3', 'Tekan dan seret satu jari di mana-mana atas skrin untuk berjalan. Seret dengan jari kedua untuk pusing pandangan.'],
   ['Langkah 2 / 3', 'Bar misi di atas tunjuk tempat seterusnya dan jaraknya. Jalan ke arah itu, ikut jalan raya.'],
   ['Langkah 3 / 3', 'Bila dekat tempat, butang Masuk muncul di bawah. Tekan untuk buat quest dan ambil cop pasport.'],
 ];
@@ -1698,7 +1698,7 @@ function renderCity(dt) {
   if (wpP && Math.hypot(player.position.x - wpP.at[0], player.position.z - wpP.at[1]) < wpP.r * .6) { toast('Sampai: ' + wpP.name); S.wp = null; save(); updateHUD(); }
   if (tgt) {
     marker.visible = true; marker.position.set(tgt.pos.x, tgt.pos.y + 4 + Math.sin(time * 3) * .8, tgt.pos.z); marker.rotation.y = time * 2;
-    const dist = Math.hypot(player.position.x - tgt.at[0], player.position.z - tgt.at[1]); $('mD').textContent = Math.round(dist * 4) + ' m';
+    const dist = Math.hypot(player.position.x - tgt.at[0], player.position.z - tgt.at[1]); { const dx = tgt.at[0] - player.position.x, dz = tgt.at[1] - player.position.z, c = Math.cos(cityYaw), sn = Math.sin(cityYaw), sx = dx * c - dz * sn, sz = dx * sn + dz * c, rot = Math.atan2(sx, -sz); $('mD').innerHTML = `<svg width="18" height="18" viewBox="0 0 16 16" style="transform:rotate(${rot}rad);vertical-align:-3px;margin-right:5px" aria-hidden="true"><path d="M8 1l6 13-6-3-6 3z" fill="#E03E36" stroke="#1A1B3A" stroke-width="1.4" stroke-linejoin="round"/></svg>` + Math.round(dist * 4) + ' m'; }
     if (!wpP && S.mission > 0 && S.mission < MISSIONS.length - 1 && m.target === tgt.name && (m.done ? m.done() : dist < tgt.r * .6)) completeMission(m);
   } else { marker.visible = false; $('mD').textContent = S.stamps.length + '/' + POIS.length; }
   renderer.render(city, cityCam);
