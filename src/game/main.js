@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import KEL from '../data/kelantan.json';
 import MY from '../data/malaysia.json';
 import * as CH from './chars.js';
+import CHANGELOG from '../data/changelog.json';
 import { queueSync, loadProgress } from '../lib/sync';
 import { supabase, signInWithGoogle, accountInfo, signOut } from '../lib/supabase';
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
@@ -56,6 +57,23 @@ if (supabase) {
     else msg.textContent = r.error;
   };
 }
+
+/* ---------------- "Apa baru": public changelog ---------------- */
+const MONTHS = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+const fmtDate = d => { const [y, mo, da] = d.split('-').map(Number); return da + ' ' + MONTHS[mo - 1] + ' ' + y; };
+const VER = CHANGELOG[0].v;
+let seenVer = null; try { seenVer = localStorage.getItem('merayap_seen_ver'); } catch (e) {}
+$('verLine').textContent = 'Versi ' + VER + ' · ' + fmtDate(CHANGELOG[0].d) + ' · BinaLab';
+$('newDot').hidden = seenVer === VER;
+$('newBtn').onclick = () => {
+  const el = $('whatsnew'), days = new Set(CHANGELOG.map(c => c.d)).size;
+  el.innerHTML = `<div class="wn"><div class="eyebrow">Apa baru</div><div class="tag" style="font-size:30px">${CHANGELOG.length} kemas kini dalam ${days} hari</div>
+    <div class="small">Ini yang berubah, paling baru di atas.</div>
+    ${CHANGELOG.slice(0, 12).map(c => `<article><h4><small>v${c.v}</small>${c.title}</h4><time>${fmtDate(c.d)} · ${c.t}</time><ul>${c.items.map(i => `<li>${i}</li>`).join('')}</ul></article>`).join('')}
+    <a class="small" href="/#apa-baru" style="color:var(--gold)">Lihat semua di merayap.my</a><button class="btn" id="wnClose">Tutup</button></div>`;
+  el.hidden = false; el.scrollTop = 0; $('wnClose').onclick = () => { el.hidden = true; };
+  try { localStorage.setItem('merayap_seen_ver', VER); } catch (e) {} $('newDot').hidden = true;
+};
 
 /* ---------------- renderer ---------------- */
 const canvas = $('gl');

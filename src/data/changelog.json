@@ -1,0 +1,188 @@
+[
+ {
+  "v": "0.18",
+  "d": "2026-12-02",
+  "t": "13:48",
+  "title": "Apa baru untuk semua",
+  "items": [
+   "Butang Apa baru di skrin tajuk game, dengan tanda BARU bila ada kemas kini",
+   "Senarai kemas kini penuh di merayap.my, lengkap dengan tarikh dan masa"
+  ]
+ },
+ {
+  "v": "0.17",
+  "d": "2026-12-02",
+  "t": "13:46",
+  "title": "Watak 3D sebenar",
+  "items": [
+   "Watak manusia berskala sebenar dengan animasi berlari dan berdiri",
+   "Baju Melayu, baju kurung, kain songket, tudung, songkok dan banyak lagi",
+   "Polis trafik pun guna watak baharu"
+  ]
+ },
+ {
+  "v": "0.16",
+  "d": "2026-12-02",
+  "t": "13:31",
+  "title": "UMK Pengkalan Chepa dan HRPZ",
+  "items": [
+   "Dua main quest baharu dengan dialog loghat Kelantan",
+   "Ganjaran: topi graduasi dan kot sukarelawan (RARE)"
+  ]
+ },
+ {
+  "v": "0.15",
+  "d": "2026-12-02",
+  "t": "13:25",
+  "title": "Peta seluruh Malaysia",
+  "items": [
+   "Semua negeri dengan bentuk sebenar, belum diterokai",
+   "Seret untuk gerak, cubit untuk zum"
+  ]
+ },
+ {
+  "v": "0.14",
+  "d": "2026-12-02",
+  "t": "13:19",
+  "title": "Persalinan, JPJ, polis dan masa sebenar",
+  "items": [
+   "Bilik persalinan: lelaki atau perempuan, pakaian percuma dan pakaian RARE",
+   "JPJ dengan ujian lesen, dan polis trafik yang meronda",
+   "Masa ikut waktu Malaysia, siang dan malam berubah",
+   "Wakaf Che Yeh: buka 6 petang hingga 12 malam, rehat azan 7 hingga 7.30"
+  ]
+ },
+ {
+  "v": "0.13",
+  "d": "2026-12-02",
+  "t": "13:06",
+  "title": "Peta daerah sebenar",
+  "items": [
+   "10 daerah Kelantan ikut bentuk dan sempadan sebenar",
+   "Kedai diletakkan dalam daerah yang betul (kedudukan dalam bandar adalah anggaran)"
+  ]
+ },
+ {
+  "v": "0.12",
+  "d": "2026-12-02",
+  "t": "12:59",
+  "title": "Log masuk lebih jelas",
+  "items": [
+   "Skrin tajuk tunjuk nama akaun dan butang Log keluar",
+   "Progres disambung bila log masuk di telefon lain",
+   "Ucapan jadi \"Apa khabar?\""
+  ]
+ },
+ {
+  "v": "0.11",
+  "d": "2026-12-02",
+  "t": "12:58",
+  "title": "Paparan iPhone Safari",
+  "items": [
+   "HUD dipadatkan untuk skrin rendah",
+   "Boleh Add to Home Screen untuk main skrin penuh"
+  ]
+ },
+ {
+  "v": "0.10",
+  "d": "2026-12-02",
+  "t": "12:54",
+  "title": "Meney Gaming, rakan pertama",
+  "items": [
+   "Kedai Meney Gaming dengan logo sebenar mereka",
+   "Waktu buka sebenar dan pautan ke meney.my"
+  ]
+ },
+ {
+  "v": "0.9",
+  "d": "2026-12-02",
+  "t": "12:37",
+  "title": "Peta mini, Bazar Tok Guru dan beg",
+  "items": [
+   "Peta mini boleh buka dan tutup, ketik tempat untuk navigasi",
+   "Bazar Tok Guru, Pasar Siti Khadijah dan Masjid Muhammadi jadi main quest",
+   "Beg Merayap percuma dengan 8 slot inventori"
+  ]
+ },
+ {
+  "v": "0.8",
+  "d": "2026-12-02",
+  "t": "11:09",
+  "title": "Main melintang",
+  "items": [
+   "Pusing telefon untuk paparan lebih luas",
+   "Skrin penuh dan kunci melintang di Android"
+  ]
+ },
+ {
+  "v": "0.7",
+  "d": "2026-12-02",
+  "t": "11:06",
+  "title": "Website lebih ringkas, tarikh baru",
+  "items": [
+   "Beta Perintis 7 Dis, dibuka umum 12 Dis",
+   "Ayat dipendekkan, gambar 3D lebih besar, pautan ke BinaLab"
+  ]
+ },
+ {
+  "v": "0.6",
+  "d": "2026-12-02",
+  "t": "10:53",
+  "title": "Bayaran melalui Stripe",
+  "items": [
+   "Semua bayaran wang sebenar akan guna Stripe dan disahkan di server",
+   "Kupang tiada nilai tunai"
+  ]
+ },
+ {
+  "v": "0.5",
+  "d": "2026-12-02",
+  "t": "10:51",
+  "title": "Website: misi dan ketelusan",
+  "items": [
+   "Misi Merayap: sokong peniaga tempatan dan pelancongan Kelantan",
+   "Nota telus: projek perniagaan BinaLab, bukan badan kebajikan",
+   "Cara main (main quest dan side quest), peta jalan, dan pratonton gambar bila kongsi link"
+  ]
+ },
+ {
+  "v": "0.4",
+  "d": "2026-12-02",
+  "t": "10:27",
+  "title": "Perintis jadi 50 orang",
+  "items": [
+   "Nombor #001 hingga #050 dikhaskan untuk Perintis",
+   "Pemain biasa mula dari #051"
+  ]
+ },
+ {
+  "v": "0.3",
+  "d": "2026-12-02",
+  "t": "10:24",
+  "title": "Nombor pemain",
+  "items": [
+   "Log masuk Google dapat nombor pemain",
+   "#001 hingga #020 dikhaskan untuk Perintis (beta tester dan vendor) dengan kod jemputan"
+  ]
+ },
+ {
+  "v": "0.2",
+  "d": "2026-12-02",
+  "t": "09:52",
+  "title": "Laman dah live",
+  "items": [
+   "merayap.my dan merayap.my/kb boleh dibuka oleh sesiapa"
+  ]
+ },
+ {
+  "v": "0.1",
+  "d": "2026-12-02",
+  "t": "09:12",
+  "title": "Asas MerayapKB",
+  "items": [
+   "Website merayap.my dan game 3D di /kb",
+   "Pangkalan data Supabase dengan keselamatan di server",
+   "Cop dan baucar hanya boleh diberi oleh server, bukan telefon pemain"
+  ]
+ }
+]

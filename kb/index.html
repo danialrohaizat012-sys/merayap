@@ -196,6 +196,15 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 }
 .stat{display:inline-flex;align-self:flex-start;gap:6px;align-items:center;border-radius:999px;padding:6px 11px;font:800 12.5px/1 var(--body)}
 .stat.on{background:#D9F7E4;color:#0F6F4A}.stat.off{background:#FFE3DF;color:#8E1F1A}.stat.brk{background:#FFF0C2;color:#7A4A0E}
+.newdot{display:inline-block;margin-left:8px;background:var(--red);color:#fff;border-radius:999px;padding:4px 8px;font:900 11px/1 var(--body);letter-spacing:.1em;vertical-align:middle}
+#whatsnew{background:var(--night);justify-content:flex-start;gap:12px;overflow-y:auto;padding-top:calc(env(safe-area-inset-top,0px) + 22px);z-index:50}
+#whatsnew .wn{width:min(520px,100%);text-align:left;display:flex;flex-direction:column;gap:10px}
+.wn article{background:rgba(255,255,255,.07);border-radius:18px;padding:12px 14px}
+.wn article:first-child{background:rgba(255,201,60,.14);border:2px solid rgba(255,201,60,.5)}
+.wn h4{margin:0 0 4px;font:800 17px/1.2 var(--display)}
+.wn h4 small{font:800 12px/1 var(--body);color:var(--gold);margin-right:6px;letter-spacing:.06em}
+.wn time{display:block;font:700 12px/1 var(--body);color:var(--muted);margin-bottom:6px}
+.wn ul{margin:0;padding-left:18px;font:700 14px/1.4 var(--body);color:#E8E0FF}
 @media (prefers-reduced-motion:reduce){.btn,.ticket{transition:none}}
 </style>
 </head>
@@ -236,6 +245,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
     <div class="col" style="margin-top:18px">
       <button class="btn" id="startBtn">Mula Merayap</button>
       <button class="btn ghost" id="contBtn" hidden>Sambung</button>
+      <button class="btn ghost" id="newBtn">Apa baru <span id="newDot" class="newdot" hidden>BARU</span></button>
       <button class="btn ghost" id="googleBtn" hidden>Simpan progres dengan Google</button>
       <div class="small" id="acct" hidden>✓ Log masuk: <b id="acctName"></b> · <button class="linkbtn" id="logoutBtn" style="padding:0;font-size:13px">Log keluar</button></div>
       <div id="playerBadge" class="pbadge" hidden></div>
@@ -247,7 +257,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
       </form>
     </div>
     <div class="small iostip" id="iosTip" hidden>iPhone: tekan <b>Kongsi</b> → <b>Add to Home Screen</b> untuk main skrin penuh.</div>
-    <div class="small" style="margin-top:8px">Prototaip beta · BinaLab</div>
+    <div class="small" style="margin-top:8px" id="verLine">Prototaip beta · BinaLab</div>
   </div>
 
   <div id="pick" class="ov" hidden>
@@ -280,6 +290,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
       <div class="lk-act"><button class="btn ghost" id="lkRand">Rawak</button><button class="btn" id="lkDone">Siap</button></div>
     </div>
   </div>
+  <div id="whatsnew" class="ov res" hidden></div>
   <div id="licence" class="ov res" hidden></div>
   <div id="talk" class="ov res" hidden></div>
   <div id="bag" class="ov res" hidden></div>

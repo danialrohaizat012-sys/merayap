@@ -80,6 +80,15 @@ input,select{height:52px;border-radius:14px;border:2px solid #D9CDB4;padding:0 1
 .honest{border-left:6px solid var(--gold);padding:6px 0 6px 18px;color:#E8E0FF;margin:0;font:700 17px/1.5 var(--body)}
 .honest b{color:var(--cream)}
 footer a{color:var(--gold);font-weight:800}
+.cl{display:flex;flex-direction:column;gap:12px}
+.cl details{background:var(--night2);border-radius:20px;padding:14px 18px}
+.cl details:first-child{border:2px solid rgba(255,201,60,.5)}
+.cl summary{cursor:pointer;list-style:none;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;font:800 20px/1.2 var(--display)}
+.cl summary::-webkit-details-marker{display:none}
+.cl summary small{font:800 13px/1 var(--body);color:var(--gold);letter-spacing:.06em}
+.cl summary time{margin-left:auto;font:700 13px/1 var(--body);color:var(--muted)}
+.cl ul{margin:10px 0 0;padding-left:20px;color:#E8E0FF;font:600 16px/1.5 var(--body)}
+.cl .more{align-self:flex-start}
 footer{padding-block:40px;color:var(--muted);font-size:15px}
 </style>
 </head>
@@ -183,6 +192,15 @@ footer{padding-block:40px;color:var(--muted);font-size:15px}
       <p style="margin:0">Hubungi kami: <a id="contact" href="https://wa.me/60199400004" target="_blank" rel="noopener">WhatsApp Danial · 019-940 0004</a></p>
     </div>
     <div class="shot"><img src="/img/vendors_row.jpg" alt="Deretan kedai rakan dalam dunia 3D MerayapKB" loading="lazy"></div>
+  </div>
+</section>
+
+<section id="apa-baru">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:18px">
+    <div class="eb">Apa baru</div>
+    <h2 id="clTitle">Apa yang baru, ikut tarikh.</h2>
+    <p style="margin:0;color:var(--muted)" id="clSub"></p>
+    <div id="changelog" class="cl"></div>
   </div>
 </section>
 
