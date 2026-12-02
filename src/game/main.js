@@ -20,7 +20,7 @@ const SAVE_KEY = 'merayapkb-v1';
 let S = { kupang: 1250, stamps: [], watak: null, arrival: null, mission: 0, bag: false, items: [], wp: null, look: null, licence: false, flags: {} };
 try { const raw = localStorage.getItem(SAVE_KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} queueSync(S); };
-if (S.watak) $('contBtn').hidden = false;
+if (S.watak) { $('contBtn').hidden = false; $('profBtn').hidden = false; }
 // Google login: play as guest first, then save progress to a Google account (identity linking keeps progress).
 let PLAYER = null; // { player_no, title } once signed in with Google
 function showPlayer(p) {
@@ -53,7 +53,7 @@ if (supabase) {
     $('googleBtn').textContent = signupOpen() ? 'Simpan progres dengan Google' : '🔒 Daftar / log masuk (beta tester)';
     $('acct').hidden = !google;
     if (google) {
-      $('acctName').textContent = a.name || 'akaun Google';
+      $('acctName').textContent = a.name || 'akaun Google'; ACCT_NAME = a.name || null;
       showPlayer(await getMyPlayer());
       // continue on a new device/browser: take the server copy when it is further along
       const srv = await loadProgress();
@@ -1322,6 +1322,44 @@ function completeMission(m) {
   else toast('Quest selesai' + (r.item && S.bag ? ' · ' + r.item + ' masuk beg' : '') + '. Seterusnya: ' + MISSIONS[S.mission].t);
 }
 const BAG_SLOTS = 8;
+/* ---------------- player profile ---------------- */
+let ACCT_NAME = null;
+function snapAvatar() { // renders the player's current look to a small transparent picture with the wardrobe scene
+  const g = new THREE.Group(); lookScene.add(g);
+  return dressModel(g, ensureLook()).then(ok => {
+    if (!ok) { lookScene.remove(g); return null; }
+    // a throw-away renderer so the main canvas and its settings are never touched
+    let url = null; const r2 = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+    try {
+      r2.setPixelRatio(1); r2.setSize(320, 320); r2.setClearColor(0x000000, 0);
+      const cam = new THREE.PerspectiveCamera(24, 1, .1, 100); cam.position.set(0, 4.2, 16); cam.lookAt(0, 2.9, 0); g.rotation.y = Math.PI + .35;
+      const bg = lookScene.background; lookScene.background = null; lkPed.visible = false; r2.render(lookScene, cam); lookScene.background = bg; lkPed.visible = true; url = r2.domElement.toDataURL('image/png');
+    } finally { r2.dispose(); r2.forceContextLoss(); lookScene.remove(g); }
+    return url;
+  }).catch(() => { lookScene.remove(g); return null; });
+}
+function openProfile() {
+  const was = mode; if (was === 'title') mode = 'ui'; else mode = 'ui'; const back = was === 'ui' ? 'city' : was;
+  const look = ensureLook(), vr = (CB.VARIANTS[look.style] || []).find(v => v[0] === look.cv), arr = (ARR.find(a => a.id === S.arrival) || null);
+  const total = POIS.length, done = S.stamps.length, rare = S.items.slice(0, 12);
+  const nm = S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Tetamu');
+  $('profile').innerHTML = `<div class="pf"><div class="eyebrow">Profil pemain</div><div class="av" id="pfAv"></div>
+    <input class="nick" id="pfNick" maxlength="16" value="${nm.replace(/"/g, '&quot;')}" aria-label="Nama panggilan" autocomplete="off">
+    <div class="pbadge" style="margin:0">${PLAYER ? (PLAYER.title === 'Pemain' ? 'Pemain' : PLAYER.title) + ' ' + fmtNo(PLAYER.player_no) : 'Tetamu · belum daftar'}</div>
+    <div class="grid"><div class="pstat"><b>${S.kupang}</b><span>Kupang</span></div><div class="pstat"><b>${done}/${total}</b><span>Cop pasport</span></div><div class="pstat"><b>${S.mission}/${MISSIONS.length}</b><span>Quest</span></div>
+      <div class="pstat"><b>${S.licence ? 'Ada' : 'Belum'}</b><span>Lesen JPJ</span></div><div class="pstat"><b>${S.items.length}</b><span>Barang rare</span></div><div class="pstat"><b>${vr ? vr[1] : '-'}</b><span>Watak</span></div></div>
+    <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'}${arr ? ' · tiba melalui ' + arr.n : ''}</div>
+    ${rare.length ? `<div class="chips">${rare.map(i => `<i>${i}</i>`).join('')}</div>` : ''}
+    <div class="row"><button class="btn ghost" id="pfLook">Tukar rupa</button><button class="btn ghost" id="pfPP">Pasport</button></div>
+    <button class="btn" id="pfClose">Tutup</button>${PLAYER ? '' : '<div class="small">Daftar dibuka 12 Dis. Beta tester log masuk di skrin tajuk untuk dapat nombor pemain.</div>'}</div>`;
+  $('profile').hidden = false;
+  const close = () => { save(); $('profile').hidden = true; mode = back; };
+  $('pfNick').onchange = e => { S.nick = e.target.value.trim().slice(0, 16) || null; save(); };
+  $('pfClose').onclick = close; $('pfLook').onclick = () => { close(); openLook(was === 'title' ? 'arrive' : 'city'); };
+  $('pfPP').onclick = () => { close(); openPassport(); };
+  snapAvatar().then(url => { const av = $('pfAv'); if (av && url) av.innerHTML = `<img src="${url}" alt="Watak kau">`; });
+}
+$('nProf').onclick = openProfile; $('profBtn').onclick = openProfile;
 function openBag() {
   const was = mode; mode = 'ui';
   const cells = Array.from({ length: BAG_SLOTS }, (_, i) => S.items[i] ? `<div class="bslot on"><b>${S.items[i]}</b></div>` : `<div class="bslot"></div>`).join('');
@@ -1503,4 +1541,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, get mode() { return mode; } };

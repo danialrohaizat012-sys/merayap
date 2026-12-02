@@ -106,7 +106,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .lbl .sub{font:800 9.5px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;background:var(--cream);color:var(--red);border-radius:999px;padding:3px 6px;margin-top:3px}
 #prompt{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);transform:translateX(-50%);z-index:12}
 #prompt .btn{white-space:nowrap;font-size:18px;height:54px;padding:0 20px}
-#nav{position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:12;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--night);border-radius:22px;padding:7px;max-width:460px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#nav{position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:12;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--night);border-radius:22px;padding:7px;max-width:460px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #nav button{border:0;background:transparent;color:var(--muted);font:800 11.5px/1 var(--body);display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0;border-radius:15px;cursor:pointer}
 #nav button.on{background:var(--gold);color:var(--ink)}
 #joy{position:absolute;z-index:11;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(26,27,58,.35);border:3px solid rgba(255,247,230,.5);pointer-events:none}
@@ -133,6 +133,10 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .slot .st{font:800 11.5px/1 var(--body);padding:4px 8px;border-radius:999px;background:var(--cream);color:var(--ink)}
 .res{background:rgba(26,27,58,.94);gap:14px;text-align:center}
 .stars{display:flex;gap:6px;align-items:flex-end}
+.pf{width:min(380px,100%);display:flex;flex-direction:column;align-items:center;gap:10px}.pf .av{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#6A33A0,#2B1650);border:4px solid var(--gold);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}.pf .av img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.pf .nm{font:800 30px/1 var(--display);display:flex;align-items:center;gap:8px}.pf .nick{background:transparent;border:0;border-bottom:2px dashed rgba(255,247,230,.4);color:var(--cream);font:800 28px/1.1 var(--display);text-align:center;width:min(260px,80%);outline:0}.pf .nick:focus{border-bottom-color:var(--gold)}
+.pf .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.pf .pstat{background:rgba(255,247,230,.08);border:2px solid rgba(255,247,230,.18);border-radius:16px;padding:10px 6px}.pf .pstat{display:block;text-align:center}.pf .pstat b{display:block;font:800 20px/1.15 var(--display);color:var(--gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf .pstat span{display:block;margin-top:3px;font:800 11px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pf .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.pf .chips i{font-style:normal;font:800 12px var(--body);background:var(--gold);color:var(--ink);border-radius:999px;padding:5px 10px}.pf .row{display:flex;gap:8px;width:100%}.pf .row .btn{flex:1;height:50px;font-size:16px}
 .st:not(.off){background:#FFF3DC;border-radius:18px;padding:5px;box-shadow:0 3px 0 rgba(0,0,0,.25)}#pport{justify-content:flex-start;padding-top:max(28px,env(safe-area-inset-top,0px));padding-bottom:40px}#pport>*{flex:none}.st{aspect-ratio:1;display:flex;align-items:center;justify-content:center}.st.off{border:3px dashed #CDBF9E;border-radius:50%;color:#A8997A;font:800 22px var(--display);background:transparent}.stsvg{width:100%;height:100%;transform:rotate(var(--r,0deg));filter:drop-shadow(0 1px 0 rgba(0,0,0,.08));opacity:.92;overflow:visible}
 .stamppop{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;background:rgba(26,27,58,.45);animation:spBg 2.1s ease both}.stamppop .stsvg{width:min(62vw,260px);height:auto;background:#FFF7E6;border-radius:50%;padding:10px;animation:spSlam 2.1s cubic-bezier(.2,.9,.3,1.2) both}
 .stamppop .spt{font:800 20px var(--display);color:#FFF7E6;background:var(--ink);border:2px solid var(--gold);border-radius:999px;padding:8px 16px;animation:spBg 2.1s ease both}
@@ -262,6 +266,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <nav id="nav" hidden aria-label="Menu utama">
     <button id="nKel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Kelantan</button>
     <button id="nKB" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/></svg>Kota Bharu</button>
+    <button id="nProf"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
     <button id="nPP"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM5 17a2 2 0 0 1 2-2h12"/></svg>Pasport</button>
     <button id="nSnd" aria-label="Muzik"></button>
     <button id="nZoom"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5M8 11h6M11 8v6"/></svg>Zum</button>
@@ -275,6 +280,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
     <div class="col" style="margin-top:18px">
       <button class="btn" id="startBtn">Mula Merayap</button>
       <button class="btn ghost" id="contBtn" hidden>Sambung</button>
+      <button class="btn ghost" id="profBtn" hidden>Profil saya</button>
       <button class="btn ghost" id="newBtn">Apa baru <span id="newDot" class="newdot" hidden>BARU</span></button>
       <button class="btn ghost" id="googleBtn" hidden>Simpan progres dengan Google</button>
       <div class="small" id="acct" hidden>✓ Log masuk: <b id="acctName"></b> · <button class="linkbtn" id="logoutBtn" style="padding:0;font-size:13px">Log keluar</button></div>
@@ -328,6 +334,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <div id="licence" class="ov res" hidden></div>
   <div id="talk" class="ov res" hidden></div>
   <div id="bag" class="ov res" hidden></div>
+  <div id="profile" class="ov res" hidden></div>
   <div id="coach" hidden><div class="cc"><div class="cs" id="coachStep"></div><div class="ct" id="coachText"></div><div class="cb"><button class="linkbtn" id="coachSkip">Langkau</button><button class="btn" id="coachNext" style="height:44px;font-size:16px">Seterusnya</button></div></div></div>
   <div id="toast" hidden></div>
   <div id="rotate" hidden role="dialog" aria-label="Pusing telefon">
