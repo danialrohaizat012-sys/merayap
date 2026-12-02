@@ -133,6 +133,11 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .slot .st{font:800 11.5px/1 var(--body);padding:4px 8px;border-radius:999px;background:var(--cream);color:var(--ink)}
 .res{background:rgba(26,27,58,.94);gap:14px;text-align:center}
 .stars{display:flex;gap:6px;align-items:flex-end}
+.st:not(.off){background:#FFF3DC;border-radius:18px;padding:5px;box-shadow:0 3px 0 rgba(0,0,0,.25)}#pport{justify-content:flex-start;padding-top:max(28px,env(safe-area-inset-top,0px));padding-bottom:40px}#pport>*{flex:none}.st{aspect-ratio:1;display:flex;align-items:center;justify-content:center}.st.off{border:3px dashed #CDBF9E;border-radius:50%;color:#A8997A;font:800 22px var(--display);background:transparent}.stsvg{width:100%;height:100%;transform:rotate(var(--r,0deg));filter:drop-shadow(0 1px 0 rgba(0,0,0,.08));opacity:.92;overflow:visible}
+.stamppop{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;background:rgba(26,27,58,.45);animation:spBg 2.1s ease both}.stamppop .stsvg{width:min(62vw,260px);height:auto;background:#FFF7E6;border-radius:50%;padding:10px;animation:spSlam 2.1s cubic-bezier(.2,.9,.3,1.2) both}
+.stamppop .spt{font:800 20px var(--display);color:#FFF7E6;background:var(--ink);border:2px solid var(--gold);border-radius:999px;padding:8px 16px;animation:spBg 2.1s ease both}
+@keyframes spSlam{0%{transform:scale(3) rotate(-18deg);opacity:0}22%{transform:scale(.92) rotate(var(--r,0deg));opacity:1}30%{transform:scale(1.05) rotate(var(--r,0deg))}38%,82%{transform:scale(1) rotate(var(--r,0deg));opacity:1}100%{transform:scale(1) rotate(var(--r,0deg));opacity:0}}
+@keyframes spBg{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
 .pp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(360px,100%)}
 .stamp{aspect-ratio:1;border-radius:50%;border:4px solid var(--red);color:var(--red);display:flex;align-items:center;justify-content:center;text-align:center;font:800 12px/1.05 var(--display);padding:6px;box-sizing:border-box;background:var(--cream)}
 .stamp.off{border:3px dashed #CDBF9E;color:#A8997A;background:transparent}

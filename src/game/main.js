@@ -1160,7 +1160,39 @@ function shopStatus(p) {
 function giveStamp(p) {
   if (S.stamps.includes(p.stamp)) return;
   if (p.gate) { const st = shopStatus(p); if (st && !st.open) { if (!p._w || time - p._w > 25) { p._w = time; toast(p.name + ' tutup sekarang. ' + st.msg + '. Datang masa buka untuk cop.', 4.5); } return; } }
-  S.stamps.push(p.stamp); S.kupang += 20; save(); updateHUD(); sfx.card(); sfx.coin(); toast('Cop baru: ' + p.stamp + '  ·  +20 Kupang');
+  S.stamps.push(p.stamp); S.kupang += 20; save(); updateHUD(); sfx.coin(); stampPop(p.stamp); toast('Cop baru: ' + p.stamp + '  ·  +20 Kupang');
+}
+/* ----- passport stamps: every place has its own shape, colour and icon ----- */
+const scallop = () => { const pts = []; for (let i = 0; i < 96; i++) { const a = i / 96 * Math.PI * 2, r = 44 + 3.2 * Math.sin(a * 16); pts.push((50 + r * Math.cos(a)).toFixed(1) + ',' + (50 + r * Math.sin(a)).toFixed(1)); } return `<polygon points="${pts.join(' ')}"/>`; };
+const SHAPES = {
+  circle: '<circle cx="50" cy="50" r="45"/>', square: '<rect x="5" y="5" width="90" height="90" rx="18"/>', hex: '<polygon points="50,4 90,27 90,73 50,96 10,73 10,27"/>',
+  oct: '<polygon points="30,4 70,4 96,30 96,70 70,96 30,96 4,70 4,30"/>', diamond: '<polygon points="50,2 98,50 50,98 2,50"/>', shield: '<path d="M10 8h80v44c0 22-26 38-40 44-14-6-40-22-40-44z"/>',
+  scallop: scallop(), ticket: '<path d="M6 12h88v24a8 8 0 0 0 0 28v24H6V64a8 8 0 0 0 0-28z"/>', arch: '<path d="M8 96V46a42 42 0 0 1 84 0v50z"/>', tab: '<path d="M6 20a14 14 0 0 1 14-14h60a14 14 0 0 1 14 14v60a14 14 0 0 1-14 14H20A14 14 0 0 1 6 80z"/>',
+};
+const ICON = {
+  basket: 'M4 10h16l-2 10H6zM8 10l3-6M16 10l-3-6', mosque: 'M5 21v-7a7 7 0 0 1 14 0v7M3 21h18M12 3v3M12 6a1.6 1.6 0 1 1 0 .01', bus: 'M5 4h14a1 1 0 0 1 1 1v12H4V5a1 1 0 0 1 1-1zM4 11h16M7 17v3M17 17v3',
+  train: 'M6 3h12a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 11h16M7 21l2-3M17 21l-2-3', plane: 'M2 13l8 2 3 7h2l-1-7 5-1c2 0 3-1 3-2s-1-2-3-2l-5 1-4-7H8l2 7-5 1-2-2H2l1 3z',
+  fish: 'M3 12c3-5 9-6 13-2l5-3v10l-5-3c-4 4-10 3-13-2zM8 11h.01', cup: 'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3', pad: 'M6 8h12a4 4 0 0 1 4 4v3a3 3 0 0 1-5 2l-1-2H8l-1 2a3 3 0 0 1-5-2v-3a4 4 0 0 1 4-4zM8 11v3M6.5 12.5h3M16 12h.01M18 13.5h.01',
+  phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', car: 'M4 16l2-7h12l2 7v3h-3v-2H7v2H4zM7 13h10', ball: 'M12 3a9 9 0 1 0 .01 0zM12 8l4 3-1.5 5h-5L8 11z', flag: 'M5 21V4M5 4h14l-3 4 3 4H5M9 4v8M13 4v8',
+  card: 'M3 6h18v12H3zM7 10h4M7 14h6M16 11a2 2 0 1 0 .01 0', cap: 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5', cross: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z', gate: 'M4 21V10a8 8 0 0 1 16 0v11M8 21v-9a4 4 0 0 1 8 0v9M12 3v-1', tent: 'M3 10l9-6 9 6M5 10v10h14V10M10 20v-5h4v5', star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z',
+};
+const STAMPS = { // place -> [shape, ink colour, icon, tilt]
+  'Pasar': ['scallop', '#C8341F', 'basket', -6], 'Masjid': ['arch', '#0F8A7A', 'mosque', 3], 'Terminal Bas': ['tab', '#B7791F', 'bus', -4], 'Tunjong': ['hex', '#1F5FA8', 'train', 5], 'Lapangan Terbang': ['diamond', '#4B3FA6', 'plane', -3],
+  'Ikan Bakar': ['circle', '#D9541E', 'fish', 6], 'Nasken': ['square', '#6B3F26', 'cup', -5], 'Meney Gaming': ['oct', '#2E9D2E', 'pad', 4], 'Fix Mobile': ['shield', '#0E7490', 'phone', -4], 'Nasrom': ['ticket', '#B5251E', 'car', 5],
+  'Stadium': ['circle', '#1B6E3A', 'ball', -7], 'Mos Kart': ['hex', '#C2410C', 'flag', 4], 'JPJ': ['tab', '#1D4E9E', 'card', -3], 'UMK PC': ['shield', '#7C2D8E', 'cap', 5], 'HRPZ': ['square', '#C81E4D', 'cross', -4],
+  'Wakaf Che Yeh': ['arch', '#B45309', 'gate', 4], 'Bazar Tok Guru': ['scallop', '#8A5A00', 'tent', -5],
+};
+function stampSVG(name, big = false) {
+  const [shape, ink, icon, tilt] = STAMPS[name] || ['circle', '#C8341F', 'star', 0], label = ({ 'Lapangan Terbang': 'CHEPA', 'Terminal Bas': 'SIREH', 'Bazar Tok Guru': 'TOK GURU' })[name] || name.toUpperCase(), long = label.length > 9;
+  return `<svg viewBox="0 0 100 100" class="stsvg" style="--r:${tilt}deg;color:${ink}" role="img" aria-label="Cop ${name}"><g fill="none" stroke="${ink}" filter="url(#inkf)"><g stroke-width="4" style="fill:${ink}14">${SHAPES[shape]}</g><g transform="translate(7.5 7.5) scale(.85)" stroke-width="1.6" opacity=".7">${SHAPES[shape]}</g>
+    <g transform="translate(29 17) scale(1.9)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[icon] || ICON.star}"/></g>
+    <text x="50" y="79" text-anchor="middle" fill="${ink}" stroke="none" font-family="Baloo 2,sans-serif" font-weight="800" font-size="${long ? 11 : 13}" ${long ? 'textLength="66" lengthAdjust="spacingAndGlyphs"' : ''}>${label}</text>
+    </g></svg>`;
+}
+const INK_FILTER = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="inkf" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/></filter></svg>';
+document.body.insertAdjacentHTML('beforeend', INK_FILTER);
+function stampPop(name) { // the stamp slams onto the page when a new place is visited
+  const el = document.createElement('div'); el.className = 'stamppop'; el.innerHTML = stampSVG(name, true) + `<div class="spt">Cop baru: ${name}</div>`; document.body.appendChild(el); sfx.stamp(); setTimeout(() => el.remove(), 2100);
 }
 function openPassport() {
   sfx.card();
@@ -1168,7 +1200,7 @@ function openPassport() {
   $('pport').innerHTML = `<div class="eyebrow">Merayap Malaysia</div><div class="tag" style="font-size:34px">Pasport Merayap</div>
    ${PLAYER ? `<div class="pbadge">${PLAYER.title === 'Pemain' ? 'Pemain' : PLAYER.title} ${fmtNo(PLAYER.player_no)}</div>` : ''}
    <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'} · tiba melalui ${(ARR.find(a => a.id === S.arrival) || ARR[0]).n}</div>
-   <div class="pp">${POIS.map(p => `<div class="stamp ${S.stamps.includes(p.stamp) ? '' : 'off'}">${S.stamps.includes(p.stamp) ? p.stamp.toUpperCase() : '?'}</div>`).join('')}</div>
+   <div class="pp">${POIS.map(p => `<div class="st ${S.stamps.includes(p.stamp) ? '' : 'off'}">${S.stamps.includes(p.stamp) ? stampSVG(p.stamp) : '?'}</div>`).join('')}</div>
    <div class="small">Kota Bharu ${S.stamps.length}/${POIS.length} · Jajahan lain dan negeri lain masih berkunci</div>
    <button class="btn" id="ppClose">Tutup</button>`;
   $('pport').hidden = false; $('ppClose').onclick = () => { $('pport').hidden = true; mode = was === 'ui' ? 'city' : was; };
@@ -1471,4 +1503,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, get mode() { return mode; } };

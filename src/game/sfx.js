@@ -36,6 +36,7 @@ export const sfx = {
   tick(i = 0) { if (!ac()) return; const t = now(); osc('triangle', 1000 + (i % 3) * 140, t, .05, .07, { rel: .04 }); noise(t, .02, .03, { type: 'highpass', f0: 3000 }); },
   draw() { if (!ac()) return; const t = now(); noise(t, .35, .1, { type: 'bandpass', f0: 500, f1: 3500, q: 1.2, a: .05 }); [72, 76, 79, 84].forEach((m, i) => osc('sine', N(m), t + .28 + i * .09, 1.1, .1, { rel: .9 })); },
   card() { if (!ac()) return; const t = now(); noise(t, .22, .08, { type: 'bandpass', f0: 700, f1: 4000, q: 1, a: .03 }); osc('sine', N(79), t + .18, .7, .09, { rel: .6 }); osc('sine', N(84), t + .27, .9, .09, { rel: .8 }); },
+  stamp() { if (!ac()) return; const t = now() + .28; noise(t, .12, .4, { f0: 220, f1: 70, a: .003, rel: .1 }); osc('sine', 90, t, .22, .22, { f1: 50, a: .003, rel: .2 }); noise(t + .02, .18, .07, { type: 'highpass', f0: 2500, f1: 1500, a: .004, rel: .15 }); noise(t - .28, .26, .05, { type: 'bandpass', f0: 800, f1: 2400, q: 1, a: .12, rel: .1 }); },
   coin() { if (!ac()) return; const t = now(); osc('square', N(83), t, .08, .04, { cutoff: 3000 }); osc('square', N(88), t + .07, .35, .04, { cutoff: 3000, rel: .3 }); },
   // a passing car: engine hum with a doppler bend, tyre hiss, sometimes a short honk
   car(pan = (Math.random() < .5 ? -1 : 1) * (.3 + Math.random() * .6), vol = 1, honk = Math.random() < .12) {
