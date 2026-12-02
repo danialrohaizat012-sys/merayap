@@ -5,6 +5,7 @@ import KEL from '../data/kelantan.json';
 import MY from '../data/malaysia.json';
 import * as CH from './chars.js';
 import CHANGELOG from '../data/changelog.json';
+import { music } from './audio.js';
 import { queueSync, loadProgress } from '../lib/sync';
 import { supabase, signInWithGoogle, accountInfo, signOut } from '../lib/supabase';
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
@@ -74,6 +75,19 @@ $('newBtn').onclick = () => {
   el.hidden = false; el.scrollTop = 0; $('wnClose').onclick = () => { el.hidden = true; };
   try { localStorage.setItem('merayap_seen_ver', VER); } catch (e) {} $('newDot').hidden = true;
 };
+
+/* ---------------- music: starts on the first tap (browsers need a gesture), mute switch remembered ---------------- */
+const sndIcon = on => on ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>' : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg>';
+function syncSnd(muted) {
+  $('nSnd').innerHTML = sndIcon(!muted) + '<span>' + (muted ? 'Senyap' : 'Muzik') + '</span>';
+  $('sndLine').textContent = muted ? 'Muzik: tutup (ketik untuk buka)' : 'Muzik: buka (ketik untuk senyap)';
+}
+music.onChange(syncSnd); syncSnd(music.muted);
+$('nSnd').onclick = () => music.toggle(); $('sndLine').onclick = () => music.toggle();
+window.addEventListener('pointerdown', () => music.start(), { once: true, capture: true });
+window.addEventListener('keydown', () => music.start(), { once: true, capture: true });
+const nightNow = () => { const t = myMinutes(); return t < 390 || t >= 1170; };
+setInterval(() => music.setMood(nightNow() ? 'night' : 'day'), 15000);
 
 /* ---------------- renderer ---------------- */
 const canvas = $('gl');
@@ -1345,4 +1359,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, get mode() { return mode; } };
