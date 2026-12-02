@@ -525,10 +525,42 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 // Stadium
 (function () {
   const x = 30, z = 51; ex(14, 46, 36, 66);
-  const field = box(22, .2, 14, '#2E8B4A', x, .15, z, { cast: false });
-  const st = new THREE.Mesh(new THREE.CylinderGeometry(16, 17, 4.5, 24, 1, true), mat('#E9DCB7', { side: THREE.DoubleSide })); st.scale.z = .78; st.position.set(x, 2.25, z); st.castShadow = st.receiveShadow = true; city.add(st);
-  const st2 = new THREE.Mesh(new THREE.CylinderGeometry(17.5, 17.5, 1, 24, 1, true), mat('#E03E36', { side: THREE.DoubleSide })); st2.scale.z = .78; st2.position.set(x, 4.8, z); city.add(st2);
-  [[-14, -10], [14, -10], [-14, 10], [14, 10]].forEach(([dx, dz]) => { box(.6, 14, .6, '#C9C2B6', x + dx, 7, z + dz); box(2.4, 1.2, .4, '#FFFDF5', x + dx, 14, z + dz); });
+  box(22, .2, 14, '#2E8B4A', x, .15, z, { cast: false });
+  const ring = (profile, color) => {
+    const geometry = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 28);
+    const mesh = new THREE.Mesh(geometry, mat(color, { side: THREE.DoubleSide }));
+    mesh.position.set(x, 0, z); mesh.scale.z = .78; mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
+  };
+  // Closed grandstand profiles give the bowl visible depth from the high phone camera.
+  ring([[11.5, 0], [17, 0], [17, 3.6], [16, 4.5], [11.5, .55], [11.5, 0]], '#E9DCB7');
+  for (let tier = 0; tier < 4; tier++) {
+    const r = 11.5 + tier * 1.12, y = .55 + tier * .93;
+    ring([[r, y], [r, y + .85], [r + 1.12, y + .85], [r + 1.12, y], [r, y]], tier % 2 ? '#A72F2C' : '#D64B3E');
+  }
+  ring([[14.8, 4.7], [17.45, 4.7], [17.45, 5.35], [14.8, 5.35], [14.8, 4.7]], '#702B36');
+
+  const paint = (w, d, dx, dz) => box(w, .025, d, '#F6F4D7', x + dx, .27, z + dz, { cast: false });
+  for (const edge of [-1, 1]) {
+    paint(20, .11, 0, edge * 6.35);
+    paint(.11, 12.7, edge * 10, 0);
+    paint(.11, 5.6, edge * 7, 0);
+    for (const side of [-1, 1]) paint(3, .11, edge * 8.5, side * 2.8);
+    for (const dz of [-1.6, 1.6]) box(.14, 1.4, .14, '#FFFDF5', x + edge * 10.2, .95, z + dz);
+    box(.14, .14, 3.35, '#FFFDF5', x + edge * 10.2, 1.65, z);
+  }
+  paint(.11, 12.7, 0, 0);
+  const circle = new THREE.Mesh(new THREE.RingGeometry(1.48, 1.58, 20), new THREE.MeshBasicMaterial({ color: '#F6F4D7' }));
+  circle.rotation.x = -Math.PI / 2; circle.position.set(x, .29, z); city.add(circle);
+
+  box(9, 3.2, 1.8, '#C5B59F', x, 1.6, z - 13);
+  box(5.8, 2.45, .18, '#332D3B', x, 1.23, z - 13.94);
+  box(10.4, .36, 2.8, '#A72F2C', x, 3.35, z - 13.25);
+  sign('STADIUM', '#702B36', '#FFF7E6', x, 3.8, z - 14.1, 7.5, Math.PI);
+  [[-14, -10], [14, -10], [-14, 10], [14, 10]].forEach(([dx, dz]) => {
+    box(.6, 14, .6, '#C9C2B6', x + dx, 7, z + dz);
+    box(2.4, 1.2, .6, '#383D49', x + dx, 14, z + dz);
+    box(2.1, .75, .12, '#FFF2CC', x + dx, 14, z + dz + (dz < 0 ? .32 : -.32), { cast: false });
+  });
   addCol(x, z, 32, 26);
   poi({ name: 'Stadium', kind: 'l', pos: new THREE.Vector3(x, 18, z), r: 18, stamp: 'Stadium', sub: 'Acara minggu ini', game: 'soon', mg: 'Sepakan Penalti', desc: 'Acara minggu ini. Minggu depan: lari 100m.', at: [x, z - 16], isEvent: true });
 })();
