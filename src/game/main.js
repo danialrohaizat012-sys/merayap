@@ -822,10 +822,11 @@ async function dressModel(g, look) {
   } catch (e) { console.warn('[merayap] character model failed, keeping the fallback', e); return false; }
 }
 function newLook(sex, watak) {
-  return Object.assign({ sex, skin: watak === 'pelancong' ? 1 : 3, hc: -1, tc: -1, lc: -1, hj: -1, head: watak === 'pelancong' ? 'jerami' : 'none', acc: watak === 'pelancong' ? 'kamera' : 'beg', skirt: null, tunic: null }, CH.defaults(sex));
+  return Object.assign({ sex, skin: watak === 'pelancong' ? 1 : 3, hc: -1, tc: -1, lc: -1, hj: -1, head: watak === 'pelancong' ? 'jerami' : 'none', acc: watak === 'pelancong' ? 'kamera' : 'beg', skirt: null, tunic: null, style: 'kk', cv: CB.defaultVariant('kk', sex) }, CH.defaults(sex));
 }
 function ensureLook() {
   if (!S.look || S.look.hs === undefined) { const o = S.look || {}; S.look = newLook(o.sex || 'l', S.watak); if (o.skin !== undefined) S.look.skin = o.skin; if (o.head && CH.HEADWEAR[o.head]) S.look.head = o.head; if (o.acc && CH.ACCESSORIES[o.acc]) S.look.acc = o.acc; }
+  if (S.look.style === undefined) { S.look.style = 'kk'; S.look.cv = CB.defaultVariant('kk', S.look.sex); } // chibi is the default; Realistik stays a choice in the wardrobe
   return S.look;
 }
 function buildPlayer() { ensureLook(); dressInto(player, defaultLook(S.watak)); dressModel(player, S.look); }
