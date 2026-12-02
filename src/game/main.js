@@ -311,7 +311,7 @@ function box(w, h, d, color, x, y, z, opt = {}) {
   m.position.set(x, y, z); m.castShadow = opt.cast !== false; m.receiveShadow = true; city.add(m); return m;
 }
 // ground, coast, sea
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 240), mat('#A9CF72')); ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, 10); ground.receiveShadow = true; city.add(ground);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(380, 240), mat('#A9CF72')); ground.rotation.x = -Math.PI / 2; ground.position.set(60, 0, 10); ground.receiveShadow = true; city.add(ground);
 box(260, .3, 14, '#F3E2B6', 0, .02, -80, { cast: false });
 const cSeaGeo = new THREE.PlaneGeometry(300, 120, 50, 20); cSeaGeo.rotateX(-Math.PI / 2);
 const cSeaBase = cSeaGeo.attributes.position.array.slice();
@@ -530,16 +530,42 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
   addCol(x, z, 32, 26);
   poi({ name: 'Stadium', kind: 'l', pos: new THREE.Vector3(x, 18, z), r: 18, stamp: 'Stadium', sub: 'Acara minggu ini', game: 'soon', mg: 'Sepakan Penalti', desc: 'Acara minggu ini. Minggu depan: lari 100m.', at: [x, z - 16], isEvent: true });
 })();
-// Mos Kart track
-const karts = [];
+// Mos Kart circuit, laid out from the club's concept plan (V2, 2 Dis 2026): start straight at the bottom, a small inner hairpin,
+// a long diagonal, a deep U and a big sweeping left side. Plan pixels are mapped to world units; tracing is approximate (plan has no scale).
+const karts = []; let kartPath = null;
 (function () {
-  const x = 72, z = 51; ex(54, 92, 36, 66);
-  const tr = new THREE.Mesh(new THREE.RingGeometry(8, 13, 40), mat('#4E4A5A')); tr.rotation.x = -Math.PI / 2; tr.scale.set(1.25, 1, 1); tr.position.set(x, .13, z); tr.receiveShadow = true; city.add(tr);
-  const kerb = new THREE.Mesh(new THREE.RingGeometry(12.8, 13.6, 40), mat('#E03E36')); kerb.rotation.x = -Math.PI / 2; kerb.scale.set(1.25, 1, 1); kerb.position.set(x, .14, z); city.add(kerb);
-  box(8, 3.6, 4, '#FFC93C', x, 1.8, z); sign('MOS KART', '#1A1B3A', '#FFC93C', x, 4.6, z + 2.1, 8);
-  ['#E03E36', '#1FA5A0', '#8E5BD6', '#FFC93C'].forEach((c, i) => { const k = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, .7, 1.3), mat(c)); b.position.y = .55; k.add(b); const s = new THREE.Mesh(new THREE.BoxGeometry(.7, .7, .7), mat('#1A1B3A')); s.position.set(-.2, 1.1, 0); k.add(s); k.traverse(o => o.castShadow = true); k.userData = { t: i * 1.6, sp: .55 + i * .07, x, z }; city.add(k); karts.push(k); });
-  addCol(x, z, 8, 4);
-  poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Lumba Kart', desc: 'Lumba lawan robot, kumpul item tempatan: kerepok lekor, sambal, wau.', at: [x, z - 17] });
+  const S = .12, OX = 100, OZ = 8, PX0 = 105, PY0 = 320, tw = p => new THREE.Vector3(OX + (p[0] - PX0) * S, 0, OZ + (p[1] - PY0) * S);
+  const ctrl = [[322, 718], [400, 718], [470, 716], [488, 690], [488, 600], [500, 556], [520, 542], [543, 556], [555, 600], [555, 690], [562, 725], [580, 736], [598, 722], [612, 660], [624, 580], [624, 535], [608, 516], [560, 495], [470, 452], [390, 418], [348, 402], [328, 410], [322, 440], [322, 540], [312, 582], [282, 600], [250, 582], [238, 540], [236, 420], [236, 355], [222, 332], [190, 330], [150, 350], [120, 395], [114, 470], [114, 600], [120, 670], [150, 725], [200, 752], [250, 766], [282, 750], [300, 728]].map(tw);
+  const curve = new THREE.CatmullRomCurve3(ctrl, true, 'catmullrom', .5), N = Math.round(curve.getLength() / .55), pts = curve.getSpacedPoints(N), tan = pts.map((_, i) => curve.getTangentAt(i / N));
+  kartPath = { len: curve.getLength(), at: u => { const t = ((u % 1) + 1) % 1; return { p: curve.getPointAt(t), d: curve.getTangentAt(t) }; } };
+  ex(94, 174, 2, 70);
+  box(78, .25, 66, '#8FBF5A', 135, .1, 36, { cast: false }); box(80, .3, 1, '#3B2A1C', 135, .15, 69, { cast: false }); // lawn pad
+  // ribbons: asphalt, blue/yellow kerbs, white edge lines
+  const ribbon = (o0, o1, y, colorAt, base) => {
+    const pos = [], col = [], idx = []; const c = new THREE.Color();
+    for (let i = 0; i <= N; i++) { const p = pts[i], t = tan[i], nx = -t.z, nz = t.x; pos.push(p.x + nx * o0, y, p.z + nz * o0, p.x + nx * o1, y, p.z + nz * o1); c.set(colorAt(i)); col.push(c.r, c.g, c.b, c.r, c.g, c.b); if (i < N) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, flatShading: true, side: THREE.DoubleSide })); mesh.receiveShadow = true; city.add(mesh); return mesh;
+  };
+  const W2 = 2.5; ribbon(-W2, W2, .3, () => '#4A4F5E');
+  [-1, 1].forEach(sd => { ribbon(sd * W2, sd * (W2 + .75), .33, i => (Math.floor(i / 2) % 2 ? '#3B82F6' : '#FFC93C')); ribbon(sd * (W2 - .45), sd * (W2 - .15), .34, () => '#F4F1E8'); });
+  // start / finish at the plan's start point, heading east
+  const st = tw(ctrl[0]);
+  for (let r = 0; r < 2; r++) for (let q = 0; q < 8; q++) box(.7, .04, .62, (q + r) % 2 ? '#F4F1E8' : '#1A1B3A', st.x + r * .7 - .35, .37, st.z - W2 + .31 + q * .62, { cast: false });
+  [-1, 1].forEach(sd => box(.5, 6.5, .5, '#3B82F6', st.x, 3.25, st.z + sd * (W2 + 1.1))); box(1.4, 1.5, 6.9, '#3B82F6', st.x, 7.1, st.z); sign('START', '#FFC93C', '#1A1B3A', st.x - .75, 7.1, st.z, 6, -Math.PI / 2); sign('START', '#FFC93C', '#1A1B3A', st.x + .75, 7.1, st.z, 6, Math.PI / 2);
+  for (let i = 0; i < 6; i++) { box(1.8, .03, .9, '#F4F1E8', st.x - 3.2 - Math.floor(i / 2) * 3.2, .22, st.z + (i % 2 ? 1.2 : -1.2), { cast: false }); } // grid boxes behind the line
+  // club pavilion (blue roof, yellow stripes) just south of the start straight
+  const pv = new THREE.Vector3(st.x + 7, 0, st.z + 7); box(15, .25, 6, '#CFC8B8', pv.x, .13, pv.z, { cast: false }); for (let i = 0; i < 8; i++) box(1.7, .5, 5, i % 2 ? '#FFC93C' : '#3B82F6', pv.x - 6.5 + i * 1.86, 4.7, pv.z); [-7, 7].forEach(dx => [-2, 2].forEach(dz => box(.4, 4.5, .4, '#C9C2B6', pv.x + dx, 2.25, pv.z + dz)));
+  sign('MOS KART CLUB', '#1A1B3A', '#FFC93C', pv.x, 6.4, pv.z + 2.6, 10); addCol(pv.x, pv.z, 15, 5);
+  // trees and palms around the track, never on it
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let n = 0, k = 0; n < 200 && k < 34; n++) { const x = 98 + rnd() * 72, z = 6 + rnd() * 62; if (pts.some(p => Math.hypot(p.x - x, p.z - z) < 5.2) || Math.hypot(x - pv.x, z - pv.z) < 11 || Math.hypot(x - st.x, z - st.z) < 8) continue; (k % 3 ? tree : palm)(x, z); k++; }
+  // karts on the grid and a few racing the lap
+  ['#E03E36', '#1FA5A0', '#8E5BD6', '#FFC93C'].forEach((c, i) => { const k = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, .7, 1.3), mat(c)); b.position.y = .55; k.add(b); const s = new THREE.Mesh(new THREE.BoxGeometry(.7, .7, .7), mat('#1A1B3A')); s.position.set(-.2, 1.1, 0); k.add(s); k.traverse(o => o.castShadow = true); k.userData = { t: i * .23, sp: .02 + i * .0025 }; city.add(k); karts.push(k); });
+  // gate and the road from the town side
+  road(90, 56, 124, 56, 6); sign('LITAR MOS KART >', '#3B82F6', '#FFF7E6', 96, 5.2, 50, 10);
+  const x = 72, z = 51; box(8, 3.6, 4, '#FFC93C', x, 1.8, z); sign('MOS KART', '#1A1B3A', '#FFC93C', x, 4.6, z + 2.1, 8); addCol(x, z, 8, 4);
+  poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Lumba Kart', desc: 'Lumba lawan robot di litar Mos Kart, ikut susun atur sebenar. Kumpul item tempatan: kerepok lekor, sambal, wau.', at: [x, z - 17] });
 })();
 // JPJ Kota Bharu: licence test centre. Generic civic building, no official logo or insignia.
 (function () {
@@ -1583,7 +1609,7 @@ function renderCity(dt) {
   boats.forEach(b => { const u = b.userData; u.z += u.sp * u.dir * dt; if (u.z > 110) u.dir = -1; if (u.z < -70) u.dir = 1; b.position.set(riverX(u.z) + u.off, .5 + Math.sin(time * 2 + u.z) * .12, u.z); b.rotation.y = u.dir > 0 ? Math.PI : 0; });
   cars.forEach(c => { const u = c.userData; u.t += u.sp * u.dir * dt / 140; if (u.t > 1) u.t -= 1; if (u.t < 0) u.t += 1; const a = -48 + u.t * 140; if (u.horiz) { c.position.set(a, 0, u.lane); c.rotation.y = u.dir > 0 ? 0 : Math.PI; } else { c.position.set(u.lane, 0, -72 + u.t * 168); c.rotation.y = u.dir > 0 ? -Math.PI / 2 : Math.PI / 2; } });
   npcs.forEach(n => { const u = n.userData; u.a += u.sp * u.dir * dt; if (u.a > 90) u.dir = -1; if (u.a < -45) u.dir = 1; if (u.horiz) n.position.set(u.a, n.userData.rig ? 0 : Math.abs(Math.sin(time * 8 + u.ph)) * .15, u.line); else n.position.set(u.line, n.userData.rig ? 0 : Math.abs(Math.sin(time * 8 + u.ph)) * .15, u.a); n.rotation.y = u.horiz ? (u.dir > 0 ? -Math.PI / 2 : Math.PI / 2) : (u.dir > 0 ? Math.PI : 0); if (n.userData.rig) { n.position.y = 0; const far = Math.hypot(n.position.x - player.position.x, n.position.z - player.position.z) > 90; n.visible = !far; if (!far) n.userData.rig.mixer.update(dt); } });
-  karts.forEach(k => { const u = k.userData; u.t += dt * u.sp; const a = u.t; k.position.set(u.x + Math.cos(a) * 13.1, 0, u.z + Math.sin(a) * 10.5); k.rotation.y = -a - Math.PI / 2; });
+  if (kartPath) karts.forEach(k => { const u = k.userData; u.t += dt * u.sp; const q = kartPath.at(u.t); k.position.set(q.p.x, .3, q.p.z); k.rotation.y = Math.atan2(-q.d.z, q.d.x); });
   smoke.forEach(s => { s.userData.t = (s.userData.t + dt * .35) % 1; const t = s.userData.t; s.position.set(-37.5 + Math.sin(t * 9) * .6, 2.4 + t * 7, 16 + Math.cos(t * 7) * .6); s.scale.setScalar(.5 + t * 1.4); s.material.opacity = .55 * (1 - t); });
   // POIs: proximity, stamps, labels
   let best = null, bd = 1e9;
