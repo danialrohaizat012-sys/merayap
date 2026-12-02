@@ -99,7 +99,7 @@ const C = (h) => new THREE.Color(h);
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0, flatShading: true }, o));
 
 let W = 1, H = 1;
-const camOffL = new THREE.Vector3(), camOffP = new THREE.Vector3();
+const camOffL = new THREE.Vector3(), camOffP = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 function resize() {
   W = canvas.clientWidth || window.innerWidth; H = canvas.clientHeight || window.innerHeight;
   renderer.setSize(W, H, false);
@@ -234,7 +234,7 @@ stateLabels.push({ el: makeLabel('&#128274; Semenanjung', 'x'), pos: new THREE.V
 let stateOrbit = 0;
 const stateTarget = new THREE.Vector3(0.3, 0, -0.2);
 let stateZoomT = 0, stateZooming = false;
-let sz = 1, stateTween = null, stateHinted = false; // sz: state-map zoom (0.55 close to 4.2 whole country)
+let sz = 1, stateTween = null, stateHinted = false, stateYaw = 0, cityYaw = 0, yawTween = null, cityHinted = false; // sz: state-map zoom (0.55 close to 4.2 whole country)
 const STATE_HOME = new THREE.Vector3(0.3, 0, -0.2), SZ_MIN = .55;
 // zoom that fits the whole (compact) country across the screen width; depends on the phone's shape
 const szFit = () => { const asp = W / H, d = asp < 1 ? 17 / asp : 24; return Math.max(2.2, 114 / (.6887 * d * asp)); };
@@ -959,19 +959,19 @@ function showArrival() {
 $('arriveBtn').onclick = () => { wantLandscape(); $('arrive').hidden = true; buildPlayer(); spawn(S.arrival); goState(); toast('Kelantan masih dalam kabus. Mula di Kota Bharu.'); };
 
 function goState() {
-  mode = 'state'; stateZooming = false; stateZoomT = 0; checkRotate(); $('mini').hidden = true;
+  mode = 'state'; yawTween = null; stateZooming = false; stateZoomT = 0; checkRotate(); $('mini').hidden = true;
   if (!stateHinted) { stateHinted = true; setTimeout(() => { if (mode === 'state') toast('Seret untuk gerak · cubit untuk zum dekat/jauh', 4); }, 900); }
   $('hud').hidden = true; $('nav').hidden = false; $('prompt').hidden = true; $('hint').hidden = true;
   $('nKel').classList.add('on'); $('nKB').classList.remove('on');
   cityLabels.forEach(l => l.el.style.display = 'none'); copLabels.forEach(l => l.el.style.display = 'none');
 }
 function goCity() {
-  mode = 'city'; dressCops(); checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
+  mode = 'city'; yawTween = null; if (!cityHinted) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Tahan joystik, seret jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
   stateLabels.forEach(l => l.el.style.display = 'none'); updateHUD();
   if (!S.seenHint) { $('hint').hidden = false; S.seenHint = true; save(); setTimeout(() => $('hint').hidden = true, 6000); }
 }
 function enterCity() { if (mode !== 'state' || stateZooming) return; stateZooming = true; stateZoomT = 0; }
-$('nKel').onclick = () => { if (mode === 'city') fade(goState); else if (mode === 'state' && !stateZooming) stateTween = { t: 0, p0: stateTarget.clone(), p1: STATE_HOME.clone(), z0: sz, z1: 1 }; };
+$('nKel').onclick = () => { if (mode === 'city') fade(goState); else if (mode === 'state' && !stateZooming) { stateTween = { t: 0, p0: stateTarget.clone(), p1: STATE_HOME.clone(), z0: sz, z1: 1 }; yawTween = { t: 0, a: stateYaw, b: Math.round(stateYaw / (Math.PI * 2)) * Math.PI * 2 }; } };
 $('nKB').onclick = () => { if (mode === 'state') enterCity(); };
 $('nPP').onclick = openPassport; $('ppBtn').onclick = openPassport;
 $('nZoom').onclick = () => {
@@ -989,34 +989,43 @@ function spawn(id) {
 const keys = {}; window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; }); window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 const joy = $('joy'), knob = joy.querySelector('i'); let joyId = null, jx = 0, jy = 0, jdx = 0, jdy = 0;
 // state map: drag to pan, pinch / wheel to zoom, tap a district or state
-const sPtr = new Map(); let sTap = null, sPinch = null;
+const sPtr = new Map(); let sTap = null, sPinch = null, sRot = null, cRot = null; // sRot: mouse rotate drag; cRot: second-finger rotate in the city
+const UP = new THREE.Vector3(0, 1, 0), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 const stateWorldPerPx = () => { const D = Math.hypot(W > H ? 24 * .9 : 17 / (W / H) * .9, W > H ? 24 * .44 : 17 / (W / H) * .44) * sz; return 2 * D * Math.tan(19 * Math.PI / 180) / H; };
 function clampTarget() { stateTarget.x = Math.max(-17, Math.min(86, stateTarget.x)); stateTarget.z = Math.max(-15, Math.min(32, stateTarget.z)); }
 canvas.addEventListener('pointerdown', e => {
   if (mode === 'state' && !stateZooming) {
-    stateTween = null; sPtr.set(e.pointerId, { x: e.clientX, y: e.clientY }); canvas.setPointerCapture(e.pointerId);
+    stateTween = null; yawTween = null;
+    if (e.button === 2 || e.shiftKey) { sRot = { id: e.pointerId, x: e.clientX }; canvas.setPointerCapture(e.pointerId); return; } // mouse: right-drag or shift-drag rotates
+    sPtr.set(e.pointerId, { x: e.clientX, y: e.clientY }); canvas.setPointerCapture(e.pointerId);
     if (sPtr.size === 1) sTap = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
-    else { sTap = null; const [a, b] = [...sPtr.values()]; sPinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: sz }; }
+    else { sTap = null; const [a, b] = [...sPtr.values()]; sPinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: sz, a: Math.atan2(b.y - a.y, b.x - a.x) }; }
     return;
   }
   if (mode !== 'city') return;
+  if (e.button === 2 || e.shiftKey || joyId !== null) { cRot = { id: e.pointerId, x: e.clientX }; yawTween = null; canvas.setPointerCapture(e.pointerId); return; } // 2nd finger (joystick held) or right-drag rotates the view
   joyId = e.pointerId; jx = e.clientX; jy = e.clientY; jdx = jdy = 0; joy.style.left = jx + 'px'; joy.style.top = jy + 'px'; joy.hidden = false; knob.style.transform = '';
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', e => {
   if (mode === 'state' && sPtr.has(e.pointerId)) {
     const p = sPtr.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (sPtr.size >= 2 && sPinch) { const [a, b] = [...sPtr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); sz = Math.max(SZ_MIN, Math.min(szMax(), sPinch.z * sPinch.d / Math.max(20, d))); }
-    else if (sPtr.size === 1) { if (sTap && Math.hypot(e.clientX - sTap.x, e.clientY - sTap.y) > 8) sTap.moved = true; const k = stateWorldPerPx(); stateTarget.x -= dx * k; stateTarget.z -= dy * k * 1.11; clampTarget(); }
+    if (sPtr.size >= 2 && sPinch) { // two fingers: pinch zooms, twist rotates
+      const [a, b] = [...sPtr.values()], d = Math.hypot(a.x - b.x, a.y - b.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
+      sz = Math.max(SZ_MIN, Math.min(szMax(), sPinch.z * sPinch.d / Math.max(20, d))); stateYaw += wrapA(ang - sPinch.a); sPinch.a = ang;
+    } else if (sPtr.size === 1) { if (sTap && Math.hypot(e.clientX - sTap.x, e.clientY - sTap.y) > 8) sTap.moved = true; const k = stateWorldPerPx(), c = Math.cos(stateYaw), sn = Math.sin(stateYaw); stateTarget.x -= (dx * c + dy * 1.11 * sn) * k; stateTarget.z -= (-dx * sn + dy * 1.11 * c) * k; clampTarget(); }
     return;
   }
+  if (mode === 'state' && sRot && e.pointerId === sRot.id) { stateYaw += (e.clientX - sRot.x) * .009; sRot.x = e.clientX; return; }
+  if (mode === 'city' && cRot && e.pointerId === cRot.id) { cityYaw += (e.clientX - cRot.x) * .009; cRot.x = e.clientX; return; }
   if (e.pointerId !== joyId) return; let dx = e.clientX - jx, dy = e.clientY - jy; const l = Math.hypot(dx, dy), m = 48; if (l > m) { dx *= m / l; dy *= m / l; } jdx = dx / m; jdy = dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; });
-const endJoy = e => { if (e.pointerId !== joyId) return; joyId = null; jdx = jdy = 0; joy.hidden = true; };
+const endJoy = e => { if (sRot && e.pointerId === sRot.id) sRot = null; if (cRot && e.pointerId === cRot.id) cRot = null; if (e.pointerId !== joyId) return; joyId = null; jdx = jdy = 0; joy.hidden = true; };
 const endState = e => {
   if (!sPtr.has(e.pointerId)) return; sPtr.delete(e.pointerId); if (sPtr.size < 2) sPinch = null;
   if (e.type === 'pointerup' && sTap && !sTap.moved && performance.now() - sTap.t < 500 && sPtr.size === 0) stateClick(e); if (sPtr.size === 0) sTap = null;
 };
 canvas.addEventListener('pointerup', e => { endState(e); endJoy(e); }); canvas.addEventListener('pointercancel', e => { endState(e); endJoy(e); });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', e => { if (mode === 'city') zoom = Math.max(.6, Math.min(1.7, zoom + e.deltaY * .001)); else if (mode === 'state') { stateTween = null; sz = Math.max(SZ_MIN, Math.min(szMax(), sz * Math.exp(e.deltaY * .0015))); } }, { passive: true });
 const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
 function stateClick(e) {
@@ -1025,6 +1034,10 @@ function stateClick(e) {
   if (!hit) return; const n = hit.object.userData.name;
   if (n === 'Kota Bharu') enterCity(); else toast(n + ' belum diterokai. ' + (MY.labels[n] ? 'Terokai semua daerah Kelantan dulu.' : 'Terokai Kota Bharu dulu.'));
 }
+
+// compass: shows where north is, tap to turn the view back to north
+$('compass').onclick = () => { const y = mode === 'city' ? cityYaw : stateYaw; yawTween = { t: 0, a: y, b: Math.round(y / (Math.PI * 2)) * Math.PI * 2 }; };
+function updateCompass() { const show = mode === 'state' || mode === 'city', y = mode === 'city' ? cityYaw : stateYaw; $('compass').hidden = !show; if (show) $('compass').firstElementChild.style.transform = `rotate(${y}rad)`; }
 
 /* ----- vendor sheet ----- */
 let nearPOI = null;
@@ -1144,6 +1157,7 @@ function collide(x, z) {
   return false;
 }
 function tick() {
+  updateCompass();
   const dt = Math.min(.05, clock.getDelta()); time += dt;
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
   $('clock').textContent = fmtMin(myMinutes()).replace(' tengah hari', ' tgh hari');
@@ -1158,9 +1172,11 @@ function renderState(dt) {
   ring.scale.setScalar(1 + Math.sin(time * 3) * .12); beam.material.opacity = .12 + Math.sin(time * 2) * .05;
   stateOrbit += dt * (mode === 'title' ? .12 : .04);
   const asp = W / H, dist = asp < 1 ? 17 / asp : 24;
+  if (yawTween && mode !== 'city') { yawTween.t = Math.min(1, yawTween.t + dt / .5); stateYaw = yawTween.a + (yawTween.b - yawTween.a) * (yawTween.t * yawTween.t * (3 - 2 * yawTween.t)); if (yawTween.t >= 1) yawTween = null; }
   if (stateTween) { stateTween.t = Math.min(1, stateTween.t + dt / .7); const e = stateTween.t * stateTween.t * (3 - 2 * stateTween.t); stateTarget.lerpVectors(stateTween.p0, stateTween.p1, e); sz = stateTween.z0 + (stateTween.z1 - stateTween.z0) * e; if (stateTween.t >= 1) stateTween = null; }
   stateScene.fog.near = 22 * Math.max(1, sz); stateScene.fog.far = 55 * Math.max(1, sz) + 60;
-  const base = new THREE.Vector3(Math.sin(stateOrbit * .5) * 1.5, dist * .9 * sz, dist * .44 * sz);
+  if (keys['q']) stateYaw -= dt * 1.4; if (keys['e']) stateYaw += dt * 1.4;
+  const base = new THREE.Vector3(Math.sin(stateOrbit * .5) * 1.5, dist * .9 * sz, dist * .44 * sz).applyAxisAngle(UP, stateYaw);
   if (stateZooming) {
     stateZoomT += dt / 1.6; const t = Math.min(1, stateZoomT), e = t * t * (3 - 2 * t);
     const to = new THREE.Vector3(kbPos.x, 2.2, kbPos.z + 2.4);
@@ -1309,6 +1325,7 @@ function renderCity(dt) {
     const l = Math.hypot(mx, mz);
     if (l > .1) {
       const sp = 16 * Math.min(1, l) * dt; mx /= Math.max(1, l); mz /= Math.max(1, l);
+      if (cityYaw) { const c = Math.cos(cityYaw), sn = Math.sin(cityYaw), rx = mx * c + mz * sn, rz = -mx * sn + mz * c; mx = rx; mz = rz; } // screen direction -> world direction
       const nx = player.position.x + mx * sp, nz = player.position.z + mz * sp;
       if (!collide(nx, player.position.z)) player.position.x = nx; if (!collide(player.position.x, nz)) player.position.z = nz;
       const target = Math.atan2(-mx, -mz); let dr = target - player.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); player.rotation.y += dr * Math.min(1, dt * 12);
@@ -1323,7 +1340,10 @@ function renderCity(dt) {
   // portrait: high and far so more of the street fits; landscape: lower and closer, looking ahead
   const land = W > H * 1.2;
   const off = land ? camOffL.set(0, 22, 27).multiplyScalar(zoom) : camOffP.set(0, 36, 30).multiplyScalar(zoom * (H > W ? 1.55 : 1));
-  tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 5)); cityCam.lookAt(player.position.x, 2, player.position.z - (land ? 7 : 2));
+  if (keys['q']) cityYaw -= dt * 1.4; if (keys['e']) cityYaw += dt * 1.4;
+  if (yawTween && mode === 'city') { yawTween.t = Math.min(1, yawTween.t + dt / .5); cityYaw = yawTween.a + (yawTween.b - yawTween.a) * (yawTween.t * yawTween.t * (3 - 2 * yawTween.t)); if (yawTween.t >= 1) yawTween = null; }
+  off.applyAxisAngle(UP, cityYaw); tmpV2.set(0, 0, -(land ? 7 : 2)).applyAxisAngle(UP, cityYaw);
+  tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, 2, player.position.z + tmpV2.z);
   if (miniOpen && (frameN++ & 1) === 0) drawMini();
   sun.position.set(player.position.x - 40, 80, player.position.z + 30); sun.target.position.copy(player.position);
   // ambient life
@@ -1359,4 +1379,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, get mode() { return mode; } };
