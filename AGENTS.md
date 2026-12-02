@@ -12,6 +12,29 @@ Baca fail ini dahulu. Peraturan penuh ada dalam `CLAUDE.md`; ringkasannya di sin
 - `npm run build` mesti lulus (typecheck dan build) sebelum commit.
 - Setiap kemas kini yang pemain nampak: `npm run log -- "Tajuk" "Perkara 1" "Perkara 2"` (Bahasa Melayu).
 
+## Keadaan semasa (v0.44, 2 Dis 2026)
+Beta Perintis 7 Dis, buka umum 12 Dis. Semua kerja ada di `main` dan Vercel deploy sendiri ke merayap.my.
+
+Siap dan berfungsi: bandar KB (quest, cop pasport unik, profil, wardrobe, Pitis), memancing KST (`src/game/fishing.js`, gerakan telefon), lumba Mos Kart (`src/game/kart.js`, 3 pusingan, kuasa Sambal Pedas / Kulit Pisang / Wau Pemburu), lumba online dengan kawan (`src/game/kartnet.js`, Supabase Realtime, sahkan berfungsi di telefon sebenar), papan iklan disewa (8 di bandar, hoarding sepanjang litar), bunyi (`sfx.js`, `audio.js`), changelog "Apa baru".
+
+Jalan pintas ujian: `/kb/?ujian` (menu ujian), `/kb/?lumba`, `/kb/?memancing`, `/kb/?lokal` (kart online antara tab). Dalam `npm run dev`, `window.__mk` dedahkan keadaan untuk ujian.
+
+## Belum siap / perlu dibuat (ikut keutamaan)
+1. **Ringkaskan hari pertama**: satu misi, satu anak panah, sorok menu lain sehingga pemain faham. Panduan 3 langkah ada di `startCoach()`.
+2. **Ganjaran harian** dan quest harian ringkas (pancing 3 ikan, lumba 1 kali, singgah 2 tempat).
+3. **Kunci pendaftaran di server.** Sekarang hanya di klien (`SIGNUP_OPEN_AT` dalam `main.js`). Tetamu (anonymous) mesti masih boleh main.
+4. **Migrasi Supabase belum dijalankan**: `supabase/migrations/20261202030000_progress_extras.sql` (simpan rupa, beg, lesen).
+5. **Prestasi telefon murah**: ukur FPS di telefon sebenar. Boleh kurangkan NPC, bayang dan hoarding. Ada mod grafik rendah (`setQual`).
+6. Jual ikan dan koleksi ikan; papan pendahulu mingguan; "lumba lagi" dalam bilik yang sama; wau nampak pada skrin kawan.
+7. Minigame vendor lain (Nasken, Meney, Fix Mobile, Nasrom) masih "akan datang".
+
+## Peraturan khas yang kerap tersilap
+- Mata wang dipanggil **Pitis** (ejaan itu). Lajur pangkalan data kekal `kupang`.
+- Jangan tukar nama atau salin aset Geng Pekan. Kita rujukan, bukan peniru.
+- Logo Meney Gaming masih menunggu izin bertulis; jangan guna dalam bahan pemasaran.
+- Watak: gaya chibi sahaja (Kenney dan KayKit, CC0). Gaya realistik diarkib di cabang `archive/realistic-characters`.
+- Kart go-kart dibina secara prosedur dalam `kart.js` (tiada fail model).
+
 ## Peta kod
 - `kb/index.html` dan `src/game/main.js`: game (three.js, satu fail besar). Gunakan carian, jangan tampal keseluruhan.
 - `src/game/chibi.js`: watak chibi dan pakaian. `src/game/chars.js`: katalog pakaian. `src/game/sfx.js` dan `audio.js`: bunyi dan muzik.
