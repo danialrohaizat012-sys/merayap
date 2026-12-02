@@ -91,7 +91,7 @@ export function startRace(env) {
   const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
   // ---- input
-  let steerIn = 0, useMotion = false, brake = false, touchL = false, touchR = false, phi0 = null, phi = 0, started = false, keys = {}, closed = false;
+  let phiS = 0, steerIn = 0, useMotion = false, brake = false, touchL = false, touchR = false, phi0 = null, phi = 0, started = false, keys = {}, closed = false;
   const onMotion = e => {
     const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; const mag = Math.hypot(a.x, a.y, a.z);
     const p = Math.atan2(-a.x, a.y); if (phi0 === null) phi0 = p; phi = wrap(p - phi0); // rotation of gravity inside the screen plane = how far the "wheel" is turned
@@ -126,7 +126,7 @@ export function startRace(env) {
   const cpos = new THREE.Vector3(), clook = new THREE.Vector3(); let camH = me.h, camInit = false;
   function stepPlayer(r, dt) {
     let s = 0;
-    if (useMotion) { const dz = .06, full = .5; s = Math.abs(phi) < dz ? 0 : Math.sign(phi) * Math.min(1, (Math.abs(phi) - dz) / (full - dz)); } // about 3 to 29 degrees
+    if (useMotion) { phiS += (phi - phiS) * Math.min(1, dt * 12); const dz = .07, full = .42, x = Math.abs(phiS) < dz ? 0 : Math.min(1, (Math.abs(phiS) - dz) / (full - dz)); s = Math.sign(phiS) * Math.pow(x, 1.3); } // 4 to 24 degrees of tilt, eased, with a smoothed signal
     if (touchL || keys['a'] || keys['arrowleft']) s -= 1; if (touchR || keys['d'] || keys['arrowright']) s += 1; s = Math.max(-1, Math.min(1, s));
     steerIn += (s - steerIn) * Math.min(1, dt * 9);
     const onTrack = Math.abs(r.lat) < W2 + .75, vmax = (onTrack ? VMAX : 11) + (r.boost > 0 ? 14 : 0);
@@ -134,7 +134,8 @@ export function startRace(env) {
     else {
       if (started) { if (brake) r.v -= 34 * dt; else r.v += (r.v < vmax ? 15 + (r.boost > 0 ? 25 : 0) : -12) * dt; }
       r.v = Math.max(0, r.v); if (!onTrack && r.v > vmax) r.v -= 20 * dt;
-      const turn = 2.7 * steerIn * Math.min(1, r.v / 6) * Math.max(.35, 1.15 - r.v / 38); r.h += turn * dt; r.v -= Math.abs(steerIn) * r.v * .32 * dt;
+      { const ix = ((r.idx % N) + N) % N, kk = Math.max(curv[ix], curv[(ix + 8) % N], curv[(ix + 16) % N]), cap = (VMAX + 1) / (1 + kk * 5.2); if (r.boost <= 0 && r.v > cap) r.v -= Math.min(r.v - cap, 16 * dt); } // gentle auto-brake before tight corners
+      const turn = 3.1 * steerIn * Math.min(1, r.v / 6) * Math.max(.35, 1.15 - r.v / 38); r.h += turn * dt; r.v -= Math.abs(steerIn) * r.v * .18 * dt;
     }
     r.x += Math.cos(r.h) * r.v * dt; r.z += Math.sin(r.h) * r.v * dt;
   }
@@ -143,6 +144,12 @@ export function startRace(env) {
     let best = 1e9, bi = r.last; for (let d = -25; d <= 60; d++) { const i = (((Math.round(r.last) + d) % N) + N) % N, p = pts[i], dd = (p.x - r.x) ** 2 + (p.z - r.z) ** 2; if (dd < best) { best = dd; bi = i; } }
     let di = bi - (((Math.round(r.last)) % N) + N) % N; if (di < -N / 2) di += N; else if (di > N / 2) di -= N; r.prog += di; r.last = bi; r.idx = bi;
     const p = pts[bi], t = tan[bi]; r.lat = (r.x - p.x) * -t.z + (r.z - p.z) * t.x; r.lap = Math.floor(r.prog / N);
+  }
+  let wallT = 0;
+  function constrain(r, dt) { // soft walls just outside the kerbs, plus lane assist so small tilts don't drift the kart off the track
+    const i = ((r.idx % N) + N) % N, t = tan[i], ta = Math.atan2(t.z, t.x), LIM = W2 + 1.15; wallT -= dt;
+    if (Math.abs(r.lat) > LIM) { const ex = r.lat - Math.sign(r.lat) * LIM, nx = -t.z, nz = t.x; r.x -= nx * ex; r.z -= nz * ex; r.lat = Math.sign(r.lat) * LIM; const rel = Math.abs(wrap(ta - r.h)); if (rel > .12 && r.v > 3) { r.v *= Math.pow(.2, dt * 3); if (wallT <= 0) { wallT = .5; shake = .15; buzz(25); sfx.hit(); } } r.h += wrap(ta - r.h) * Math.min(1, dt * 5); }
+    const dev = wrap(ta - r.h); if (started && r.spin <= 0 && r.v > 4 && Math.abs(dev) < 1.1) r.h += dev * Math.min(.5, dt * (Math.abs(steerIn) < .15 ? 1.4 : .3));
   }
   function stepBot(r, dt) {
     const i = Math.round(r.prog), k = Math.max(curv[((i % N) + N) % N], curv[(((i + 6) % N) + N) % N]);
@@ -158,7 +165,7 @@ export function startRace(env) {
     if (net && !started) { const left = (goAt - performance.now()) / 1000; if (!$('rStart').hidden) $('rWait').textContent = 'Lumba bermula dalam ' + Math.max(0, Math.ceil(left)) + ' saat. Pilih kawalan.'; if (left <= 3.2 && countdown < 0) { if (!$('rStart').hidden) { useMotion = false; $('rStart').hidden = true; $('rL').style.display = 'block'; $('rR').style.display = 'block'; sfx.engineStart(); } countdown = Math.max(.05, left); } }
     if (countdown > 0) { const prev = Math.ceil(countdown); countdown -= dt; const cur = Math.ceil(Math.max(0, countdown)); const c = $('rCount'); if (cur !== prev || c.textContent === '') { if (cur > 0) { c.textContent = cur; sfx.beep(false); } } if (countdown <= 0) { started = true; c.textContent = 'GO!'; sfx.beep(true); setTimeout(() => { c.textContent = ''; }, 900); } }
     if (started && !done) raceT += dt;
-    racers.forEach(r => { if (r.remote) return; if (r.boost > 0) r.boost -= dt; if (r.isPlayer) { stepPlayer(r, dt); track(r); } else stepBot(r, dt); });
+    racers.forEach(r => { if (r.remote) return; if (r.boost > 0) r.boost -= dt; if (r.isPlayer) { stepPlayer(r, dt); track(r); constrain(r, dt); } else stepBot(r, dt); });
     // kart-to-kart bumping
     for (let a = 0; a < racers.length; a++) for (let b = a + 1; b < racers.length; b++) { const A = racers[a], B = racers[b], dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz); if (d < 2.1 && d > .01) { const push = (2.1 - d) / 2; if (A.isPlayer || A.spin <= 0) { A.x -= dx / d * push; A.z -= dz / d * push; } if (B.isPlayer) { B.x += dx / d * push; B.z += dz / d * push; B.v *= .97; } if (A.isPlayer) A.v *= .97; if (A.isPlayer || B.isPlayer) { shake = .15; buzz(15); } } }
     // item boxes
@@ -181,7 +188,7 @@ export function startRace(env) {
     const rk = rankOf(me); $('rPos').textContent = rk + '/' + racers.length; $('rLap').textContent = 'Pusingan ' + Math.min(LAPS, Math.max(1, me.lap + 1)) + '/' + LAPS; const T = raceT, mm = Math.floor(T / 60); $('rTime').textContent = mm + ':' + (T % 60).toFixed(1).padStart(4, '0'); $('rSp').style.width = Math.min(100, me.v / (VMAX + 14) * 100) + '%'; $('rSp').style.background = me.boost > 0 ? '#FF7AD9' : '#FFC93C';
     sfx.engineSet(me.v, me.boost > 0);
     // wrong way
-    const tt = tan[me.idx || 0]; const dotp = Math.cos(me.h) * tt.x + Math.sin(me.h) * tt.z; if (started && dotp < -.3 && me.v > 4) { wrongT += dt; if (wrongT > 1.2) say('ARAH SALAH! Pusing balik', 600); } else wrongT = 0;
+    const tt = tan[me.idx || 0]; const dotp = Math.cos(me.h) * tt.x + Math.sin(me.h) * tt.z; if (started && dotp < -.3 && me.v > 4) { wrongT += dt; if (wrongT > 1.2) say('ARAH SALAH! Pusing balik', 600); if (wrongT > 1.8) { const ta = Math.atan2(tt.z, tt.x); me.h += wrap(ta - me.h) * Math.min(1, dt * 2.5); } } else wrongT = 0;
     if (me.finished && !done) { done = true; setTimeout(showResult, 1800); }
   }
   function showResult() {
