@@ -1,3 +1,4 @@
+import { flowingWater, dressBoats } from './river.js';
 import { setupTraffic, loadSedans } from './traffic.js';
 import { openPenalties } from './penalties.js';
 // @ts-nocheck
@@ -323,7 +324,8 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(380, 240), mat('#A9CF72'))
 box(260, .3, 14, '#F3E2B6', 0, .02, -80, { cast: false });
 const cSeaGeo = new THREE.PlaneGeometry(300, 120, 50, 20); cSeaGeo.rotateX(-Math.PI / 2);
 const cSeaBase = cSeaGeo.attributes.position.array.slice();
-const citySea = new THREE.Mesh(cSeaGeo, mat('#3FA9C4', { roughness: .35 })); citySea.position.set(0, -.2, -147); city.add(citySea);
+const seaWater = flowingWater('#398b9e', 1.25), riverWater = flowingWater('#527e72', .72);
+const citySea = new THREE.Mesh(cSeaGeo, seaWater.material); citySea.position.set(0, -.2, -147); city.add(citySea);
 // river (Sungai Kelantan) along the west, flowing north into the sea
 const riverX = z => -58 + 4 * Math.sin(z * .045);
 (function () {
@@ -331,7 +333,7 @@ const riverX = z => -58 + 4 * Math.sin(z * .045);
   for (let z = -95; z <= 130; z += 5) { L.push([riverX(z) - 9, z]); R.push([riverX(z) + 9, z]); }
   L.forEach((p, i) => i ? sh.lineTo(p[0], -p[1]) : sh.moveTo(p[0], -p[1])); R.reverse().forEach(p => sh.lineTo(p[0], -p[1]));
   const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(g, mat('#3FA9C4', { roughness: .3 })); m.position.y = .06; m.receiveShadow = true; city.add(m);
+  const m = new THREE.Mesh(g, riverWater.material); m.position.y = .2; m.receiveShadow = true; city.add(m);
 })();
 // roads
 const roadM = mat('#6E6A7C'), lineM = new THREE.MeshBasicMaterial({ color: '#FFF3DC' });
@@ -347,8 +349,27 @@ function road(x0, z0, x1, z1, w = 8) {
 const HZ = [-48, -8, 32, 70], VX = [-30, 10, 50];
 HZ.forEach(z => road(-48, z, 92, z)); VX.forEach(x => road(x, -72, x, 96));
 road(-92, -8, -48, -8); // bridge approach + west bank
-// bridge deck & rails
-box(26, 1.2, 10, '#C9C2B6', riverX(-8), .6, -8); box(26, .9, .5, '#E03E36', riverX(-8), 1.6, -12.8); box(26, .9, .5, '#E03E36', riverX(-8), 1.6, -3.2);
+// The road surface and all moving actors share this bridge profile.
+const bridgeX = riverX(-8), deckHeight = 3.6, rampRun = 9;
+function bridgeHeight(x, z) {
+  if (Math.abs(z + 8) > 5) return 0;
+  return deckHeight * THREE.MathUtils.clamp((22 - Math.abs(x - bridgeX)) / rampRun, 0, 1);
+}
+box(26, .55, 10, '#BEBBB1', bridgeX, deckHeight - .275, -8);
+for (const side of [-1, 1]) {
+  const angle = -side * Math.atan2(deckHeight, rampRun);
+  const ramp = box(Math.hypot(rampRun, deckHeight), .24, 10, roadM,
+    bridgeX + side * 17.5 + .12 * Math.sin(angle), deckHeight / 2 - .12 * Math.cos(angle), -8);
+  ramp.rotation.z = angle;
+  for (const z of [-12.8, -3.2]) {
+    const rail = box(Math.hypot(rampRun, deckHeight), .5, .35, '#C3473E', bridgeX + side * 17.5, deckHeight / 2 + .65, z);
+    rail.rotation.z = angle;
+  }
+}
+for (const z of [-12.8, -3.2]) {
+  box(26, .65, .4, '#C3473E', bridgeX, deckHeight + .55, z);
+  addCol(bridgeX, z, 43.5, .4);
+}
 // roundabout + Jam Besar clock tower
 (function () {
   const isl = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, .4, 24), mat('#8FBF5A')); isl.position.set(10, .2, -48); isl.receiveShadow = true; city.add(isl);
@@ -739,6 +760,7 @@ for (let i = 0; i < 4; i++) {
   const roof = new THREE.Mesh(new THREE.BoxGeometry(2, .2, 3), mat('#FFF3DC')); roof.position.y = 1.6; b.add(roof);
   b.userData = { z: -60 + i * 40, sp: 2 + i * .5, dir: i % 2 ? 1 : -1, off: (i % 2 ? 3 : -3) }; b.traverse(o => o.castShadow = true); city.add(b); boats.push(b);
 }
+let boatsDressed = false;
 // cars
 const cars = [];
 for (let i = 0; i < 10; i++) {
@@ -1191,7 +1213,7 @@ function firstKstRoute(arrival) {
 }
 function goCity() {
   kstRoute = firstFishingGuide() && !S.flags.kstAsk ? firstKstRoute(S.arrival) : [];
-  mode = 'city'; yawTween = null; if (!firstFishingGuide() && !cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan, jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
+  mode = 'city'; yawTween = null; if (!firstFishingGuide() && !cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan, jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); if (!boatsDressed) { boatsDressed = true; dressBoats(boats); } checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
   stateLabels.forEach(l => l.el.style.display = 'none'); updateHUD();
   startCoach();
   if (!firstFishingGuide() && !S.seenHint && S.flags.tuto) { $('hint').hidden = false; S.seenHint = true; save(); setTimeout(() => $('hint').hidden = true, 6000); }
@@ -1749,7 +1771,8 @@ function renderCity(dt) {
     else if (player.userData.legs) { player.userData.legs[0].rotation.x *= .8; player.userData.legs[1].rotation.x *= .8; }
   }
   if (player.userData.rig) player.userData.rig.mixer.update(dt);
-  playerRing.position.set(player.position.x, .18, player.position.z); playerRing.material.opacity = .55 + Math.sin(time * 4) * .25;
+  player.position.y = bridgeHeight(player.position.x, player.position.z);
+  playerRing.position.set(player.position.x, player.position.y + .18, player.position.z); playerRing.material.opacity = .55 + Math.sin(time * 4) * .25;
   // camera
   // portrait: high and far so more of the street fits; landscape: lower and closer, looking ahead
   const land = W > H * 1.2;
@@ -1757,13 +1780,14 @@ function renderCity(dt) {
   if (keys['q']) cityYaw -= dt * 1.4; if (keys['e']) cityYaw += dt * 1.4;
   if (yawTween && mode === 'city') { yawTween.t = Math.min(1, yawTween.t + dt / .5); cityYaw = yawTween.a + (yawTween.b - yawTween.a) * (yawTween.t * yawTween.t * (3 - 2 * yawTween.t)); if (yawTween.t >= 1) yawTween = null; }
   off.applyAxisAngle(UP, cityYaw); tmpV2.set(0, 0, -(land ? 7 : 2)).applyAxisAngle(UP, cityYaw);
-  tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, 2, player.position.z + tmpV2.z);
+  tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, player.position.y + 2, player.position.z + tmpV2.z);
   if (miniOpen && (frameN++ & 1) === 0) drawMini();
   sun.position.set(player.position.x - 40, 80, player.position.z + 30); sun.target.position.copy(player.position);
   // ambient life
+  seaWater.clock.value = riverWater.clock.value = time;
   const sp = cSeaGeo.attributes.position.array; for (let i = 0; i < sp.length; i += 3) sp[i + 1] = cSeaBase[i + 1] + Math.sin(cSeaBase[i] * .08 + time * 1.3) * .35; cSeaGeo.attributes.position.needsUpdate = true;
-  boats.forEach(b => { const u = b.userData; u.z += u.sp * u.dir * dt; if (u.z > 110) u.dir = -1; if (u.z < -70) u.dir = 1; b.position.set(riverX(u.z) + u.off, .5 + Math.sin(time * 2 + u.z) * .12, u.z); b.rotation.y = u.dir > 0 ? Math.PI : 0; });
-  traffic.update(dt, player.position);
+  boats.forEach(b => { const u = b.userData; u.z += u.sp * u.dir * dt; if (u.z > 110) u.dir = -1; if (u.z < -70) u.dir = 1; b.position.set(riverX(u.z) + u.off, .2 + Math.sin(time * 1.5 + u.z) * .07, u.z); b.rotation.y = Math.atan2(4 * .045 * Math.cos(u.z * .045), 1) + (u.dir > 0 ? Math.PI : 0); b.rotation.z = .025 * Math.sin(time * 1.3 + u.z); });
+  traffic.update(dt, player.position, bridgeHeight);
   if (kartPath) karts.forEach(k => { const u = k.userData; u.t += dt * u.sp; const q = kartPath.at(u.t); k.position.set(q.p.x, .3, q.p.z); k.rotation.y = Math.atan2(-q.d.z, q.d.x); });
   smoke.forEach(s => { s.userData.t = (s.userData.t + dt * .35) % 1; const t = s.userData.t; s.position.set(-37.5 + Math.sin(t * 9) * .6, 2.4 + t * 7, 16 + Math.cos(t * 7) * .6); s.scale.setScalar(.5 + t * 1.4); s.material.opacity = .55 * (1 - t); });
   // POIs: proximity, stamps, labels

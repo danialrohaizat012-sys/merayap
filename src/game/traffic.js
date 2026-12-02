@@ -43,7 +43,7 @@ export function setupTraffic(cars, walkers, blocked) {
   }
   return {
     hitsCar(x, z) { return placed.some(a => a.userData.vehicle && overlaps(x, z, 1.1, 1.1, a)); },
-    update(dt, player) {
+    update(dt, player, surfaceHeight) {
       for (const actor of placed) {
         const u = actor.userData, [rx, rz] = footprint(actor);
         const step = dt * u.sp * u.dir;
@@ -53,6 +53,7 @@ export function setupTraffic(cars, walkers, blocked) {
           if (!placed.some(other => other !== actor && overlaps(x, z, rx, rz, other))) actor.position.set(x, 0, z);
           else if (!u.vehicle) u.dir *= -1;
         }
+        actor.position.y = surfaceHeight(actor.position.x, actor.position.z);
         actor.rotation.y = u.vehicle ? (u.horiz ? (u.dir > 0 ? 0 : Math.PI) : -u.dir * Math.PI / 2)
           : (u.horiz ? -u.dir * Math.PI / 2 : (u.dir > 0 ? Math.PI : 0));
         if (u.rig) {
