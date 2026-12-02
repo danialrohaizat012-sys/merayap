@@ -1761,6 +1761,7 @@ mini.addEventListener('pointerdown', e => {
   drawMini();
 });
 
+let LABEL_MAX = 150; // labels farther than this from the camera are hidden (raised only for screenshots)
 function renderCity(dt) {
   skyT -= dt; if (skyT <= 0) { skyT = 10; applySky(); wakafUpdate(); }
   // movement
@@ -1808,7 +1809,7 @@ function renderCity(dt) {
   $('prompt').hidden = !nearPOI; if (nearPOI) $('enterBtn').textContent = (nearPOI.kind === 'v' ? 'Masuk ' : 'Lihat ') + nearPOI.name;
   cityLabels.forEach(l => {
     if (guided && l.p.name !== 'KST Ikan Bakar') l.el.style.display = 'none';
-    else placeLabel(l.el, l.p.pos, cityCam, 150);
+    else placeLabel(l.el, l.p.pos, cityCam, LABEL_MAX);
   });
   copLabels.forEach(l => { if (guided) { l.el.style.display = 'none'; return; } tmpV.copy(l.g.position); tmpV.y = 4.3; placeLabel(l.el, tmpV, cityCam, 70); });
   copCool = Math.max(0, copCool - dt); if (!guided) npcChat(dt); kstCool = Math.max(0, kstCool - dt);
@@ -1833,4 +1834,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
