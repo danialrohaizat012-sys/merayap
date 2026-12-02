@@ -465,3 +465,11 @@ Urutan: **pemain datang → PKS untung → data impak → perhatian kerajaan.**
 - Repo GitHub MerayapKB
 - Projek Supabase (kunci diberi melalui borang selamat, bukan dalam chat)
 - Contoh link Connect Card dan Bina Menu
+
+## Sistem quest (tambahan 2 Dis 2026)
+
+- **Main quest** di mercu tanda: cerita + tugas/minigame (budaya, khidmat masyarakat). Cop mercu tanda hanya diberi selepas quest siap. Daerah seterusnya dibuka bila semua main quest daerah semasa siap.
+- **Side quest** dengan NPC: pilihan, tak menghalang kemajuan. Ganjaran: Kupang, wearable (kosmetik), atau baucar vendor.
+- Baucar vendor = nilai dunia sebenar: ditaja vendor, kuota terhad, dikeluarkan dan ditebus hanya melalui `supabase/functions/*`.
+- Kupang kekal tanpa nilai tunai. Hadiah tunai sebenar (jika ada) = pertandingan berhadiah, perlu semakan undang-undang dahulu.
+- Pelan pelancaran: beta terbuka 11 Dis 2026 dengan 3 main quest (ketibaan, Masjid Muhammadi, Pasar Siti Khadijah) dan 6 side quest.
