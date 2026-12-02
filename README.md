@@ -40,4 +40,4 @@ docs/                 strategi, seni bina, setup Supabase
 - Jangan letak `service_role` key atau kata laluan database dalam repo ini.
 
 ## Kredit
-Sempadan negeri dari [Natural Earth](https://www.naturalearthdata.com/) (domain awam). Sempadan jajahan dari [geoBoundaries](https://www.geoboundaries.org/) (CC BY 4.0, William & Mary geoLab). Visual konsep dirender dengan model CC0 dari Kenney dan Quaternius.
+Sempadan negeri dari [Natural Earth](https://www.naturalearthdata.com/) (domain awam). Sempadan jajahan dari [geoBoundaries](https://www.geoboundaries.org/) (CC BY 4.0, William & Mary geoLab). Visual konsep dirender dengan model CC0 dari Kenney dan Quaternius. Watak dalam game: [Ultimate Modular Men / Women](https://quaternius.com/) oleh Quaternius (CC0), dilangsingkan dengan `scripts/build-chars.mjs`; lesen di `public/models/chars/LICENSE-Quaternius.txt`.

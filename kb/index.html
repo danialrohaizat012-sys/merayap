@@ -180,6 +180,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .lk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;overflow-y:auto;flex:1;min-height:0;align-content:start}
 .lk-grid h4{grid-column:1/-1;margin:2px 0 0;font:800 11.5px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .lk-grid .sws{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.sw.asal{display:flex;align-items:center;justify-content:center;background:conic-gradient(#E03E36,#F3C24E,#2E9D5B,#3A6FD8,#8E5BD6,#E03E36);color:#fff;font:900 13px var(--body);text-shadow:0 1px 2px #000}
 .sw{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.35);cursor:pointer;padding:0}.sw.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,201,60,.35)}
 .ch{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--cream);border-radius:14px;padding:8px 9px;cursor:pointer;font-family:var(--body)}
 .ch i{width:100%;height:12px;border-radius:7px;display:block}.ch b{font:800 12.5px/1.15 var(--body)}
@@ -272,7 +273,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <div id="pport" class="ov res" hidden></div>
   <div id="look" class="ov" hidden>
     <div class="lk-panel">
-      <div class="lk-top"><b>Rupa kau</b><div class="seg" id="lkSex" role="group" aria-label="Jantina"><button data-sex="l">Lelaki</button><button data-sex="p">Perempuan</button></div></div>
+      <div class="lk-top"><b>Rupa kau <i id="lkBusy" hidden style="font:700 12px var(--body);opacity:.7">memuat…</i></b><div class="seg" id="lkSex" role="group" aria-label="Jantina"><button data-sex="l">Lelaki</button><button data-sex="p">Perempuan</button></div></div>
       <div class="lk-tabs" id="lkTabs" role="tablist"></div>
       <div class="lk-grid" id="lkGrid"></div>
       <div class="small" style="text-align:center">Pakaian RARE dapat melalui quest dan acara. Seret skrin untuk pusing watak.</div>
