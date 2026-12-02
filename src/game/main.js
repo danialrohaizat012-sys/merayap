@@ -1,3 +1,4 @@
+import { setupTraffic, loadSedans } from './traffic.js';
 import { openPenalties } from './penalties.js';
 // @ts-nocheck
 // MerayapKB game (prototype port). Plain JS module; typed modules live in src/lib.
@@ -744,7 +745,7 @@ for (let i = 0; i < 10; i++) {
   const c = new THREE.Group(); const body = new THREE.Mesh(new THREE.BoxGeometry(4, 1.3, 2.1), mat(['#E03E36', '#FFFFFF', '#1A1B3A', '#1FA5A0', '#FFC93C'][i % 5])); body.position.y = .95; c.add(body);
   const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 1.9), mat('#BFE7EE')); cab.position.set(-.2, 2, 0); c.add(cab); c.traverse(o => o.castShadow = true);
   const horiz = i % 2 === 0, lane = horiz ? HZ[i % HZ.length] : VX[i % VX.length];
-  c.userData = { horiz, lane: lane + (i % 4 < 2 ? 2 : -2), t: Math.random(), sp: 8 + Math.random() * 6, dir: i % 4 < 2 ? 1 : -1 };
+  c.userData = { vehicle: true, horiz, line: lane + (i % 4 < 2 ? 2 : -2), t: Math.random(), sp: 8 + Math.random() * 6, dir: i % 4 < 2 ? 1 : -1 };
   city.add(c); cars.push(c);
 }
 // Billboards for rent: tall roadside boards at busy spots (arrival points, main crossings, landmarks).
@@ -835,9 +836,10 @@ for (let i = 0; i < 3; i++) {
   g.userData = { horiz, line, a: -20 + i * 35, sp: 1.1 + i * .12, dir: i % 2 ? -1 : 1, ph: i * 2, cop: true };
   city.add(g); npcs.push(g); COPS.push(g);
 }
+const traffic = setupTraffic(cars, npcs, blockedFootprint);
 let copsDressed = false;
 function dressCops() { // upgrade the patrol and pedestrian cylinders to the chibi character models once the city is entered
-  if (copsDressed) return; copsDressed = true;
+  if (copsDressed) return; copsDressed = true; loadSedans(cars);
   const done = (g, slow) => ok => { if (ok) { const r = g.userData.rig; if (r.actions.Walk) r.actions.Walk.timeScale = slow; r.play('Walk', .1); } };
   // police: Kenney's uniformed officer (Che Mat) already wears a cap; the others get our cap and a hi-vis vest
   const cops = [{ style: 'kn', cv: 'mc', head: 'none' }, { style: 'kn', cv: 'fa', head: 'topi_polis' }, { style: 'kn', cv: 'ma', head: 'topi_polis' }];
@@ -1507,13 +1509,14 @@ function endGrill(quit) {
 /* ================= loop ================= */
 const clock = new THREE.Clock(); let time = 0;
 const tmpV = new THREE.Vector3();
+function blockedFootprint(x, z, rx, rz) {
+  if (x - rx < -96.1 || x + rx > 96.1 || z - rz < -73.1 || z + rz > 97.1) return true;
+  const onBridge = Math.abs(z + 8) + rz < 5.6;
+  if (!onBridge && Math.abs(x - riverX(z)) < 8.4 + rx) return true;
+  return colliders.some(([a, b, c, d]) => x + rx > a && x - rx < b && z + rz > c && z - rz < d);
+}
 function collide(x, z) {
-  const r = 1.1;
-  if (x < -95 || x > 95 || z < -72 || z > 96) return true;
-  const onBridge = Math.abs(z + 8) < 4.5;
-  if (!onBridge && Math.abs(x - riverX(z)) < 9.5) return true;
-  for (const c of colliders) if (x > c[0] - r && x < c[1] + r && z > c[2] - r && z < c[3] + r) return true;
-  return false;
+  return blockedFootprint(x, z, 1.1, 1.1) || traffic.hitsCar(x, z);
 }
 let carT = 3, qT = 0, qN = 0, qChecked = false;
 function tick() {
@@ -1760,8 +1763,7 @@ function renderCity(dt) {
   // ambient life
   const sp = cSeaGeo.attributes.position.array; for (let i = 0; i < sp.length; i += 3) sp[i + 1] = cSeaBase[i + 1] + Math.sin(cSeaBase[i] * .08 + time * 1.3) * .35; cSeaGeo.attributes.position.needsUpdate = true;
   boats.forEach(b => { const u = b.userData; u.z += u.sp * u.dir * dt; if (u.z > 110) u.dir = -1; if (u.z < -70) u.dir = 1; b.position.set(riverX(u.z) + u.off, .5 + Math.sin(time * 2 + u.z) * .12, u.z); b.rotation.y = u.dir > 0 ? Math.PI : 0; });
-  cars.forEach(c => { const u = c.userData; u.t += u.sp * u.dir * dt / 140; if (u.t > 1) u.t -= 1; if (u.t < 0) u.t += 1; const a = -48 + u.t * 140; if (u.horiz) { c.position.set(a, 0, u.lane); c.rotation.y = u.dir > 0 ? 0 : Math.PI; } else { c.position.set(u.lane, 0, -72 + u.t * 168); c.rotation.y = u.dir > 0 ? -Math.PI / 2 : Math.PI / 2; } });
-  npcs.forEach(n => { const u = n.userData; u.a += u.sp * u.dir * dt; if (u.a > 90) u.dir = -1; if (u.a < -45) u.dir = 1; if (u.horiz) n.position.set(u.a, n.userData.rig ? 0 : Math.abs(Math.sin(time * 8 + u.ph)) * .15, u.line); else n.position.set(u.line, n.userData.rig ? 0 : Math.abs(Math.sin(time * 8 + u.ph)) * .15, u.a); n.rotation.y = u.horiz ? (u.dir > 0 ? -Math.PI / 2 : Math.PI / 2) : (u.dir > 0 ? Math.PI : 0); if (n.userData.rig) { n.position.y = 0; const far = Math.hypot(n.position.x - player.position.x, n.position.z - player.position.z) > 90; n.visible = !far; if (!far) n.userData.rig.mixer.update(dt); } });
+  traffic.update(dt, player.position);
   if (kartPath) karts.forEach(k => { const u = k.userData; u.t += dt * u.sp; const q = kartPath.at(u.t); k.position.set(q.p.x, .3, q.p.z); k.rotation.y = Math.atan2(-q.d.z, q.d.x); });
   smoke.forEach(s => { s.userData.t = (s.userData.t + dt * .35) % 1; const t = s.userData.t; s.position.set(-37.5 + Math.sin(t * 9) * .6, 2.4 + t * 7, 16 + Math.cos(t * 7) * .6); s.scale.setScalar(.5 + t * 1.4); s.material.opacity = .55 * (1 - t); });
   // POIs: proximity, stamps, labels
