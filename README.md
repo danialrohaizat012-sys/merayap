@@ -1,7 +1,7 @@
 # Merayap
 
 **Main di bandar sebenar. Dapat ganjaran sebenar.**
-Game merayap Kota Bharu dalam 3D, terus dari browser. Kedai sebenar di lokasi sebenar, Pasport Merayap, baucar di kaunter, dan Cop Emas dengan Kad Edisi Merayap.
+Game merayap Kota Bharu dalam 3D, terus dari browser. Kedai sebenar di daerah yang betul (kedudukan dalam game anggaran), Pasport Merayap, baucar di kaunter, dan Cop Emas dengan Kad Edisi Merayap.
 
 | Alamat | Isi |
 |---|---|
@@ -27,7 +27,7 @@ src/game/main.js      enjin game (three.js)
 src/lib/supabase.ts   klien Supabase, login tetamu & Google
 src/lib/sync.ts       simpan progres ke Supabase
 src/site/main.ts      borang daftar penguji beta
-src/data/kelantan.json  sempadan Kelantan (Natural Earth, domain awam) & jajahan anggaran
+src/data/kelantan.json  sempadan negeri Kelantan (Natural Earth, domain awam) dan sempadan 10 jajahan sebenar (geoBoundaries, CC BY 4.0)
 supabase/migrations/  skema database + RLS
 supabase/functions/   award-stamp (cop QR / Cop Emas kad), redeem-voucher
 docs/                 strategi, seni bina, setup Supabase
@@ -40,4 +40,4 @@ docs/                 strategi, seni bina, setup Supabase
 - Jangan letak `service_role` key atau kata laluan database dalam repo ini.
 
 ## Kredit
-Sempadan negeri dari [Natural Earth](https://www.naturalearthdata.com/) (domain awam). Visual konsep dirender dengan model CC0 dari Kenney dan Quaternius.
+Sempadan negeri dari [Natural Earth](https://www.naturalearthdata.com/) (domain awam). Sempadan jajahan dari [geoBoundaries](https://www.geoboundaries.org/) (CC BY 4.0, William & Mary geoLab). Visual konsep dirender dengan model CC0 dari Kenney dan Quaternius.

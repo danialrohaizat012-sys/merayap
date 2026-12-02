@@ -1,7 +1,7 @@
 # Seni bina ringkas
 
 - **Frontend:** Vite (multi-page). Website di `/`, game di `/kb`. Bandar baru = folder baru (`/kt`, `/kl`) dalam app yang sama, supaya log masuk dan Pasport dikongsi.
-- **Game:** three.js r160. Peta Kelantan dari sempadan sebenar. Bandar KB dimampatkan, dengan vendor di kedudukan relatif sebenar.
+- **Game:** three.js r160. Peta Kelantan guna bentuk negeri dan sempadan jajahan sebenar. Bandar KB dimampatkan, jadi kedudukan vendor dalam game adalah anggaran: pasti dalam daerah yang betul, bukan tepat ke meter. Arah ke kedai guna koordinat sebenar yang disahkan, bukan kedudukan dalam game.
 - **Backend:** Supabase (Postgres + Auth + Edge Functions), region Singapura.
   - `player_progress`: progres kosmetik pemain (RLS: baris sendiri sahaja).
   - `stamps`: cop disahkan (QR atau kad), **ditulis oleh Edge Function sahaja**.

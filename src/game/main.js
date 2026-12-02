@@ -158,11 +158,14 @@ const clouds = [];
   });
 })();
 const stateLabels = [];
+// the real district shapes are small in the north, so spread their labels to avoid overlap (world units)
+const LABEL_OFF = { Tumpat: [-1.5, -.2], 'Pasir Mas': [-1.8, .1], Bachok: [.5, -.5], 'Pasir Puteh': [.7, .6], Machang: [.3, 1.0], 'Tanah Merah': [-1.9, .8], Jeli: [-1.5, 1.3], 'Kuala Krai': [.7, 1.5] };
 Object.entries(KEL.towns).forEach(([name, p]) => {
   const isKB = name === 'Kota Bharu';
   const el = isKB ? makeLabel('Kota Bharu · Masuk', 'kb') : makeLabel('&#128274; ' + name, 'x');
   if (isKB) el.querySelector('.b').addEventListener('click', () => enterCity());
-  stateLabels.push({ el, pos: new THREE.Vector3(p[0] * SK + (isKB ? .4 : 0), isKB ? 2.6 : .45, p[1] * SK - (isKB ? .6 : 0)) });
+  const lo = LABEL_OFF[name] || [0, 0];
+  stateLabels.push({ el, pos: new THREE.Vector3(p[0] * SK + (isKB ? .4 : lo[0]), isKB ? 2.6 : .45, p[1] * SK - (isKB ? .6 : -lo[1])) });
 });
 stateLabels.push({ el: makeLabel('&#128274; Terengganu', 'x'), pos: new THREE.Vector3(5.6, .4, -1.2) });
 let stateOrbit = 0;
@@ -622,12 +625,12 @@ function openSheet(p) {
     ${p.mg ? `<div class="mg"><div class="coin" style="width:46px;height:46px;font-size:18px;border-radius:14px">&#9654;</div><div><div style="font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">${p.isEvent ? 'Acara' : 'Minigame'}</div><div style="font:800 19px/1.15 var(--display)">${p.mg}</div><div style="font:700 13px/1.35 var(--body);color:var(--muted)">${p.desc}</div></div></div>` : `<div style="font:700 15px/1.45 var(--body);color:#5A4E6E">Mercu tanda Kota Bharu. Singgah untuk dapat cop dalam Pasport Merayap.</div>`}
     <div style="font:700 13.5px/1.3 var(--body);color:#5A4E6E">Cop pasport: <b style="color:var(--ink)">${has ? 'Dah dapat' : 'Belum dapat'}</b></div>
     ${p.mg ? `<button class="btn red" id="playBtn">${p.game === 'grill' ? 'Main sekarang' : 'Main (akan datang)'}</button>` : ''}
-    ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Lokasi</button></div>` : ''}
+    ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
   if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'grill') { closeSheet(); startGrill(p); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('shopBtn')) $('shopBtn').onclick = () => { if (p.url) window.open(p.url, '_blank', 'noopener'); else toast('Laman kedai (Connect Card / Bina Menu) dibuka di sini.'); };
-  if ($('dirBtn')) $('dirBtn').onclick = () => toast('Arah ke lokasi sebenar dibuka di Google Maps / Waze bila koordinat disahkan.');
+  if ($('dirBtn')) $('dirBtn').onclick = () => toast('Arah ke kedai sebenar dibuka di Google Maps / Waze bila alamat disahkan.');
   $('closeBtn').onclick = closeAll;
 }
 function closeSheet() { $('sheet').hidden = true; }

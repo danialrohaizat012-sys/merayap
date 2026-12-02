@@ -20,7 +20,7 @@ Penanda status dalam dokumen:
 
 ## 0. Ringkasan satu muka
 
-**Apa dia MerayapKB:** Game browser di mana pemain merayap Kota Bharu sebenar. Setiap kedai vendor dalam game ialah kedai betul, di lokasi sebenar, dan ada butang **See Shop** ke kedai mereka.
+**Apa dia MerayapKB:** Game browser di mana pemain merayap Kota Bharu sebenar. Setiap kedai vendor dalam game ialah kedai betul, diletakkan dalam daerah yang betul, dan ada butang **See Shop** ke kedai mereka.
 
 **Kenapa sekarang:** Geng Pekan buktikan tiga perkara:
 
@@ -91,7 +91,7 @@ MerayapKB ialah game **asli**: peta, watak, cerita dan rupa sendiri. Kita cuma b
 
 - Seluruh **Kelantan nampak sebagai siluet**, tapi belum diterokai. **Kota Bharu** dibuka dulu.
 - **Pemain mesti discover semua jajahan dalam negeri pertama** sebelum boleh ke negeri lain.
-- **Vendor dipin di lokasi sebenar** (lihat Bahagian 4).
+- **Vendor diletakkan dalam daerah yang betul** (lihat Bahagian 4).
 
 💡 Cadangan untuk peraturan "discover":
 
@@ -146,16 +146,16 @@ MerayapKB ialah game **asli**: peta, watak, cerita dan rupa sendiri. Kita cuma b
 
 ## 4. Vendor
 
-### 4.1 Lokasi sebenar ✅
+### 4.1 Lokasi: bentuk sebenar, kedudukan anggaran ✅
 
 - Koordinat sebenar setiap vendor disimpan dalam Supabase, dan disahkan dengan vendor sendiri.
 - Jalan dan bangunan diambil dari **OpenStreetMap**, dengan kredit wajib. Jangan guna data Google Maps untuk bina peta.
-- 💡 **Skala dimampatkan.** Kedudukan relatif dan jalan utama kekal sama, cuma jarak dipendekkan. Bangunan dalam gaya low-poly. Mercu tanda dan kedai vendor dibuat lebih terperinci.
-- 💡 Butang **"Pergi Sebenar"** buka Google Maps atau Waze terus ke kedai.
+- 💡 **Bentuk sebenar, kedudukan anggaran.** Bentuk negeri Kelantan dan sempadan 10 jajahan ikut peta sebenar. Bandar Kota Bharu dimampatkan, jadi kedudukan kedai dalam game adalah anggaran: pasti dalam daerah yang betul, tidak tepat ke meter. Kami tidak mendakwa kedudukan dalam game sama dengan peta sebenar.
+- 💡 Butang **"Arah ke Kedai"** buka Google Maps atau Waze ke alamat kedai sebenar yang disahkan, bukan ke kedudukan dalam game.
 
 ### 4.2 Apa vendor dapat
 
-- Lokasi dalam game, di tempat sebenar.
+- Kedai dalam game, dalam daerah yang betul.
 - Minigame bertema bisnes mereka.
 - Butang **See Shop**, ke halaman **Connect Card** atau **Bina Menu** (produk BinaLab). Vendor guna versi percuma dulu, dan naik taraf kemudian. ✅
 - **Percuma 60 hari** sebagai pilot. ✅
@@ -428,7 +428,7 @@ Urutan: **pemain datang → PKS untung → data impak → perhatian kerajaan.**
 - Konsep pelancong merayap KB, dengan 2 pilihan watak dan 3 ketibaan rawak
 - Siluet Kelantan, discover semua jajahan sebelum ke negeri lain
 - Francais Merayap dengan akaun merentas bandar dan pengangkutan sebenar
-- Vendor dipin di lokasi sebenar
+- Vendor diletakkan dalam daerah yang betul
 - Pilot percuma 60 hari
 - Harga vendor ikut jenis bisnes
 - Tiada beban kepada pemain
