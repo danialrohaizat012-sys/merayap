@@ -42,4 +42,4 @@ docs/                 strategi, seni bina, setup Supabase
 ## Kredit
 Sempadan negeri dari [Natural Earth](https://www.naturalearthdata.com/) (domain awam). Sempadan jajahan dari [geoBoundaries](https://www.geoboundaries.org/) (CC BY 4.0, William & Mary geoLab). Visual konsep dirender dengan model CC0 dari Kenney dan Quaternius. Watak dalam game: [Mini Characters](https://kenney.nl/) oleh Kenney (CC0) dan [Adventurers](https://kaylousberg.com/) oleh Kay Lousberg / KayKit (CC0), dilangsingkan dengan `scripts/build-chibi.mjs`; lesen di `public/models/chibi/`.
 
-Arkib: gaya watak realistik (Quaternius Ultimate Modular Men / Women, CC0) dibuang dari game pada v0.25. Kod, model dan skrip masih ada di git pada tag `archive/realistic-characters-v0.24` (`git checkout archive/realistic-characters-v0.24 -- public/models/chars scripts/build-chars.mjs src/game/chars.js`).
+Arkib: gaya watak realistik (Quaternius Ultimate Modular Men / Women, CC0) dibuang dari game pada v0.25. Kod, model dan skrip masih ada di git pada cabang `archive/realistic-characters` (`git checkout origin/archive/realistic-characters -- public/models/chars scripts/build-chars.mjs src/game/chars.js`).

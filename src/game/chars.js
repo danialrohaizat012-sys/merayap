@@ -1,7 +1,7 @@
 // Wardrobe catalogue shared by the wardrobe UI (main.js) and the chibi builder (chibi.js): cloth colours,
 // traditional tops (tunics), kain, headwear and accessories. Rare items need a requirement set in main.js.
-// The old realistic Quaternius builder was removed in v0.25; it is kept in git under the tag
-// `archive/realistic-characters-v0.24` (see docs/ARCHITECTURE.md to bring it back).
+// The old realistic Quaternius builder was removed in v0.25; it is kept in git on the branch
+// `archive/realistic-characters` (see docs/ARCHITECTURE.md to bring it back).
 export const CLOTH = ['#E03E36', '#3A6FD8', '#2E9D5B', '#F3C24E', '#F4F1E8', '#26272E', '#1FA5A0', '#8E5BD6', '#FF7AD9', '#B5543A', '#1F6E8C', '#5A5F7A'];
 
 // Traditional / special tops are drawn as a tunic shell over the chibi body. len = hem height (m), 0 = shirt only.
