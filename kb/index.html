@@ -167,6 +167,34 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   #mini .mh{padding:3px 4px 3px 7px}#mini .mh button{width:22px;height:22px}
   .bslot{height:58px}
 }
+#look{background:transparent;padding:0;justify-content:flex-end;align-items:stretch;overflow:hidden}
+.looking #hud,.looking #nav,.looking #mini,.looking #prompt,.looking #hint,.looking #joy,.looking #labels{display:none!important}
+.lk-panel{background:var(--night);border-radius:26px 26px 0 0;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;gap:10px;height:54%;box-shadow:0 -10px 40px rgba(0,0,0,.45);box-sizing:border-box}
+.lk-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.lk-top b{font:800 22px/1 var(--display)}
+.seg{display:flex;background:rgba(255,255,255,.08);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--cream);font:800 14px/1 var(--body);padding:9px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--gold);color:var(--ink)}
+.lk-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none}
+.lk-tabs button{flex:none;border:0;background:rgba(255,255,255,.08);color:var(--muted);font:800 13px/1 var(--body);padding:9px 13px;border-radius:999px;cursor:pointer}
+.lk-tabs button.on{background:var(--cream);color:var(--ink)}
+.lk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;overflow-y:auto;flex:1;min-height:0;align-content:start}
+.lk-grid h4{grid-column:1/-1;margin:2px 0 0;font:800 11.5px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.lk-grid .sws{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.35);cursor:pointer;padding:0}.sw.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,201,60,.35)}
+.ch{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--cream);border-radius:14px;padding:8px 9px;cursor:pointer;font-family:var(--body)}
+.ch i{width:100%;height:12px;border-radius:7px;display:block}.ch b{font:800 12.5px/1.15 var(--body)}
+.ch em{font:900 9.5px/1 var(--body);letter-spacing:.1em;font-style:normal;color:#1A1B3A;background:linear-gradient(90deg,#FF7AD9,#7AE2FF,#FFE27A);border-radius:999px;padding:3px 6px}
+.ch.on{border-color:var(--gold);background:rgba(255,201,60,.14)}.ch.lock{opacity:.55}
+.lk-act{display:flex;gap:8px;flex:none}.lk-act .btn{height:48px;font-size:17px;flex:1}
+.lqo{display:flex;flex-direction:column;gap:10px;width:min(460px,100%)}.lqo .btn{background:var(--cream);color:var(--ink);border-color:var(--ink);height:auto;min-height:52px;padding:10px 14px;font-size:16px;line-height:1.25;text-align:left}
+@media (orientation:landscape) and (max-height:520px){
+  #look{flex-direction:row;justify-content:flex-end}
+  .lk-panel{width:min(50%,470px);height:100%;border-radius:26px 0 0 26px;padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-right:max(14px,env(safe-area-inset-right,0px))}
+  .lk-grid{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}
+  .lqo{flex-direction:row;flex-wrap:wrap}.lqo .btn{flex:1 1 45%}
+}
+.stat{display:inline-flex;align-self:flex-start;gap:6px;align-items:center;border-radius:999px;padding:6px 11px;font:800 12.5px/1 var(--body)}
+.stat.on{background:#D9F7E4;color:#0F6F4A}.stat.off{background:#FFE3DF;color:#8E1F1A}.stat.brk{background:#FFF0C2;color:#7A4A0E}
 @media (prefers-reduced-motion:reduce){.btn,.ticket{transition:none}}
 </style>
 </head>
@@ -179,7 +207,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <div id="hud" hidden>
     <div class="row">
       <div class="pill"><span class="coin">K</span><span id="kupang">1,250</span></div>
-      <div class="pill p2" id="clock">--:--</div>
+      <div class="pill p2" id="clock" title="Masa Malaysia">--:--</div>
       <button class="pill p2 chip" id="mapBtn" aria-label="Buka atau tutup peta mini" style="margin-left:auto">Peta</button>
       <button class="pill p2 chip" id="bagBtn" aria-label="Beg">Beg</button>
       <button class="pill p2 chip" id="ppBtn" style="background:var(--red);box-shadow:0 4px 0 var(--red-d)">Pasport <span id="ppN">0</span></button>
@@ -242,6 +270,16 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <div id="grill" class="ov" hidden></div>
   <div id="result" class="ov res" hidden></div>
   <div id="pport" class="ov res" hidden></div>
+  <div id="look" class="ov" hidden>
+    <div class="lk-panel">
+      <div class="lk-top"><b>Rupa kau</b><div class="seg" id="lkSex" role="group" aria-label="Jantina"><button data-sex="l">Lelaki</button><button data-sex="p">Perempuan</button></div></div>
+      <div class="lk-tabs" id="lkTabs" role="tablist"></div>
+      <div class="lk-grid" id="lkGrid"></div>
+      <div class="small" style="text-align:center">Pakaian RARE dapat melalui quest dan acara. Seret skrin untuk pusing watak.</div>
+      <div class="lk-act"><button class="btn ghost" id="lkRand">Rawak</button><button class="btn" id="lkDone">Siap</button></div>
+    </div>
+  </div>
+  <div id="licence" class="ov res" hidden></div>
   <div id="bag" class="ov res" hidden></div>
   <div id="toast" hidden></div>
   <div id="rotate" hidden role="dialog" aria-label="Pusing telefon">

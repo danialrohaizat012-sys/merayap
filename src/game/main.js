@@ -11,7 +11,7 @@ const fmt = n => n.toLocaleString('en-US');
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'merayapkb-v1';
-let S = { kupang: 1250, stamps: [], watak: null, arrival: null, mission: 0, bag: false, items: [], wp: null };
+let S = { kupang: 1250, stamps: [], watak: null, arrival: null, mission: 0, bag: false, items: [], wp: null, look: null, licence: false };
 try { const raw = localStorage.getItem(SAVE_KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} queueSync(S); };
 if (S.watak) $('contBtn').hidden = false;
@@ -175,12 +175,30 @@ let stateZoomT = 0, stateZooming = false;
 /* ================= CITY (Kota Bharu) ================= */
 const city = new THREE.Scene();
 const cityCam = new THREE.PerspectiveCamera(40, 1, 0.5, 600);
-const hour = new Date().getHours() + new Date().getMinutes() / 60;
-const isNight = hour < 6.5 || hour >= 19.5, isDusk = (hour >= 17.5 && hour < 19.5) || (hour >= 6.5 && hour < 7.5);
-city.background = C(isNight ? '#1B2550' : isDusk ? '#E9946A' : '#7EC3E3');
-city.fog = new THREE.Fog(city.background.getHex(), 120, 260);
-city.add(new THREE.HemisphereLight(isNight ? '#6C7BC2' : '#FFFFFF', '#7A8A50', (isNight ? .55 : .8) * Math.PI));
-const sun = new THREE.DirectionalLight(isNight ? '#9FB0FF' : isDusk ? '#FFC79A' : '#FFF1D6', (isNight ? .45 : 1.05) * Math.PI);
+// Game time is real Malaysia time (UTC+8), whatever the phone's timezone says.
+const MYT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit', hour12: false });
+let timeOverride = null; // dev/testing only
+function myMinutes() {
+  if (timeOverride != null) return timeOverride;
+  const p = MYT.formatToParts(new Date()); return (+p.find(x => x.type === 'hour').value % 24) * 60 + +p.find(x => x.type === 'minute').value;
+}
+const fmtMin = t => { const h = Math.floor(t / 60) % 24, mi = t % 60, h12 = h % 12 || 12, mm = mi ? '.' + String(mi).padStart(2, '0') : ''; return h12 + mm + (h === 12 && !mi ? ' tengah hari' : h < 12 && h !== 0 ? ' pagi' : h === 0 ? ' malam' : h < 19 ? ' petang' : ' malam'); };
+// [hour, sky, hemi colour, hemi intensity, sun colour, sun intensity]
+const SKY = [[0, '#1B2550', '#6C7BC2', .55, '#9FB0FF', .45], [5.6, '#1B2550', '#6C7BC2', .55, '#9FB0FF', .45], [6.3, '#5A5F9A', '#9AA6E0', .6, '#FFB98A', .55], [7, '#E9946A', '#FFE0C0', .7, '#FFC79A', .8],
+  [8, '#7EC3E3', '#FFFFFF', .8, '#FFF1D6', 1.05], [17, '#7EC3E3', '#FFFFFF', .8, '#FFF1D6', 1.05], [18.3, '#E9946A', '#FFE0C0', .7, '#FFC79A', .8], [19.2, '#5A5F9A', '#9AA6E0', .6, '#FFB98A', .55],
+  [20, '#1B2550', '#6C7BC2', .55, '#9FB0FF', .45], [24, '#1B2550', '#6C7BC2', .55, '#9FB0FF', .45]];
+const cityHemi = new THREE.HemisphereLight('#FFFFFF', '#7A8A50', .8 * Math.PI);
+city.background = C('#7EC3E3'); city.fog = new THREE.Fog(0x7EC3E3, 120, 260); city.add(cityHemi);
+const sun = new THREE.DirectionalLight('#FFF1D6', 1.05 * Math.PI);
+const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+function applySky() {
+  const hf = myMinutes() / 60; let i = 0; while (i < SKY.length - 2 && hf >= SKY[i + 1][0]) i++;
+  const a = SKY[i], b = SKY[i + 1], t = Math.min(1, Math.max(0, (hf - a[0]) / (b[0] - a[0])));
+  city.background.copy(_c1.set(a[1])).lerp(_c2.set(b[1]), t); city.fog.color.copy(city.background);
+  cityHemi.color.copy(_c1.set(a[2])).lerp(_c2.set(b[2]), t); cityHemi.intensity = (a[3] + (b[3] - a[3]) * t) * Math.PI;
+  sun.color.copy(_c1.set(a[4])).lerp(_c2.set(b[4]), t); sun.intensity = (a[5] + (b[5] - a[5]) * t) * Math.PI;
+}
+applySky();
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 220 }); sun.shadow.bias = -0.0008;
 city.add(sun); city.add(sun.target);
@@ -236,7 +254,10 @@ function signTex(text, bg, fg, w = 512, h = 128) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
   x.fillStyle = bg; x.beginPath(); if (x.roundRect) x.roundRect(4, 4, w - 8, h - 8, 26); else x.rect(4, 4, w - 8, h - 8); x.fill();
   x.lineWidth = 8; x.strokeStyle = '#1A1B3A'; x.stroke();
-  x.fillStyle = fg; x.font = '800 ' + Math.round(h * .5) + 'px "Baloo 2", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, h / 2 + 4);
+  x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+  let fs = Math.round(h * .5); x.font = '800 ' + fs + 'px "Baloo 2", sans-serif';
+  const mw = x.measureText(text).width, maxW = w - 36; if (mw > maxW) { fs = Math.floor(fs * maxW / mw); x.font = '800 ' + fs + 'px "Baloo 2", sans-serif'; } // shrink long names to fit
+  x.fillText(text, w / 2, h / 2 + 4);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function sign(text, bg, fg, x, y, z, w, rotY = 0) {
@@ -386,7 +407,7 @@ poi({ name: 'Nasken Coffee', kind: 'v', pos: new THREE.Vector3(-16, 12, 0), r: 1
   const glow = new THREE.PointLight(LIME, 18, 14); glow.position.set(x, 4, fz - 2); city.add(glow);
   addCol(x, z, w, d);
 })();
-poi({ name: 'Meney Gaming', kind: 'v', pos: new THREE.Vector3(22, 13, 0), r: 11, stamp: 'Meney Gaming', sub: 'Rakan rasmi', game: 'soon', mg: 'Repair Konsol Kilat', desc: 'Game, konsol, aksesori, trade-in dan repair. Buka setiap hari, 12 tengah hari hingga 9 malam. Minigame: baiki 5 konsol sebelum kedai tutup.', url: 'https://meney.my', at: [22, -7] });
+poi({ name: 'Meney Gaming', kind: 'v', pos: new THREE.Vector3(22, 13, 0), r: 11, stamp: 'Meney Gaming', sub: 'Rakan rasmi', game: 'soon', mg: 'Repair Konsol Kilat', desc: 'Game, konsol, aksesori, trade-in dan repair. Buka setiap hari, 12 tengah hari hingga 9 malam. Minigame: baiki 5 konsol sebelum kedai tutup.', url: 'https://meney.my', hours: { from: 720, to: 1260 }, hoursText: 'Setiap hari, 12 tengah hari hingga 9 malam.', at: [22, -7] });
 vendorShop({ x: 38, z: 0, w: 9, d: 9, h: 7, color: '#1F6E8C', sgn: 'FIX MOBILE', sgnBg: '#FFF7E6', sgnFg: '#1F6E8C', face: -1, awning: '#1FA5A0' });
 poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, stamp: 'Fix Mobile', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Repair Telefon', desc: 'Buka skru, tukar skrin dan bateri, sebelum masa tamat.', at: [38, -7] });
 // Nasrom showroom
@@ -419,6 +440,54 @@ const karts = [];
   addCol(x, z, 8, 4);
   poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Lumba Kart', desc: 'Lumba lawan robot, kumpul item tempatan: kerepok lekor, sambal, wau.', at: [x, z - 17] });
 })();
+// JPJ Kota Bharu: licence test centre. Generic civic building, no official logo or insignia.
+(function () {
+  const x = 30, z = -62; ex(14, 46, -70, -52);
+  box(26, 8, 11, '#E6E2D8', x, 4, z); box(28, 1, 13, '#2F5E8E', x, 8.5, z, { cast: false });
+  box(26.2, 3.4, .2, '#1D3A5A', x, 3.2, z + 5.55, { cast: false });
+  for (let i = 0; i < 5; i++) box(.7, 6.6, .7, '#F4F1E8', x - 10 + i * 5, 3.3, z + 6.4);
+  box(26, .7, 2.4, '#2F5E8E', x, 6.8, z + 6.5, { cast: false });
+  box(.3, 14, .3, '#C9C2B6', x + 15.5, 7, z + 5); box(2.6, 1.6, .1, '#E03E36', x + 16.9, 13.2, z + 5);
+  // roof billboard leaning toward the default camera, so the name reads from the street view
+  const jb = new THREE.Mesh(new THREE.PlaneGeometry(18, 4.5), new THREE.MeshBasicMaterial({ map: signTex('PEJABAT JPJ · UJIAN LESEN', '#2F5E8E', '#FFF7E6', 1024, 256), transparent: true }));
+  jb.position.set(x, 11.6, z + 2.2); jb.rotation.x = -.42; city.add(jb);
+  box(.4, 2.6, .4, '#C9C2B6', x - 8, 9.8, z + 3.4, { cast: false }); box(.4, 2.6, .4, '#C9C2B6', x + 8, 9.8, z + 3.4, { cast: false });
+  [[-8, 0], [-6, 0], [-4, 0], [18, 8], [20, 8], [22, 8]].forEach(([dx, dz], i) => { const c = new THREE.Mesh(new THREE.ConeGeometry(.55, 1.3, 8), mat('#F08A24')); c.position.set(x + dx - 1, .65, z + 8.5 + dz * .1 + (i > 2 ? 0 : 0)); city.add(c); });
+  addCol(x, z, 26, 11);
+  poi({ name: 'JPJ Kota Bharu', kind: 'l', pos: new THREE.Vector3(x, 14, z), r: 15, stamp: 'JPJ', sub: 'Ujian lesen', game: 'licence', mg: 'Ujian Lesen', desc: 'Jawab soalan peraturan jalan raya. Lulus untuk dapat Lesen dalam game dan Lencana Lesen. Ini permainan, bukan ujian JPJ sebenar.', at: [x, z + 9.5] });
+})();
+// Wakaf Che Yeh: night market with its iconic gerbang. Real Malaysia time: open 6 pm to 12 midnight,
+// with a short azan break 7 to 7.30 pm. Lights and stamp follow the opening hours.
+const WAKAF = { from: 1080, to: 1440, breaks: [[1140, 1170]] };
+let skyT = 0, wakafUpdate = () => {};
+(function () {
+  const x = 72, z = 86, gz = 77.5; ex(54, 92, 75, 97);
+  box(36, .3, 21, '#D9CFB8', x, .15, z, { cast: false });
+  const IV = '#F4EFE2', RD = '#8E1F1A', GD = '#E8B13A';
+  [-9.5, 9.5].forEach(dx => { box(3.2, 1, 3.2, RD, x + dx, .5, gz); box(2.6, 10, 2.6, IV, x + dx, 5.5, gz); box(2.9, .6, 2.9, GD, x + dx, 2.2, gz, { cast: false }); box(2.9, .6, 2.9, GD, x + dx, 8.6, gz, { cast: false }); addCol(x + dx, gz, 3.2, 3.2); });
+  box(23, 2.4, 2.4, RD, x, 11.2, gz); box(22.4, .5, 2.8, GD, x, 12.65, gz, { cast: false });
+  [[24, 1.4, 4.2, 13.7], [17, 1.4, 3.4, 15.1], [10, 1.4, 2.6, 16.5]].forEach(([w, h, d, y]) => box(w, h, d, '#B5543A', x, y, gz));
+  const fin = new THREE.Mesh(new THREE.ConeGeometry(.7, 2.6, 6), mat(GD)); fin.position.set(x, 19, gz); city.add(fin);
+  [[-1.4, Math.PI], [1.4, 0]].forEach(([dz, ry]) => sign('WAKAF CHE YEH', '#5A1010', '#FFE6A3', x, 11.2, gz + dz, 10, ry));
+  // stalls
+  const awn = ['#E03E36', '#1FA5A0', '#FFC93C', '#7A3E7E'], bulbs = [];
+  [61.5, 66.5, 77.5, 82.5].forEach((sx, ci) => [82, 88, 94].forEach((sz, ri) => {
+    box(4, 1.1, 2, '#C98B4E', sx, .7, sz, { cast: false });
+    [[-2, -1.4], [2, -1.4], [-2, 1.4], [2, 1.4]].forEach(([dx, dz]) => box(.22, 3.1, .22, '#5A3A1E', sx + dx, 1.55, sz + dz, { cast: false }));
+    box(4.8, .3, 3.4, awn[(ci + ri) % 4], sx, 3.25, sz, { cast: false });
+    [-1.8, 0, 1.8].forEach(bx => bulbs.push([sx + bx, 2.95, sz - 1.65]));
+    addCol(sx, sz, 4.6, 2.6);
+  }));
+  for (let i = 0; i < 9; i++) bulbs.push([x - 10.5 + i * 2.6, 9.7, gz + 1.55]);
+  const bm = new THREE.MeshBasicMaterial({ color: '#FFE27A' }), im = new THREE.InstancedMesh(new THREE.BoxGeometry(.3, .3, .3), bm, bulbs.length), o = new THREE.Object3D();
+  bulbs.forEach((b, i) => { o.position.set(...b); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); city.add(im);
+  const l1 = new THREE.PointLight('#FFC27A', 40, 30), l2 = l1.clone(); l1.position.set(x - 9, 6, z); l2.position.set(x + 9, 6, z); city.add(l1, l2);
+  // opening-hours board in front of the gerbang
+  box(7.4, 2.5, .25, '#1A1B3A', x - 12, 2.2, gz + 4); box(.3, 1, .3, '#1A1B3A', x - 14.5, .5, gz + 4); box(.3, 1, .3, '#1A1B3A', x - 9.5, .5, gz + 4);
+  sign('BUKA 6 PTG - 12 MLM', '#1A1B3A', '#FFC93C', x - 12, 2.75, gz + 4.15, 7); sign('REHAT AZAN 7 - 7.30 MLM', '#1A1B3A', '#FFF7E6', x - 12, 1.7, gz + 4.15, 7);
+  wakafUpdate = () => { const st = shopStatus({ hours: WAKAF }); bm.color.set(st.open ? '#FFE27A' : '#4A4A40'); l1.intensity = l2.intensity = st.open ? 40 : 0; };
+  poi({ name: 'Wakaf Che Yeh', kind: 'l', pos: new THREE.Vector3(x, 12, z), r: 16, stamp: 'Wakaf Che Yeh', sub: 'Pasar malam', gate: true, hours: WAKAF, hoursText: 'Setiap hari, 6 petang hingga 12 malam. Rehat sekejap 7 hingga 7.30 malam untuk azan.', desc: 'Pasar malam ikonik Kota Bharu, dikenali dengan gerbangnya. Datang selepas 6 petang untuk dapat cop.', at: [x, gz + 3.5] });
+})();
 // Bazar Tok Guru: open-air stalls under coloured awnings
 (function () {
   const x = -10, z = 51; ex(-26, 6, 36, 66);
@@ -437,7 +506,7 @@ const karts = [];
 })();
 
 // fill blocks
-fillBlock(-26, 6, -4, 28); fillBlock(14, 46, -4, 28); fillBlock(14, 46, -68, -52);
+fillBlock(-26, 6, -4, 28); fillBlock(14, 46, -4, 28);
 for (let x = 58; x <= 90; x += 11) [-62, 80, 90].forEach(z => { if (!isEx(x, z)) house(x, z); });
 for (let x = 58; x <= 90; x += 11) if (!isEx(x, -58)) house(x, -58);
 // west bank kampung (Tumpat direction) + riverbank palms
@@ -483,6 +552,20 @@ for (let i = 0; i < 14; i++) {
   g.userData = { horiz, line, a: -40 + Math.random() * 120, sp: 1.6 + Math.random(), dir: Math.random() < .5 ? 1 : -1, ph: Math.random() * 6 };
   city.add(g); npcs.push(g);
 }
+// traffic police on patrol: generic uniform, no official insignia. They talk when the player walks past.
+const COPS = [], copLabels = []; let copCool = 4;
+for (let i = 0; i < 3; i++) {
+  const g = new THREE.Group();
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(.6, .7, 1.9, 10), mat('#26427A')); b.position.y = 1.4; g.add(b);
+  const v = new THREE.Mesh(new THREE.CylinderGeometry(.66, .74, .8, 10), mat('#D8F23C')); v.position.y = 1.8; g.add(v);
+  const h = new THREE.Mesh(new THREE.SphereGeometry(.5, 10, 8), mat(['#C99A6E', '#7A4A2E', '#E8B48A'][i])); h.position.y = 2.75; g.add(h);
+  const cp = new THREE.Mesh(new THREE.CylinderGeometry(.54, .56, .3, 10), mat('#F4F1E8')); cp.position.y = 3.15; g.add(cp);
+  const br = new THREE.Mesh(new THREE.BoxGeometry(.6, .06, .35), mat('#1A1B3A')); br.position.set(0, 3.04, -.5); g.add(br);
+  g.traverse(o => o.castShadow = true);
+  const horiz = i !== 1, line = horiz ? HZ[i === 0 ? 1 : 2] + 6 : VX[1] + 6;
+  g.userData = { horiz, line, a: -20 + i * 35, sp: 1.1 + i * .12, dir: i % 2 ? -1 : 1, ph: i * 2, cop: true };
+  city.add(g); npcs.push(g); COPS.push(g);
+}
 // grill smoke at KST
 const smoke = [];
 for (let i = 0; i < 10; i++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(.6, 0), new THREE.MeshStandardMaterial({ color: '#E3E1E8', transparent: true, opacity: .5, flatShading: true })); s.userData.t = i / 10; city.add(s); smoke.push(s); }
@@ -491,24 +574,172 @@ const marker = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.6, 4), new THREE.Mes
 
 /* ----- player ----- */
 const player = new THREE.Group();
-function buildPlayer() {
-  while (player.children.length) player.remove(player.children[0]);
-  const pel = S.watak === 'pelancong';
-  const shirt = pel ? '#1FA5A0' : '#E03E36', skin = pel ? '#E8B48A' : '#7A4A2E';
-  const legM = mat('#1A1B3A'); const lL = new THREE.Mesh(new THREE.BoxGeometry(.6, 1.6, .6), legM), lR = lL.clone();
-  lL.position.set(-.35, .8, 0); lR.position.set(.35, .8, 0); player.add(lL, lR); player.userData.legs = [lL, lR];
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.9, 1), mat(shirt)); body.position.y = 2.5; player.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.68, 14, 10), mat(skin)); head.position.y = 3.95; player.add(head);
-  if (pel) { const hat = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, .12, 16), mat('#F3C24E')); hat.position.y = 4.45; player.add(hat); const top = new THREE.Mesh(new THREE.CylinderGeometry(.6, .66, .5, 16), mat('#F3C24E')); top.position.y = 4.7; player.add(top); const bag = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, .6), mat('#E8B13A')); bag.position.set(0, 2.6, .8); player.add(bag); }
-  else { const hair = new THREE.Mesh(new THREE.SphereGeometry(.7, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.2), mat('#1A1B3A')); hair.position.y = 4.02; player.add(hair); const bag = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1, .9), mat('#1F6E8C')); bag.position.set(1.3, 1.2, 0); player.add(bag); }
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, .3), mat(skin)); nose.position.set(0, 3.95, -.7); player.add(nose);
-  player.traverse(o => { o.castShadow = true; });
+/* ================= character look (wardrobe) ================= */
+// Free items are always available. "rare" items unlock from quests, events or status (req).
+const PAL = ['#1A1B3A', '#3B2417', '#6B4A2E', '#B5543A', '#C9B06B', '#8A8FA3', '#E03E36', '#1FA5A0', '#FFF3DC', '#8E5BD6'];
+const SKINS = ['#F2D0B0', '#E8B48A', '#C99A6E', '#A9744F', '#7A4A2E', '#4E2F1E'];
+const HAIRS = [{ id: 'pendek', n: 'Pendek' }, { id: 'tepi', n: 'Belah tepi' }, { id: 'kerinting', n: 'Kerinting' }, { id: 'botak', n: 'Botak' }, { id: 'tudung', n: 'Tudung bawal' }, { id: 'panjang', n: 'Rambut panjang' }, { id: 'ponytail', n: 'Ekor kuda' }, { id: 'sanggul', n: 'Sanggul' }];
+const has = n => S.items.includes(n);
+const TOPS = [
+  { id: 'tee_merah', n: 'T-shirt merah', c: '#E03E36' }, { id: 'tee_biru', n: 'T-shirt biru', c: '#3A6FD8' }, { id: 'tee_hijau', n: 'T-shirt hijau', c: '#2E9D5B' },
+  { id: 'tee_kuning', n: 'T-shirt kuning', c: '#F3C24E' }, { id: 'tee_putih', n: 'T-shirt putih', c: '#F4F1E8' }, { id: 'tee_hitam', n: 'T-shirt hitam', c: '#26272E' },
+  { id: 'melayu', n: 'Baju Melayu', c: '#1FA5A0', trim: '#E8B13A', long: true }, { id: 'kurung', n: 'Baju Kurung', c: '#8E5BD6', trim: '#FFE6A3', long: true, hem: true },
+  { id: 'jersi', n: 'Jersi bola', c: '#E03E36', trim: '#FFF7E6', stripe: true }, { id: 'kemeja', n: 'Kemeja kotak', c: '#B5543A', trim: '#1A1B3A', long: true },
+  { id: 'batik', n: 'Kemeja batik', c: '#1F6E8C', trim: '#FFC93C', long: true }, { id: 'hoodie', n: 'Hoodie', c: '#5A5F7A', long: true },
+  { id: 'jaket_perintis', n: 'Jaket Perintis', c: '#101711', trim: '#FFC93C', long: true, rare: true, hint: 'Untuk Perintis #001 hingga #050', req: () => PLAYER && PLAYER.title !== 'Pemain' },
+  { id: 'jersi_stadium', n: 'Jersi Emas Stadium', c: '#E8B13A', trim: '#7A1F2B', stripe: true, rare: true, hint: 'Hadiah acara Stadium (akan datang)', req: () => has('Jersi Emas Stadium') },
+  { id: 'baju_wau', n: 'Baju Wau Hologram', c: '#FF7AD9', trim: '#7AE2FF', long: true, rare: true, hint: 'Hadiah Musim Wau (akan datang)', req: () => has('Baju Wau Hologram') },
+];
+const BOTTOMS = [
+  { id: 'jeans', n: 'Jeans', c: '#2F4A8A' }, { id: 'hitam', n: 'Seluar hitam', c: '#1A1B3A' }, { id: 'khaki', n: 'Seluar khaki', c: '#B59A6A' }, { id: 'sukan', n: 'Seluar sukan', c: '#26272E' },
+  { id: 'pelikat', n: 'Kain pelikat', c: '#1FA5A0', kind: 'skirt', trim: '#1A1B3A' }, { id: 'batik_kain', n: 'Kain batik', c: '#B5543A', kind: 'skirt', trim: '#FFC93C' }, { id: 'skirt', n: 'Skirt panjang', c: '#8E5BD6', kind: 'skirt' },
+  { id: 'pelikat_bazar', n: 'Kain pelikat Bazar', c: '#7A1F2B', kind: 'skirt', trim: '#FFC93C', rare: true, hint: 'Hadiah Main quest 3 (Bazar Tok Guru)', req: () => has('Kain pelikat Bazar') },
+  { id: 'songket', n: 'Kain songket', c: '#E8B13A', kind: 'skirt', trim: '#7A1F2B', rare: true, hint: 'Hadiah acara (akan datang)', req: () => has('Kain songket') },
+];
+const HEADS = [
+  { id: 'none', n: 'Tiada', c: '#8A8FA3' }, { id: 'kopiah', n: 'Kopiah putih', c: '#F4F1E8' }, { id: 'songkok', n: 'Songkok hitam', c: '#1A1B3A' }, { id: 'topi', n: 'Topi besbol', c: '#E03E36' },
+  { id: 'jerami', n: 'Topi jerami', c: '#F3C24E' }, { id: 'beanie', n: 'Beanie', c: '#5A5F7A' },
+  { id: 'songkok_wau', n: 'Songkok corak wau', c: '#E8B13A', rare: true, hint: 'Hadiah Main quest 2 (Masjid Muhammadi)', req: () => has('Songkok corak wau') },
+  { id: 'mahkota', n: 'Mahkota Wau Emas', c: '#FFC93C', rare: true, hint: 'Hadiah Pesta Wau (akan datang)', req: () => has('Mahkota Wau Emas') },
+];
+const ACCS = [
+  { id: 'none', n: 'Tiada', c: '#8A8FA3' }, { id: 'cermin', n: 'Cermin mata', c: '#1A1B3A' }, { id: 'beg', n: 'Beg galas', c: '#B5543A' }, { id: 'kamera', n: 'Kamera', c: '#26272E' }, { id: 'selempang', n: 'Selempang', c: '#E03E36' },
+  { id: 'beg_merayap', n: 'Beg Merayap', c: '#FFC93C', rare: true, hint: 'Hadiah Main quest 1 (Pasar Siti Khadijah)', req: () => S.bag },
+  { id: 'lencana_lesen', n: 'Lencana Lesen', c: '#FFC93C', rare: true, hint: 'Lulus ujian lesen di JPJ', req: () => S.licence },
+];
+const byId = (arr, id) => arr.find(x => x.id === id) || arr[0];
+const defaultLook = w => w === 'pelancong'
+  ? { sex: 'l', skin: 1, hair: 'pendek', hc: 1, top: 'tee_hijau', bottom: 'khaki', head: 'jerami', acc: 'kamera' }
+  : { sex: 'l', skin: 3, hair: 'pendek', hc: 0, top: 'tee_merah', bottom: 'jeans', head: 'none', acc: 'beg' };
+function dressInto(g, LK) {
+  while (g.children.length) g.remove(g.children[0]);
+  const fem = LK.sex === 'p', skin = SKINS[LK.skin] || SKINS[2], top = byId(TOPS, LK.top), bot = byId(BOTTOMS, LK.bottom), hc = PAL[LK.hc] || PAL[0];
+  const skirt = bot.kind === 'skirt', bw = fem ? 1.4 : 1.6, add = (geo, color, x, y, z, o) => { const me = new THREE.Mesh(geo, mat(color)); me.position.set(x, y, z); if (o) Object.assign(me.rotation, o); g.add(me); return me; };
+  const lL = new THREE.Mesh(new THREE.BoxGeometry(.6, 1.6, .6), mat(skirt ? skin : bot.c)), lR = lL.clone();
+  lL.position.set(-.35, .8, 0); lR.position.set(.35, .8, 0); g.add(lL, lR); g.userData.legs = [lL, lR];
+  add(new THREE.BoxGeometry(bw, 1.9, 1), top.c, 0, 2.5, 0);            // children[2] = body (walk bob)
+  add(new THREE.SphereGeometry(.68, 14, 10), skin, 0, 3.95, 0);         // head
+  // arms
+  [-1, 1].forEach(sd => {
+    const x = sd * (bw / 2 + .27);
+    if (top.long) { add(new THREE.BoxGeometry(.5, 1.5, .55), top.c, x, 2.7, 0); add(new THREE.BoxGeometry(.42, .3, .48), skin, x, 1.8, 0); }
+    else { add(new THREE.BoxGeometry(.5, .8, .55), top.c, x, 3.05, 0); add(new THREE.BoxGeometry(.42, .85, .48), skin, x, 2.22, 0); }
+  });
+  if (top.trim) {
+    if (top.hem) add(new THREE.BoxGeometry(bw + .06, .22, 1.06), top.trim, 0, 1.66, 0);
+    else if (top.stripe) add(new THREE.BoxGeometry(.4, 1.9, 1.06), top.trim, 0, 2.5, 0);
+    else add(new THREE.CylinderGeometry(.5, .56, .22, 12), top.trim, 0, 3.5, 0);
+  }
+  if (skirt) { add(new THREE.CylinderGeometry(.92, 1.18, 1.4, 14), bot.c, 0, 1.05, 0); if (bot.trim) add(new THREE.CylinderGeometry(1.19, 1.19, .2, 14), bot.trim, 0, .42, 0); }
+  // face
+  add(new THREE.BoxGeometry(.2, .2, .3), skin, 0, 3.95, -.7);
+  [-.24, .24].forEach(x => add(new THREE.BoxGeometry(.14, .14, .1), '#1A1B3A', x, 4.05, -.64));
+  if (fem) add(new THREE.BoxGeometry(.22, .06, .1), '#B5543A', 0, 3.72, -.66);
+  // hair
+  const cap = (r = .72, t = Math.PI / 2.1) => { const me = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, t), mat(hc)); me.position.y = 4.0; g.add(me); return me; };
+  switch (LK.hair) {
+    case 'botak': break;
+    case 'tepi': cap(); add(new THREE.BoxGeometry(.95, .18, .3), hc, -.12, 4.45, -.52, { z: .25 }); break;
+    case 'kerinting': for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; add(new THREE.SphereGeometry(.28, 8, 6), hc, Math.cos(a) * .5, 4.45 + (i % 2) * .08, Math.sin(a) * .5); } add(new THREE.SphereGeometry(.34, 8, 6), hc, 0, 4.62, 0); break;
+    case 'tudung': add(new THREE.SphereGeometry(.8, 14, 10), hc, 0, 4.0, .2); add(new THREE.BoxGeometry(1.55, 1.3, .75), hc, 0, 3.25, .28); break;
+    case 'panjang': cap(); add(new THREE.BoxGeometry(1.05, 1.9, .35), hc, 0, 3.45, .58); break;
+    case 'ponytail': cap(); add(new THREE.SphereGeometry(.3, 8, 6), hc, 0, 4.15, .8); add(new THREE.BoxGeometry(.3, 1.0, .3), hc, 0, 3.6, .95); break;
+    case 'sanggul': cap(); add(new THREE.SphereGeometry(.4, 10, 8), hc, 0, 4.75, .1); break;
+    default: cap();
+  }
+  // head wear
+  switch (LK.head) {
+    case 'kopiah': add(new THREE.CylinderGeometry(.55, .6, .4, 14), '#F4F1E8', 0, 4.55, 0); break;
+    case 'songkok': add(new THREE.CylinderGeometry(.52, .58, .55, 14), '#1A1B3A', 0, 4.6, 0); break;
+    case 'songkok_wau': add(new THREE.CylinderGeometry(.52, .58, .55, 14), '#1A1B3A', 0, 4.6, 0); add(new THREE.CylinderGeometry(.6, .6, .16, 14), '#E8B13A', 0, 4.5, 0); add(new THREE.BoxGeometry(.3, .3, .1), '#E03E36', 0, 4.65, -.55, { z: Math.PI / 4 }); break;
+    case 'topi': { const hh = new THREE.Mesh(new THREE.SphereGeometry(.75, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#E03E36')); hh.position.y = 4.05; g.add(hh); add(new THREE.BoxGeometry(.9, .08, .7), '#B5251E', 0, 4.2, -.85); break; }
+    case 'jerami': add(new THREE.CylinderGeometry(1.1, 1.1, .12, 16), '#F3C24E', 0, 4.45, 0); add(new THREE.CylinderGeometry(.6, .66, .5, 16), '#F3C24E', 0, 4.7, 0); add(new THREE.CylinderGeometry(.67, .67, .14, 16), '#E03E36', 0, 4.55, 0); break;
+    case 'beanie': { const hh = new THREE.Mesh(new THREE.SphereGeometry(.76, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#5A5F7A')); hh.position.y = 4.05; g.add(hh); break; }
+    case 'mahkota': add(new THREE.CylinderGeometry(.62, .7, .4, 12), '#FFC93C', 0, 4.7, 0); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; add(new THREE.ConeGeometry(.14, .4, 5), '#FFC93C', Math.cos(a) * .6, 5.05, Math.sin(a) * .6); } break;
+  }
+  // accessory
+  switch (LK.acc) {
+    case 'cermin': [-.28, .28].forEach(x => add(new THREE.BoxGeometry(.4, .3, .08), '#1A1B3A', x, 4.05, -.7)); add(new THREE.BoxGeometry(.2, .05, .06), '#1A1B3A', 0, 4.08, -.7); break;
+    case 'beg': add(new THREE.BoxGeometry(1.3, 1.1, .5), '#B5543A', 0, 2.6, .85); break;
+    case 'beg_merayap': add(new THREE.BoxGeometry(1.4, 1.25, .55), '#FFC93C', 0, 2.6, .88); add(new THREE.BoxGeometry(1.42, .4, .6), '#E03E36', 0, 3.1, .88); break;
+    case 'kamera': add(new THREE.BoxGeometry(.55, .38, .3), '#26272E', .6, 2.25, -.62); add(new THREE.BoxGeometry(.12, 1.6, .06), '#26272E', .3, 2.9, -.54, { z: -.35 }); break;
+    case 'selempang': add(new THREE.BoxGeometry(.28, 2.3, 1.08), '#E03E36', 0, 2.5, 0, { z: .62 }); break;
+    case 'lencana_lesen': add(new THREE.BoxGeometry(.36, .36, .1), '#FFC93C', -.5, 3.1, -.53); break;
+  }
+  g.traverse(o => { o.castShadow = true; });
 }
+function buildPlayer() { if (!S.look) S.look = defaultLook(S.watak); dressInto(player, S.look); }
+
+// wardrobe screen: its own little scene, shown before the first arrival and from the bag
+const lookScene = new THREE.Scene(); lookScene.background = new THREE.Color('#2B1650');
+lookScene.add(new THREE.HemisphereLight('#FFE9D0', '#4A2A7A', .9 * Math.PI));
+const lkSun = new THREE.DirectionalLight('#FFFFFF', 1.4 * Math.PI); lkSun.position.set(-6, 10, 8); lookScene.add(lkSun);
+const lkRim = new THREE.DirectionalLight('#7AE2FF', .8 * Math.PI); lkRim.position.set(6, 4, -6); lookScene.add(lkRim);
+const lkPed = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, .35, 24), mat('#3A2A66')); lkPed.position.y = -.18; lookScene.add(lkPed);
+const lkGroup = new THREE.Group(); lookScene.add(lkGroup);
+const lookCam = new THREE.PerspectiveCamera(30, 1, .1, 100);
+let LK = null, lkTab = 'baju', lkRot = .5, lkDrag = null, lkReturn = 'arrive', lkPrevMode = 'title';
+const LKT = [['kulit', 'Kulit'], ['rambut', 'Rambut'], ['baju', 'Baju'], ['seluar', 'Seluar'], ['kepala', 'Kepala'], ['acc', 'Aksesori']];
+const TABKEY = { baju: ['top', TOPS], seluar: ['bottom', BOTTOMS], kepala: ['head', HEADS], acc: ['acc', ACCS], rambut: ['hair', HAIRS] };
+function renderLook(dt) {
+  if (!lkDrag) lkRot += dt * .5;
+  lkGroup.rotation.y = lkRot;
+  const land = W > H * 1.2;
+  lookCam.aspect = W / H; lookCam.fov = land ? 34 : 30;
+  lookCam.position.set(0, land ? 4.0 : 5.0, land ? 12.5 : 27); lookCam.lookAt(0, 2.6, 0);
+  lookCam.setViewOffset(W, H, land ? W * .25 : 0, land ? 0 : H * .24, W, H); lookCam.updateProjectionMatrix();
+  renderer.render(lookScene, lookCam);
+}
+function renderLookUI() {
+  $('lkSex').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.sex === LK.sex));
+  $('lkTabs').innerHTML = LKT.map(([k, n]) => `<button data-t="${k}" class="${k === lkTab ? 'on' : ''}">${n}</button>`).join('');
+  const sw = (list, cur, key) => `<div class="sws">${list.map((c, i) => `<button class="sw ${i === cur ? 'on' : ''}" data-k="${key}" data-i="${i}" style="background:${c}" aria-label="Warna ${i + 1}"></button>`).join('')}</div>`;
+  const chips = (arr, key) => arr.map(it => { const ok = !it.req || it.req(); return `<button class="ch ${LK[key] === it.id ? 'on' : ''} ${ok ? '' : 'lock'}" data-k="${key}" data-id="${it.id}"><i style="background:${it.c || '#8A8FA3'}"></i><b>${it.n}</b>${it.rare ? `<em>${ok ? 'RARE' : '&#128274; RARE'}</em>` : ''}</button>`; }).join('');
+  let h = '';
+  if (lkTab === 'kulit') h = `<h4>Warna kulit</h4>${sw(SKINS, LK.skin, 'skin')}`;
+  else if (lkTab === 'rambut') h = `<h4>Gaya</h4>${chips(HAIRS, 'hair')}<h4>Warna rambut / tudung</h4>${sw(PAL, LK.hc, 'hc')}`;
+  else { const [key, arr] = TABKEY[lkTab]; h = chips(arr, key); }
+  $('lkGrid').innerHTML = h; $('lkGrid').scrollTop = 0;
+}
+function lkApply() { dressInto(lkGroup, LK); renderLookUI(); }
+function openLook(ret) {
+  lkReturn = ret; lkPrevMode = mode; LK = Object.assign({}, defaultLook(S.watak), S.look || {}); lkTab = 'baju';
+  mode = 'look'; $('app').classList.add('looking'); $('look').hidden = false; dressInto(lkGroup, LK); renderLookUI();
+}
+$('lkSex').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const x = b.dataset.sex; LK.sex = x;
+  if (x === 'p' && ['pendek', 'tepi', 'kerinting', 'botak'].includes(LK.hair)) LK.hair = 'panjang';
+  if (x === 'l' && ['tudung', 'panjang', 'ponytail', 'sanggul'].includes(LK.hair)) LK.hair = 'pendek';
+  if (x === 'p' && LK.top === 'melayu') LK.top = 'kurung'; if (x === 'l' && LK.top === 'kurung') LK.top = 'melayu';
+  lkApply();
+};
+$('lkTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; lkTab = b.dataset.t; renderLookUI(); };
+$('lkGrid').onclick = e => {
+  const sb = e.target.closest('.sw'); if (sb) { LK[sb.dataset.k] = +sb.dataset.i; lkApply(); return; }
+  const cb = e.target.closest('.ch'); if (!cb) return;
+  const arr = Object.values(TABKEY).map(v => v[1]).find(a => a.some(x => x.id === cb.dataset.id) && TABKEY[Object.keys(TABKEY).find(k => TABKEY[k][0] === cb.dataset.k)][1] === a);
+  const it = arr && arr.find(x => x.id === cb.dataset.id); if (!it) return;
+  if (it.req && !it.req()) { toast('Rare: ' + it.hint); return; }
+  LK[cb.dataset.k] = it.id; lkApply();
+};
+$('lkRand').onclick = () => {
+  const r = a => a[Math.floor(Math.random() * a.length)], free = a => a.filter(x => !x.req || x.req());
+  LK.skin = Math.floor(Math.random() * SKINS.length); LK.hc = Math.floor(Math.random() * PAL.length); LK.hair = r(HAIRS).id;
+  LK.top = r(free(TOPS)).id; LK.bottom = r(free(BOTTOMS)).id; LK.head = r(free(HEADS)).id; LK.acc = r(free(ACCS)).id; lkApply();
+};
+$('lkDone').onclick = () => {
+  S.look = LK; save(); $('look').hidden = true; $('app').classList.remove('looking'); mode = lkPrevMode;
+  if (lkReturn === 'arrive') showArrival(); else { buildPlayer(); toast('Rupa baru disimpan'); }
+};
+$('look').addEventListener('pointerdown', e => { if (e.target.closest('.lk-panel')) return; lkDrag = { x: e.clientX, r: lkRot }; });
+window.addEventListener('pointermove', e => { if (lkDrag) lkRot = lkDrag.r + (e.clientX - lkDrag.x) * .012; });
+window.addEventListener('pointerup', () => { lkDrag = null; });
 city.add(player);
 const playerRing = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1, 28), new THREE.MeshBasicMaterial({ color: '#FFC93C', transparent: true, opacity: .8 }));
 playerRing.rotation.x = -Math.PI / 2; city.add(playerRing);
 
 const cityLabels = POIS.map(p => ({ p, el: makeLabel(p.name, p.kind, p.sub) }));
+COPS.forEach(c => { const el = makeLabel('Polis Trafik', 'a'); el.style.display = 'none'; copLabels.push({ el, g: c }); });
 cityLabels.forEach(l => l.el.style.display = 'none');
 stateLabels.forEach(l => l.el.style.display = 'none');
 
@@ -520,6 +751,7 @@ const MISSIONS = [
   { k: 'Main quest 1', t: 'Tolong Mek Nab di Pasar Siti Khadijah', target: 'Pasar Siti Khadijah', reward: { bag: true, item: 'Peta lipat KB', kupang: 150 } },
   { k: 'Main quest 2', t: 'Gotong-royong di Masjid Muhammadi', target: 'Masjid Muhammadi', reward: { item: 'Songkok corak wau', kupang: 150 } },
   { k: 'Main quest 3', t: 'Hidupkan Bazar Tok Guru', target: 'Bazar Tok Guru', reward: { item: 'Kain pelikat Bazar', kupang: 200 } },
+  { k: 'Main quest 4', t: 'Ambil ujian lesen di JPJ', target: 'JPJ Kota Bharu', done: () => S.licence, reward: { item: 'Lencana Lesen', kupang: 250 } },
   { k: 'Acara', t: 'Tengok acara di Stadium', target: 'Stadium' },
   { k: 'Teroka', t: 'Lawat Mos Kart', target: 'Mos Kart' },
   { k: 'Bebas', t: 'Kumpul semua cop di Kota Bharu', target: null },
@@ -529,7 +761,7 @@ function updateHUD() {
   const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)]; $('mK').textContent = S.wp ? 'Navigasi' : m.k; $('mT').textContent = S.wp ? 'Ke ' + S.wp : m.t;
 }
 let toastT = 0;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; toastT = 3.2; }
+function toast(msg, secs = 3.2) { const t = $('toast'); t.textContent = msg; t.hidden = false; toastT = secs; }
 function fade(cb) { const f = $('fade'); f.style.opacity = 1; setTimeout(() => { cb(); f.style.opacity = 0; }, 470); }
 
 /* ---------------- landscape play ---------------- */
@@ -554,7 +786,7 @@ matchMedia('(orientation: portrait)').addEventListener('change', checkRotate);
 
 $('startBtn').onclick = () => { wantLandscape(); $('title').hidden = true; $('pick').hidden = false; };
 $('contBtn').onclick = () => { wantLandscape(); $('title').hidden = true; buildPlayer(); spawn(S.arrival); fade(() => goCity()); };
-document.querySelectorAll('#pick .card').forEach(c => c.onclick = () => { S.watak = c.dataset.w; save(); $('pick').hidden = true; showArrival(); });
+document.querySelectorAll('#pick .card').forEach(c => c.onclick = () => { S.watak = c.dataset.w; S.look = null; save(); $('pick').hidden = true; openLook('arrive'); });
 const ARR = [
   { id: 'ecrl', m: 'ECRL', n: 'Stesen Tunjong', ic: '<path d="M6 3h12a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 11h16M7 21l2-3M17 21l-2-3"/>' },
   { id: 'bas', m: 'Bas ekspres', n: 'Terminal Bas Lembah Sireh', ic: '<path d="M5 4h14a1 1 0 0 1 1 1v12H4V5a1 1 0 0 1 1-1zM4 11h16M7 17v3M17 17v3"/>' },
@@ -573,7 +805,7 @@ function goState() {
   mode = 'state'; stateZooming = false; stateZoomT = 0; checkRotate(); $('mini').hidden = true;
   $('hud').hidden = true; $('nav').hidden = false; $('prompt').hidden = true; $('hint').hidden = true;
   $('nKel').classList.add('on'); $('nKB').classList.remove('on');
-  cityLabels.forEach(l => l.el.style.display = 'none');
+  cityLabels.forEach(l => l.el.style.display = 'none'); copLabels.forEach(l => l.el.style.display = 'none');
 }
 function goCity() {
   mode = 'city'; checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
@@ -622,21 +854,29 @@ function openSheet(p) {
   $('sheetIn').innerHTML = `<div class="grab"></div>
     ${vendor ? '<span class="ok">&#10003; Kedai sebenar</span>' : `<span class="ok" style="background:#FFE6A3;color:#7A4A0E">${p.sub}</span>`}
     <div style="font:800 28px/1.05 var(--display)">${p.name}</div>
+    ${(() => { const st = shopStatus(p); return st ? `<div class="stat ${st.kind}">&#9679; ${st.msg}</div>${p.hoursText ? `<div style="font:700 12.5px/1.3 var(--body);color:#7A6E8E">${p.hoursText}</div>` : ''}` : ''; })()}
     ${p.mg ? `<div class="mg"><div class="coin" style="width:46px;height:46px;font-size:18px;border-radius:14px">&#9654;</div><div><div style="font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">${p.isEvent ? 'Acara' : 'Minigame'}</div><div style="font:800 19px/1.15 var(--display)">${p.mg}</div><div style="font:700 13px/1.35 var(--body);color:var(--muted)">${p.desc}</div></div></div>` : `<div style="font:700 15px/1.45 var(--body);color:#5A4E6E">Mercu tanda Kota Bharu. Singgah untuk dapat cop dalam Pasport Merayap.</div>`}
     <div style="font:700 13.5px/1.3 var(--body);color:#5A4E6E">Cop pasport: <b style="color:var(--ink)">${has ? 'Dah dapat' : 'Belum dapat'}</b></div>
-    ${p.mg ? `<button class="btn red" id="playBtn">${p.game === 'grill' ? 'Main sekarang' : 'Main (akan datang)'}</button>` : ''}
+    ${p.mg ? `<button class="btn red" id="playBtn">${p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : 'Main (akan datang)'}</button>` : ''}
     ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
-  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'grill') { closeSheet(); startGrill(p); } else toast(p.mg + ' akan dibuka dalam beta.'); };
+  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('shopBtn')) $('shopBtn').onclick = () => { if (p.url) window.open(p.url, '_blank', 'noopener'); else toast('Laman kedai (Connect Card / Bina Menu) dibuka di sini.'); };
   if ($('dirBtn')) $('dirBtn').onclick = () => toast('Arah ke kedai sebenar dibuka di Google Maps / Waze bila alamat disahkan.');
   $('closeBtn').onclick = closeAll;
 }
 function closeSheet() { $('sheet').hidden = true; }
 function closeAll() { closeSheet(); $('pport').hidden = true; if (mode === 'ui') mode = 'city'; }
+function shopStatus(p) {
+  const hr = p.hours; if (!hr) return null; const t = myMinutes();
+  for (const [a, b] of hr.breaks || []) if (t >= a && t < b) return { open: false, kind: 'brk', msg: 'Rehat azan · sambung ' + fmtMin(b) };
+  if (t >= hr.from && t < hr.to) return { open: true, kind: 'on', msg: 'Buka sekarang · hingga ' + fmtMin(hr.to) };
+  return { open: false, kind: 'off', msg: (t < hr.from ? 'Tutup · buka ' : 'Tutup · buka esok ') + fmtMin(hr.from) };
+}
 function giveStamp(p) {
   if (S.stamps.includes(p.stamp)) return;
+  if (p.gate) { const st = shopStatus(p); if (st && !st.open) { if (!p._w || time - p._w > 25) { p._w = time; toast(p.name + ' tutup sekarang. ' + st.msg + '. Datang masa buka untuk cop.', 4.5); } return; } }
   S.stamps.push(p.stamp); S.kupang += 20; save(); updateHUD(); toast('Cop baru: ' + p.stamp + '  ·  +20 Kupang');
 }
 function openPassport() {
@@ -724,8 +964,8 @@ function collide(x, z) {
 function tick() {
   const dt = Math.min(.05, clock.getDelta()); time += dt;
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
-  const d = new Date(); $('clock').textContent = d.toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
-  const inCity = mode === 'city' || (mode === 'ui' && !$('hud').hidden); if (inCity) renderCity(dt); else renderState(dt);
+  $('clock').textContent = fmtMin(myMinutes()).replace(' tengah hari', ' tgh hari');
+  if (mode === 'look') renderLook(dt); else { const inCity = mode === 'city' || (mode === 'ui' && !$('hud').hidden); if (inCity) renderCity(dt); else renderState(dt); }
   requestAnimationFrame(tick);
 }
 function renderState(dt) {
@@ -762,9 +1002,48 @@ function openBag() {
   const was = mode; mode = 'ui';
   const cells = Array.from({ length: BAG_SLOTS }, (_, i) => S.items[i] ? `<div class="bslot on"><b>${S.items[i]}</b></div>` : `<div class="bslot"></div>`).join('');
   $('bag').innerHTML = S.bag
-    ? `<div class="eyebrow">Inventori</div><div class="tag" style="font-size:32px">Beg Merayap</div><div class="bslots">${cells}</div><div class="small">Barang dalam game sahaja · tiada nilai tunai</div><button class="btn" id="bagClose">Tutup</button>`
-    : `<div class="eyebrow">Inventori</div><div class="tag" style="font-size:30px">Beg berkunci</div><div class="small">Siapkan Main quest 1 di Pasar Siti Khadijah untuk dapat Beg Merayap percuma.</div><button class="btn" id="bagClose">OK</button>`;
-  $('bag').hidden = false; $('bagClose').onclick = () => { $('bag').hidden = true; mode = was === 'ui' ? 'city' : was; };
+    ? `<div class="eyebrow">Inventori</div><div class="tag" style="font-size:32px">Beg Merayap</div><div class="bslots">${cells}</div><div class="small">Barang dalam game sahaja · tiada nilai tunai</div><button class="btn ghost" id="bagLook">Tukar rupa</button><button class="btn" id="bagClose">Tutup</button>`
+    : `<div class="eyebrow">Inventori</div><div class="tag" style="font-size:30px">Beg berkunci</div><div class="small">Siapkan Main quest 1 di Pasar Siti Khadijah untuk dapat Beg Merayap percuma.</div><button class="btn ghost" id="bagLook">Tukar rupa</button><button class="btn" id="bagClose">OK</button>`;
+  $('bag').hidden = false; $('bagLook').onclick = () => { $('bag').hidden = true; mode = was === 'ui' ? 'city' : was; openLook('city'); };
+  $('bagClose').onclick = () => { $('bag').hidden = true; mode = was === 'ui' ? 'city' : was; };
+}
+
+/* ---------------- licence test (JPJ) ---------------- */
+const QUIZ = [
+  { q: 'Lampu isyarat bertukar merah. Apa kau perlu buat?', a: ['Berhenti sebelum garisan henti', 'Pecut supaya sempat lalu', 'Hon dan teruskan', 'Perlahan sedikit sahaja'] },
+  { q: 'Telefon berbunyi masa kau memandu. Yang betul?', a: ['Berhenti di tempat selamat, atau guna hands-free', 'Pegang telefon sambil memandu', 'Taip mesej di lampu merah sahaja', 'Letak telefon di pangkuan'] },
+  { q: 'Siapa yang perlu pakai tali pinggang keselamatan?', a: ['Pemandu dan penumpang', 'Pemandu sahaja', 'Penumpang belakang tidak perlu', 'Hanya di lebuh raya'] },
+  { q: 'Garisan putih tidak putus di tengah jalan bermaksud?', a: ['Dilarang memotong', 'Boleh memotong bila lapang', 'Jalan sehala', 'Kawasan letak kereta'] },
+  { q: 'Ambulans membunyikan siren dari belakang. Apa kau buat?', a: ['Beri laluan dengan selamat', 'Pecut ke depan', 'Berhenti di tengah jalan', 'Abaikan sahaja'] },
+  { q: 'Lorong kecemasan di lebuh raya digunakan untuk?', a: ['Kecemasan sahaja', 'Memotong kenderaan lain', 'Elak kesesakan', 'Berhenti berehat bila-bila'] },
+  { q: 'Sebelum bertolak, apa yang patut disemak?', a: ['Tayar, lampu dan brek', 'Warna kereta', 'Muzik dalam kereta', 'Tiada apa-apa'] },
+  { q: 'Hujan lebat dan jalan licin. Kau patut?', a: ['Perlahankan kenderaan dan jarakkan dari yang di depan', 'Pandu lebih laju supaya cepat sampai', 'Rapat dengan kenderaan di depan', 'Tutup lampu'] },
+];
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function startLicence() {
+  mode = 'ui'; const qs = shuf(QUIZ).slice(0, 5); let i = 0, ok = 0; const el = $('licence'); el.hidden = false;
+  const close = () => { el.hidden = true; mode = 'city'; };
+  const result = () => {
+    const pass = ok >= 4, first = pass && !S.licence;
+    if (pass) { S.licence = true; if (first) { S.kupang += 100; if (!S.items.includes('Lencana Lesen')) S.items.push('Lencana Lesen'); } save(); updateHUD(); }
+    el.innerHTML = `<div class="eyebrow">Ujian lesen (permainan)</div><div class="tag" style="font-size:34px">${pass ? 'Tahniah, lulus!' : 'Belum lulus'}</div>
+      <div class="small">Markah: <b>${ok} / ${qs.length}</b> · lulus bila 4 betul</div>
+      ${pass ? `<div class="small">${first ? 'Lesen dalam game kau aktif · +100 Kupang · Lencana Lesen dibuka (Tukar rupa → Aksesori).' : 'Lesen kau memang dah aktif.'}</div>` : '<div class="small">Baca soalan elok-elok, cuba lagi.</div>'}
+      ${pass ? '' : '<button class="btn" id="lqAgain">Cuba lagi</button>'}<button class="btn ${pass ? '' : 'ghost'}" id="lqClose">Tutup</button>
+      <div class="small" style="max-width:300px;opacity:.7">Ini permainan, bukan ujian JPJ sebenar. Lesen sebenar perlu diambil di JPJ.</div>`;
+    $('lqClose').onclick = close; if ($('lqAgain')) $('lqAgain').onclick = startLicence;
+  };
+  const show = () => {
+    const q = qs[i], opts = shuf(q.a.map((t, k) => ({ t, k })));
+    el.innerHTML = `<div class="eyebrow">Soalan ${i + 1} daripada ${qs.length}</div><div class="tag" style="font-size:26px;max-width:520px">${q.q}</div>
+      <div class="lqo">${opts.map((o, n) => `<button class="btn line" data-k="${o.k}">${o.t}</button>`).join('')}</div>`;
+    el.querySelectorAll('.lqo button').forEach(b => b.onclick = () => {
+      const right = +b.dataset.k === 0; if (right) ok++;
+      b.style.background = right ? '#6EE7A0' : '#FF9A94'; el.querySelectorAll('.lqo button').forEach(x => { x.disabled = true; if (+x.dataset.k === 0) x.style.background = '#6EE7A0'; });
+      setTimeout(() => { i++; i < qs.length ? show() : result(); }, 750);
+    });
+  };
+  show();
 }
 
 /* ---------------- minimap ---------------- */
@@ -815,6 +1094,7 @@ mini.addEventListener('pointerdown', e => {
 });
 
 function renderCity(dt) {
+  skyT -= dt; if (skyT <= 0) { skyT = 10; applySky(); wakafUpdate(); }
   // movement
   if (mode === 'city') {
     let mx = jdx, mz = jdy;
@@ -849,6 +1129,11 @@ function renderCity(dt) {
   nearPOI = mode === 'city' ? best : null;
   $('prompt').hidden = !nearPOI; if (nearPOI) $('enterBtn').textContent = (nearPOI.kind === 'v' ? 'Masuk ' : 'Lihat ') + nearPOI.name;
   cityLabels.forEach(l => placeLabel(l.el, l.p.pos, cityCam, 150));
+  copLabels.forEach(l => { tmpV.copy(l.g.position); tmpV.y = 4.3; placeLabel(l.el, tmpV, cityCam, 70); });
+  copCool = Math.max(0, copCool - dt);
+  if (mode === 'city' && copCool <= 0) for (const c of COPS) if (Math.hypot(c.position.x - player.position.x, c.position.z - player.position.z) < 6) {
+    copCool = 20; toast(S.licence ? 'Polis Trafik: "Lesen mu doh ado? Bagus. Pandu elok-elok, jange laju sangat."' : 'Polis Trafik: "Hoi, jale elok-elok! Nok bawok kereta kena ado lesen. Gi JPJ ambik ujian dulu."', 4.5); break;
+  }
   // mission marker
   const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)]; const mt = m.target && POIS.find(p => p.name === m.target);
   const wpP = S.wp && POIS.find(p => p.name === S.wp); const tgt = wpP || mt;
@@ -856,7 +1141,7 @@ function renderCity(dt) {
   if (tgt) {
     marker.visible = true; marker.position.set(tgt.pos.x, tgt.pos.y + 4 + Math.sin(time * 3) * .8, tgt.pos.z); marker.rotation.y = time * 2;
     const dist = Math.hypot(player.position.x - tgt.at[0], player.position.z - tgt.at[1]); $('mD').textContent = Math.round(dist * 4) + ' m';
-    if (!wpP && dist < tgt.r * .6 && S.mission > 0 && S.mission < MISSIONS.length - 1 && m.target === tgt.name) completeMission(m);
+    if (!wpP && S.mission > 0 && S.mission < MISSIONS.length - 1 && m.target === tgt.name && (m.done ? m.done() : dist < tgt.r * .6)) completeMission(m);
   } else { marker.visible = false; $('mD').textContent = S.stamps.length + '/' + POIS.length; }
   renderer.render(city, cityCam);
 }
@@ -864,4 +1149,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, get mode() { return mode; } };
