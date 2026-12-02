@@ -1427,6 +1427,8 @@ function openProfile() {
   $('pfPP').onclick = () => { close(); openPassport(); };
   snapAvatar().then(url => { const av = $('pfAv'); if (av && url) av.innerHTML = `<img src="${url}" alt="Watak kau">`; });
 }
+// test shortcut: merayap.my/kb/?memancing adds an "Uji memancing" button on the title screen (opens the fishing game straight away)
+if (/[?&]memancing\b/.test(location.search)) { const b = document.createElement('button'); b.className = 'btn red'; b.textContent = 'Uji memancing'; b.onclick = () => startFishing({ need: 0, have: 0, title: 'Ikan', onCatch: f => { S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; sfx.coin(); }, onClose: () => location.reload() }); $('startBtn').before(b); }
 $('nProf').onclick = openProfile; $('profBtn').onclick = openProfile;
 function openBag() {
   const was = mode; mode = 'ui';
