@@ -1,4 +1,4 @@
--- Player numbers: #001 Pengasas, #002-#020 Perintis (invite codes), public players from #021.
+-- Player numbers: #001 Pengasas, Perintis invite codes, public players after the reserved range (see 20261202020000_perintis_50.sql).
 -- Numbers are given only to signed-in (non-anonymous) accounts, e.g. after "Simpan progres dengan Google".
 
 create table public.players (
