@@ -44,6 +44,15 @@ export const sfx = {
   reel() { if (!ac()) return; const t = now(); noise(t, .03, .08, { type: 'bandpass', f0: 2200, f1: 1600, q: 5, a: .002, rel: .025 }); },
   snap() { if (!ac()) return; const t = now(); noise(t, .08, .3, { type: 'highpass', f0: 4000, f1: 2500, a: .002, rel: .07 }); osc('triangle', 300, t + .05, .35, .07, { f1: 110, rel: .3 }); },
   fish() { if (!ac()) return; const t = now(); this.splash(true); [72, 76, 79, 84].forEach((m, i) => osc('triangle', N(m), t + .25 + i * .1, .5, .09, { rel: .4 })); },
+  // kart engine: one saw voice whose pitch follows the speed
+  engineStart() { if (!ac() || this._eng) return; const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0;
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(out); o.start(); o2.start(); g.gain.setTargetAtTime(.05, now(), .2); this._eng = { o, o2, f, g }; },
+  engineSet(v, boost) { const e = this._eng; if (!e) return; const t = now(); e.o.frequency.setTargetAtTime(60 + v * 7.5 + (boost ? 40 : 0), t, .08); e.o2.frequency.setTargetAtTime((60 + v * 7.5) * .5, t, .08); e.f.frequency.setTargetAtTime(500 + v * 45, t, .1); },
+  engineStop() { const e = this._eng; if (!e) return; this._eng = null; const t = now(); e.g.gain.setTargetAtTime(0, t, .1); setTimeout(() => { try { e.o.stop(); e.o2.stop(); } catch (er) {} }, 600); },
+  beep(high = false) { if (!ac()) return; const t = now(); osc('square', high ? 880 : 520, t, high ? .5 : .18, .06, { cutoff: 2400, rel: high ? .4 : .12 }); },
+  boost() { if (!ac()) return; const t = now(); noise(t, .7, .16, { type: 'bandpass', f0: 400, f1: 3200, q: 1.2, a: .05, rel: .5 }); osc('sawtooth', 160, t, .6, .05, { f1: 520, cutoff: 1800 }); },
+  slip() { if (!ac()) return; const t = now(); osc('sine', 900, t, .5, .07, { f1: 260 }); noise(t, .4, .08, { type: 'bandpass', f0: 2500, f1: 900, q: 3, a: .01, rel: .3 }); },
+  hit() { if (!ac()) return; const t = now(); noise(t, .25, .3, { f0: 600, f1: 120, a: .003, rel: .2 }); osc('triangle', 200, t, .3, .1, { f1: 70 }); },
   coin() { if (!ac()) return; const t = now(); osc('square', N(83), t, .08, .04, { cutoff: 3000 }); osc('square', N(88), t + .07, .35, .04, { cutoff: 3000, rel: .3 }); },
   // a passing car: engine hum with a doppler bend, tyre hiss, sometimes a short honk
   car(pan = (Math.random() < .5 ? -1 : 1) * (.3 + Math.random() * .6), vol = 1, honk = Math.random() < .12) {

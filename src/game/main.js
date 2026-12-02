@@ -7,6 +7,7 @@ import * as CH from './chars.js';
 import * as CB from './chibi.js';
 import { sfx } from './sfx.js';
 import { startFishing } from './fishing.js';
+import { startRace } from './kart.js';
 import CHANGELOG from '../data/changelog.json';
 import { music } from './audio.js';
 import { queueSync, loadProgress } from '../lib/sync';
@@ -136,7 +137,7 @@ function resize() {
   W = canvas.clientWidth || window.innerWidth; H = canvas.clientHeight || window.innerHeight;
   renderer.setSize(W, H, false);
   if (cityCam) cityCam.fov = W > H * 1.2 ? 48 : 40;
-  [stateCam, cityCam].forEach(c => { if (c) { c.aspect = W / H; c.updateProjectionMatrix(); } });
+  [stateCam, cityCam].forEach(c => { if (c) { c.aspect = W / H; c.updateProjectionMatrix(); } }); if (typeof raceCtl !== 'undefined' && raceCtl) raceCtl.resize(W, H);
 }
 
 /* ---------------- labels ---------------- */
@@ -537,7 +538,7 @@ const karts = []; let kartPath = null;
   const S = .12, OX = 100, OZ = 8, PX0 = 105, PY0 = 320, tw = p => new THREE.Vector3(OX + (p[0] - PX0) * S, 0, OZ + (p[1] - PY0) * S);
   const ctrl = [[322, 718], [400, 718], [470, 716], [488, 690], [488, 600], [500, 556], [520, 542], [543, 556], [555, 600], [555, 690], [562, 725], [580, 736], [598, 722], [612, 660], [624, 580], [624, 535], [608, 516], [560, 495], [470, 452], [390, 418], [348, 402], [328, 410], [322, 440], [322, 540], [312, 582], [282, 600], [250, 582], [238, 540], [236, 420], [236, 355], [222, 332], [190, 330], [150, 350], [120, 395], [114, 470], [114, 600], [120, 670], [150, 725], [200, 752], [250, 766], [282, 750], [300, 728]].map(tw);
   const curve = new THREE.CatmullRomCurve3(ctrl, true, 'catmullrom', .5), N = Math.round(curve.getLength() / .55), pts = curve.getSpacedPoints(N), tan = pts.map((_, i) => curve.getTangentAt(i / N));
-  kartPath = { len: curve.getLength(), at: u => { const t = ((u % 1) + 1) % 1; return { p: curve.getPointAt(t), d: curve.getTangentAt(t) }; } };
+  kartPath = { pts, tan, N, ds: curve.getLength() / N, W2: 2.5, len: curve.getLength(), at: u => { const t = ((u % 1) + 1) % 1; return { p: curve.getPointAt(t), d: curve.getTangentAt(t) }; } };
   ex(94, 174, 2, 70);
   box(78, .25, 66, '#8FBF5A', 135, .1, 36, { cast: false }); box(80, .3, 1, '#3B2A1C', 135, .15, 69, { cast: false }); // lawn pad
   // ribbons: asphalt, blue/yellow kerbs, white edge lines
@@ -565,7 +566,7 @@ const karts = []; let kartPath = null;
   // gate and the road from the town side
   road(90, 56, 124, 56, 6); sign('LITAR MOS KART >', '#3B82F6', '#FFF7E6', 96, 5.2, 50, 10);
   const x = 72, z = 51; box(8, 3.6, 4, '#FFC93C', x, 1.8, z); sign('MOS KART', '#1A1B3A', '#FFC93C', x, 4.6, z + 2.1, 8); addCol(x, z, 8, 4);
-  poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Lumba Kart', desc: 'Lumba lawan robot di litar Mos Kart, ikut susun atur sebenar. Kumpul item tempatan: kerepok lekor, sambal, wau.', at: [x, z - 17] });
+  poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'kart', mg: 'Lumba Kart', desc: 'Lumba 3 pusingan lawan 3 kart di litar Mos Kart. Condongkan telefon untuk pusing stereng dan kutip kuasa: Sambal Pedas, Kulit Pisang dan Wau Pemburu.', at: [x, z - 17] });
 })();
 // JPJ Kota Bharu: licence test centre. Generic civic building, no official logo or insignia.
 (function () {
@@ -1221,6 +1222,23 @@ function startKstFishing(free) {
       const el = $('talk'); el.hidden = false; el.innerHTML = `<div class="eyebrow">Pak Su Mat</div><div class="tag" style="font-size:26px;max-width:520px">"Alhamdulillah! Cukup ${KST_NEED} ekor. Ini upah mu: 100 pitis. Datanglah makan ikan bakar kat sini."</div><div class="pill" style="font-size:22px"><span class="coin">P</span>+100 pitis</div><button class="btn" id="kOk">Terima kasih</button>`; sfx.coin(); $('kOk').onclick = () => { el.hidden = true; mode = 'city'; toast('Seterusnya: ' + MISSIONS[S.mission].t); }; },
     onClose: () => { mode = 'city'; updateHUD(); } });
 }
+/* ---------------- Mos Kart race ---------------- */
+let raceCtl = null;
+const KART_BOTS = [{ style: 'kn', cv: 'mc', sex: 'l', head: 'topi', acc: 'none' }, { style: 'kk', cv: 'Mage', sex: 'p', head: 'tudung', hj: 7, acc: 'none' }, { style: 'kn', cv: 'fb', sex: 'p', head: 'none', acc: 'none' }];
+function runKart() {
+  if (!kartPath || raceCtl) return; mode = 'kart'; joy.hidden = true; joyId = null; wantLandscape();
+  player.visible = false; playerRing.visible = false; npcs.forEach(n => { n.visible = false; }); karts.forEach(k => { k.visible = false; });
+  ['hud', 'nav', 'mini', 'compass', 'prompt', 'hint'].forEach(id => { const e = $(id); if (e) e.hidden = true; }); cityLabels.forEach(l => l.el.style.display = 'none'); copLabels.forEach(l => l.el.style.display = 'none');
+  raceCtl = startRace({ scene: city, path: kartPath, look: ensureLook(), botLooks: KART_BOTS, buildDriver: async look => { try { const c = await CB.buildChibi(look); return { root: c.root, rig: c.rig }; } catch (e) { return null; } },
+    onFrame: me => { sun.position.set(me.x - 40, 80, me.z + 30); sun.target.position.set(me.x, 0, me.z); },
+    onExit: res => {
+      raceCtl = null; player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); player.position.set(72, 0, 58);
+      if (res && res.reward) { S.kupang += res.reward; const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
+      if (res && res.again) { mode = 'city'; runKart(); return; }
+      if (/[?&]lumba\b/.test(location.search)) { location.reload(); return; }
+      goCity();
+    } });
+}
 function openSheet(p) {
   mode = 'ui'; $('prompt').hidden = true; joy.hidden = true; joyId = null;
   const vendor = p.kind === 'v', has = S.stamps.includes(p.stamp);
@@ -1231,12 +1249,12 @@ function openSheet(p) {
     ${p.mg ? `<div class="mg"><div class="coin" style="width:46px;height:46px;font-size:18px;border-radius:14px">&#9654;</div><div><div style="font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">${p.isEvent ? 'Acara' : 'Minigame'}</div><div style="font:800 19px/1.15 var(--display)">${p.mg}</div><div style="font:700 13px/1.35 var(--body);color:var(--muted)">${p.desc}</div></div></div>` : `<div style="font:700 15px/1.45 var(--body);color:#5A4E6E">Mercu tanda Kota Bharu. Singgah untuk dapat cop dalam Pasport Merayap.</div>`}
     <div style="font:700 13.5px/1.3 var(--body);color:#5A4E6E">Cop pasport: <b style="color:var(--ink)">${has ? 'Dah dapat' : 'Belum dapat'}</b></div>
     ${p.name === 'KST Ikan Bakar' && !S.flags.kstDone ? `<button class="btn red" id="fishBtn">${S.flags.kstAsk ? 'Pancing ikan (' + (S.flags.kstFish || 0) + '/' + KST_NEED + ')' : 'Pak Su Mat nak jumpa mu'}</button>` : ''}
-    ${p.mg ? `<button class="btn ${p.name === 'KST Ikan Bakar' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : 'Main (akan datang)'}</button>` : ''}
+    ${p.mg ? `<button class="btn ${p.name === 'KST Ikan Bakar' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Lumba sekarang' : 'Main (akan datang)'}</button>` : ''}
     ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
     ${p.name === 'KST Ikan Bakar' && S.flags.kstDone ? '<button class="btn line" id="fishFree">Memancing di sungai</button>' : ''}
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
-  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else toast(p.mg + ' akan dibuka dalam beta.'); };
+  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'kart') { closeSheet(); runKart(); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('fishFree')) $('fishFree').onclick = () => { closeSheet(); startKstFishing(true); };
   if ($('shopBtn')) $('shopBtn').onclick = () => { if (p.url) window.open(p.url, '_blank', 'noopener'); else toast('Laman kedai (Connect Card / Bina Menu) dibuka di sini.'); };
@@ -1379,6 +1397,7 @@ function tick() {
   carT -= dt; if (carT <= 0) { carT = 4 + Math.random() * 8; if (mode === 'city' && $('title').hidden) sfx.car(undefined, .8); } // distant traffic now and then
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
   $('clock').textContent = fmtMin(myMinutes()).replace(' tengah hari', ' tgh hari');
+  if (mode === 'kart') { if (raceCtl) { raceCtl.update(dt); renderer.render(city, raceCtl.camera); } requestAnimationFrame(tick); return; }
   if (mode === 'look') renderLook(dt); else { const inCity = mode === 'city' || (mode === 'ui' && !$('hud').hidden); if (inCity) renderCity(dt); else renderState(dt); }
   requestAnimationFrame(tick);
 }
@@ -1454,6 +1473,7 @@ function openProfile() {
   snapAvatar().then(url => { const av = $('pfAv'); if (av && url) av.innerHTML = `<img src="${url}" alt="Watak kau">`; });
 }
 // test shortcut: merayap.my/kb/?memancing adds an "Uji memancing" button on the title screen (opens the fishing game straight away)
+if (/[?&]lumba\b/.test(location.search)) { const b = document.createElement('button'); b.className = 'btn red'; b.textContent = 'Uji lumba kart'; b.onclick = () => { $('title').hidden = true; S.watak = S.watak || 'pelancong'; buildPlayer(); spawn(S.arrival || 'ecrl'); goCity(); runKart(); }; $('startBtn').before(b); }
 if (/[?&]memancing\b/.test(location.search)) { const b = document.createElement('button'); b.className = 'btn red'; b.textContent = 'Uji memancing'; b.onclick = () => startFishing({ need: 0, have: 0, title: 'Ikan', onCatch: f => { S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; sfx.coin(); }, onClose: () => location.reload() }); $('startBtn').before(b); }
 $('nProf').onclick = openProfile; $('profBtn').onclick = openProfile;
 function openBag() {
@@ -1638,4 +1658,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, startKstFishing, kstAsk, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };

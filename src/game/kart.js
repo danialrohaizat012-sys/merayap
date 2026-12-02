@@ -1,0 +1,179 @@
+// Mos Kart racing minigame. It races on the circuit that already sits in the city scene (same centreline as the visible track).
+// A procedural go-kart is built here (no external model needed); the driver is the player's own chibi look.
+// Steering: tilt the phone like a wheel (the angle of gravity inside the screen plane, calibrated when the race starts);
+// fallbacks are holding the left/right side of the screen, or A/D and arrow keys. Throttle is automatic; there is a brake button.
+// Power-ups (Mario-Kart style, Kelantan themed): Sambal Pedas (boost), Kulit Pisang (banana), Wau Pemburu (homing kite).
+import * as THREE from 'three';
+import { sfx } from './sfx.js';
+
+const LAPS = 3, VMAX = 27, ITEMS = { boost: ['Sambal Pedas', '#E03E36', 'Pecut!'], banana: ['Kulit Pisang', '#FFC93C', 'Letak di belakang'], wau: ['Wau Pemburu', '#8E5BD6', 'Hentam kart depan'] };
+const BOTS = [{ n: 'Awang', c: '#1FA5A0', skill: .97 }, { n: 'Mek Yah', c: '#8E5BD6', skill: .93 }, { n: 'Pak Din', c: '#FFC93C', skill: .89 }];
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .6, metalness: .1, flatShading: true }, o));
+
+export function buildKart(color, number = 7) { // faces +X, about 2.5 long; wheels sit on y = 0
+  const g = new THREE.Group(), add = (geo, m, x, y, z, rot) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (rot) o.rotation.set(...rot); o.castShadow = true; g.add(o); return o; };
+  const dark = mat('#26272E'), body = mat(color), steel = mat('#C9C2B6', { metalness: .6, roughness: .35 }), black = mat('#16161E');
+  add(new THREE.BoxGeometry(2.3, .1, 1.35), dark, 0, .3, 0);                              // floor pan
+  [-.62, .62].forEach(z => add(new THREE.BoxGeometry(2.2, .1, .1), steel, 0, .36, z));    // side rails
+  add(new THREE.BoxGeometry(.95, .26, 1.5), body, 1.0, .45, 0).rotation.z = -.12;        // nose
+  add(new THREE.BoxGeometry(.5, .06, 1.7), body, 1.45, .3, 0);                           // front bumper bar
+  [-.8, .8].forEach(z => add(new THREE.BoxGeometry(1.0, .34, .38), body, .05, .48, z * .93)); // side pods
+  add(new THREE.BoxGeometry(.7, .12, .9), black, -.1, .45, 0);                            // seat base
+  add(new THREE.BoxGeometry(.14, .75, .9), black, -.45, .8, 0).rotation.z = .18;         // seat back
+  add(new THREE.BoxGeometry(.14, .12, .95), body, -.47, 1.2, 0);                          // seat top stripe
+  add(new THREE.BoxGeometry(.55, .45, .55), steel, -.95, .6, .22);                        // engine
+  add(new THREE.CylinderGeometry(.06, .06, .8, 8), steel, -1.25, .62, .22, [0, 0, Math.PI / 2]); // exhaust
+  add(new THREE.CylinderGeometry(.09, .09, 1.75, 8), black, -1.2, .35, 0, [Math.PI / 2, 0, 0]);   // rear bumper tube
+  add(new THREE.CylinderGeometry(.045, .045, .75, 6), steel, .5, .85, 0, [0, 0, -1.05]);  // steering column
+  const wheel = add(new THREE.TorusGeometry(.26, .045, 6, 14), black, .22, 1.18, 0, [0, Math.PI / 2 - .3, 0]); wheel.name = 'wheel';
+  const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#FFF7E6'; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill(); x.fillStyle = '#1A1B3A'; x.font = '800 38px "Baloo 2",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(number), 32, 35); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const plate = add(new THREE.CircleGeometry(.3, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), 1.45, .75, 0, [0, Math.PI / 2, 0]); plate.rotation.set(-.2, Math.PI / 2, 0);
+  const wheels = [];
+  [[.98, .28, .88, .28, .22], [.98, .28, -.88, .28, .22], [-.88, .33, .92, .33, .34], [-.88, .33, -.92, .33, .34]].forEach(([x, y, z, r, w], i) => { const grp = new THREE.Group(); grp.position.set(x, y, z); const tire = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 14), black); tire.rotation.x = Math.PI / 2; tire.castShadow = true; grp.add(tire); const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * .5, r * .5, w + .02, 8), steel); hub.rotation.x = Math.PI / 2; grp.add(hub); g.add(grp); wheels.push({ grp, tire, hub, front: i < 2, r }); });
+  g.userData.wheels = wheels; g.userData.wheel = wheel; return g;
+}
+function bananaMesh() { const g = new THREE.Group(); const m = mat('#FFD93C'); for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(.9, .22, .3), m); s.position.set(Math.cos(i - 1) * .2, .2 + i * .02, (i - 1) * .35); s.rotation.y = (i - 1) * .5; g.add(s); } const tip = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, .2), mat('#6B4A2E')); tip.position.set(-.4, .3, 0); g.add(tip); return g; }
+function wauMesh() { const g = new THREE.Group(); const k = new THREE.Mesh(new THREE.OctahedronGeometry(.8, 0), mat('#E03E36', { emissive: '#E03E36', emissiveIntensity: .35 })); k.scale.set(1, 1.5, .25); k.position.y = 1.4; g.add(k); const k2 = new THREE.Mesh(new THREE.OctahedronGeometry(.45, 0), mat('#FFC93C')); k2.scale.set(1, 1.4, .3); k2.position.y = 1.4; g.add(k2); for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.BoxGeometry(.5, .08, .2), mat(i % 2 ? '#7AE2FF' : '#FF7AD9')); t.position.set(-.8 - i * .5, 1.1 - i * .08, 0); g.add(t); } return g; }
+function boxMesh() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#7AE2FF'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#FFF7E6'; x.lineWidth = 8; x.strokeRect(4, 4, 120, 120); x.fillStyle = '#1A1B3A'; x.font = '800 96px "Baloo 2",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: .92 })); }
+
+/** env: { scene, path:{pts,tan,N,ds,W2}, look, buildDriver(look)->Promise<{root,rig}|null>, botLooks[], onFrame(pos), onExit(result) } */
+export function startRace(env) {
+  const { scene, path } = env, N = path.N, pts = path.pts, tan = path.tan, W2 = path.W2;
+  const cam = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, .5, 600), group = new THREE.Group(); scene.add(group);
+  const ang = i => Math.atan2(tan[((i % N) + N) % N].z, tan[((i % N) + N) % N].x);
+  const curv = pts.map((_, i) => { let d = ang(i + 4) - ang(i); d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) / (4 * path.ds); });
+  const at = (idx, lat = 0) => { const i = ((Math.floor(idx) % N) + N) % N, j = (i + 1) % N, f = idx - Math.floor(idx), p = pts[i], q = pts[j], t = tan[i]; return { x: p.x + (q.x - p.x) * f - t.z * lat, z: p.z + (q.z - p.z) * f + t.x * lat, h: ang(i) }; };
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+  // ---- racers: index 0 is the player
+  const racers = []; const mk = (name, color, num, isPlayer, skill, gridIdx, gridLat) => {
+    const k = buildKart(color, num), a = at(gridIdx, gridLat); k.position.set(a.x, 0, a.z); group.add(k);
+    const r = { name, k, isPlayer, skill, x: a.x, z: a.z, h: a.h, v: 0, idx: gridIdx, lat: gridLat, prog: gridIdx, lap: 0, last: gridIdx, spin: 0, boost: 0, item: null, itemT: 5 + Math.random() * 8, lapT: [], finished: false, finT: 0, rig: null, driver: null, wrong: 0, lt: gridLat };
+    racers.push(r); return r;
+  };
+  const gridStart = N - 7;
+  const me = mk('Kau', '#E03E36', 7, true, 1, gridStart, -1.2);
+  BOTS.forEach((b, i) => mk(b.n, b.c, 11 + i * 4, false, b.skill, gridStart + (i % 2 ? 0 : 3) - (i >= 2 ? 3 : 0) + 3, i % 2 ? 1.2 : -1.2));
+  racers.forEach((r, i) => { r.prog = r.idx - N; r.last = r.idx; });
+  Promise.all(racers.map((r, i) => env.buildDriver(i === 0 ? env.look : env.botLooks[(i - 1) % env.botLooks.length]).then(d => { if (!d) return; d.root.position.set(-.3, -.1, 0); d.root.rotation.y = Math.PI / 2; d.root.scale.multiplyScalar(1.1); r.k.add(d.root); r.rig = d.rig; }).catch(() => {})));
+
+  // ---- item boxes, hazards, missiles
+  const boxes = []; [N * .08, N * .3, N * .55, N * .8].forEach(i0 => [-1.5, 0, 1.5].forEach(l => { const m = boxMesh(), a = at(i0, l); m.position.set(a.x, 1.2, a.z); group.add(m); boxes.push({ m, i: i0, lat: l, t: 0 }); }));
+  const hazards = [], missiles = [];
+
+  // ---- UI
+  const ui = document.createElement('div'); ui.id = 'race';
+  ui.innerHTML = `<div class="rtop"><div class="rpos" id="rPos">4/4</div><div class="rlap" id="rLap">Pusingan 1/${LAPS}</div><div class="rtime" id="rTime">0:00.0</div><button class="rx" id="rQuit" aria-label="Keluar">&times;</button></div>
+    <div class="ritem" id="rItem"><b id="rItemN">Tiada item</b><small id="rItemH">Langgar kotak ?</small></div>
+    <div class="rmsg" id="rMsg"></div><div class="rcount" id="rCount"></div><div class="rsp"><i id="rSp"></i></div>
+    <div class="rbtns"><button id="rBrake">BREK</button><button id="rUse">GUNA</button></div>
+    <div class="rstart" id="rStart"><div class="eyebrow">Mos Kart · ${LAPS} pusingan</div><div class="tag" style="font-size:34px">Lumba lawan 3 kart</div><div class="small" style="max-width:420px">Pegang telefon macam stereng dan condongkan ke kiri atau kanan. Langgar kotak ? untuk dapat kuasa. Tekan GUNA atau goncang telefon untuk lepaskan.</div>
+      <button class="btn" id="rGo">Mula dengan gerakan telefon</button><button class="btn ghost" id="rTouch">Guna sentuhan (kiri / kanan skrin)</button></div>
+    <div class="rres" id="rRes" hidden></div><div class="rside l" id="rL"></div><div class="rside r" id="rR"></div>`;
+  document.body.appendChild(ui);
+  const $ = id => ui.querySelector('#' + id);
+  const say = (t, ms = 1400) => { $('rMsg').textContent = t; $('rMsg').style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => { $('rMsg').style.opacity = 0; }, ms); };
+  const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+  // ---- input
+  let steerIn = 0, useMotion = false, brake = false, touchL = false, touchR = false, phi0 = null, phi = 0, started = false, keys = {}, closed = false;
+  const onMotion = e => {
+    const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; const mag = Math.hypot(a.x, a.y, a.z);
+    const p = Math.atan2(-a.x, a.y); if (phi0 === null) phi0 = p; phi = wrap(p - phi0); // rotation of gravity inside the screen plane = how far the "wheel" is turned
+    if (Math.abs(mag - 9.8) > 17 && started && performance.now() - (onMotion.last || 0) > 900) { onMotion.last = performance.now(); useItem(me); } // shake to use the item
+  };
+  const askMotion = async () => { try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) { const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') return false; } if (typeof DeviceMotionEvent === 'undefined') return false; window.addEventListener('devicemotion', onMotion); return true; } catch (e) { return false; } };
+  const begin = async mot => { useMotion = mot ? await askMotion() : false; if (mot && !useMotion) say('Gerakan tak dibenarkan. Guna sentuhan.', 2500); $('rStart').hidden = true; phi0 = null; countdown = 3.2; sfx.engineStart(); (env.onStart || (() => {}))(); if (!useMotion) { $('rL').style.display = 'block'; $('rR').style.display = 'block'; } };
+  $('rGo').onclick = () => begin(true); $('rTouch').onclick = () => begin(false);
+  const hold = (el, f) => { el.addEventListener('pointerdown', e => { e.preventDefault(); f(true); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, () => f(false))); };
+  hold($('rBrake'), v => brake = v); hold($('rL'), v => touchL = v); hold($('rR'), v => touchR = v); $('rUse').onclick = () => useItem(me);
+  const onKey = (e, d) => { keys[e.key.toLowerCase()] = d; if (d && (e.key === ' ' || e.key === 'Enter')) useItem(me); };
+  const kd = e => onKey(e, true), ku = e => onKey(e, false); window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
+
+  // ---- items
+  const rankOf = r => racers.slice().sort((a, b) => b.prog - a.prog).indexOf(r) + 1;
+  function giveItem(r) {
+    if (r.item) return; const rk = rankOf(r), roll = Math.random() * 100;
+    r.item = rk >= 3 ? (roll < 45 ? 'wau' : roll < 80 ? 'boost' : 'banana') : rk === 2 ? (roll < 35 ? 'wau' : roll < 65 ? 'boost' : 'banana') : (roll < 50 ? 'banana' : roll < 80 ? 'boost' : 'wau');
+    if (r.isPlayer) { sfx.coin(); buzz(30); refreshItem(); }
+  }
+  function refreshItem() { const it = me.item, el = $('rItem'); el.classList.toggle('has', !!it); $('rItemN').textContent = it ? ITEMS[it][0] : 'Tiada item'; $('rItemH').textContent = it ? ITEMS[it][2] : 'Langgar kotak ?'; el.style.borderColor = it ? ITEMS[it][1] : ''; }
+  function spinOut(r, why) { if (r.spin > 0 || r.shield) return; r.spin = 1.1; r.v *= .25; if (r.isPlayer) { sfx.slip(); buzz([120, 50, 160]); say(why || 'Tergelincir!'); } }
+  function useItem(r) {
+    if (!r.item || !started) return; const it = r.item; r.item = null; if (r.isPlayer) refreshItem();
+    if (it === 'boost') { r.boost = 1.8; if (r.isPlayer) { sfx.boost(); buzz(80); say('Pecut!'); } }
+    else if (it === 'banana') { const o = at(r.idx - 3, 0), m = bananaMesh(); m.position.set(o.x, .3, o.z); group.add(m); hazards.push({ m, x: o.x, z: o.z, owner: r, life: 40 }); }
+    else if (it === 'wau') { const m = wauMesh(), o = at(r.idx + 2, r.lat); m.position.set(o.x, 0, o.z); group.add(m); missiles.push({ m, p: r.prog + 3, owner: r, life: 4, lat: r.lat }); if (r.isPlayer) say('Wau Pemburu!'); sfx.cast(); }
+  }
+
+  // ---- loop
+  let countdown = -1, raceT = 0, shake = 0, fovT = 60, done = false, wrongT = 0, finishOrder = [];
+  const cpos = new THREE.Vector3(), clook = new THREE.Vector3(); let camH = me.h, camInit = false;
+  function stepPlayer(r, dt) {
+    let s = 0;
+    if (useMotion) { const dz = .06, full = .5; s = Math.abs(phi) < dz ? 0 : Math.sign(phi) * Math.min(1, (Math.abs(phi) - dz) / (full - dz)); } // about 3 to 29 degrees
+    if (touchL || keys['a'] || keys['arrowleft']) s -= 1; if (touchR || keys['d'] || keys['arrowright']) s += 1; s = Math.max(-1, Math.min(1, s));
+    steerIn += (s - steerIn) * Math.min(1, dt * 9);
+    const onTrack = Math.abs(r.lat) < W2 + .75, vmax = (onTrack ? VMAX : 11) + (r.boost > 0 ? 14 : 0);
+    if (r.spin > 0) { r.spin -= dt; r.h += dt * 6; r.v *= 1 - dt * 1.4; }
+    else {
+      if (started) { if (brake) r.v -= 34 * dt; else r.v += (r.v < vmax ? 15 + (r.boost > 0 ? 25 : 0) : -12) * dt; }
+      r.v = Math.max(0, r.v); if (!onTrack && r.v > vmax) r.v -= 20 * dt;
+      const turn = 2.7 * steerIn * Math.min(1, r.v / 6) * Math.max(.35, 1.15 - r.v / 38); r.h += turn * dt; r.v -= Math.abs(steerIn) * r.v * .32 * dt;
+    }
+    r.x += Math.cos(r.h) * r.v * dt; r.z += Math.sin(r.h) * r.v * dt;
+  }
+  function track(r) { // find the nearest centreline sample near the last one and unwrap the lap counter
+    let best = 1e9, bi = r.last; for (let d = -25; d <= 60; d++) { const i = (((Math.round(r.last) + d) % N) + N) % N, p = pts[i], dd = (p.x - r.x) ** 2 + (p.z - r.z) ** 2; if (dd < best) { best = dd; bi = i; } }
+    let di = bi - (((Math.round(r.last)) % N) + N) % N; if (di < -N / 2) di += N; else if (di > N / 2) di -= N; r.prog += di; r.last = bi; r.idx = bi;
+    const p = pts[bi], t = tan[bi]; r.lat = (r.x - p.x) * -t.z + (r.z - p.z) * t.x; r.lap = Math.floor(r.prog / N);
+  }
+  function stepBot(r, dt) {
+    const i = Math.round(r.prog), k = Math.max(curv[((i % N) + N) % N], curv[(((i + 6) % N) + N) % N]);
+    let vt = VMAX * r.skill / (1 + k * 7.5); const diff = r.prog - me.prog; vt *= diff > N * .06 ? .93 : diff < -N * .05 ? 1.07 : 1; if (r.boost > 0) vt += 12;
+    if (r.spin > 0) { r.spin -= dt; r.v *= 1 - dt * 1.4; r.h += dt * 6; } else r.v += Math.max(-24 * dt, Math.min(14 * dt, vt - r.v));
+    if (!started) r.v = 0; r.prog += r.v / path.ds * dt * (r.spin > 0 ? 0 : 1); r.lt += (Math.sin(raceT * .4 + r.skill * 9) * 1.6 - r.lt) * dt * .8; r.lat += (r.lt - r.lat) * Math.min(1, dt * 2);
+    const a = at(r.prog, r.lat); r.x = a.x; r.z = a.z; if (r.spin <= 0) r.h = a.h; r.idx = ((Math.round(r.prog) % N) + N) % N; r.lap = Math.floor(r.prog / N);
+    r.itemT -= dt; if (r.itemT <= 0) { r.itemT = 8 + Math.random() * 8; if (!r.item) giveItem(r); else { const it = r.item; if (it !== 'boost' || Math.random() < .8) useItem(r); } }
+  }
+  function finishCheck(r) { if (!r.finished && r.lap >= LAPS) { r.finished = true; r.finT = raceT; finishOrder.push(r); if (r.isPlayer) { sfx.fish(); say('Tamat!', 2500); } } }
+  function update(dt) {
+    if (closed) return; dt = Math.min(dt, .05);
+    if (countdown > 0) { const prev = Math.ceil(countdown); countdown -= dt; const cur = Math.ceil(Math.max(0, countdown)); const c = $('rCount'); if (cur !== prev || c.textContent === '') { if (cur > 0) { c.textContent = cur; sfx.beep(false); } } if (countdown <= 0) { started = true; c.textContent = 'GO!'; sfx.beep(true); setTimeout(() => { c.textContent = ''; }, 900); } }
+    if (started && !done) raceT += dt;
+    racers.forEach(r => { if (r.boost > 0) r.boost -= dt; if (r.isPlayer) { stepPlayer(r, dt); track(r); } else stepBot(r, dt); });
+    // kart-to-kart bumping
+    for (let a = 0; a < racers.length; a++) for (let b = a + 1; b < racers.length; b++) { const A = racers[a], B = racers[b], dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz); if (d < 2.1 && d > .01) { const push = (2.1 - d) / 2; if (A.isPlayer || A.spin <= 0) { A.x -= dx / d * push; A.z -= dz / d * push; } if (B.isPlayer) { B.x += dx / d * push; B.z += dz / d * push; B.v *= .97; } if (A.isPlayer) A.v *= .97; if (A.isPlayer || B.isPlayer) { shake = .15; buzz(15); } } }
+    // item boxes
+    boxes.forEach(b => { b.m.rotation.y += dt * 2; b.m.position.y = 1.2 + Math.sin(raceT * 3 + b.i) * .15; if (b.t > 0) { b.t -= dt; b.m.visible = b.t <= 0; return; } const a = at(b.i, b.lat); for (const r of racers) if ((r.x - a.x) ** 2 + (r.z - a.z) ** 2 < 2.4) { b.t = 4; b.m.visible = false; giveItem(r); break; } });
+    // hazards and missiles
+    for (let i = hazards.length - 1; i >= 0; i--) { const h = hazards[i]; h.life -= dt; let hit = false; for (const r of racers) if (!(r === h.owner && h.life > 38) && (r.x - h.x) ** 2 + (r.z - h.z) ** 2 < 1.6) { spinOut(r, 'Terpijak kulit pisang!'); hit = true; break; } if (hit || h.life <= 0) { group.remove(h.m); hazards.splice(i, 1); } }
+    for (let i = missiles.length - 1; i >= 0; i--) { const q = missiles[i]; q.life -= dt; q.p += 110 * dt; const tgt = racers.filter(r => r !== q.owner && r.prog + 0 > q.owner.prog - 4).sort((a, b) => a.prog - b.prog).find(r => r.prog > q.p - 20) || null; if (tgt) q.lat += (tgt.lat - q.lat) * Math.min(1, dt * 4); const a = at(q.p, q.lat); q.m.position.set(a.x, 0, a.z); q.m.rotation.y = -a.h; q.m.children[0].rotation.z = Math.sin(raceT * 12) * .2;
+      let hit = null; for (const r of racers) if (r !== q.owner && Math.abs(r.prog - q.p) < 3.2 && Math.abs(r.lat - q.lat) < 2.2) { hit = r; break; } if (hit) { spinOut(hit, 'Kena Wau Pemburu!'); if (hit.isPlayer) { sfx.hit(); } else if (q.owner.isPlayer) { sfx.hit(); say('Kena!'); } }
+      if (hit || q.life <= 0) { group.remove(q.m); missiles.splice(i, 1); } }
+    racers.forEach(finishCheck);
+    // visuals
+    racers.forEach(r => { const k = r.k; k.position.set(r.x, 0, r.z); k.rotation.y = -r.h; const roll = r.isPlayer ? -steerIn * Math.min(1, r.v / 20) * .1 : 0; k.rotation.x = roll; k.userData.wheels.forEach(w => { w.tire.rotation.y += r.v * dt / w.r; w.hub.rotation.y = w.tire.rotation.y; if (w.front) w.grp.rotation.y = -(r.isPlayer ? steerIn : 0) * .45; }); if (k.userData.wheel) k.userData.wheel.rotation.z = (r.isPlayer ? steerIn : 0) * .9; if (r.spin > 0) k.rotation.y = -r.h; if (r.rig) r.rig.mixer.update(dt); });
+    // camera
+    const f = new THREE.Vector3(Math.cos(me.h), 0, Math.sin(me.h)); camH += wrap(me.h - camH) * Math.min(1, dt * 5); const cf = new THREE.Vector3(Math.cos(camH), 0, Math.sin(camH));
+    const want = new THREE.Vector3(me.x - cf.x * 10.5, 5.2, me.z - cf.z * 10.5); if (!camInit) { cpos.copy(want); camInit = true; } cpos.lerp(want, Math.min(1, dt * 6)); cam.position.copy(cpos); if (shake > 0) { shake -= dt; cam.position.y += Math.sin(raceT * 90) * .12; }
+    clook.set(me.x + cf.x * 6, 1.4, me.z + cf.z * 6); cam.lookAt(clook); fovT = me.boost > 0 ? 74 : 58 + me.v * .12; cam.fov += (fovT - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
+    env.onFrame && env.onFrame(me);
+    // hud
+    const rk = rankOf(me); $('rPos').textContent = rk + '/' + racers.length; $('rLap').textContent = 'Pusingan ' + Math.min(LAPS, Math.max(1, me.lap + 1)) + '/' + LAPS; const T = raceT, mm = Math.floor(T / 60); $('rTime').textContent = mm + ':' + (T % 60).toFixed(1).padStart(4, '0'); $('rSp').style.width = Math.min(100, me.v / (VMAX + 14) * 100) + '%'; $('rSp').style.background = me.boost > 0 ? '#FF7AD9' : '#FFC93C';
+    sfx.engineSet(me.v, me.boost > 0);
+    // wrong way
+    const tt = tan[me.idx || 0]; const dotp = Math.cos(me.h) * tt.x + Math.sin(me.h) * tt.z; if (started && dotp < -.3 && me.v > 4) { wrongT += dt; if (wrongT > 1.2) say('ARAH SALAH! Pusing balik', 600); } else wrongT = 0;
+    if (me.finished && !done) { done = true; setTimeout(showResult, 1800); }
+  }
+  function showResult() {
+    const rest = racers.filter(r => !r.finished).sort((a, b) => b.prog - a.prog); const order = finishOrder.concat(rest), place = order.indexOf(me) + 1, reward = [0, 150, 100, 60, 30][place] || 30;
+    const el = $('rRes'); el.hidden = false; const mm = Math.floor(me.finT / 60);
+    el.innerHTML = `<div class="eyebrow">Keputusan</div><div class="tag" style="font-size:44px">${place === 1 ? 'Juara!' : place === 2 ? 'Tempat kedua' : place === 3 ? 'Tempat ketiga' : 'Tempat keempat'}</div><ol class="rlist">${order.map((r, i) => `<li class="${r === me ? 'me' : ''}"><b>${i + 1}</b>${r.name}<span>${r.finished ? mm + ':' + (r.finT % 60).toFixed(1).padStart(4, '0') : 'belum tamat'}</span></li>`).join('')}</ol><div class="pill" style="font-size:22px"><span class="coin">P</span>+${reward} pitis</div><div class="col"><button class="btn" id="rAgain">Lumba lagi</button><button class="btn ghost" id="rDone">Keluar</button></div>`;
+    el.querySelector('#rDone').onclick = () => stop({ place, reward }); el.querySelector('#rAgain').onclick = () => stop({ place, reward, again: true });
+  }
+  function stop(result) { if (closed) return; closed = true; sfx.engineStop(); window.removeEventListener('devicemotion', onMotion); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); scene.remove(group); ui.remove(); env.onExit && env.onExit(result || null); }
+  $('rQuit').onclick = () => stop(null);
+  refreshItem();
+  return { racers, camera: cam, update, stop, resize: (w, h) => { cam.aspect = w / h; cam.updateProjectionMatrix(); } };
+}
