@@ -1,4 +1,4 @@
-import { Box3, Vector3 } from 'three';
+import { Box3, CatmullRomCurve3, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export function loadSedans(cars) {
@@ -15,14 +15,31 @@ export function loadSedans(cars) {
   });
 }
 
-function circlePoint(circle, angle) {
-  return [circle.x + circle.radius * Math.cos(angle), circle.z + circle.radius * Math.sin(angle)];
+// Left-hand approaches connect to clockwise arcs, with return turns away from the island.
+export function roundaboutRoute({ x, z, radius }) {
+  const point = (dx, dz) => new Vector3(x + dx, 0, z + dz);
+  const arc = angles => angles.map(angle => point(radius * Math.cos(angle), radius * Math.sin(angle)));
+  const route = new CatmullRomCurve3([
+    point(-24, -2), point(-14, -2), point(-10, -4),
+    ...arc([-2.4, -2, -1.6, -1.2, -.8]),
+    point(10, -4), point(14, -2), point(24, -2), point(26, 0), point(24, 2),
+    point(14, 2), point(10, 4),
+    ...arc([.74, 1.14, 1.54, 1.94, 2.34]),
+    point(-10, 4), point(-14, 2), point(-24, 2), point(-26, 0),
+  ], true);
+  route.arcLengthDivisions = 300;
+  return route;
 }
 
 function footprint(actor) {
-  const { vehicle, horiz, circle, angle } = actor.userData;
-  if (circle) return [2.2 * Math.abs(Math.sin(angle)) + 1.05 * Math.abs(Math.cos(angle)), 2.2 * Math.abs(Math.cos(angle)) + 1.05 * Math.abs(Math.sin(angle))];
+  const { vehicle, horiz, route } = actor.userData;
+  if (route) return carFootprint(actor.rotation.y);
   return vehicle ? (horiz ? [2.2, 1.05] : [1.05, 2.2]) : [.8, .8];
+}
+
+function carFootprint(yaw) {
+  const x = Math.abs(Math.cos(yaw)), z = Math.abs(Math.sin(yaw));
+  return [2.2 * x + 1.05 * z, 2.2 * z + 1.05 * x];
 }
 
 function overlaps(x, z, rx, rz, other) {
@@ -35,9 +52,10 @@ export function setupTraffic(cars, walkers, blocked) {
   const placed = [];
   for (const actor of actors) {
     const u = actor.userData, [rx, rz] = footprint(actor);
-    if (u.circle) {
-      const [x, z] = circlePoint(u.circle, u.angle);
-      actor.position.set(x, 0, z);
+    if (u.route) {
+      actor.position.copy(u.route.getPointAt(u.progress));
+      const tangent = u.route.getTangentAt(u.progress);
+      actor.rotation.y = Math.atan2(-tangent.z, tangent.x);
       placed.push(actor);
       continue;
     }
@@ -57,15 +75,18 @@ export function setupTraffic(cars, walkers, blocked) {
     update(dt, player, surfaceHeight) {
       for (const actor of placed) {
         const u = actor.userData, [rx, rz] = footprint(actor);
-        if (u.circle) {
-          const next = (u.angle + dt * u.sp / u.circle.radius) % (2 * Math.PI);
-          const [x, z] = circlePoint(u.circle, next);
-          const clearPlayer = Math.abs(x - player.x) >= rx + 1.1 || Math.abs(z - player.z) >= rz + 1.1;
-          if (clearPlayer && !placed.some(other => other !== actor && overlaps(x, z, rx, rz, other))) {
-            actor.position.set(x, 0, z);
-            u.angle = next;
+        if (u.route) {
+          const next = (u.progress + dt * u.sp / u.route.getLength()) % 1;
+          const { x, z } = u.route.getPointAt(next);
+          const tangent = u.route.getTangentAt(next);
+          const yaw = Math.atan2(-tangent.z, tangent.x);
+          const [width, depth] = carFootprint(yaw);
+          const clearPlayer = Math.abs(x - player.x) >= width + 1.1 || Math.abs(z - player.z) >= depth + 1.1;
+          if (clearPlayer && !placed.some(other => other !== actor && overlaps(x, z, width, depth, other))) {
+            actor.position.set(x, surfaceHeight(x, z), z);
+            actor.rotation.y = yaw;
+            u.progress = next;
           }
-          actor.rotation.y = -u.angle - Math.PI / 2;
           continue;
         }
         const step = dt * u.sp * u.dir;

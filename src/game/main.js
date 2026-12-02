@@ -1,7 +1,7 @@
 import { buildKbMall } from './kbMallModel.js';
 import { showMall } from './mall.js';
 import { flowingWater, dressBoats, positionBoat } from './river.js';
-import { setupTraffic, loadSedans } from './traffic.js';
+import { setupTraffic, loadSedans, roundaboutRoute } from './traffic.js';
 import { openPenalties } from './penalties.js';
 // @ts-nocheck
 // MerayapKB game (prototype port). Plain JS module; typed modules live in src/lib.
@@ -503,6 +503,8 @@ function vendorShop(o) {
 // The real mall is southwest of Stadium Sultan Muhammad IV on Jalan Hamzah.
 const mallX = -41, mallZ = 83;
 buildKbMall(city, mallX, mallZ, sign);
+box(7.6, .12, 21, '#CFC3B3', mallX + 8.2, .06, mallZ, { cast: false });
+box(1.1, .13, 21, '#EADDCA', mallX + 11.55, .065, mallZ, { cast: false });
 addCol(mallX, mallZ, 9.7, 23);
 ex(mallX - 5.6, mallX + 5.6, mallZ - 12, mallZ + 12);
 poi({ name: 'KB Mall', kind: 'l', pos: new THREE.Vector3(mallX, 11, mallZ), r: 9, stamp: 'KB Mall', sub: 'Jalan Hamzah · Beli-belah dalam talian', at: [mallX + 7.5, mallZ + 2.1] });
@@ -779,13 +781,14 @@ for (let i = 0; i < 4; i++) {
 let boatsDressed = false;
 // cars
 const cars = [];
+const clockRoute = roundaboutRoute(clockCircle);
 for (let i = 0; i < 10; i++) {
   const c = new THREE.Group(); const body = new THREE.Mesh(new THREE.BoxGeometry(4, 1.3, 2.1), mat(['#E03E36', '#FFFFFF', '#1A1B3A', '#1FA5A0', '#FFC93C'][i % 5])); body.position.y = .95; c.add(body);
   const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 1.9), mat('#BFE7EE')); cab.position.set(-.2, 2, 0); c.add(cab); c.traverse(o => o.castShadow = true);
   const horiz = i % 2 === 0;
   const lane = horiz ? HZ[1 + i % 3] : VX[i % 4 === 1 ? 0 : 2];
   c.userData = { vehicle: true, horiz, line: lane + (i % 4 < 2 ? 2 : -2), sp: 8 + Math.random() * 6, dir: i % 4 < 2 ? 1 : -1 };
-  if (i < 2) Object.assign(c.userData, { circle: clockCircle, angle: i * Math.PI, sp: 5.8 });
+  if (i < 2) Object.assign(c.userData, { route: clockRoute, progress: i * .5, sp: 5.8 });
   city.add(c); cars.push(c);
 }
 // Billboards for rent: tall roadside boards at busy spots (arrival points, main crossings, landmarks).
@@ -1802,6 +1805,12 @@ function renderCity(dt) {
   const off = land ? camOffL.set(0, 22, 27).multiplyScalar(zoom) : camOffP.set(0, 36, 30).multiplyScalar(zoom * (H > W ? 1.55 : 1));
   if (keys['q']) cityYaw -= dt * 1.4; if (keys['e']) cityYaw += dt * 1.4;
   if (yawTween && mode === 'city') { yawTween.t = Math.min(1, yawTween.t + dt / .5); cityYaw = yawTween.a + (yawTween.b - yawTween.a) * (yawTween.t * yawTween.t * (3 - 2 * yawTween.t)); if (yawTween.t >= 1) yawTween = null; }
+  const corridor = Math.max(
+    THREE.MathUtils.smoothstep(30 - Math.hypot(player.position.x - clockCircle.x, player.position.z - clockCircle.z), 0, 22),
+    THREE.MathUtils.smoothstep(34 - Math.hypot(player.position.x - mallX, player.position.z - mallZ), 0, 24)
+  );
+  off.y *= 1 - .45 * corridor;
+  off.z *= 1 - .18 * corridor;
   off.applyAxisAngle(UP, cityYaw); tmpV2.set(0, 0, -(land ? 7 : 2)).applyAxisAngle(UP, cityYaw);
   tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, player.position.y + 2, player.position.z + tmpV2.z);
   if (miniOpen && (frameN++ & 1) === 0) drawMini();
