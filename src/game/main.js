@@ -2,6 +2,7 @@
 // MerayapKB game (prototype port). Plain JS module; typed modules live in src/lib.
 import * as THREE from 'three';
 import KEL from '../data/kelantan.json';
+import MY from '../data/malaysia.json';
 import { queueSync, loadProgress } from '../lib/sync';
 import { supabase, signInWithGoogle, accountInfo, signOut } from '../lib/supabase';
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
@@ -93,15 +94,15 @@ function placeLabel(el, pos, cam, maxDist) {
 const stateScene = new THREE.Scene();
 stateScene.background = C('#0E2242');
 stateScene.fog = new THREE.Fog('#0E2242', 22, 55);
-const stateCam = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+const stateCam = new THREE.PerspectiveCamera(38, 1, 0.1, 500);
 const SK = 0.06; // km -> units
 stateScene.add(new THREE.HemisphereLight('#BFD8FF', '#1A1B3A', .75 * Math.PI));
 const sSun = new THREE.DirectionalLight('#FFE2B0', 1.0 * Math.PI); sSun.position.set(-8, 14, 6); stateScene.add(sSun);
 
-const seaGeo = new THREE.PlaneGeometry(80, 80, 60, 60); seaGeo.rotateX(-Math.PI / 2);
+const seaGeo = new THREE.PlaneGeometry(440, 440, 64, 64); seaGeo.rotateX(-Math.PI / 2);
 const seaBase = seaGeo.attributes.position.array.slice();
 const sea = new THREE.Mesh(seaGeo, mat('#123F66', { roughness: .5, flatShading: true }));
-sea.position.y = -0.05; stateScene.add(sea);
+sea.position.set(35, -0.05, 8); stateScene.add(sea);
 
 function shapeFrom(pts, s, shrink) {
   let cx = 0, cz = 0; pts.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= pts.length; cz /= pts.length;
@@ -118,7 +119,30 @@ function extrude(pts, s, depth, m, shrink = 1) {
   g.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(g, m); mesh.userData.c = new THREE.Vector3(cx, depth, cz); return mesh;
 }
-['Terengganu', 'Pahang', 'Perak'].forEach(n => stateScene.add(extrude(KEL[n], SK, .1, mat('#141D36'))));
+// every other state: real outline, compacted (Borneo moved closer), all undiscovered for now
+const stateMeshes = [];
+Object.entries(MY.states).forEach(([name, st], i) => {
+  const tint = mat(['#16213F', '#1B2850'][i % 2]), small = st.a < 300;
+  st.rings.forEach(r => {
+    const me = extrude(r, SK, small ? .2 : .12, tint); me.userData.name = name; stateScene.add(me); stateMeshes.push(me);
+    stateScene.add(new THREE.LineSegments(new THREE.EdgesGeometry(me.geometry, 30), new THREE.LineBasicMaterial({ color: '#3A4A78' })));
+  });
+});
+// fog banks over the unexplored states: one instanced mesh, cheap on phones
+(function () {
+  const pip = (x, z, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; } return c; };
+  const spots = [];
+  Object.values(MY.states).forEach(st => {
+    if (st.a < 300) return;
+    const r = st.rings.reduce((a, b) => (b.length > a.length ? b : a)), xs = r.map(p => p[0]), zs = r.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    let n = Math.min(14, Math.max(2, Math.round(st.a / 5000))), tries = 0;
+    while (n > 0 && tries++ < 200) { const x = x0 + Math.random() * (x1 - x0), z = z0 + Math.random() * (z1 - z0); if (pip(x, z, r)) { spots.push([x * SK, z * SK]); n--; } }
+  });
+  const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.5, 0), new THREE.MeshStandardMaterial({ color: '#C9D2EA', roughness: 1, flatShading: true, transparent: true, opacity: .34 }), spots.length * 3), o = new THREE.Object3D();
+  spots.forEach(([x, z], i) => { for (let k = 0; k < 3; k++) { o.position.set(x + (k - 1) * .55, .5 + Math.random() * .2, z + (Math.random() - .5) * .4); o.scale.setScalar(.7 + Math.random() * .7); o.updateMatrix(); im.setMatrixAt(i * 3 + k, o.matrix); } });
+  stateScene.add(im);
+})();
 const districtMeshes = {};
 Object.entries(KEL.cells).forEach(([name, pts]) => {
   const isKB = name === 'Kota Bharu';
@@ -165,12 +189,24 @@ Object.entries(KEL.towns).forEach(([name, p]) => {
   const el = isKB ? makeLabel('Kota Bharu · Masuk', 'kb') : makeLabel('&#128274; ' + name, 'x');
   if (isKB) el.querySelector('.b').addEventListener('click', () => enterCity());
   const lo = LABEL_OFF[name] || [0, 0];
-  stateLabels.push({ el, pos: new THREE.Vector3(p[0] * SK + (isKB ? .4 : lo[0]), isKB ? 2.6 : .45, p[1] * SK - (isKB ? .6 : -lo[1])) });
+  stateLabels.push({ el, vis: isKB ? null : z => z < 1.9, pos: new THREE.Vector3(p[0] * SK + (isKB ? .4 : lo[0]), isKB ? 2.6 : .45, p[1] * SK - (isKB ? .6 : -lo[1])) });
 });
-stateLabels.push({ el: makeLabel('&#128274; Terengganu', 'x'), pos: new THREE.Vector3(5.6, .4, -1.2) });
+const SMALL_STATES = ['Putrajaya', 'Labuan', 'Kuala Lumpur', 'Melaka', 'Pulau Pinang', 'Perlis'];
+Object.entries(MY.labels).forEach(([name, p]) => {
+  const isKel = name === 'Kelantan', small = SMALL_STATES.includes(name);
+  const east = name === 'Sabah' || name === 'Sarawak' || name === 'Labuan';
+  stateLabels.push({ el: makeLabel('&#128274; ' + name, 'x'), pos: new THREE.Vector3(p[0] * SK, .45, p[1] * SK), vis: z => east ? z >= .75 && (name !== 'Labuan' || z < lblFar()) : (isKel ? z >= 1.9 : small ? z < 1.6 : z >= .75) && z < lblFar() });
+});
+stateLabels.push({ el: makeLabel('&#128274; Semenanjung', 'x'), pos: new THREE.Vector3(.5, .45, 8), vis: z => z >= lblFar() });
 let stateOrbit = 0;
 const stateTarget = new THREE.Vector3(0.3, 0, -0.2);
 let stateZoomT = 0, stateZooming = false;
+let sz = 1, stateTween = null, stateHinted = false; // sz: state-map zoom (0.55 close to 4.2 whole country)
+const STATE_HOME = new THREE.Vector3(0.3, 0, -0.2), SZ_MIN = .55;
+// zoom that fits the whole (compact) country across the screen width; depends on the phone's shape
+const szFit = () => { const asp = W / H, d = asp < 1 ? 17 / asp : 24; return Math.max(2.2, 114 / (.6887 * d * asp)); };
+const lblFar = () => Math.max(1.9, szFit() * .55); // beyond this zoom, per-state labels give way to one 'Semenanjung' label
+const szMax = () => Math.max(4.2, szFit() * 1.08);
 
 /* ================= CITY (Kota Bharu) ================= */
 const city = new THREE.Scene();
@@ -803,6 +839,7 @@ $('arriveBtn').onclick = () => { wantLandscape(); $('arrive').hidden = true; bui
 
 function goState() {
   mode = 'state'; stateZooming = false; stateZoomT = 0; checkRotate(); $('mini').hidden = true;
+  if (!stateHinted) { stateHinted = true; setTimeout(() => { if (mode === 'state') toast('Seret untuk gerak · cubit untuk zum dekat/jauh', 4); }, 900); }
   $('hud').hidden = true; $('nav').hidden = false; $('prompt').hidden = true; $('hint').hidden = true;
   $('nKel').classList.add('on'); $('nKB').classList.remove('on');
   cityLabels.forEach(l => l.el.style.display = 'none'); copLabels.forEach(l => l.el.style.display = 'none');
@@ -813,10 +850,14 @@ function goCity() {
   if (!S.seenHint) { $('hint').hidden = false; S.seenHint = true; save(); setTimeout(() => $('hint').hidden = true, 6000); }
 }
 function enterCity() { if (mode !== 'state' || stateZooming) return; stateZooming = true; stateZoomT = 0; }
-$('nKel').onclick = () => { if (mode === 'city') fade(goState); };
+$('nKel').onclick = () => { if (mode === 'city') fade(goState); else if (mode === 'state' && !stateZooming) stateTween = { t: 0, p0: stateTarget.clone(), p1: STATE_HOME.clone(), z0: sz, z1: 1 }; };
 $('nKB').onclick = () => { if (mode === 'state') enterCity(); };
 $('nPP').onclick = openPassport; $('ppBtn').onclick = openPassport;
-$('nZoom').onclick = () => { zoom = zoom > 1.2 ? .7 : zoom < .9 ? 1 : 1.5; };
+$('nZoom').onclick = () => {
+  if (mode === 'state') {
+    const fit = szFit(), steps = fit > 3.4 ? [1, 2.8, fit] : [1, fit], z1 = steps.find(v => v > sz * 1.15) || 1;
+    stateTween = { t: 0, p0: stateTarget.clone(), p1: z1 >= fit * .98 ? new THREE.Vector3(31, 0, 8) : z1 > 1.5 ? new THREE.Vector3(.5, 0, 7.5) : STATE_HOME.clone(), z0: sz, z1 }; return;
+  } zoom = zoom > 1.2 ? .7 : zoom < .9 ? 1 : 1.5; };
 
 function spawn(id) {
   const p = POIS.find(q => q.spawn === id) || POIS.find(q => q.spawn === 'ecrl');
@@ -826,22 +867,42 @@ function spawn(id) {
 /* ----- input ----- */
 const keys = {}; window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; }); window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 const joy = $('joy'), knob = joy.querySelector('i'); let joyId = null, jx = 0, jy = 0, jdx = 0, jdy = 0;
+// state map: drag to pan, pinch / wheel to zoom, tap a district or state
+const sPtr = new Map(); let sTap = null, sPinch = null;
+const stateWorldPerPx = () => { const D = Math.hypot(W > H ? 24 * .9 : 17 / (W / H) * .9, W > H ? 24 * .44 : 17 / (W / H) * .44) * sz; return 2 * D * Math.tan(19 * Math.PI / 180) / H; };
+function clampTarget() { stateTarget.x = Math.max(-17, Math.min(86, stateTarget.x)); stateTarget.z = Math.max(-15, Math.min(32, stateTarget.z)); }
 canvas.addEventListener('pointerdown', e => {
-  if (mode === 'state') { stateClick(e); return; }
+  if (mode === 'state' && !stateZooming) {
+    stateTween = null; sPtr.set(e.pointerId, { x: e.clientX, y: e.clientY }); canvas.setPointerCapture(e.pointerId);
+    if (sPtr.size === 1) sTap = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+    else { sTap = null; const [a, b] = [...sPtr.values()]; sPinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: sz }; }
+    return;
+  }
   if (mode !== 'city') return;
   joyId = e.pointerId; jx = e.clientX; jy = e.clientY; jdx = jdy = 0; joy.style.left = jx + 'px'; joy.style.top = jy + 'px'; joy.hidden = false; knob.style.transform = '';
   canvas.setPointerCapture(e.pointerId);
 });
-canvas.addEventListener('pointermove', e => { if (e.pointerId !== joyId) return; let dx = e.clientX - jx, dy = e.clientY - jy; const l = Math.hypot(dx, dy), m = 48; if (l > m) { dx *= m / l; dy *= m / l; } jdx = dx / m; jdy = dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; });
+canvas.addEventListener('pointermove', e => {
+  if (mode === 'state' && sPtr.has(e.pointerId)) {
+    const p = sPtr.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (sPtr.size >= 2 && sPinch) { const [a, b] = [...sPtr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); sz = Math.max(SZ_MIN, Math.min(szMax(), sPinch.z * sPinch.d / Math.max(20, d))); }
+    else if (sPtr.size === 1) { if (sTap && Math.hypot(e.clientX - sTap.x, e.clientY - sTap.y) > 8) sTap.moved = true; const k = stateWorldPerPx(); stateTarget.x -= dx * k; stateTarget.z -= dy * k * 1.11; clampTarget(); }
+    return;
+  }
+  if (e.pointerId !== joyId) return; let dx = e.clientX - jx, dy = e.clientY - jy; const l = Math.hypot(dx, dy), m = 48; if (l > m) { dx *= m / l; dy *= m / l; } jdx = dx / m; jdy = dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; });
 const endJoy = e => { if (e.pointerId !== joyId) return; joyId = null; jdx = jdy = 0; joy.hidden = true; };
-canvas.addEventListener('pointerup', endJoy); canvas.addEventListener('pointercancel', endJoy);
-canvas.addEventListener('wheel', e => { if (mode === 'city') zoom = Math.max(.6, Math.min(1.7, zoom + e.deltaY * .001)); }, { passive: true });
+const endState = e => {
+  if (!sPtr.has(e.pointerId)) return; sPtr.delete(e.pointerId); if (sPtr.size < 2) sPinch = null;
+  if (e.type === 'pointerup' && sTap && !sTap.moved && performance.now() - sTap.t < 500 && sPtr.size === 0) stateClick(e); if (sPtr.size === 0) sTap = null;
+};
+canvas.addEventListener('pointerup', e => { endState(e); endJoy(e); }); canvas.addEventListener('pointercancel', e => { endState(e); endJoy(e); });
+canvas.addEventListener('wheel', e => { if (mode === 'city') zoom = Math.max(.6, Math.min(1.7, zoom + e.deltaY * .001)); else if (mode === 'state') { stateTween = null; sz = Math.max(SZ_MIN, Math.min(szMax(), sz * Math.exp(e.deltaY * .0015))); } }, { passive: true });
 const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
 function stateClick(e) {
   const r = canvas.getBoundingClientRect(); mv.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-  ray.setFromCamera(mv, stateCam); const hit = ray.intersectObjects(Object.values(districtMeshes))[0];
+  ray.setFromCamera(mv, stateCam); const hit = ray.intersectObjects([...Object.values(districtMeshes), ...stateMeshes])[0];
   if (!hit) return; const n = hit.object.userData.name;
-  if (n === 'Kota Bharu') enterCity(); else toast(n + ' belum diterokai. Terokai Kota Bharu dulu.');
+  if (n === 'Kota Bharu') enterCity(); else toast(n + ' belum diterokai. ' + (MY.labels[n] ? 'Terokai semua daerah Kelantan dulu.' : 'Terokai Kota Bharu dulu.'));
 }
 
 /* ----- vendor sheet ----- */
@@ -976,7 +1037,9 @@ function renderState(dt) {
   ring.scale.setScalar(1 + Math.sin(time * 3) * .12); beam.material.opacity = .12 + Math.sin(time * 2) * .05;
   stateOrbit += dt * (mode === 'title' ? .12 : .04);
   const asp = W / H, dist = asp < 1 ? 17 / asp : 24;
-  const base = new THREE.Vector3(Math.sin(stateOrbit * .5) * 1.5, dist * .9, dist * .44);
+  if (stateTween) { stateTween.t = Math.min(1, stateTween.t + dt / .7); const e = stateTween.t * stateTween.t * (3 - 2 * stateTween.t); stateTarget.lerpVectors(stateTween.p0, stateTween.p1, e); sz = stateTween.z0 + (stateTween.z1 - stateTween.z0) * e; if (stateTween.t >= 1) stateTween = null; }
+  stateScene.fog.near = 22 * Math.max(1, sz); stateScene.fog.far = 55 * Math.max(1, sz) + 60;
+  const base = new THREE.Vector3(Math.sin(stateOrbit * .5) * 1.5, dist * .9 * sz, dist * .44 * sz);
   if (stateZooming) {
     stateZoomT += dt / 1.6; const t = Math.min(1, stateZoomT), e = t * t * (3 - 2 * t);
     const to = new THREE.Vector3(kbPos.x, 2.2, kbPos.z + 2.4);
@@ -985,7 +1048,7 @@ function renderState(dt) {
     if (t >= 1 && stateZooming) { stateZooming = false; fade(goCity); }
   } else { stateCam.position.copy(base).add(stateTarget); stateCam.lookAt(stateTarget); }
   renderer.render(stateScene, stateCam);
-  if (mode === 'state') stateLabels.forEach(l => placeLabel(l.el, l.pos, stateCam));
+  if (mode === 'state') stateLabels.forEach(l => { if (l.vis && !l.vis(sz)) { l.el.style.display = 'none'; return; } placeLabel(l.el, l.pos, stateCam); });
 }
 /* ---------------- quests: rewards & bag ---------------- */
 function completeMission(m) {
