@@ -333,8 +333,41 @@ function vendorShop(o) {
 })();
 vendorShop({ x: -16, z: 0, w: 10, d: 9, h: 7, color: '#6B4A3A', sgn: 'NASKEN COFFEE', sgnBg: '#FFF7E6', sgnFg: '#6B4A3A', face: -1, awning: '#6B4A3A' });
 poi({ name: 'Nasken Coffee', kind: 'v', pos: new THREE.Vector3(-16, 12, 0), r: 11, stamp: 'Nasken', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Barista Sibuk', desc: 'Ambil pesanan, bancuh, hidang sebelum pelanggan merajuk.', at: [-16, -7] });
-vendorShop({ x: 22, z: 0, w: 10, d: 9, h: 8, color: '#2B2C5C', sgn: 'MENEY GAMING', sgnBg: '#8E5BD6', sgnFg: '#FFF7E6', face: -1, awning: '#8E5BD6' });
-poi({ name: 'Meney Gaming', kind: 'v', pos: new THREE.Vector3(22, 13, 0), r: 11, stamp: 'Meney Gaming', sub: 'Kedai sebenar', game: 'soon', mg: 'Repair Konsol Kilat', desc: 'Baiki 5 konsol sebelum kedai tutup.', at: [22, -7] });
+// Meney Gaming: first confirmed partner, real brand (lime M mark on ink), used with the owner's permission
+(function () {
+  const x = 22, z = 0, w = 10, d = 9, h = 8, fz = z - d / 2; const INK = '#101711', LIME = '#A7FF1B';
+  box(w - .3, h, d, INK, x, h / 2, z); box(w, .5, d + .4, LIME, x, h + .25, z, { cast: false });
+  box(w - 1.2, 3.6, .12, '#1D3A2A', x, 2, fz - .05, { cast: false }); // glass front
+  box(w - .4, .18, .2, LIME, x, 4.05, fz - .12, { cast: false }); // neon strip
+  // logo signboard (canvas): lime square with M, then MENEY GAMING
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = INK; g.fillRect(0, 0, 1024, 256);
+  g.strokeStyle = LIME; g.lineWidth = 10; g.strokeRect(5, 5, 1014, 246);
+  const rr = (x0, y0, ww, hh, r) => { g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + ww, y0, x0 + ww, y0 + hh, r); g.arcTo(x0 + ww, y0 + hh, x0, y0 + hh, r); g.arcTo(x0, y0 + hh, x0, y0, r); g.arcTo(x0, y0, x0 + ww, y0, r); g.closePath(); };
+  g.shadowColor = LIME; g.shadowBlur = 28; g.fillStyle = LIME; rr(40, 48, 160, 160, 26); g.fill(); g.shadowBlur = 0;
+  g.fillStyle = INK; g.font = '900 140px "Arial Black", Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M', 120, 134);
+  g.textAlign = 'left'; g.fillStyle = '#F4F2EA'; g.shadowColor = LIME; g.shadowBlur = 14; g.font = '900 118px "Arial Black", Impact, sans-serif'; g.fillText('MENEY', 232, 108);
+  g.fillStyle = LIME; g.font = '900 64px "Arial Black", Impact, sans-serif'; g.fillText('GAMING', 236, 196); g.shadowBlur = 0;
+  g.fillStyle = 'rgba(244,242,234,.75)'; g.font = '800 30px Arial, sans-serif'; g.fillText('SELL · BUY · REPAIR', 560, 196);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(w - .6, (w - .6) / 4), new THREE.MeshBasicMaterial({ map: t }));
+  sg.position.set(x, 6.1, fz - .2); sg.rotation.y = Math.PI; city.add(sg);
+  // rooftop billboard facing the game camera (south), so the logo reads from the default view
+  const roof = new THREE.Mesh(new THREE.PlaneGeometry(w + .4, (w + .4) / 4), new THREE.MeshBasicMaterial({ map: t }));
+  roof.position.set(x, h + 2.4, z + 1.5); roof.rotation.x = -.42; city.add(roof);
+  box(w + .8, .3, .3, INK, x, h + .9, z + 1.9, { cast: false }); [-w / 2 + .5, w / 2 - .5].forEach(dx => box(.3, 2.4, .3, INK, x + dx, h + 1.4, z + 2.1, { cast: false }));
+  // blade sign with the M mark
+  const bc = document.createElement('canvas'); bc.width = 128; bc.height = 384; const bg2 = bc.getContext('2d');
+  bg2.fillStyle = INK; bg2.fillRect(0, 0, 128, 384); bg2.fillStyle = LIME; bg2.fillRect(14, 14, 100, 100);
+  bg2.fillStyle = INK; bg2.font = '900 86px "Arial Black", Impact, sans-serif'; bg2.textAlign = 'center'; bg2.textBaseline = 'middle'; bg2.fillText('M', 64, 68);
+  bg2.save(); bg2.translate(64, 252); bg2.rotate(Math.PI / 2); bg2.fillStyle = '#F4F2EA'; bg2.font = '900 56px "Arial Black", Impact, sans-serif'; bg2.fillText('MENEY', 0, 4); bg2.restore();
+  const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace;
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(.2, 3.3, 1.1), [mat(INK), mat(INK), mat(INK), mat(INK), new THREE.MeshBasicMaterial({ map: bt }), new THREE.MeshBasicMaterial({ map: bt })]);
+  blade.position.set(x + w / 2 + .1, 5.2, fz - .7); blade.rotation.y = Math.PI / 2; city.add(blade);
+  const glow = new THREE.PointLight(LIME, 18, 14); glow.position.set(x, 4, fz - 2); city.add(glow);
+  addCol(x, z, w, d);
+})();
+poi({ name: 'Meney Gaming', kind: 'v', pos: new THREE.Vector3(22, 13, 0), r: 11, stamp: 'Meney Gaming', sub: 'Rakan rasmi', game: 'soon', mg: 'Repair Konsol Kilat', desc: 'Game, konsol, aksesori, trade-in dan repair. Buka setiap hari, 12 tengah hari hingga 9 malam. Minigame: baiki 5 konsol sebelum kedai tutup.', url: 'https://meney.my', at: [22, -7] });
 vendorShop({ x: 38, z: 0, w: 9, d: 9, h: 7, color: '#1F6E8C', sgn: 'FIX MOBILE', sgnBg: '#FFF7E6', sgnFg: '#1F6E8C', face: -1, awning: '#1FA5A0' });
 poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, stamp: 'Fix Mobile', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Repair Telefon', desc: 'Buka skru, tukar skrin dan bateri, sebelum masa tamat.', at: [38, -7] });
 // Nasrom showroom
@@ -574,7 +607,7 @@ function openSheet(p) {
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
   if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'grill') { closeSheet(); startGrill(p); } else toast(p.mg + ' akan dibuka dalam beta.'); };
-  if ($('shopBtn')) $('shopBtn').onclick = () => toast('Laman kedai (Connect Card / Bina Menu) dibuka di sini.');
+  if ($('shopBtn')) $('shopBtn').onclick = () => { if (p.url) window.open(p.url, '_blank', 'noopener'); else toast('Laman kedai (Connect Card / Bina Menu) dibuka di sini.'); };
   if ($('dirBtn')) $('dirBtn').onclick = () => toast('Arah ke lokasi sebenar dibuka di Google Maps / Waze bila koordinat disahkan.');
   $('closeBtn').onclick = closeAll;
 }
