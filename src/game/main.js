@@ -817,24 +817,27 @@ function dressInto(g, LK) {
   }
   g.traverse(o => { o.castShadow = true; });
 }
-/* ---- Quaternius CC0 characters (see chars.js) with the box hero as a quick fallback ---- */
+/* ---- chibi CC0 characters (see chibi.js) with the box hero as a quick fallback ---- */
 async function dressModel(g, look) {
   const tok = (g.userData.tok = (g.userData.tok || 0) + 1);
   try {
-    const chibi = look.style === 'kn' || look.style === 'kk', c = await (chibi ? CB.buildChibi(look) : CH.buildChar(look));
-    if (g.userData.tok !== tok) { CH.disposeChar(c); return false; }
-    CH.disposeChar(g.userData.model);
+    const c = await CB.buildChibi(look);
+    if (g.userData.tok !== tok) { CB.disposeChar(c); return false; }
+    CB.disposeChar(g.userData.model);
     while (g.children.length) g.remove(g.children[0]);
-    const mg = new THREE.Group(); c.root.rotation.y = Math.PI; mg.add(c.root); mg.scale.setScalar(chibi ? CB.CHIBI_SCALE[look.style] : CH.SCALE); g.add(mg);
+    const mg = new THREE.Group(); c.root.rotation.y = Math.PI; mg.add(c.root); mg.scale.setScalar(CB.CHIBI_SCALE[look.style]); g.add(mg);
     g.userData.rig = c.rig; g.userData.legs = null; g.userData.model = c; return true;
   } catch (e) { console.warn('[merayap] character model failed, keeping the fallback', e); return false; }
 }
 function newLook(sex, watak) {
-  return Object.assign({ sex, skin: watak === 'pelancong' ? 1 : 3, hc: -1, tc: -1, lc: -1, hj: -1, head: watak === 'pelancong' ? 'jerami' : 'none', acc: watak === 'pelancong' ? 'kamera' : 'beg', skirt: null, tunic: null, style: 'kk', cv: CB.defaultVariant('kk', sex) }, CH.defaults(sex));
+  return { sex, tc: -1, hj: -1, head: watak === 'pelancong' ? 'jerami' : 'none', acc: watak === 'pelancong' ? 'kamera' : 'beg', skirt: null, tunic: null, style: 'kk', cv: CB.defaultVariant('kk', sex) };
 }
-function ensureLook() {
-  if (!S.look || S.look.hs === undefined) { const o = S.look || {}; S.look = newLook(o.sex || 'l', S.watak); if (o.skin !== undefined) S.look.skin = o.skin; if (o.head && CH.HEADWEAR[o.head]) S.look.head = o.head; if (o.acc && CH.ACCESSORIES[o.acc]) S.look.acc = o.acc; }
-  if (S.look.style === undefined) { S.look.style = 'kk'; S.look.cv = CB.defaultVariant('kk', S.look.sex); } // chibi is the default; Realistik stays a choice in the wardrobe
+function ensureLook() { // older saves (realistic style, separate parts) are moved to the chibi look; headwear and accessory are kept
+  const o = S.look;
+  if (!o || (o.style !== 'kn' && o.style !== 'kk')) {
+    S.look = newLook(o && o.sex || 'l', S.watak);
+    if (o) { if (o.head && CH.HEADWEAR[o.head]) S.look.head = o.head; if (o.acc && CH.ACCESSORIES[o.acc]) S.look.acc = o.acc; if (o.tunic && CH.TUNICS[o.tunic]) S.look.tunic = o.tunic; if (o.skirt && CH.KAIN[o.skirt]) S.look.skirt = o.skirt; }
+  }
   return S.look;
 }
 function buildPlayer() { ensureLook(); dressInto(player, defaultLook(S.watak)); dressModel(player, S.look); }
@@ -847,10 +850,8 @@ const lkRim = new THREE.DirectionalLight('#7AE2FF', .8 * Math.PI); lkRim.positio
 const lkPed = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, .35, 24), mat('#3A2A66')); lkPed.position.y = -.18; lookScene.add(lkPed);
 const lkGroup = new THREE.Group(); lookScene.add(lkGroup);
 const lookCam = new THREE.PerspectiveCamera(30, 1, .1, 100);
-let LK = null, lkTab = 'baju', lkRot = .5, lkDrag = null, lkReturn = 'arrive', lkPrevMode = 'title', lkItems = {};
-const LKT = [['gaya', 'Gaya'], ['kulit', 'Kulit'], ['rambut', 'Rambut'], ['baju', 'Baju'], ['seluar', 'Seluar'], ['kasut', 'Kasut'], ['kepala', 'Kepala'], ['acc', 'Aksesori']];
-const CHIBI_TABS = new Set(['gaya', 'baju', 'seluar', 'kepala', 'acc']); // chibi people come whole, so no skin/hair/shoe tabs
-const isChibi = () => LK.style === 'kn' || LK.style === 'kk';
+let LK = null, lkTab = 'gaya', lkRot = .5, lkDrag = null, lkReturn = 'arrive', lkPrevMode = 'title', lkItems = {};
+const LKT = [['gaya', 'Watak'], ['baju', 'Baju'], ['seluar', 'Kain'], ['kepala', 'Kepala'], ['acc', 'Aksesori']];
 const styleItems = () => Object.entries(CB.STYLES).map(([id, n]) => ({ field: 'style', id, n }));
 const variantItems = () => CB.VARIANTS[LK.style].filter(v => !v[2] || v[2] === LK.sex).map(([id, n]) => ({ field: 'cv', id, n }));
 function renderLook(dt) {
@@ -862,30 +863,24 @@ function renderLook(dt) {
   lookCam.setViewOffset(W, H, land ? W * .25 : 0, land ? 0 : H * .24, W, H); lookCam.updateProjectionMatrix();
   renderer.render(lookScene, lookCam);
 }
-const partItems = (slot, field) => CH.PARTS[LK.sex === 'p' ? 'F' : 'M'][slot].map(([id, n, rare]) => ({ field, id, n, rare: !!rare, hint: 'Hadiah acara (akan datang)', req: rare ? () => has(n) : null }));
 const tunicItems = () => Object.entries(CH.TUNICS).map(([id, t]) => ({ field: 'tunic', id, n: t.n, c: t.color, rare: !!t.rare, hint: t.hint, req: t.rare ? (t.perintis ? () => PLAYER && PLAYER.title !== 'Pemain' : () => has(t.item)) : null }));
 const kainItems = () => Object.entries(CH.KAIN).map(([id, k]) => ({ field: 'skirt', id, n: k.n, c: k.color, rare: !!k.rare, hint: k.hint, req: k.rare ? () => has(k.item) : null }));
 const headItems = () => Object.entries(CH.HEADWEAR).map(([id, h]) => ({ field: 'head', id, n: h.n, rare: !!h.rare, hint: h.hint, req: h.rare ? () => has(h.item) : null }));
 const accItems = () => Object.entries(CH.ACCESSORIES).map(([id, a]) => ({ field: 'acc', id, n: a.n, rare: !!a.rare, hint: a.hint, req: a.bag ? () => S.bag : a.licence ? () => S.licence : null }));
 function lkActive(it) {
-  if (it.field === 'style') return (LK.style || 'real') === it.id; if (it.field === 'cv') return LK.cv === it.id;
-  if (it.field === 'bs') return !LK.tunic && LK.bs === it.id; if (it.field === 'ls') return !LK.skirt && LK.ls === it.id;
+  if (it.field === 'style') return LK.style === it.id; if (it.field === 'cv') return LK.cv === it.id;
   if (it.field === 'tunic') return LK.tunic === it.id; if (it.field === 'skirt') return LK.skirt === it.id; return LK[it.field] === it.id || (it.id === 'none' && !LK[it.field]);
 }
 function renderLookUI() {
   $('lkSex').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.sex === LK.sex));
-  if (isChibi() && !CHIBI_TABS.has(lkTab)) lkTab = 'gaya';
-  $('lkTabs').innerHTML = LKT.filter(t => !isChibi() || CHIBI_TABS.has(t[0])).map(([k, n]) => `<button data-t="${k}" class="${k === lkTab ? 'on' : ''}">${n}</button>`).join('');
+  $('lkTabs').innerHTML = LKT.map(([k, n]) => `<button data-t="${k}" class="${k === lkTab ? 'on' : ''}">${n}</button>`).join('');
   lkItems = {};
   const sw = (list, cur, key, asal) => `<div class="sws">${asal ? `<button class="sw asal ${cur < 0 ? 'on' : ''}" data-k="${key}" data-i="-1" aria-label="Warna asal">A</button>` : ''}${list.map((c, i) => `<button class="sw ${i === cur ? 'on' : ''}" data-k="${key}" data-i="${i}" style="background:${c}" aria-label="Warna ${i + 1}"></button>`).join('')}</div>`;
   const chips = arr => arr.map(it => { const ok = !it.req || it.req(); lkItems[it.field + ':' + it.id] = it; return `<button class="ch ${lkActive(it) ? 'on' : ''} ${ok ? '' : 'lock'}" data-f="${it.field}" data-id="${it.id}">${it.c ? `<i style="background:${it.c}"></i>` : ''}<b>${it.n}</b>${it.rare ? `<em>${ok ? 'RARE' : '&#128274; RARE'}</em>` : ''}</button>`; }).join('');
   let h = '';
-  if (lkTab === 'gaya') h = `<h4>Gaya watak</h4>${chips(styleItems())}${isChibi() ? `<h4>Pilih watak</h4>${chips(variantItems())}` : ''}`;
-  else if (lkTab === 'kulit') h = `<h4>Warna kulit</h4>${sw(CH.SKINS, LK.skin, 'skin')}`;
-  else if (lkTab === 'rambut') h = `<h4>Gaya rambut</h4>${chips(partItems('head', 'hs'))}<h4>Warna rambut</h4>${sw(CH.HAIRC, LK.hc, 'hc', true)}`;
-  else if (lkTab === 'baju') h = `${isChibi() ? '' : `<h4>Baju</h4>${chips(partItems('body', 'bs'))}`}<h4>Tradisi & khas</h4>${chips(tunicItems())}<h4>Warna baju</h4>${sw(CH.CLOTH, LK.tc, 'tc', true)}`;
-  else if (lkTab === 'seluar') h = `<h4>Seluar</h4>${chips(partItems('legs', 'ls'))}<h4>Kain</h4>${chips(kainItems())}${isChibi() ? '' : `<h4>Warna seluar</h4>${sw(CH.CLOTH, LK.lc, 'lc', true)}`}`;
-  else if (lkTab === 'kasut') h = `<h4>Kasut</h4>${chips(partItems('feet', 'fs'))}`;
+  if (lkTab === 'gaya') h = `<h4>Gaya</h4>${chips(styleItems())}<h4>Pilih watak</h4>${chips(variantItems())}`;
+  else if (lkTab === 'baju') h = `<h4>Tradisi & khas</h4>${chips(tunicItems())}<h4>Warna baju</h4>${sw(CH.CLOTH, LK.tc, 'tc', true)}`;
+  else if (lkTab === 'seluar') h = `<h4>Kain</h4>${chips(kainItems())}`;
   else if (lkTab === 'kepala') h = `<h4>Penutup kepala</h4>${chips(headItems())}${LK.head === 'tudung' ? `<h4>Warna tudung</h4>${sw(CH.CLOTH, LK.hj, 'hj')}` : ''}`;
   else h = `<h4>Aksesori</h4>${chips(accItems())}`;
   $('lkGrid').innerHTML = h; $('lkGrid').scrollTop = 0;
@@ -895,12 +890,12 @@ function lkApply() {
   dressModel(lkGroup, LK).then(ok => { $('lkBusy').hidden = true; if (!ok && !lkGroup.children.length) dressInto(lkGroup, defaultLook(S.watak)); });
 }
 function openLook(ret) {
-  lkReturn = ret; lkPrevMode = mode; LK = Object.assign({}, ensureLook()); lkTab = 'baju';
+  lkReturn = ret; lkPrevMode = mode; LK = Object.assign({}, ensureLook()); lkTab = 'gaya';
   mode = 'look'; $('app').classList.add('looking'); $('look').hidden = false; lkApply();
 }
 $('lkSex').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.dataset.sex === LK.sex) return; LK.sex = b.dataset.sex;
-  Object.assign(LK, CH.defaults(LK.sex)); LK.tunic = null; LK.skirt = null; if (isChibi()) LK.cv = CB.defaultVariant(LK.style, LK.sex); lkApply();
+  LK.tunic = null; LK.skirt = null; LK.cv = CB.defaultVariant(LK.style, LK.sex); lkApply();
 };
 $('lkTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; lkTab = b.dataset.t; renderLookUI(); };
 $('lkGrid').onclick = e => {
@@ -909,19 +904,16 @@ $('lkGrid').onclick = e => {
   const it = lkItems[cb.dataset.f + ':' + cb.dataset.id]; if (!it) return;
   if (it.req && !it.req()) { toast('Rare: ' + it.hint); return; }
   const f = it.field, v = it.id;
-  if (f === 'style') { LK.style = v; if (v !== 'real') LK.cv = CB.defaultVariant(v, LK.sex); LK.tunic = null; LK.skirt = null; lkApply(); return; }
-  if (f === 'bs') { LK.bs = v; LK.tunic = null; } else if (f === 'ls') { LK.ls = v; LK.skirt = null; }
-  else if (f === 'tunic') { LK.tunic = v; LK.tc = -1; } else if (f === 'skirt') LK.skirt = v;
+  if (f === 'style') { LK.style = v; LK.cv = CB.defaultVariant(v, LK.sex); LK.tunic = null; LK.skirt = null; lkApply(); return; }
+  if (f === 'tunic') { LK.tunic = v; LK.tc = -1; } else if (f === 'skirt') LK.skirt = v;
   else LK[f] = v === 'none' ? (f === 'head' ? 'none' : 'none') : v;
   lkApply();
 };
 $('lkRand').onclick = () => {
   const r = a => a[Math.floor(Math.random() * a.length)], free = a => a.filter(x => !x.req || x.req());
-  if (isChibi()) { const vs = variantItems(); LK.cv = r(vs).id; }
-  LK.skin = Math.floor(Math.random() * CH.SKINS.length); LK.hc = Math.random() < .5 ? -1 : Math.floor(Math.random() * CH.HAIRC.length);
-  LK.hs = r(free(partItems('head', 'hs'))).id; LK.bs = r(free(partItems('body', 'bs'))).id; LK.ls = r(free(partItems('legs', 'ls'))).id; LK.fs = r(free(partItems('feet', 'fs'))).id;
+  LK.style = r(['kn', 'kk']); LK.cv = r(variantItems()).id;
   LK.tunic = Math.random() < .3 ? r(free(tunicItems())).id : null; LK.skirt = Math.random() < .2 ? r(free(kainItems())).id : null;
-  LK.tc = Math.random() < .6 ? Math.floor(Math.random() * CH.CLOTH.length) : -1; LK.lc = Math.random() < .4 ? Math.floor(Math.random() * CH.CLOTH.length) : -1;
+  LK.tc = Math.random() < .6 ? Math.floor(Math.random() * CH.CLOTH.length) : -1;
   LK.head = r(free(headItems())).id; LK.hj = Math.floor(Math.random() * CH.CLOTH.length); LK.acc = r(free(accItems())).id; lkApply();
 };
 $('lkDone').onclick = () => {

@@ -13,7 +13,7 @@ const cache = new Map();
 const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
 const load = f => { if (!cache.has(f)) cache.set(f, loader.loadAsync(`${base}models/chibi/${f}.glb`)); return cache.get(f); };
 
-export const STYLES = { real: 'Realistik', kn: 'Chibi Kenney', kk: 'Chibi KayKit' };
+export const STYLES = { kn: 'Chibi Kenney', kk: 'Chibi KayKit' };
 export const VARIANTS = {
   kn: [['fa', 'Ayu', 'p'], ['fb', 'Bunga', 'p'], ['fc', 'Cahaya', 'p'], ['fd', 'Dara', 'p'], ['fe', 'Elin', 'p'], ['ff', 'Farah', 'p'],
     ['ma', 'Amir', 'l'], ['mb', 'Borhan', 'l'], ['mc', 'Che Mat', 'l'], ['md', 'Danish', 'l'], ['me', 'Esa', 'l'], ['mf', 'Fendi', 'l']],
@@ -93,3 +93,5 @@ export async function buildChibi(look) {
   rig.play = (name, fade = .2) => { if (rig.cur === name || !actions[name]) return; const n = actions[name], o = actions[rig.cur]; n.reset().play(); if (o) o.crossFadeTo(n, fade, false); rig.cur = name; };
   return { root, rig, skel, look, chibi: true };
 }
+
+export function disposeChar(c) { /* models and materials are shared through the loader cache, so there is nothing to free per instance */ void c; }

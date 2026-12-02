@@ -31,3 +31,7 @@ Semua bayaran wang sebenar melalui Stripe. Klien tak pernah tentukan harga atau 
 2. App Merayap Connect (imbas kad, tebus baucar, papan pemuka) di `bisnes.merayap.my`.
 3. Analitik D1/D7 dan corong vendor.
 4. Aset 3D: model CC0 sebagai asas, landmark dan kedai vendor dibuat khas.
+
+## Arkib: watak realistik
+
+Builder realistik (mix-and-match kepala/badan/kaki/kasut Quaternius pada satu rangka) dibuang pada v0.25 kerana game guna watak chibi sahaja. Semuanya kekal dalam git di tag `archive/realistic-characters-v0.24`: `src/game/chars.js` (builder), `public/models/chars/` dan `scripts/build-chars.mjs`. Untuk pulihkan: `git checkout archive/realistic-characters-v0.24 -- public/models/chars scripts/build-chars.mjs src/game/chars.js`, kemudian tambah semula `buildChar` sebagai pilihan gaya dalam `main.js`.
