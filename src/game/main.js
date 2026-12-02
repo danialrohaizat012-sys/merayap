@@ -1,3 +1,4 @@
+import { showMall } from './mall.js';
 import { flowingWater, dressBoats, positionBoat } from './river.js';
 import { setupTraffic, loadSedans } from './traffic.js';
 import { openPenalties } from './penalties.js';
@@ -492,6 +493,11 @@ function vendorShop(o) {
   sign(sgn, sgnBg, sgnFg, x, h - 1.4, z + face * (d / 2 + .12), Math.min(w - .5, 10), face > 0 ? 0 : Math.PI);
   addCol(x, z, w, d); ex(x - w / 2, x + w / 2, z - d / 2, z + d / 2);
 }
+// A mall storefront facing the east-west road, with a recessed upper storey.
+vendorShop({ x: -10, z: 20, w: 20, d: 10, h: 7, color: '#CFB48F', sgn: 'KB MALL', sgnBg: '#482941', sgnFg: '#FFF7DF', face: 1, awning: '#883E58' });
+box(17, 3, 8, '#87ADB6', -10, 9, 19);
+box(18, .5, 9, '#EAD9BC', -10, 10.75, 19);
+poi({ name: 'KB Mall', kind: 'l', pos: new THREE.Vector3(-10, 12, 20), r: 9, stamp: 'KB Mall', sub: 'Beli-belah dalam talian', at: [-10, 28] });
 // KST Ikan Bakar — riverside stall
 (function () {
   const x = -41, z = 16; ex(-48, -34, 4, 28);
@@ -1396,7 +1402,7 @@ function openSheet(p) {
     ${vendor ? '<span class="ok">&#10003; Kedai sebenar</span>' : `<span class="ok" style="background:#FFE6A3;color:#7A4A0E">${p.sub}</span>`}
     <div style="font:800 28px/1.05 var(--display)">${p.name}</div>
     ${(() => { const st = shopStatus(p); return st ? `<div class="stat ${st.kind}">&#9679; ${st.msg}</div>${p.hoursText ? `<div style="font:700 12.5px/1.3 var(--body);color:#7A6E8E">${p.hoursText}</div>` : ''}` : ''; })()}
-    ${p.mg ? `<div class="mg"><div class="coin" style="width:46px;height:46px;font-size:18px;border-radius:14px">&#9654;</div><div><div style="font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">${p.isEvent ? 'Acara' : 'Minigame'}</div><div style="font:800 19px/1.15 var(--display)">${p.mg}</div><div style="font:700 13px/1.35 var(--body);color:var(--muted)">${p.desc}</div></div></div>` : `<div style="font:700 15px/1.45 var(--body);color:#5A4E6E">Mercu tanda Kota Bharu. Singgah untuk dapat cop dalam Pasport Merayap.</div>`}
+    ${p.name === 'KB Mall' ? '<div id="mallCatalog"></div>' : p.mg ? `<div class="mg"><div class="coin" style="width:46px;height:46px;font-size:18px;border-radius:14px">&#9654;</div><div><div style="font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">${p.isEvent ? 'Acara' : 'Minigame'}</div><div style="font:800 19px/1.15 var(--display)">${p.mg}</div><div style="font:700 13px/1.35 var(--body);color:var(--muted)">${p.desc}</div></div></div>` : `<div style="font:700 15px/1.45 var(--body);color:#5A4E6E">Mercu tanda Kota Bharu. Singgah untuk dapat cop dalam Pasport Merayap.</div>`}
     <div style="font:700 13.5px/1.3 var(--body);color:#5A4E6E">Cop pasport: <b style="color:var(--ink)">${has ? 'Dah dapat' : 'Belum dapat'}</b></div>
     ${p.name === 'KST Ikan Bakar' && !S.flags.kstDone ? `<button class="btn red" id="fishBtn">${S.flags.kstAsk ? 'Pancing ikan (' + (S.flags.kstFish || 0) + '/' + KST_NEED + ')' : 'Pak Su Mat nak jumpa mu'}</button>` : ''}
     ${p.mg ? `<button class="btn ${p.name === 'KST Ikan Bakar' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'penalties' ? 'Buka acara stadium' : p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Lumba sekarang' : 'Main (akan datang)'}</button>` : ''}
@@ -1405,6 +1411,7 @@ function openSheet(p) {
     ${p.name === 'KST Ikan Bakar' && S.flags.kstDone ? '<button class="btn line" id="fishFree">Memancing di sungai</button>' : ''}
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
+  if (p.name === 'KB Mall') showMall($('mallCatalog'));
   if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'kart') { closeSheet(); runKart(); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
