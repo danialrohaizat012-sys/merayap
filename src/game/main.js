@@ -11,7 +11,7 @@ const fmt = n => n.toLocaleString('en-US');
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'merayapkb-v1';
-let S = { kupang: 1250, stamps: [], watak: null, arrival: null, mission: 0 };
+let S = { kupang: 1250, stamps: [], watak: null, arrival: null, mission: 0, bag: false, items: [], wp: null };
 try { const raw = localStorage.getItem(SAVE_KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} queueSync(S); };
 if (S.watak) $('contBtn').hidden = false;
@@ -49,9 +49,11 @@ const C = (h) => new THREE.Color(h);
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0, flatShading: true }, o));
 
 let W = 1, H = 1;
+const camOffL = new THREE.Vector3(), camOffP = new THREE.Vector3();
 function resize() {
   W = canvas.clientWidth || window.innerWidth; H = canvas.clientHeight || window.innerHeight;
   renderer.setSize(W, H, false);
+  if (cityCam) cityCam.fov = W > H * 1.2 ? 48 : 40;
   [stateCam, cityCam].forEach(c => { if (c) { c.aspect = W / H; c.updateProjectionMatrix(); } });
 }
 
@@ -268,7 +270,7 @@ function poi(o) { POIS.push(o); return o; }
   const top = new THREE.Mesh(new THREE.ConeGeometry(7.8, 4, 8), mat('#1FA5A0')); top.position.set(x, 14.4, z); top.castShadow = true; city.add(top);
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.PI / 8; box(2.4, 3, .3, '#7A1F2B', x + Math.cos(a) * 11.6, 1.6, z + Math.sin(a) * 11.6, { cast: false }).rotation.y = -a + Math.PI / 2; }
   addCol(x, z, 22, 22);
-  poi({ name: 'Pasar Besar', kind: 'l', pos: new THREE.Vector3(x, 19, z), r: 16, stamp: 'Pasar', sub: 'Mercu tanda', at: [x, z + 15] });
+  poi({ name: 'Pasar Siti Khadijah', kind: 'l', pos: new THREE.Vector3(x, 19, z), r: 16, stamp: 'Pasar', sub: 'Main quest', at: [x, z + 15] });
 })();
 // Masjid
 (function () {
@@ -278,7 +280,7 @@ function poi(o) { POIS.push(o); return o; }
   dome.position.set(x, 7.8, z); dome.castShadow = true; city.add(dome);
   [[-9, -8], [9, -8]].forEach(([dx, dz]) => { box(1.8, 16, 1.8, '#FFFDF5', x + dx, 8, z + dz); const c = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3, 8), mat('#E8B13A')); c.position.set(x + dx, 17.5, z + dz); c.castShadow = true; city.add(c); });
   addCol(x, z, 20, 18);
-  poi({ name: 'Masjid', kind: 'l', pos: new THREE.Vector3(x, 22, z), r: 14, stamp: 'Masjid', sub: 'Mercu tanda', at: [x, z + 12] });
+  poi({ name: 'Masjid Muhammadi', kind: 'l', pos: new THREE.Vector3(x, 22, z), r: 14, stamp: 'Masjid', sub: 'Main quest', at: [x, z + 12] });
 })();
 // Terminal Bas Lembah Sireh
 (function () {
@@ -365,8 +367,25 @@ const karts = [];
   addCol(x, z, 8, 4);
   poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Lumba Kart', desc: 'Lumba lawan robot, kumpul item tempatan: kerepok lekor, sambal, wau.', at: [x, z - 17] });
 })();
+// Bazar Tok Guru: open-air stalls under coloured awnings
+(function () {
+  const x = -10, z = 51; ex(-26, 6, 36, 66);
+  box(30, .3, 24, '#E9DCB7', x, .15, z, { cast: false });
+  const aw = ['#E03E36', '#1FA5A0', '#FFC93C', '#7A3E7E'];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+    const sx = x - 10.5 + c * 7, sz = z - 6 + r * 7;
+    box(4.6, 1.1, 2.2, '#C98B4E', sx, .7, sz); // counter
+    [[-2.2, -1.4], [2.2, -1.4], [-2.2, 1.4], [2.2, 1.4]].forEach(([dx, dz]) => box(.25, 3.2, .25, '#5A3A1E', sx + dx, 1.6, sz + dz, { cast: false }));
+    box(5.4, .35, 3.6, aw[(r + c) % 4], sx, 3.3, sz);
+  }
+  box(.8, 7, .8, '#7A1F2B', x - 9, 3.5, z - 12.5); box(.8, 7, .8, '#7A1F2B', x + 9, 3.5, z - 12.5); box(19.6, 1.4, .8, '#7A1F2B', x, 7.4, z - 12.5);
+  sign('BAZAR TOK GURU', '#FFC93C', '#1A1B3A', x, 7.4, z - 13, 16);
+  addCol(x, z, 28, 22);
+  poi({ name: 'Bazar Tok Guru', kind: 'l', pos: new THREE.Vector3(x, 12, z), r: 16, stamp: 'Bazar Tok Guru', sub: 'Main quest', at: [x, z - 16] });
+})();
+
 // fill blocks
-fillBlock(-26, 6, -4, 28); fillBlock(14, 46, -4, 28); fillBlock(14, 46, -68, -52); fillBlock(-26, 6, 36, 66);
+fillBlock(-26, 6, -4, 28); fillBlock(14, 46, -4, 28); fillBlock(14, 46, -68, -52);
 for (let x = 58; x <= 90; x += 11) [-62, 80, 90].forEach(z => { if (!isEx(x, z)) house(x, z); });
 for (let x = 58; x <= 90; x += 11) if (!isEx(x, -58)) house(x, -58);
 // west bank kampung (Tumpat direction) + riverbank palms
@@ -446,14 +465,16 @@ let mode = 'title'; // title | state | city | ui
 let zoom = 1;
 const MISSIONS = [
   { k: 'Misi pertama', t: 'Cari KST Ikan Bakar di tepi sungai', target: 'KST Ikan Bakar' },
-  { k: 'Misi Mak', t: 'Singgah Pasar Besar', target: 'Pasar Besar' },
+  { k: 'Main quest 1', t: 'Tolong Mek Nab di Pasar Siti Khadijah', target: 'Pasar Siti Khadijah', reward: { bag: true, item: 'Peta lipat KB', kupang: 150 } },
+  { k: 'Main quest 2', t: 'Gotong-royong di Masjid Muhammadi', target: 'Masjid Muhammadi', reward: { item: 'Songkok corak wau', kupang: 150 } },
+  { k: 'Main quest 3', t: 'Hidupkan Bazar Tok Guru', target: 'Bazar Tok Guru', reward: { item: 'Kain pelikat Bazar', kupang: 200 } },
   { k: 'Acara', t: 'Tengok acara di Stadium', target: 'Stadium' },
   { k: 'Teroka', t: 'Lawat Mos Kart', target: 'Mos Kart' },
   { k: 'Bebas', t: 'Kumpul semua cop di Kota Bharu', target: null },
 ];
 function updateHUD() {
   $('kupang').textContent = fmt(S.kupang); $('ppN').textContent = S.stamps.length + '/' + POIS.length;
-  const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)]; $('mK').textContent = m.k; $('mT').textContent = m.t;
+  const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)]; $('mK').textContent = S.wp ? 'Navigasi' : m.k; $('mT').textContent = S.wp ? 'Ke ' + S.wp : m.t;
 }
 let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; toastT = 3.2; }
@@ -494,13 +515,13 @@ function showArrival() {
 $('arriveBtn').onclick = () => { wantLandscape(); $('arrive').hidden = true; buildPlayer(); spawn(S.arrival); goState(); toast('Kelantan masih dalam kabus. Mula di Kota Bharu.'); };
 
 function goState() {
-  mode = 'state'; stateZooming = false; stateZoomT = 0; checkRotate();
+  mode = 'state'; stateZooming = false; stateZoomT = 0; checkRotate(); $('mini').hidden = true;
   $('hud').hidden = true; $('nav').hidden = false; $('prompt').hidden = true; $('hint').hidden = true;
   $('nKel').classList.add('on'); $('nKB').classList.remove('on');
   cityLabels.forEach(l => l.el.style.display = 'none');
 }
 function goCity() {
-  mode = 'city'; checkRotate(); $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
+  mode = 'city'; checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
   stateLabels.forEach(l => l.el.style.display = 'none'); updateHUD();
   if (!S.seenHint) { $('hint').hidden = false; S.seenHint = true; save(); setTimeout(() => $('hint').hidden = true, 6000); }
 }
@@ -671,6 +692,73 @@ function renderState(dt) {
   renderer.render(stateScene, stateCam);
   if (mode === 'state') stateLabels.forEach(l => placeLabel(l.el, l.pos, stateCam));
 }
+/* ---------------- quests: rewards & bag ---------------- */
+function completeMission(m) {
+  const r = m.reward || {};
+  if (r.kupang) S.kupang += r.kupang;
+  if (r.bag && !S.bag) S.bag = true;
+  if (r.item && !S.items.includes(r.item)) S.items.push(r.item);
+  S.mission++; save(); updateHUD();
+  if (r.bag) { toast('Beg Merayap percuma! Inventori dibuka.'); setTimeout(openBag, 900); }
+  else toast('Quest selesai' + (r.item && S.bag ? ' · ' + r.item + ' masuk beg' : '') + '. Seterusnya: ' + MISSIONS[S.mission].t);
+}
+const BAG_SLOTS = 8;
+function openBag() {
+  const was = mode; mode = 'ui';
+  const cells = Array.from({ length: BAG_SLOTS }, (_, i) => S.items[i] ? `<div class="bslot on"><b>${S.items[i]}</b></div>` : `<div class="bslot"></div>`).join('');
+  $('bag').innerHTML = S.bag
+    ? `<div class="eyebrow">Inventori</div><div class="tag" style="font-size:32px">Beg Merayap</div><div class="bslots">${cells}</div><div class="small">Barang dalam game sahaja · tiada nilai tunai</div><button class="btn" id="bagClose">Tutup</button>`
+    : `<div class="eyebrow">Inventori</div><div class="tag" style="font-size:30px">Beg berkunci</div><div class="small">Siapkan Main quest 1 di Pasar Siti Khadijah untuk dapat Beg Merayap percuma.</div><button class="btn" id="bagClose">OK</button>`;
+  $('bag').hidden = false; $('bagClose').onclick = () => { $('bag').hidden = true; mode = was === 'ui' ? 'city' : was; };
+}
+
+/* ---------------- minimap ---------------- */
+const mini = $('miniC'), mctx = mini.getContext('2d');
+const MB = { x0: -96, x1: 96, z0: -80, z1: 100 };
+let miniOpen = false, frameN = 0;
+try { miniOpen = localStorage.getItem('merayap_mini') === '1'; } catch (e) {}
+function setMini(open) {
+  miniOpen = open; $('mini').hidden = !open; $('mapBtn').classList.toggle('on', open);
+  try { localStorage.setItem('merayap_mini', open ? '1' : '0'); } catch (e) {}
+  if (open) drawMini();
+}
+$('mapBtn').onclick = () => setMini(!miniOpen);
+$('bagBtn').onclick = openBag;
+$('miniX').onclick = () => setMini(false);
+const mx2 = x => (x - MB.x0) / (MB.x1 - MB.x0) * mini.width, mz2 = z => (z - MB.z0) / (MB.z1 - MB.z0) * mini.height;
+const KIND = { v: '#E03E36', l: '#FFC93C', a: '#1FA5A0' };
+function drawMini() {
+  const c = mctx, w = mini.width, h = mini.height;
+  c.fillStyle = '#7FB069'; c.fillRect(0, 0, w, h);
+  c.strokeStyle = '#3FA9C4'; c.lineWidth = w * .07; c.beginPath();
+  for (let z = MB.z0; z <= MB.z1; z += 6) { const px = mx2(riverX(z)), pz = mz2(z); z === MB.z0 ? c.moveTo(px, pz) : c.lineTo(px, pz); } c.stroke();
+  c.strokeStyle = '#E9E4F2'; c.lineWidth = w * .022;
+  HZ.forEach(z => { c.beginPath(); c.moveTo(mx2(-48), mz2(z)); c.lineTo(mx2(92), mz2(z)); c.stroke(); });
+  VX.forEach(x => { c.beginPath(); c.moveTo(mx2(x), mz2(-72)); c.lineTo(mx2(x), mz2(96)); c.stroke(); });
+  const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)], tgtName = S.wp || m.target;
+  POIS.forEach(p => {
+    const px = mx2(p.at[0]), pz = mz2(p.at[1]), got = S.stamps.includes(p.stamp);
+    if (p.name === tgtName) { c.strokeStyle = '#FFF7E6'; c.lineWidth = 3; c.beginPath(); c.arc(px, pz, w * .055 + Math.sin(time * 5) * 2, 0, 7); c.stroke(); }
+    c.fillStyle = KIND[p.kind] || '#FFF'; c.beginPath(); c.arc(px, pz, w * .03, 0, 7); c.fill();
+    c.lineWidth = 2; c.strokeStyle = got ? '#FFF7E6' : '#1A1B3A'; c.stroke();
+  });
+  const px = mx2(player.position.x), pz = mz2(player.position.z), a = player.rotation.y;
+  c.save(); c.translate(px, pz); c.rotate(-a); c.fillStyle = '#FFF7E6'; c.strokeStyle = '#1A1B3A'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(0, -w * .05); c.lineTo(w * .035, w * .035); c.lineTo(-w * .035, w * .035); c.closePath(); c.fill(); c.stroke(); c.restore();
+  const t = POIS.find(p => p.name === tgtName);
+  $('miniT').textContent = t ? (S.wp ? 'Navigasi: ' : 'Misi: ') + t.name : 'Ketik tempat untuk navigasi';
+}
+mini.addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  const r = mini.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
+  const wx = MB.x0 + u * (MB.x1 - MB.x0), wz = MB.z0 + v * (MB.z1 - MB.z0);
+  let best = null, bd = 18; POIS.forEach(p => { const d = Math.hypot(p.at[0] - wx, p.at[1] - wz); if (d < bd) { bd = d; best = p; } });
+  if (!best) return;
+  S.wp = S.wp === best.name ? null : best.name; save(); updateHUD();
+  toast(S.wp ? 'Navigasi ke ' + best.name + ': ikut penanda kuning' : 'Navigasi dibatalkan, kembali ke misi');
+  drawMini();
+});
+
 function renderCity(dt) {
   // movement
   if (mode === 'city') {
@@ -687,8 +775,11 @@ function renderCity(dt) {
   }
   playerRing.position.set(player.position.x, .18, player.position.z); playerRing.material.opacity = .55 + Math.sin(time * 4) * .25;
   // camera
-  const off = new THREE.Vector3(0, 36, 30).multiplyScalar(zoom * (H > W ? 1.55 : 1));
-  tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 5)); cityCam.lookAt(player.position.x, 2, player.position.z - 2);
+  // portrait: high and far so more of the street fits; landscape: lower and closer, looking ahead
+  const land = W > H * 1.2;
+  const off = land ? camOffL.set(0, 22, 27).multiplyScalar(zoom) : camOffP.set(0, 36, 30).multiplyScalar(zoom * (H > W ? 1.55 : 1));
+  tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 5)); cityCam.lookAt(player.position.x, 2, player.position.z - (land ? 7 : 2));
+  if (miniOpen && (frameN++ & 1) === 0) drawMini();
   sun.position.set(player.position.x - 40, 80, player.position.z + 30); sun.target.position.copy(player.position);
   // ambient life
   const sp = cSeaGeo.attributes.position.array; for (let i = 0; i < sp.length; i += 3) sp[i + 1] = cSeaBase[i + 1] + Math.sin(cSeaBase[i] * .08 + time * 1.3) * .35; cSeaGeo.attributes.position.needsUpdate = true;
@@ -704,11 +795,13 @@ function renderCity(dt) {
   $('prompt').hidden = !nearPOI; if (nearPOI) $('enterBtn').textContent = (nearPOI.kind === 'v' ? 'Masuk ' : 'Lihat ') + nearPOI.name;
   cityLabels.forEach(l => placeLabel(l.el, l.p.pos, cityCam, 150));
   // mission marker
-  const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)]; const tgt = m.target && POIS.find(p => p.name === m.target);
+  const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)]; const mt = m.target && POIS.find(p => p.name === m.target);
+  const wpP = S.wp && POIS.find(p => p.name === S.wp); const tgt = wpP || mt;
+  if (wpP && Math.hypot(player.position.x - wpP.at[0], player.position.z - wpP.at[1]) < wpP.r * .6) { toast('Sampai: ' + wpP.name); S.wp = null; save(); updateHUD(); }
   if (tgt) {
     marker.visible = true; marker.position.set(tgt.pos.x, tgt.pos.y + 4 + Math.sin(time * 3) * .8, tgt.pos.z); marker.rotation.y = time * 2;
     const dist = Math.hypot(player.position.x - tgt.at[0], player.position.z - tgt.at[1]); $('mD').textContent = Math.round(dist * 4) + ' m';
-    if (dist < tgt.r * .6 && S.mission > 0 && S.mission < MISSIONS.length - 1 && m.target === tgt.name) { S.mission++; save(); updateHUD(); toast('Misi selesai! Misi baru: ' + MISSIONS[S.mission].t); }
+    if (!wpP && dist < tgt.r * .6 && S.mission > 0 && S.mission < MISSIONS.length - 1 && m.target === tgt.name) completeMission(m);
   } else { marker.visible = false; $('mD').textContent = S.stamps.length + '/' + POIS.length; }
   renderer.render(city, cityCam);
 }

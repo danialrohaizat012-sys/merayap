@@ -134,6 +134,20 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
   #sheet .in{width:min(560px,100%);max-height:92vh;overflow-y:auto}
 }
+#mini{position:absolute;z-index:11;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 118px);width:168px;background:var(--night);border:3px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+#mini canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer}
+#mini .mh{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 9px;font:800 11px/1.2 var(--body);color:var(--cream)}
+#mini .mh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mini .mh button{border:0;background:rgba(255,255,255,.12);color:var(--cream);width:26px;height:26px;border-radius:8px;font:800 13px/1 var(--body);cursor:pointer}
+#mapBtn.on{background:var(--gold);color:var(--ink)}
+.bslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(420px,100%)}
+#bag{z-index:45}
+.bslot{height:72px;min-width:0;overflow:hidden;border-radius:16px;border:3px dashed rgba(255,247,230,.3);display:flex;align-items:center;justify-content:center;padding:6px;text-align:center}
+.bslot.on{border:3px solid var(--gold);background:rgba(255,201,60,.14)}.bslot b{font:800 12px/1.2 var(--body)}
+@media (orientation:landscape) and (max-height:520px){
+  #mini{top:auto;right:auto;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:180px}
+  .bslot{height:58px}
+}
 @media (prefers-reduced-motion:reduce){.btn,.ticket{transition:none}}
 </style>
 </head>
@@ -147,11 +161,14 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
     <div class="row">
       <div class="pill"><span class="coin">K</span><span id="kupang">1,250</span></div>
       <div class="pill p2" id="clock">--:--</div>
-      <button class="pill p2 chip" id="ppBtn" style="margin-left:auto;background:var(--red);box-shadow:0 4px 0 var(--red-d)">Pasport <span id="ppN">0</span></button>
+      <button class="pill p2 chip" id="mapBtn" aria-label="Buka atau tutup peta mini" style="margin-left:auto">Peta</button>
+      <button class="pill p2 chip" id="bagBtn" aria-label="Beg">Beg</button>
+      <button class="pill p2 chip" id="ppBtn" style="background:var(--red);box-shadow:0 4px 0 var(--red-d)">Pasport <span id="ppN">0</span></button>
     </div>
     <div class="mission" id="mission"><div><div class="k" id="mK">Misi</div><div class="t" id="mT">—</div></div><div class="d" id="mD"></div></div>
   </div>
 
+  <div id="mini" hidden><canvas id="miniC" width="240" height="225" aria-label="Peta mini Kota Bharu"></canvas><div class="mh"><span id="miniT">Ketik tempat untuk navigasi</span><button id="miniX" aria-label="Tutup peta">✕</button></div></div>
   <div id="hint" hidden>Seret di skrin (atau WASD) untuk berjalan</div>
   <div id="joy" hidden><i></i></div>
   <div id="prompt" hidden><button class="btn red" id="enterBtn">Masuk</button></div>
@@ -204,6 +221,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <div id="grill" class="ov" hidden></div>
   <div id="result" class="ov res" hidden></div>
   <div id="pport" class="ov res" hidden></div>
+  <div id="bag" class="ov res" hidden></div>
   <div id="toast" hidden></div>
   <div id="rotate" hidden role="dialog" aria-label="Pusing telefon">
     <div class="ph" aria-hidden="true"></div>
