@@ -515,6 +515,9 @@ function fade(cb) { const f = $('fade'); f.style.opacity = 1; setTimeout(() => {
 
 /* ---------------- landscape play ---------------- */
 const touch = matchMedia('(pointer: coarse)').matches;
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const installed = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+if (isIOS && !installed) { $('iosTip').hidden = false; $('rotIos').hidden = false; }
 let rotSkipped = false;
 function wantLandscape() {
   if (!touch) return;

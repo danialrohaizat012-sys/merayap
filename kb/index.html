@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/kb/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Merayap KB">
+<link rel="apple-touch-icon" href="/kb/icon-192.png">
 <title>Main Merayap KB</title>
 <meta name="description" content="Merayap Kota Bharu dalam 3D. Siapkan quest, tolong NPC, singgah kedai sebenar. Percuma, terus dari browser.">
 <meta name="theme-color" content="#1A1B3A">
@@ -120,21 +126,32 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 #rotate b{font:800 28px/1.1 var(--display)}
 #rotate p{margin:0;color:var(--muted);font:700 15px/1.4 var(--body);max-width:300px}
 .ov{overflow-y:auto}
+.iostip{background:rgba(255,201,60,.14);border:2px solid rgba(255,201,60,.5);border-radius:14px;padding:8px 12px;max-width:340px}
 @media (orientation:landscape) and (max-height:520px){
   .ov{justify-content:flex-start;padding-top:14px;padding-bottom:14px}
   #title .logo b{font-size:56px}#title .tag{font-size:20px}
   .cards{grid-template-columns:repeat(2,minmax(0,1fr));width:min(720px,100%)}
-  #hud{flex-direction:row;align-items:flex-start;gap:10px;padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
-  #hud .row{flex:1}
-  .mission{max-width:300px;padding:6px 10px}.mission .t{font-size:14px}
-  #nav{left:auto;top:50%;bottom:auto;transform:translateY(-50%);grid-template-columns:1fr;width:68px;padding:6px}
-  #nav button{padding:8px 0}
-  #prompt{bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
-  #hint{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
-  #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
+  /* compact HUD: one row, leaves room for the side rail on the right */
+  #hud{flex-direction:row;align-items:flex-start;gap:8px;padding-top:calc(env(safe-area-inset-top,0px) + 6px);padding-right:calc(max(10px,env(safe-area-inset-right,0px)) + 62px);padding-left:max(10px,env(safe-area-inset-left,0px))}
+  #hud .row{flex:0 1 auto;gap:6px;flex-wrap:nowrap}
+  .pill{padding:4px 9px 4px 4px;font-size:14px;white-space:nowrap}.pill.p2{padding:7px 9px;font-size:12px;white-space:nowrap}
+  .coin{width:22px;height:22px;font-size:11px}
+  #clock{display:none}
+  .mission{flex:1 1 auto;min-width:0;max-width:340px;padding:5px 9px;border-width:2px;border-radius:14px;box-shadow:0 3px 0 var(--ink)}
+  .mission .k{font-size:9.5px}.mission .t{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mission .d{font-size:11px}
+  .mission>div:first-child{min-width:0}
+  /* side rail: icons only, fits short screens */
+  #nav{left:auto;right:max(10px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 6px);bottom:auto;transform:none;grid-template-columns:1fr;width:52px;padding:5px;gap:4px;border-radius:18px}
+  #nav button{padding:8px 0;font-size:0;gap:0}
+  #nav button svg{width:20px;height:20px}
+  #prompt{bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+  #prompt .btn{height:44px;font-size:15px;padding:0 16px}
+  #hint{display:none}
+  #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 62px);font-size:12.5px;padding:8px 12px}
   #sheet .in{width:min(560px,100%);max-height:92vh;overflow-y:auto}
   #sheet .in>*{flex-shrink:0}
 }
+@media (orientation:portrait) and (max-width:440px){#clock{display:none}.pill.p2{padding:8px 10px;font-size:13px;white-space:nowrap}#hud .row{gap:6px}}
 #mini{position:absolute;z-index:11;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 118px);width:168px;background:var(--night);border:3px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 4px 0 rgba(0,0,0,.35)}
 #mini canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer}
 #mini .mh{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 9px;font:800 11px/1.2 var(--body);color:var(--cream)}
@@ -146,7 +163,8 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .bslot{height:72px;min-width:0;overflow:hidden;border-radius:16px;border:3px dashed rgba(255,247,230,.3);display:flex;align-items:center;justify-content:center;padding:6px;text-align:center}
 .bslot.on{border:3px solid var(--gold);background:rgba(255,201,60,.14)}.bslot b{font:800 12px/1.2 var(--body)}
 @media (orientation:landscape) and (max-height:520px){
-  #mini{top:auto;right:auto;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:180px}
+  #mini{top:auto;right:auto;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:min(160px,28vw)}
+  #mini .mh{padding:3px 4px 3px 7px}#mini .mh button{width:22px;height:22px}
   .bslot{height:58px}
 }
 @media (prefers-reduced-motion:reduce){.btn,.ticket{transition:none}}
@@ -198,6 +216,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
         <div class="small" id="perintisMsg" role="status" aria-live="polite"></div>
       </form>
     </div>
+    <div class="small iostip" id="iosTip" hidden>iPhone: tekan <b>Kongsi</b> → <b>Add to Home Screen</b> untuk main skrin penuh.</div>
     <div class="small" style="margin-top:8px">Prototaip beta · BinaLab</div>
   </div>
 
@@ -228,6 +247,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
     <div class="ph" aria-hidden="true"></div>
     <b>Pusing telefon</b>
     <p>Merayap lebih best dalam paparan melintang: skrin lebih luas, kawalan lebih selesa.</p>
+    <p id="rotIos" hidden>iPhone: tambah ke Home Screen untuk buang bar Safari.</p>
     <button class="linkbtn" id="rotSkip">Main menegak juga</button>
   </div>
   <div id="fade"></div>
