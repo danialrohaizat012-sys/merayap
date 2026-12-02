@@ -70,7 +70,7 @@ export async function buildChibi(look) {
   if (look.vest) { put(mk(cyl(bw * 1.08, bw * 1.1, (shoulder - waist) * .8), '#D8F23C', tcx, (shoulder + waist) / 2, tcz), torsoBone); put(mk(cyl(bw * 1.12, bw * 1.12, (shoulder - waist) * .12), '#F4F1E8', tcx, (shoulder + waist) / 2, tcz), torsoBone); }
   const tun = look.tunic && TUNICS[look.tunic] ? TUNICS[look.tunic] : null;
   if (tun) {
-    const col = look.tc >= 0 && !tun.fixed ? CLOTH[look.tc] : tun.color, f = Math.min(tun.len, 1.1) / 1.1, bh = shoulder - waist, lowY = waist - bh * .9 * f, h = shoulder + bh * .04 - lowY, w0 = bw * 1.12, w1 = bw * (1.1 + .25 * f);
+    const col = look.tc >= 0 && !tun.fixed ? CLOTH[look.tc] : tun.color, f = Math.min(tun.len, 1.1) / 1.1, bh = shoulder - waist, lowY = waist - bh * .5 * f, h = shoulder - bh * .06 - lowY, w0 = bw * .98, w1 = bw * (1 + .22 * f);
     put(mk(cyl(w0, w1, h, 20), col, tcx, lowY + h / 2, tcz), torsoBone);
     if (tun.trim && tun.len > 0) put(mk(cyl(w1 + .005, w1 + .005, Hm * .02, 20), tun.trim, tcx, lowY + Hm * .01, tcz), torsoBone);
     if (tun.stripe && tun.trim) put(mk(new THREE.BoxGeometry(bw * .3, h * .85, bw * 2.4), tun.trim, tcx, lowY + h * .5, tcz), torsoBone);
