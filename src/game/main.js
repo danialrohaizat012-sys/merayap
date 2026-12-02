@@ -114,10 +114,14 @@ music.onChange(syncSnd); syncSnd(music.muted);
 function setQual(q, persist = true) { QUAL = q; if (persist) { try { localStorage.setItem('merayap_q', q); } catch (e) {} } renderer.setPixelRatio(q === 'rendah' ? 1 : Math.min(window.devicePixelRatio || 1, 1.75)); renderer.shadowMap.enabled = q !== 'rendah'; sun.castShadow = q !== 'rendah'; [city, stateScene, lookScene].forEach(sc => sc.traverse(o => { if (o.material) [].concat(o.material).forEach(x => x.needsUpdate = true); })); if (typeof resize === 'function') resize(); $('qLine').textContent = 'Grafik: ' + (q === 'rendah' ? 'rendah (telefon ringan)' : 'biasa') + ' · ketik untuk tukar'; }
 $('qLine').onclick = () => setQual(QUAL === 'rendah' ? 'biasa' : 'rendah');
 $('nSnd').onclick = () => music.toggle(); $('sndLine').onclick = () => music.toggle();
-window.addEventListener('pointerdown', () => { music.start(); sfx.unlock(); }, { once: true, capture: true });
+function wakeAudio() {
+  if (!music.muted && music.ctx?.state !== 'running') music.start();
+  sfx.unlock();
+}
+window.addEventListener('click', wakeAudio, true);
 // every button, card and chip gets a soft tap sound
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('button, .btn, .ch, .card, .ticket, .sw'); if (!t || t.disabled) return; if (t.id === 'arriveBtn') sfx.coin(); else if (/close|Close|Rawak|back/.test(t.id + ' ' + t.className)) sfx.back(); else sfx.click(); }, true);
-window.addEventListener('keydown', () => music.start(), { once: true, capture: true });
+window.addEventListener('keydown', wakeAudio, true);
 const nightNow = () => { const t = myMinutes(); return t < 390 || t >= 1170; };
 setInterval(() => music.setMood(nightNow() ? 'night' : 'day'), 15000);
 
