@@ -513,16 +513,16 @@ poi({ name: 'Nasken Coffee', kind: 'v', pos: new THREE.Vector3(-16, 12, 0), r: 1
   box(w - .3, h, d, INK, x, h / 2, z); box(w, .5, d + .4, LIME, x, h + .25, z, { cast: false });
   box(w - 1.2, 3.6, .12, '#1D3A2A', x, 2, fz - .05, { cast: false }); // glass front
   box(w - .4, .18, .2, LIME, x, 4.05, fz - .12, { cast: false }); // neon strip
-  // logo signboard (canvas): lime square with M, then MENEY GAMING
+  // Share one high-contrast sign texture between the storefront and roof.
   const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
   g.fillStyle = INK; g.fillRect(0, 0, 1024, 256);
   g.strokeStyle = LIME; g.lineWidth = 10; g.strokeRect(5, 5, 1014, 246);
   const rr = (x0, y0, ww, hh, r) => { g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + ww, y0, x0 + ww, y0 + hh, r); g.arcTo(x0 + ww, y0 + hh, x0, y0 + hh, r); g.arcTo(x0, y0 + hh, x0, y0, r); g.arcTo(x0, y0, x0 + ww, y0, r); g.closePath(); };
   g.shadowColor = LIME; g.shadowBlur = 28; g.fillStyle = LIME; rr(40, 48, 160, 160, 26); g.fill(); g.shadowBlur = 0;
   g.fillStyle = INK; g.font = '900 140px "Arial Black", Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M', 120, 134);
-  g.textAlign = 'left'; g.fillStyle = '#F4F2EA'; g.shadowColor = LIME; g.shadowBlur = 14; g.font = '900 118px "Arial Black", Impact, sans-serif'; g.fillText('MENEY', 232, 108);
-  g.fillStyle = LIME; g.font = '900 64px "Arial Black", Impact, sans-serif'; g.fillText('GAMING', 236, 196); g.shadowBlur = 0;
-  g.fillStyle = 'rgba(244,242,234,.75)'; g.font = '800 30px Arial, sans-serif'; g.fillText('SELL · BUY · REPAIR', 560, 196);
+  g.textAlign = 'center'; g.fillStyle = '#F4F2EA';
+  g.font = '900 108px "Arial Black", Impact, sans-serif';
+  g.fillText('MENEY GAMING', 602, 131, 754);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(w - .6, (w - .6) / 4), new THREE.MeshBasicMaterial({ map: t }));
   sg.position.set(x, 6.1, fz - .2); sg.rotation.y = Math.PI; city.add(sg);
@@ -540,6 +540,8 @@ poi({ name: 'Nasken Coffee', kind: 'v', pos: new THREE.Vector3(-16, 12, 0), r: 1
   blade.position.set(x + w / 2 + .1, 5.2, fz - .7); blade.rotation.y = Math.PI / 2; city.add(blade);
   const glow = new THREE.PointLight(LIME, 18, 14); glow.position.set(x, 4, fz - 2); city.add(glow);
   addCol(x, z, w, d);
+  // Keep the building footprint and its entrance approach clear of generated shops.
+  ex(x - w / 2, x + w / 2, fz - 3, z + d / 2);
 })();
 poi({ name: 'Meney Gaming', kind: 'v', pos: new THREE.Vector3(22, 13, 0), r: 11, stamp: 'Meney Gaming', sub: 'Rakan rasmi', game: 'soon', mg: 'Repair Konsol Kilat', desc: 'Game, konsol, aksesori, trade-in dan repair. Buka setiap hari, 12 tengah hari hingga 9 malam. Minigame: baiki 5 konsol sebelum kedai tutup.', url: 'https://meney.my', hours: { from: 720, to: 1260 }, hoursText: 'Setiap hari, 12 tengah hari hingga 9 malam.', at: [22, -7] });
 vendorShop({ x: 38, z: 0, w: 9, d: 9, h: 7, color: '#1F6E8C', sgn: 'FIX MOBILE', sgnBg: '#FFF7E6', sgnFg: '#1F6E8C', face: -1, awning: '#1FA5A0' });
@@ -598,6 +600,8 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 // Mos Kart circuit, laid out from the club's concept plan (V2, 2 Dis 2026): start straight at the bottom, a small inner hairpin,
 // a long diagonal, a deep U and a big sweeping left side. Plan pixels are mapped to world units; tracing is approximate (plan has no scale).
 const karts = []; let kartPath = null;
+// Advertising bays on the outer verges, away from the bends and the entry road.
+const kartAdBays = [[135, 14], [147, 12], [105, 66], [158, 66]];
 (function () {
   const S = .12, OX = 100, OZ = 8, PX0 = 105, PY0 = 320, tw = p => new THREE.Vector3(OX + (p[0] - PX0) * S, 0, OZ + (p[1] - PY0) * S);
   const ctrl = [[322, 718], [400, 718], [470, 716], [488, 690], [488, 600], [500, 556], [520, 542], [543, 556], [555, 600], [555, 690], [562, 725], [580, 736], [598, 722], [612, 660], [624, 580], [624, 535], [608, 516], [560, 495], [470, 452], [390, 418], [348, 402], [328, 410], [322, 440], [322, 540], [312, 582], [282, 600], [250, 582], [238, 540], [236, 420], [236, 355], [222, 332], [190, 330], [150, 350], [120, 395], [114, 470], [114, 600], [120, 670], [150, 725], [200, 752], [250, 766], [282, 750], [300, 728]].map(tw);
@@ -615,21 +619,21 @@ const karts = []; let kartPath = null;
   const W2 = 2.5; ribbon(-W2, W2, .3, () => '#4A4F5E');
   [-1, 1].forEach(sd => { ribbon(sd * W2, sd * (W2 + .75), .33, i => (Math.floor(i / 2) % 2 ? '#3B82F6' : '#FFC93C')); ribbon(sd * (W2 - .45), sd * (W2 - .15), .34, () => '#F4F1E8'); });
   // start / finish at the plan's start point, heading east
-  const st = tw(ctrl[0]);
+  const st = ctrl[0];
   for (let r = 0; r < 2; r++) for (let q = 0; q < 8; q++) box(.7, .04, .62, (q + r) % 2 ? '#F4F1E8' : '#1A1B3A', st.x + r * .7 - .35, .37, st.z - W2 + .31 + q * .62, { cast: false });
-  [-1, 1].forEach(sd => box(.5, 6.5, .5, '#3B82F6', st.x, 3.25, st.z + sd * (W2 + 1.1))); box(1.4, 1.5, 6.9, '#3B82F6', st.x, 7.1, st.z); sign('START', '#FFC93C', '#1A1B3A', st.x - .75, 7.1, st.z, 6, -Math.PI / 2); sign('START', '#FFC93C', '#1A1B3A', st.x + .75, 7.1, st.z, 6, Math.PI / 2);
+  [-1, 1].forEach(sd => box(.5, 6.5, .5, '#3B82F6', st.x, 3.25, st.z + sd * (W2 + 1.1))); box(1.4, 1.5, 6.9, '#3B82F6', st.x, 7.1, st.z); sign('MULA / TAMAT', '#FFC93C', '#1A1B3A', st.x - .75, 7.1, st.z, 6, -Math.PI / 2); sign('MULA / TAMAT', '#FFC93C', '#1A1B3A', st.x + .75, 7.1, st.z, 6, Math.PI / 2);
   for (let i = 0; i < 6; i++) { box(1.8, .03, .9, '#F4F1E8', st.x - 3.2 - Math.floor(i / 2) * 3.2, .22, st.z + (i % 2 ? 1.2 : -1.2), { cast: false }); } // grid boxes behind the line
   // club pavilion (blue roof, yellow stripes) just south of the start straight
   const pv = new THREE.Vector3(st.x + 7, 0, st.z + 7); box(15, .25, 6, '#CFC8B8', pv.x, .13, pv.z, { cast: false }); for (let i = 0; i < 8; i++) box(1.7, .5, 5, i % 2 ? '#FFC93C' : '#3B82F6', pv.x - 6.5 + i * 1.86, 4.7, pv.z); [-7, 7].forEach(dx => [-2, 2].forEach(dz => box(.4, 4.5, .4, '#C9C2B6', pv.x + dx, 2.25, pv.z + dz)));
   sign('MOS KART CLUB', '#1A1B3A', '#FFC93C', pv.x, 6.4, pv.z + 2.6, 10); addCol(pv.x, pv.z, 15, 5);
   // trees and palms around the track, never on it
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let n = 0, k = 0; n < 200 && k < 34; n++) { const x = 98 + rnd() * 72, z = 6 + rnd() * 62; if (pts.some(p => Math.hypot(p.x - x, p.z - z) < 5.2) || Math.hypot(x - pv.x, z - pv.z) < 11 || Math.hypot(x - st.x, z - st.z) < 8) continue; (k % 3 ? tree : palm)(x, z); k++; }
+  for (let n = 0, k = 0; n < 200 && k < 34; n++) { const x = 98 + rnd() * 72, z = 6 + rnd() * 62; if (kartAdBays.some(([ax, az]) => Math.abs(x - ax) < 6 && Math.abs(z - az) < 4) || pts.some(p => Math.hypot(p.x - x, p.z - z) < 5.2) || Math.hypot(x - pv.x, z - pv.z) < 11 || Math.hypot(x - st.x, z - st.z) < 8) continue; (k % 3 ? tree : palm)(x, z); k++; }
   // karts on the grid and a few racing the lap
   ['#E03E36', '#1FA5A0', '#8E5BD6', '#FFC93C'].forEach((c, i) => { const k = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, .7, 1.3), mat(c)); b.position.y = .55; k.add(b); const s = new THREE.Mesh(new THREE.BoxGeometry(.7, .7, .7), mat('#1A1B3A')); s.position.set(-.2, 1.1, 0); k.add(s); k.traverse(o => o.castShadow = true); k.userData = { t: i * .23, sp: .02 + i * .0025 }; city.add(k); karts.push(k); });
   // gate and the road from the town side
-  road(90, 56, 124, 56, 6); sign('LITAR MOS KART >', '#3B82F6', '#FFF7E6', 96, 5.2, 50, 10);
-  const x = 72, z = 51; box(8, 3.6, 4, '#FFC93C', x, 1.8, z); sign('MOS KART', '#1A1B3A', '#FFC93C', x, 4.6, z + 2.1, 8); addCol(x, z, 8, 4);
+  road(90, 56, 124, 56, 6); sign('LITAR MOS KART →', '#1A1B3A', '#FFC93C', 96, 5.2, 50, 10);
+  const x = 72, z = 51; box(8, 3.6, 4, '#FFC93C', x, 1.8, z); sign('KAUNTER LUMBA', '#1A1B3A', '#FFC93C', x, 4.6, z + 2.1, 8); addCol(x, z, 8, 4);
   poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'kart', mg: 'Lumba Kart', desc: 'Lumba 3 pusingan lawan 3 kart di litar Mos Kart. Condongkan telefon untuk pusing stereng dan kutip kuasa: Sambal Pedas, Kulit Pisang dan Wau Pemburu.', at: [x, z - 17] });
 })();
 // JPJ Kota Bharu: licence test centre. Generic civic building, no official logo or insignia.
@@ -860,26 +864,27 @@ function placeNear(poiName, caption, theme) {
 [['ECRL', 'Depan Stesen ECRL Tunjong', 'emas'], ['Terminal Bas', 'Berhampiran Terminal Bas', 'teal'], ['Lapangan Terbang', 'Laluan dari Pengkalan Chepa', 'merah'], ['Pasar Siti', 'Dekat Pasar Siti Khadijah', 'malam'],
  ['Masjid', 'Dekat Masjid Muhammadi', 'emas'], ['Stadium', 'Dekat Stadium', 'teal'], ['JPJ', 'Dekat JPJ Kota Bharu', 'merah'], ['Bazar', 'Dekat Bazar Tok Guru', 'malam']].forEach(a => placeNear(...a));
 
-// Trackside ad hoardings, like the boards around a football pitch: a continuous low wall of LED-style panels along both
-// edges of the Mos Kart circuit, outside the kerbs. Each panel offers advertising space for rent. Instanced, so it stays cheap on phones.
+// Keep sponsor panels separate from wayfinding and the start/finish gantry.
 (function () {
-  if (!kartPath) return; const { pts, tan, N, W2 } = kartPath, PW = 5.6, PH = 1.15, off = W2 + 1.9, texs = ['emas', 'teal', 'merah', 'malam'].map((t, v) => {
+  const PW = 5.6, PH = 1.15, texs = ['emas', 'teal', 'merah', 'malam'].map((t, v) => {
     const [bg, fg, ac] = BB_THEMES[t], c = document.createElement('canvas'); c.width = 1024; c.height = 210; const x = c.getContext('2d');
     x.fillStyle = bg; x.fillRect(0, 0, 1024, 210); x.fillStyle = ac; x.fillRect(0, 0, 1024, 14); x.fillRect(0, 196, 1024, 14); x.textBaseline = 'middle';
     x.fillStyle = fg; x.textAlign = 'left'; x.font = '800 88px "Baloo 2",sans-serif'; x.fillText(v % 2 ? 'KEDAI ANDA DI SINI' : 'RUANG IKLAN DISEWA', 36, 82);
     x.font = '700 46px "Baloo 2",sans-serif'; x.fillStyle = ac; x.fillText('WhatsApp Danial 019-940 0004', 36, 158); x.fillStyle = fg; x.globalAlpha = .18; x.font = '800 150px "Baloo 2",sans-serif'; x.textAlign = 'right'; x.fillText('MK', 1000, 112);
     const t2 = new THREE.CanvasTexture(c); t2.colorSpace = THREE.SRGBColorSpace; t2.anisotropy = 4; return t2;
-  }), slots = [[], [], [], []], px = pts[0].x + 7, pz = pts[0].z + 7;
-  const step = Math.max(1, Math.round(PW / kartPath.ds)); let n = 0;
-  for (let side of [-1, 1]) for (let i = 0; i < N; i += step) {
-    const p = pts[i], t = tan[i], nx = -t.z * side, nz = t.x * side, x = p.x + nx * off, z = p.z + nz * off;
-    if (Math.hypot(x - pts[0].x, z - pts[0].z) < 9 || Math.hypot(x - px, z - pz) < 13 || pts.some(q => Math.hypot(q.x - x, q.z - z) < W2 + 1.3)) continue; // keep the start area clear and never sit on another stretch of track
-    slots[(n++) % 4].push({ x, z, ry: Math.atan2(-nx, -nz) });
-  }
-  const dark = new THREE.InstancedMesh(new THREE.BoxGeometry(PW + .15, PH + .35, .25), mat('#26272E'), n), o = new THREE.Object3D(); let di = 0;
-  slots.forEach((list, v) => { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({ map: texs[v] }), list.length * 2);
-    list.forEach((s, k) => { [1, -1].forEach((f, q) => { o.position.set(s.x, .3 + PH / 2 + .2, s.z); o.rotation.set(0, s.ry + (f < 0 ? Math.PI : 0), 0); o.translateZ(.14); o.updateMatrix(); im.setMatrixAt(k * 2 + q, o.matrix); }); o.position.set(s.x, .3 + PH / 2 + .2, s.z); o.rotation.set(0, s.ry, 0); o.scale.set(1, 1, 1); o.updateMatrix(); dark.setMatrixAt(di++, o.matrix); });
-    im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; city.add(im); }); dark.instanceMatrix.needsUpdate = true; dark.castShadow = true; dark.frustumCulled = false; city.add(dark);
+  });
+  kartAdBays.forEach(([x, z], i) => {
+    const y = .3 + PH / 2 + .2;
+    box(PW + .15, PH + .35, .25, '#26272E', x, y, z, { cast: false });
+    const geometry = new THREE.PlaneGeometry(PW, PH);
+    const material = new THREE.MeshBasicMaterial({ map: texs[i] });
+    for (const face of [-1, 1]) {
+      const panel = new THREE.Mesh(geometry, material);
+      panel.position.set(x, y, z + face * .14);
+      if (face === -1) panel.rotation.y = Math.PI;
+      city.add(panel);
+    }
+  });
 })();
 // NPC walkers
 const npcs = [];
