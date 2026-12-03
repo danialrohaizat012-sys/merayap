@@ -8,7 +8,6 @@ import { openPenalties } from './penalties.js';
 // MerayapKB game (prototype port). Plain JS module; typed modules live in src/lib.
 import * as THREE from 'three';
 import KEL from '../data/kelantan.json';
-import MY from '../data/malaysia.json';
 import * as CH from './chars.js';
 import * as CB from './chibi.js';
 import { sfx } from './sfx.js';
@@ -205,30 +204,6 @@ function extrude(pts, s, depth, m, shrink = 1) {
   g.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(g, m); mesh.userData.c = new THREE.Vector3(cx, depth, cz); return mesh;
 }
-// every other state: real outline, compacted (Borneo moved closer), all undiscovered for now
-const stateMeshes = [];
-Object.entries(MY.states).forEach(([name, st], i) => {
-  const tint = mat(['#16213F', '#1B2850'][i % 2]), small = st.a < 300;
-  st.rings.forEach(r => {
-    const me = extrude(r, SK, small ? .2 : .12, tint); me.userData.name = name; stateScene.add(me); stateMeshes.push(me);
-    stateScene.add(new THREE.LineSegments(new THREE.EdgesGeometry(me.geometry, 30), new THREE.LineBasicMaterial({ color: '#3A4A78' })));
-  });
-});
-// fog banks over the unexplored states: one instanced mesh, cheap on phones
-(function () {
-  const pip = (x, z, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; } return c; };
-  const spots = [];
-  Object.values(MY.states).forEach(st => {
-    if (st.a < 300) return;
-    const r = st.rings.reduce((a, b) => (b.length > a.length ? b : a)), xs = r.map(p => p[0]), zs = r.map(p => p[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-    let n = Math.min(14, Math.max(2, Math.round(st.a / 5000))), tries = 0;
-    while (n > 0 && tries++ < 200) { const x = x0 + Math.random() * (x1 - x0), z = z0 + Math.random() * (z1 - z0); if (pip(x, z, r)) { spots.push([x * SK, z * SK]); n--; } }
-  });
-  const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.5, 0), new THREE.MeshStandardMaterial({ color: '#C9D2EA', roughness: 1, flatShading: true, transparent: true, opacity: .34 }), spots.length * 3), o = new THREE.Object3D();
-  spots.forEach(([x, z], i) => { for (let k = 0; k < 3; k++) { o.position.set(x + (k - 1) * .55, .5 + Math.random() * .2, z + (Math.random() - .5) * .4); o.scale.setScalar(.7 + Math.random() * .7); o.updateMatrix(); im.setMatrixAt(i * 3 + k, o.matrix); } });
-  stateScene.add(im);
-})();
 const districtMeshes = {};
 Object.entries(KEL.cells).forEach(([name, pts]) => {
   const isKB = name === 'Kota Bharu';
@@ -275,24 +250,14 @@ Object.entries(KEL.towns).forEach(([name, p]) => {
   const el = isKB ? makeLabel('Kota Bharu · Masuk', 'kb') : makeLabel('&#128274; ' + name, 'x');
   if (isKB) el.querySelector('.b').addEventListener('click', () => enterCity());
   const lo = LABEL_OFF[name] || [0, 0];
-  stateLabels.push({ el, vis: isKB ? null : z => z < 1.9, pos: new THREE.Vector3(p[0] * SK + (isKB ? .4 : lo[0]), isKB ? 2.6 : .45, p[1] * SK - (isKB ? .6 : -lo[1])) });
+  stateLabels.push({ el, pos: new THREE.Vector3(p[0] * SK + (isKB ? .4 : lo[0]), isKB ? 2.6 : .45, p[1] * SK - (isKB ? .6 : -lo[1])) });
 });
-const SMALL_STATES = ['Putrajaya', 'Labuan', 'Kuala Lumpur', 'Melaka', 'Pulau Pinang', 'Perlis'];
-Object.entries(MY.labels).forEach(([name, p]) => {
-  const isKel = name === 'Kelantan', small = SMALL_STATES.includes(name);
-  const east = name === 'Sabah' || name === 'Sarawak' || name === 'Labuan';
-  stateLabels.push({ el: makeLabel('&#128274; ' + name, 'x'), pos: new THREE.Vector3(p[0] * SK, .45, p[1] * SK), vis: z => east ? z >= .75 && (name !== 'Labuan' || z < lblFar()) : (isKel ? z >= 1.9 : small ? z < 1.6 : z >= .75) && z < lblFar() });
-});
-stateLabels.push({ el: makeLabel('&#128274; Semenanjung', 'x'), pos: new THREE.Vector3(.5, .45, 8), vis: z => z >= lblFar() });
+const STATE_HOME = new THREE.Vector3(0, 0, -.3);
+const SZ_MIN = .55, SZ_MAX = 1.45;
+const stateTarget = STATE_HOME.clone();
 let stateOrbit = 0;
-const stateTarget = new THREE.Vector3(0.3, 0, -0.2);
 let stateZoomT = 0, stateZooming = false;
-let sz = 1, stateTween = null, stateHinted = false, stateYaw = 0, cityYaw = 0, yawTween = null, cityHinted = false; // sz: state-map zoom (0.55 close to 4.2 whole country)
-const STATE_HOME = new THREE.Vector3(0.3, 0, -0.2), SZ_MIN = .55;
-// zoom that fits the whole (compact) country across the screen width; depends on the phone's shape
-const szFit = () => { const asp = W / H, d = asp < 1 ? 17 / asp : 24; return Math.max(2.2, 114 / (.6887 * d * asp)); };
-const lblFar = () => Math.max(1.9, szFit() * .55); // beyond this zoom, per-state labels give way to one 'Semenanjung' label
-const szMax = () => Math.max(4.2, szFit() * 1.08);
+let sz = 1, stateTween = null, stateHinted = false, stateYaw = 0, cityYaw = 0, yawTween = null, cityHinted = false;
 
 /* ================= CITY (Kota Bharu) ================= */
 const city = new THREE.Scene();
@@ -1357,7 +1322,9 @@ $('arriveBtn').onclick = () => {
 };
 
 function goState() {
-  mode = 'state'; yawTween = null; stateZooming = false; stateZoomT = 0; checkRotate(); $('mini').hidden = true;
+  mode = 'state'; yawTween = null; stateZooming = false; stateZoomT = 0;
+  stateTween = null; stateTarget.copy(STATE_HOME); sz = 1; stateYaw = 0;
+  checkRotate(); $('mini').hidden = true;
   if (!stateHinted) { stateHinted = true; setTimeout(() => { if (mode === 'state') toast('Seret untuk gerak · cubit untuk zum dekat/jauh', 4); }, 900); }
   $('hud').hidden = true; $('nav').hidden = false; $('prompt').hidden = true; $('hint').hidden = true;
   $('nKel').classList.add('on'); $('nKB').classList.remove('on');
@@ -1404,8 +1371,11 @@ $('nKB').onclick = () => { if (mode === 'state') enterCity(); };
 $('nPP').onclick = openPassport; $('ppBtn').onclick = openPassport;
 $('nZoom').onclick = () => {
   if (mode === 'state') {
-    const fit = szFit(), steps = fit > 3.4 ? [1, 2.8, fit] : [1, fit], z1 = steps.find(v => v > sz * 1.15) || 1;
-    stateTween = { t: 0, p0: stateTarget.clone(), p1: z1 >= fit * .98 ? new THREE.Vector3(31, 0, 8) : z1 > 1.5 ? new THREE.Vector3(.5, 0, 7.5) : STATE_HOME.clone(), z0: sz, z1 }; return;
+    if (stateZooming) return;
+    const focusCity = sz >= .85;
+    const target = focusCity ? new THREE.Vector3(kbPos.x, 0, kbPos.z) : STATE_HOME.clone();
+    stateTween = { t: 0, p0: stateTarget.clone(), p1: target, z0: sz, z1: focusCity ? .65 : 1 };
+    return;
   } zoom = zoom > 1.2 ? .7 : zoom < .9 ? 1 : 1.5; };
 
 function spawn(id) {
@@ -1417,11 +1387,11 @@ function spawn(id) {
 /* ----- input ----- */
 const keys = {}; window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; }); window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 const joy = $('joy'), knob = joy.querySelector('i'); let joyId = null, jx = 0, jy = 0, jdx = 0, jdy = 0;
-// state map: drag to pan, pinch / wheel to zoom, tap a district or state
+// Kelantan map: drag to pan, pinch / wheel to zoom, tap a district
 const sPtr = new Map(); let sTap = null, sPinch = null, sRot = null, cRot = null; // sRot: mouse rotate drag; cRot: second-finger rotate in the city
 const UP = new THREE.Vector3(0, 1, 0), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 const stateWorldPerPx = () => { const D = Math.hypot(W > H ? 24 * .9 : 17 / (W / H) * .9, W > H ? 24 * .44 : 17 / (W / H) * .44) * sz; return 2 * D * Math.tan(19 * Math.PI / 180) / H; };
-function clampTarget() { stateTarget.x = Math.max(-17, Math.min(86, stateTarget.x)); stateTarget.z = Math.max(-15, Math.min(32, stateTarget.z)); }
+function clampTarget() { stateTarget.x = THREE.MathUtils.clamp(stateTarget.x, -5, 5); stateTarget.z = THREE.MathUtils.clamp(stateTarget.z, -6, 6); }
 canvas.addEventListener('pointerdown', e => {
   if (mode === 'state' && !stateZooming) {
     stateTween = null; yawTween = null;
@@ -1441,7 +1411,7 @@ canvas.addEventListener('pointermove', e => {
     const p = sPtr.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     if (sPtr.size >= 2 && sPinch) { // two fingers: pinch zooms, twist rotates
       const [a, b] = [...sPtr.values()], d = Math.hypot(a.x - b.x, a.y - b.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
-      sz = Math.max(SZ_MIN, Math.min(szMax(), sPinch.z * sPinch.d / Math.max(20, d))); stateYaw += wrapA(ang - sPinch.a); sPinch.a = ang;
+      sz = Math.max(SZ_MIN, Math.min(SZ_MAX, sPinch.z * sPinch.d / Math.max(20, d))); stateYaw += wrapA(ang - sPinch.a); sPinch.a = ang;
     } else if (sPtr.size === 1) { if (sTap && Math.hypot(e.clientX - sTap.x, e.clientY - sTap.y) > 8) sTap.moved = true; const k = stateWorldPerPx(), c = Math.cos(stateYaw), sn = Math.sin(stateYaw); stateTarget.x -= (dx * c + dy * 1.11 * sn) * k; stateTarget.z -= (-dx * sn + dy * 1.11 * c) * k; clampTarget(); }
     return;
   }
@@ -1455,13 +1425,13 @@ const endState = e => {
 };
 canvas.addEventListener('pointerup', e => { endState(e); endJoy(e); }); canvas.addEventListener('pointercancel', e => { endState(e); endJoy(e); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('wheel', e => { if (mode === 'city') zoom = Math.max(.6, Math.min(1.7, zoom + e.deltaY * .001)); else if (mode === 'state') { stateTween = null; sz = Math.max(SZ_MIN, Math.min(szMax(), sz * Math.exp(e.deltaY * .0015))); } }, { passive: true });
+canvas.addEventListener('wheel', e => { if (mode === 'city') zoom = Math.max(.6, Math.min(1.7, zoom + e.deltaY * .001)); else if (mode === 'state') { stateTween = null; sz = Math.max(SZ_MIN, Math.min(SZ_MAX, sz * Math.exp(e.deltaY * .0015))); } }, { passive: true });
 const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
 function stateClick(e) {
   const r = canvas.getBoundingClientRect(); mv.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-  ray.setFromCamera(mv, stateCam); const hit = ray.intersectObjects([...Object.values(districtMeshes), ...stateMeshes])[0];
+  ray.setFromCamera(mv, stateCam); const hit = ray.intersectObjects(Object.values(districtMeshes))[0];
   if (!hit) return; const n = hit.object.userData.name;
-  if (n === 'Kota Bharu') enterCity(); else toast(n + ' belum diterokai. ' + (MY.labels[n] ? 'Terokai semua daerah Kelantan dulu.' : 'Terokai Kota Bharu dulu.'));
+  if (n === 'Kota Bharu') enterCity(); else toast(n + ' belum dibuka. Jom terokai Kota Bharu dulu.');
 }
 
 // compass: shows where north is, tap to turn the view back to north
@@ -1691,7 +1661,7 @@ function stampPop(name) { // the stamp slams onto the page when a new place is v
 function openPassport() {
   sfx.card();
   const was = mode; if (was === 'title') return; mode = 'ui';
-  $('pport').innerHTML = `<div class="eyebrow">Merayap Malaysia</div><div class="tag" style="font-size:34px">Pasport Merayap</div>
+  $('pport').innerHTML = `<div class="eyebrow">Merayap KB</div><div class="tag" style="font-size:34px">Pasport Merayap</div>
    ${PLAYER ? `<div class="pbadge">${PLAYER.title === 'Pemain' ? 'Pemain' : PLAYER.title} ${fmtNo(PLAYER.player_no)}</div>` : ''}
    <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'} · tiba melalui ${(ARR.find(a => a.id === S.arrival) || ARR[0]).n}</div>
    <div class="pp">${POIS.map(p => `<div class="st ${S.stamps.includes(p.stamp) ? '' : 'off'}">${S.stamps.includes(p.stamp) ? stampSVG(p.stamp) : '?'}</div>`).join('')}</div>
@@ -1812,7 +1782,7 @@ function renderState(dt) {
     if (t >= 1 && stateZooming) { stateZooming = false; fade(goCity); }
   } else { stateCam.position.copy(base).add(stateTarget); stateCam.lookAt(stateTarget); }
   renderer.render(stateScene, stateCam);
-  if (mode === 'state') stateLabels.forEach(l => { if (l.vis && !l.vis(sz)) { l.el.style.display = 'none'; return; } placeLabel(l.el, l.pos, stateCam); });
+  if (mode === 'state') stateLabels.forEach(l => placeLabel(l.el, l.pos, stateCam));
 }
 /* ---------------- quests: rewards & bag ---------------- */
 function completeMission(m) {
