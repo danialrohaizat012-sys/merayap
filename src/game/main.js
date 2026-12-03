@@ -27,7 +27,10 @@ const fmt = n => n.toLocaleString('en-US');
 const SAVE_KEY = 'merayapkb-v1';
 let S = { kupang: 1250, stamps: [], watak: null, arrival: null, mission: 0, bag: false, items: [], wp: null, look: null, licence: false, flags: {} };
 try { const raw = localStorage.getItem(SAVE_KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
-const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} queueSync(S); };
+function storeProgress() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+}
+const save = () => { S.updated_at = new Date().toISOString(); storeProgress(); queueSync(S); };
 if (S.watak) { $('contBtn').hidden = false; $('profBtn').hidden = false; }
 // Google login: play as guest first, then save progress to a Google account (identity linking keeps progress).
 let PLAYER = null; // { player_no, title } once signed in with Google
@@ -73,11 +76,18 @@ if (supabase) {
     if (google) {
       $('acctName').textContent = a.name || 'akaun Google'; ACCT_NAME = a.name || null;
       showPlayer(await getMyPlayer());
-      // continue on a new device/browser: take the server copy when it is further along
-      const srv = await loadProgress();
-      if (srv && (srv.stamps?.length || 0) + (srv.mission || 0) > S.stamps.length + S.mission) {
-        Object.assign(S, srv); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
-        if (S.watak) $('contBtn').hidden = false;
+      const srv = await loadProgress(a.id);
+      if (srv && mode === 'title') {
+        // Use timestamps for current saves. Prefer the more advanced copy for legacy saves.
+        const localTime = Date.parse(S.updated_at || ''), serverTime = Date.parse(srv.updated_at || '');
+        const serverIsCurrent = Number.isFinite(localTime) && Number.isFinite(serverTime)
+          ? serverTime >= localTime
+          : srv.stamps.length + srv.mission >= S.stamps.length + S.mission;
+        if (!S.watak || serverIsCurrent) {
+          Object.assign(S, srv);
+          storeProgress();
+          if (S.watak) { $('contBtn').hidden = false; $('profBtn').hidden = false; }
+        } else if (S.updated_at) queueSync(S);
       }
     } else showPlayer(null);
   }
@@ -315,16 +325,21 @@ const riverX = z => -58 + 4 * Math.sin(z * .045);
 })();
 // roads
 const roadM = mat('#6E6A7C'), lineM = new THREE.MeshBasicMaterial({ color: '#FFF3DC' });
+const HZ = [-48, -8, 32, 70], VX = [-30, 10, 50];
 function road(x0, z0, x1, z1, w = 8) {
-  const len = Math.hypot(x1 - x0, z1 - z0), r = box(x1 === x0 ? w : len, .12, x1 === x0 ? len : w, roadM, (x0 + x1) / 2, .07, (z0 + z1) / 2, { cast: false });
-  r.castShadow = false;
+  const vertical = x1 === x0, grid = vertical ? VX.includes(x0) : HZ.includes(z0);
+  const len = Math.hypot(x1 - x0, z1 - z0);
+  // Separate the asphalt layers at junctions, and keep the junction box free of markings.
+  const y = vertical ? .08 : .07;
+  box(vertical ? w : len, .12, vertical ? len : w, roadM, (x0 + x1) / 2, y, (z0 + z1) / 2, { cast: false });
   const n = Math.floor(len / 7);
   for (let i = 0; i < n; i++) {
-    const t = (i + .5) / n, d = new THREE.Mesh(new THREE.BoxGeometry(x1 === x0 ? .35 : 3, .02, x1 === x0 ? 3 : .35), lineM);
-    d.position.set(x0 + (x1 - x0) * t, .14, z0 + (z1 - z0) * t); city.add(d);
+    const t = (i + .5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
+    if (grid && (vertical ? HZ : VX).some(cross => Math.abs((vertical ? z : x) - cross) < 5.5)) continue;
+    const d = new THREE.Mesh(new THREE.BoxGeometry(vertical ? .35 : 3, .02, vertical ? 3 : .35), lineM);
+    d.position.set(x, y + .075, z); city.add(d);
   }
 }
-const HZ = [-48, -8, 32, 70], VX = [-30, 10, 50];
 HZ.forEach(z => road(-48, z, 92, z)); VX.forEach(x => road(x, -72, x, 96));
 road(-92, -8, -48, -8); // bridge approach + west bank
 // The road surface and all moving actors share this bridge profile.
@@ -489,11 +504,12 @@ function vendorShop(o) {
 // The real mall is southwest of Stadium Sultan Muhammad IV on Jalan Hamzah.
 const mallX = -41, mallZ = 83;
 buildKbMall(city, mallX, mallZ, sign);
-box(7.6, .12, 21, '#CFC3B3', mallX + 8.2, .06, mallZ, { cast: false });
-box(1.1, .13, 21, '#EADDCA', mallX + 11.55, .065, mallZ, { cast: false });
+// The Jalan Hamzah carriageway starts at x = -34. Keep the footway behind that edge.
+box(2.3, .16, 21, '#CFC3B3', -35.55, .08, mallZ, { cast: false });
+box(.4, .19, 21, '#EADDCA', -34.2, .095, mallZ, { cast: false });
 addCol(mallX, mallZ, 9.7, 23);
 ex(mallX - 5.6, mallX + 5.6, mallZ - 12, mallZ + 12);
-poi({ name: 'KB Mall', kind: 'l', pos: new THREE.Vector3(mallX, 11, mallZ), r: 9, stamp: 'KB Mall', sub: 'Jalan Hamzah · Beli-belah dalam talian', at: [mallX + 7.5, mallZ + 2.1] });
+poi({ name: 'KB Mall', kind: 'l', pos: new THREE.Vector3(mallX, 11, mallZ), r: 9, stamp: 'KB Mall', sub: 'Jalan Hamzah · Beli-belah dalam talian', at: [-34.9, mallZ + 2.1] });
 // KST Ikan Bakar — riverside stall
 (function () {
   const x = -41, z = 16; ex(-48, -34, 4, 28);
@@ -1295,7 +1311,16 @@ $('rotSkip').onclick = () => { rotSkipped = true; checkRotate(); };
 matchMedia('(orientation: portrait)').addEventListener('change', checkRotate);
 
 $('startBtn').onclick = () => { if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; $('pick').hidden = false; };
-$('contBtn').onclick = () => { if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; buildPlayer(); spawn(S.arrival); fade(goCity); };
+$('contBtn').onclick = () => {
+  if (!firstFishingGuide()) wantLandscape();
+  $('title').hidden = true;
+  if (!S.arrival) {
+    if (S.look) showArrival();
+    else openLook('arrive');
+    return;
+  }
+  buildPlayer(); spawn(S.arrival); fade(goCity);
+};
 document.querySelectorAll('#pick .card').forEach(c => c.onclick = () => { S.watak = c.dataset.w; S.look = null; save(); $('pick').hidden = true; openLook('arrive'); });
 const ARR = [
   { id: 'ecrl', m: 'ECRL', n: 'Stesen Tunjong', ic: '<path d="M6 3h12a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 11h16M7 21l2-3M17 21l-2-3"/>' },

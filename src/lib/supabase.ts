@@ -42,7 +42,7 @@ export async function accountKind(): Promise<'google' | 'guest' | null> {
 }
 
 /** Who is signed in, for the title screen. */
-export async function accountInfo(): Promise<{ kind: 'google' | 'guest'; name: string | null } | null> {
+export async function accountInfo(): Promise<{ kind: 'google' | 'guest'; name: string | null; id: string } | null> {
   if (!supabase) return null;
   const { data } = await supabase.auth.getSession();
   const u = data.session?.user;
@@ -50,7 +50,7 @@ export async function accountInfo(): Promise<{ kind: 'google' | 'guest'; name: s
   const google = u.identities?.some((i) => i.provider === 'google');
   const meta = u.user_metadata as Record<string, unknown>;
   const name = (meta.full_name as string) || (meta.name as string) || u.email || null;
-  return { kind: google ? 'google' : 'guest', name: google ? name : null };
+  return { kind: google ? 'google' : 'guest', name: google ? name : null, id: u.id };
 }
 
 export async function signOut(): Promise<void> {

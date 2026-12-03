@@ -7,6 +7,10 @@ import * as THREE from 'three';
 import { sfx } from './sfx.js';
 
 const LAPS = 3, VMAX = 27, ITEMS = { boost: ['Sambal Pedas', '#E03E36', 'Pecut!'], banana: ['Kulit Pisang', '#FFC93C', 'Letak di belakang'], wau: ['Wau Pemburu', '#8E5BD6', 'Hentam kart depan'] };
+function formatTime(seconds) {
+  const tenths = Math.round(seconds * 10);
+  return Math.floor(tenths / 600) + ':' + ((tenths % 600) / 10).toFixed(1).padStart(4, '0');
+}
 const BOTS = [{ n: 'Awang', c: '#1FA5A0', skill: .97 }, { n: 'Mek Yah', c: '#8E5BD6', skill: .93 }, { n: 'Pak Din', c: '#FFC93C', skill: .89 }];
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .6, metalness: .1, flatShading: true }, o));
 
@@ -64,15 +68,23 @@ export function startRace(env) {
 
   // ---- network (optional): everyone simulates their own kart and shares its state about eight times a second; the host also drives the robots
   let sendT = 0, goAt = null; const hzId = () => Math.random().toString(36).slice(2, 8), byId = id => racers.find(r => r.id === id), local = r => !r.remote;
-  const stateOf = r => ({ i: r.id, x: +r.x.toFixed(2), z: +r.z.toFixed(2), h: +r.h.toFixed(3), v: +r.v.toFixed(1), p: +r.prog.toFixed(2), a: +r.lat.toFixed(2), s: r.spin > 0 ? 1 : 0, b: r.boost > 0 ? 1 : 0, f: r.finished ? 1 : 0 });
+  const stateOf = r => ({ i: r.id, x: +r.x.toFixed(2), z: +r.z.toFixed(2), h: +r.h.toFixed(3), v: +r.v.toFixed(1), p: +r.prog.toFixed(2), a: +r.lat.toFixed(2), s: r.spin > 0 ? 1 : 0, b: r.boost > 0 ? 1 : 0, f: r.finished ? 1 : 0, t: r.finished ? r.finT : undefined });
+  function recordRemoteFinish(r, time) {
+    if (!r?.remote || !Number.isFinite(time) || time < 0) return;
+    const changed = !r.finished || r.finT !== time;
+    if (!r.finished) finishOrder.push(r);
+    r.finished = true;
+    r.finT = time;
+    if (changed && !closed && !$('rRes').hidden) showResult();
+  }
   if (net) {
-    goAt = performance.now() + 12000;
+    goAt = Number.isFinite(net.startAt) ? net.startAt : Date.now() + 12000;
     net.handlers.msg = (ev, pl) => {
-      if (ev === 'st') (pl.s || []).forEach(q => { const r = byId(q.i); if (!r || !r.remote) return; r.tx = q.x; r.tz = q.z; r.th = q.h; r.tv = q.v; r.tprog = q.p; r.lat = q.a; r.tspin = q.s; r.boost = q.b ? 1 : 0; if (q.f && !r.finished) { r.finished = true; r.finT = r.finT || raceT; if (!finishOrder.includes(r)) finishOrder.push(r); } });
+      if (ev === 'st') (pl.s || []).forEach(q => { const r = byId(q.i); if (!r || !r.remote) return; r.tx = q.x; r.tz = q.z; r.th = q.h; r.tv = q.v; r.tprog = q.p; r.lat = q.a; r.tspin = q.s; r.boost = q.b ? 1 : 0; if (q.f) recordRemoteFinish(r, q.t); });
       else if (ev === 'banana') { const m = bananaMesh(); m.position.set(pl.x, .3, pl.z); group.add(m); hazards.push({ m, x: pl.x, z: pl.z, owner: null, life: 40, nid: pl.id }); }
       else if (ev === 'hz') { const i = hazards.findIndex(h => h.nid === pl.id); if (i >= 0) { group.remove(hazards[i].m); hazards.splice(i, 1); } }
       else if (ev === 'hit') { const r = byId(pl.to); if (r && local(r)) spinOut(r, 'Kena Wau Pemburu!'); }
-      else if (ev === 'fin') { const r = byId(pl.id); if (r && r.remote && !r.finished) { r.finished = true; r.finT = pl.t; if (!finishOrder.includes(r)) finishOrder.push(r); } }
+      else if (ev === 'fin') recordRemoteFinish(byId(pl.id), pl.t);
     };
     net.handlers.left = id => { const r = byId(id); if (!r) return; group.remove(r.k); racers.splice(racers.indexOf(r), 1); say(r.name + ' keluar'); };
   }
@@ -162,9 +174,9 @@ export function startRace(env) {
   function finishCheck(r) { if (r.remote) return; if (!r.finished && r.lap >= LAPS) { r.finished = true; r.finT = raceT; finishOrder.push(r); if (net) net.send('fin', { id: r.id, t: raceT }); if (r.isPlayer) { sfx.fish(); say('Tamat!', 2500); } } }
   function update(dt) {
     if (closed) return; dt = Math.min(dt, .05);
-    if (net && !started) { const left = (goAt - performance.now()) / 1000; if (!$('rStart').hidden) $('rWait').textContent = 'Lumba bermula dalam ' + Math.max(0, Math.ceil(left)) + ' saat. Pilih kawalan.'; if (left <= 3.2 && countdown < 0) { if (!$('rStart').hidden) { useMotion = false; $('rStart').hidden = true; $('rL').style.display = 'block'; $('rR').style.display = 'block'; sfx.engineStart(); } countdown = Math.max(.05, left); } }
-    if (countdown > 0) { const prev = Math.ceil(countdown); countdown -= dt; const cur = Math.ceil(Math.max(0, countdown)); const c = $('rCount'); if (cur !== prev || c.textContent === '') { if (cur > 0) { c.textContent = cur; sfx.beep(false); } } if (countdown <= 0) { started = true; c.textContent = 'GO!'; sfx.beep(true); setTimeout(() => { c.textContent = ''; }, 900); } }
-    if (started && !done) raceT += dt;
+    if (net && !started) { const left = (goAt - Date.now()) / 1000; if (!$('rStart').hidden) $('rWait').textContent = 'Lumba bermula dalam ' + Math.max(0, Math.ceil(left)) + ' saat. Pilih kawalan.'; if (left <= 3.2 && countdown < 0) { if (!$('rStart').hidden) { useMotion = false; $('rStart').hidden = true; $('rL').style.display = 'block'; $('rR').style.display = 'block'; sfx.engineStart(); } countdown = Math.max(.05, left); } }
+    if (countdown > 0) { const prev = Math.ceil(countdown); countdown = net ? (goAt - Date.now()) / 1000 : countdown - dt; const cur = Math.ceil(Math.max(0, countdown)); const c = $('rCount'); if (cur !== prev || c.textContent === '') { if (cur > 0) { c.textContent = cur; sfx.beep(false); } } if (countdown <= 0) { started = true; c.textContent = 'GO!'; sfx.beep(true); setTimeout(() => { c.textContent = ''; }, 900); } }
+    if (started) raceT = net ? Math.max(0, (Date.now() - goAt) / 1000) : raceT + dt;
     racers.forEach(r => { if (r.remote) return; if (r.boost > 0) r.boost -= dt; if (r.isPlayer) { stepPlayer(r, dt); track(r); constrain(r, dt); } else stepBot(r, dt); });
     // kart-to-kart bumping
     for (let a = 0; a < racers.length; a++) for (let b = a + 1; b < racers.length; b++) { const A = racers[a], B = racers[b], dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz); if (d < 2.1 && d > .01) { const push = (2.1 - d) / 2; if (A.isPlayer || A.spin <= 0) { A.x -= dx / d * push; A.z -= dz / d * push; } if (B.isPlayer) { B.x += dx / d * push; B.z += dz / d * push; B.v *= .97; } if (A.isPlayer) A.v *= .97; if (A.isPlayer || B.isPlayer) { shake = .15; buzz(15); } } }
@@ -185,16 +197,19 @@ export function startRace(env) {
     clook.set(me.x + cf.x * 6, 1.4, me.z + cf.z * 6); cam.lookAt(clook); fovT = me.boost > 0 ? 74 : 58 + me.v * .12; cam.fov += (fovT - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
     env.onFrame && env.onFrame(me);
     // hud
-    const rk = rankOf(me); $('rPos').textContent = rk + '/' + racers.length; $('rLap').textContent = 'Pusingan ' + Math.min(LAPS, Math.max(1, me.lap + 1)) + '/' + LAPS; const T = raceT, mm = Math.floor(T / 60); $('rTime').textContent = mm + ':' + (T % 60).toFixed(1).padStart(4, '0'); $('rSp').style.width = Math.min(100, me.v / (VMAX + 14) * 100) + '%'; $('rSp').style.background = me.boost > 0 ? '#FF7AD9' : '#FFC93C';
+    const rk = rankOf(me); $('rPos').textContent = rk + '/' + racers.length; $('rLap').textContent = 'Pusingan ' + Math.min(LAPS, Math.max(1, me.lap + 1)) + '/' + LAPS; $('rTime').textContent = formatTime(me.finished ? me.finT : raceT); $('rSp').style.width = Math.min(100, me.v / (VMAX + 14) * 100) + '%'; $('rSp').style.background = me.boost > 0 ? '#FF7AD9' : '#FFC93C';
     sfx.engineSet(me.v, me.boost > 0);
     // wrong way
     const tt = tan[me.idx || 0]; const dotp = Math.cos(me.h) * tt.x + Math.sin(me.h) * tt.z; if (started && dotp < -.3 && me.v > 4) { wrongT += dt; if (wrongT > 1.2) say('ARAH SALAH! Pusing balik', 600); if (wrongT > 1.8) { const ta = Math.atan2(tt.z, tt.x); me.h += wrap(ta - me.h) * Math.min(1, dt * 2.5); } } else wrongT = 0;
     if (me.finished && !done) { done = true; setTimeout(showResult, 1800); }
   }
   function showResult() {
-    const rest = racers.filter(r => !r.finished).sort((a, b) => b.prog - a.prog); const order = finishOrder.concat(rest), place = order.indexOf(me) + 1, reward = [0, 150, 100, 60, 30][place] || 30;
-    const el = $('rRes'); el.hidden = false; const mm = Math.floor(me.finT / 60);
-    el.innerHTML = `<div class="eyebrow">Keputusan</div><div class="tag" style="font-size:44px">${place === 1 ? 'Juara!' : place === 2 ? 'Tempat kedua' : place === 3 ? 'Tempat ketiga' : 'Tempat keempat'}</div><ol class="rlist">${order.map((r, i) => `<li class="${r === me ? 'me' : ''}"><b>${i + 1}</b>${r.name}<span>${r.finished ? mm + ':' + (r.finT % 60).toFixed(1).padStart(4, '0') : 'belum tamat'}</span></li>`).join('')}</ol><div class="pill" style="font-size:22px"><span class="coin">P</span>+${reward} pitis</div><div class="col">${net ? '' : '<button class="btn" id="rAgain">Lumba lagi</button>'}<button class="btn ghost" id="rDone">Keluar</button></div>`;
+    if (closed) return;
+    const rest = racers.filter(r => !r.finished).sort((a, b) => b.prog - a.prog);
+    const finishers = [...finishOrder].sort((a, b) => a.finT - b.finT || a.id.localeCompare(b.id));
+    const order = finishers.concat(rest), place = order.indexOf(me) + 1, reward = [0, 150, 100, 60, 30][place] || 30;
+    const el = $('rRes'); el.hidden = false;
+    el.innerHTML = `<div class="eyebrow">Keputusan</div><div class="tag" style="font-size:44px">${place === 1 ? 'Juara!' : place === 2 ? 'Tempat kedua' : place === 3 ? 'Tempat ketiga' : 'Tempat keempat'}</div><ol class="rlist">${order.map((r, i) => `<li class="${r === me ? 'me' : ''}"><b>${i + 1}</b>${r.name}<span>${r.finished ? formatTime(r.finT) : 'belum tamat'}</span></li>`).join('')}</ol><div class="pill" style="font-size:22px"><span class="coin">P</span>+${reward} pitis</div><div class="col">${net ? '' : '<button class="btn" id="rAgain">Lumba lagi</button>'}<button class="btn ghost" id="rDone">Keluar</button></div>`;
     el.querySelector('#rDone').onclick = () => stop({ place, reward }); const ag = el.querySelector('#rAgain'); if (ag) ag.onclick = () => stop({ place, reward, again: true });
   }
   function stop(result) { if (closed) return; closed = true; if (net) { try { net.leave(); } catch (e) {} } sfx.engineStop(); window.removeEventListener('devicemotion', onMotion); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); scene.remove(group); ui.remove(); env.onExit && env.onExit(result || null); }

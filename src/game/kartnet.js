@@ -59,11 +59,12 @@ export function openLobby(opts) {
   function start() {
     const humans = list.slice(0, 4).map((p, i) => ({ id: p.id, nick: p.nick, look: p.look, color: COLORS[i] })), names = ['Awang', 'Mek Yah', 'Pak Din'], bots = [];
     for (let i = humans.length; i < 4; i++) bots.push({ id: 'bot' + i, nick: names[i - 1] || 'Robot', bot: true, color: COLORS[i] });
-    const players = humans.concat(bots); room.send('start', { players }); go({ players });
+    const race = { players: humans.concat(bots), startAt: Date.now() + 12000 };
+    room.send('start', race); go(race);
   }
   function go(pl) {
     if (started) return; started = true; el.remove(); known = new Set(pl.players.filter(p => !p.bot).map(p => p.id));
-    raceNet = { id: meId, isHost: me.host, players: pl.players, send: room.send, leave: room.leave, handlers: { msg: null, left: null } }; opts.onStart(raceNet);
+    raceNet = { id: meId, isHost: me.host, players: pl.players, startAt: pl.startAt, send: room.send, leave: room.leave, handlers: { msg: null, left: null } }; opts.onStart(raceNet);
   }
   render();
   return { close };

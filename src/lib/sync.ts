@@ -10,49 +10,83 @@ export interface Progress {
   items?: string[];
   look?: Record<string, unknown> | null;
   licence?: boolean;
-  flags?: Record<string, boolean>;
+  flags?: Record<string, unknown>;
+  updated_at?: string;
 }
 
+type Upload = { progress: Progress; owner: Promise<string | null>; attempts: number };
 let timer: ReturnType<typeof setTimeout> | null = null;
-let pending: Progress | null = null;
-let extrasMissing = false;
+let pending: Upload | null = null;
+let uploading = false;
 
-/**
- * Debounced upload of the player's progress to `player_progress` (one row per player, RLS: own row only).
- * Pitis and stamps here are client-reported and therefore cosmetic; anything with real-world value
- * (Cop Emas, vouchers) is awarded only by Edge Functions, never by this call.
- */
+const extrasUnavailable = (error: { code?: string } | null) =>
+  error?.code === '42703' || error?.code === 'PGRST204';
+const sessionUser = async () => (await supabase?.auth.getSession())?.data.session?.user.id ?? null;
+
+function schedule(delay: number) {
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(flush, delay);
+}
+
+/** Publish only cosmetic progress, one snapshot at a time. */
 export function queueSync(state: Progress): void {
   if (!supabase) return;
-  pending = { ...state, stamps: [...state.stamps] };
-  if (timer) clearTimeout(timer);
-  timer = setTimeout(flush, 2500);
+  pending = {
+    progress: JSON.parse(JSON.stringify(state)) as Progress,
+    owner: sessionUser().catch(() => null),
+    attempts: 0,
+  };
+  schedule(2500);
+}
+
+function retry(job: Upload, detail: unknown) {
+  console.warn('[merayap] sync failed', detail);
+  if (!pending && job.attempts < 3) {
+    job.attempts++;
+    pending = job;
+    schedule(2000 * job.attempts);
+  }
 }
 
 async function flush(): Promise<void> {
   timer = null;
-  const p = pending; pending = null;
-  if (!supabase || !p) return;
-  const uid = await ensureSession();
-  if (!uid) return;
-  const base = { player_id: uid, city: 'kb', kupang: p.kupang, stamps: p.stamps, watak: p.watak, arrival: p.arrival, mission: p.mission, updated_at: new Date().toISOString() };
-  const full = { ...base, bag: !!p.bag, items: p.items ?? [], look: p.look ?? null, licence: !!p.licence, flags: p.flags ?? {} };
-  let { error } = await supabase.from('player_progress').upsert(full);
-  if (error && !extrasMissing) { // the extra columns come from migration 20261202030000; until it is applied, keep saving the basics
-    extrasMissing = true; ({ error } = await supabase.from('player_progress').upsert(base));
-  } else if (error && extrasMissing) ({ error } = await supabase.from('player_progress').upsert(base));
-  if (error) console.warn('[merayap] sync failed', error.message);
+  if (!supabase || !pending || uploading) return;
+  const job = pending;
+  pending = null;
+  uploading = true;
+  try {
+    const [owner, current] = await Promise.all([job.owner, sessionUser()]);
+    if (owner && current !== owner) return; // The queued save belongs to a previous session.
+    const uid = current ?? await ensureSession();
+    if (!uid) { retry(job, 'No session'); return; }
+    job.owner = Promise.resolve(uid);
+    const p = job.progress;
+    const base = {
+      player_id: uid, city: 'kb', kupang: p.kupang, stamps: p.stamps, watak: p.watak,
+      arrival: p.arrival, mission: p.mission, updated_at: p.updated_at ?? new Date().toISOString(),
+    };
+    const full = { ...base, bag: !!p.bag, items: p.items ?? [], look: p.look ?? null, licence: !!p.licence, flags: p.flags ?? {} };
+    let { error } = await supabase.from('player_progress').upsert(full);
+    if (extrasUnavailable(error)) ({ error } = await supabase.from('player_progress').upsert(base));
+    if (error) retry(job, error.message);
+  } catch (error) {
+    retry(job, error);
+  } finally {
+    uploading = false;
+    if (pending && !timer) schedule(0);
+  }
 }
 
 /** Progress saved on the server for the signed-in player, used to continue on a new device or browser. */
-export async function loadProgress(): Promise<Progress | null> {
+export async function loadProgress(expectedUser?: string): Promise<Progress | null> {
   if (!supabase) return null;
   const { data: sess } = await supabase.auth.getSession();
   const uid = sess.session?.user.id;
-  if (!uid) return null;
+  if (!uid || (expectedUser && uid !== expectedUser)) return null;
   const q = (cols: string) => supabase!.from('player_progress').select(cols).eq('player_id', uid).eq('city', 'kb').maybeSingle();
-  let r = await q('kupang, stamps, watak, arrival, mission, bag, items, look, licence, flags');
-  if (r.error) r = await q('kupang, stamps, watak, arrival, mission');
+  const base = 'kupang, stamps, watak, arrival, mission, updated_at';
+  let r = await q(base + ', bag, items, look, licence, flags');
+  if (extrasUnavailable(r.error)) r = await q(base);
   if (r.error || !r.data) return null;
   const d = r.data as unknown as Progress;
   if (!d.look) delete d.look; // keep the local look when the server has none
