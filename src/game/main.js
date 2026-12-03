@@ -953,7 +953,7 @@ const HEADS = [
 ];
 const ACCS = [
   { id: 'none', n: 'Tiada', c: '#8A8FA3' }, { id: 'cermin', n: 'Cermin mata', c: '#1A1B3A' }, { id: 'beg', n: 'Beg galas', c: '#B5543A' }, { id: 'kamera', n: 'Kamera', c: '#26272E' }, { id: 'selempang', n: 'Selempang', c: '#E03E36' },
-  { id: 'beg_merayap', n: 'Beg Merayap', c: '#FFC93C', rare: true, hint: 'Hadiah Main quest 1 (Pasar Siti Khadijah)', req: () => S.bag },
+  { id: 'beg_merayap', n: 'Beg Merayap', c: '#FFC93C', rare: true, hint: 'Hadiah Main quest 3 (Bazar Tok Guru)', req: () => S.bag },
   { id: 'lencana_lesen', n: 'Lencana Lesen', c: '#FFC93C', rare: true, hint: 'Lulus ujian lesen di JPJ', req: () => S.licence },
 ];
 const byId = (arr, id) => arr.find(x => x.id === id) || arr[0];
@@ -1141,9 +1141,9 @@ let mode = 'title'; // title | state | city | ui
 let zoom = 1;
 const MISSIONS = [
   { k: 'Misi pertama', t: 'Cari KST Ikan Bakar di tepi sungai', target: 'KST Ikan Bakar' },
-  { k: 'Main quest 1', t: 'Tolong Mek Nab di Pasar Siti Khadijah', target: 'Pasar Siti Khadijah', reward: { bag: true, item: 'Peta lipat KB', kupang: 150 } },
+  { k: 'Main quest 1', t: 'Tolong Mek Nab di Pasar Siti Khadijah', target: 'Pasar Siti Khadijah', reward: { item: 'Peta lipat KB', kupang: 150 } },
   { k: 'Main quest 2', t: 'Gotong-royong di Masjid Muhammadi', target: 'Masjid Muhammadi', reward: { item: 'Songkok corak wau', kupang: 150 } },
-  { k: 'Main quest 3', t: 'Hidupkan Bazar Tok Guru', target: 'Bazar Tok Guru', reward: { item: 'Kain pelikat Bazar', kupang: 200 } },
+  { k: 'Main quest 3', t: 'Hidupkan Bazar Tok Guru', target: 'Bazar Tok Guru', reward: { bag: true, item: 'Kain pelikat Bazar', kupang: 200 } },
   { k: 'Main quest 4', t: 'Ambil ujian lesen di JPJ', target: 'JPJ Kota Bharu', done: () => S.licence, reward: { item: 'Lencana Lesen', kupang: 250 } },
   { k: 'Main quest 5', t: 'Bantu pelajar baharu di UMK Pengkalan Chepa', target: 'UMK Pengkalan Chepa', done: () => S.flags.umk, reward: { item: 'Topi graduasi', kupang: 200 } },
   { k: 'Main quest 6', t: 'Bantu pelawat di HRPZ', target: 'HRPZ', done: () => S.flags.hrpz, reward: { item: 'Kot sukarelawan', kupang: 200 } },
@@ -1372,13 +1372,78 @@ function kstAsk() { // a villager runs up to the player as they reach KST
   $('kYes').onclick = () => { S.flags.kstAsk = 1; S.flags.kstFish = S.flags.kstFish || 0; save(); updateHUD(); el.hidden = true; mode = 'city'; kstBusy = false; startKstFishing(); };
   $('kNo').onclick = () => { el.hidden = true; mode = 'city'; kstCool = 90; kstBusy = false; toast('Pak Su Mat: "Kalu mu doh sedia, mari semula."'); };
 }
-function startKstFishing(free) {
+const OLD_ROD = 'Joran Lama';
+function fishingWater({ x, z }) {
+  if (bridgeHeight(x, z) > 0) return null;
+  if (z >= -72 && z <= 96 && Math.abs(x - riverX(z)) <= 15) return 'Sungai Kelantan';
+  // The coast road stops inland of the rendered sea edge at z = -87.
+  if (z <= -69 && x >= -95 && x <= 95) return 'Pantai';
+  return null;
+}
+
+function kstTrade() {
+  if (!S.bag) {
+    toast('Pak Su Mat: “Siapkan misi Bazar Tok Guru untuk dapat beg. Lepas tu mari ambik joran.”', 5);
+    return;
+  }
+  if (!S.items.includes(OLD_ROD)) {
+    S.items.push(OLD_ROD);
+    if (S.wp === 'KST Ikan Bakar') S.wp = null;
+    save(); updateHUD(); sfx.coin();
+    closeSheet();
+    mode = 'ui';
+    const el = $('talk');
+    el.hidden = false;
+    el.innerHTML = `<div class="eyebrow">Pak Su Mat</div><div class="tag" style="font-size:25px;max-width:520px">“Ni Joran Lama Pak Su. Mu boleh pancing dekat tebing atau pantai. KST selalu dok cukup stok. Kalu mu dapat ikan, mari jual kat Pak Su.”</div><button class="btn" id="kstTradeOk">Simpan dalam beg</button>`;
+    $('kstTradeOk').onclick = () => { el.hidden = true; mode = 'city'; };
+    return;
+  }
+  const { count = 0, value = 0 } = S.flags.fishStock || {};
+  if (!count) return;
+  delete S.flags.fishStock;
+  S.kupang += value;
+  save(); updateHUD(); sfx.coin();
+  closeSheet();
+  toast(`Jual ${count} ekor ikan kepada Pak Su Mat · +${value} Pitis`);
+}
+
+function startKstFishing(free, preview = false) {
+  const water = free ? fishingWater(player.position) : null;
+  if (free && !preview && (!S.bag || !S.items.includes(OLD_ROD) || !water)) {
+    toast('Bawa Joran Lama ke tebing sungai atau pantai untuk memancing.');
+    return;
+  }
   $('coach').hidden = true;
-  mode = 'fishing'; joy.hidden = true; joyId = null; const quest = !free && S.flags.kstAsk && !S.flags.kstDone;
-  startFishing({ firstCatch: quest && !S.flags.kstFish, need: quest ? KST_NEED : 0, have: quest ? (S.flags.kstFish || 0) : 0, title: quest ? 'Untuk KST' : 'Ikan',
-    onCatch: f => { S.kupang += f.value; S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; if (quest) S.flags.kstFish = (S.flags.kstFish || 0) + 1; save(); updateHUD(); sfx.coin(); },
-    onDone: () => { S.flags.kstDone = true; S.kupang += 100; if (S.mission === 0) S.mission = 1; const kst = POIS.find(q => q.name === 'KST Ikan Bakar'); if (kst) giveStamp(kst); save(); updateHUD(); mode = 'ui';
-      const el = $('talk'); el.hidden = false; el.innerHTML = `<div class="eyebrow">Pak Su Mat</div><div class="tag" style="font-size:26px;max-width:520px">"Alhamdulillah! Cukup ${KST_NEED} ekor. Ini upah mu: 100 pitis. Datanglah makan ikan bakar kat sini."</div><div class="pill" style="font-size:22px"><span class="coin">P</span>+100 pitis</div><button class="btn" id="kOk">Terima kasih</button>`; sfx.coin(); $('kOk').onclick = () => { el.hidden = true; mode = 'city'; toast('Seterusnya: ' + MISSIONS[S.mission].t); }; },
+  mode = 'fishing'; joy.hidden = true; joyId = null;
+  const quest = !free && S.flags.kstAsk && !S.flags.kstDone;
+  startFishing({ firstCatch: quest && !S.flags.kstFish, need: quest ? KST_NEED : 0, have: quest ? (S.flags.kstFish || 0) : 0, title: quest ? 'Untuk KST' : water || 'Memancing',
+    storedCatch: free && !preview,
+    onCatch: f => {
+      if (preview) return;
+      S.flags.fishTotal = (S.flags.fishTotal || 0) + 1;
+      if (quest) {
+        S.flags.kstFish = (S.flags.kstFish || 0) + 1;
+        S.kupang += f.value;
+      } else {
+        const stock = S.flags.fishStock ||= { count: 0, value: 0 };
+        stock.count++; stock.value += f.value;
+      }
+      save(); updateHUD();
+    },
+    onDone: () => {
+      if (!quest || S.flags.kstDone) return;
+      S.flags.kstDone = true; S.kupang += 100;
+      if (S.mission === 0) S.mission = 1;
+      const kst = POIS.find(q => q.name === 'KST Ikan Bakar');
+      if (kst) giveStamp(kst);
+      save(); updateHUD(); mode = 'ui';
+      const el = $('talk');
+      el.hidden = false;
+      const next = S.bag ? 'Beg mu doh ada. Mari jumpa Pak Su untuk ambik joran ni.' : 'Pak Su nok bagi joran ni, tapi mu belum ada beg. Siapkan misi di Bazar Tok Guru dulu, lepas tu mari ambik.';
+      el.innerHTML = `<div class="eyebrow">Pak Su Mat</div><div class="tag" style="font-size:26px;max-width:520px">“Terima kasih! Cukup ${KST_NEED} ekor. Ini upah mu. ${next}”</div><div class="pill" style="font-size:22px"><span class="coin">P</span>+100 Pitis</div><button class="btn" id="kOk">Terima kasih</button>`;
+      sfx.coin();
+      $('kOk').onclick = () => { el.hidden = true; mode = 'city'; };
+    },
     onClose: () => { mode = 'city'; updateHUD(); } });
 }
 /* ---------------- test menu: merayap.my/kb/?ujian, or tap the version line five times ---------------- */
@@ -1388,7 +1453,7 @@ function startKstFishing(free) {
     el = document.createElement('div'); el.id = 'testmenu';
     const goto = poi => { ensureCity(); const q = POIS.find(x => x.name === poi); if (q) { player.position.set(q.at[0], 0, q.at[1]); toast('Di ' + q.name); } };
     const acts = [
-      ['Minigame', [['Lumba kart', () => { ensureCity(); runKart(); }], ['Lumba online (bilik)', () => { ensureCity(); runKartOnline(); }], ['Memancing (bebas)', () => { ensureCity(); startKstFishing(true); }], ['Quest KST (Pak Su Mat)', () => { ensureCity(); S.flags.kstAsk = 0; S.flags.kstDone = false; S.flags.kstFish = 0; save(); kstAsk(); }], ['Panggang ikan', () => { ensureCity(); startGrill(POIS.find(q => q.name === 'KST Ikan Bakar')); }], ['Ujian lesen JPJ', () => { ensureCity(); startLicence(POIS.find(q => q.name.includes('JPJ'))); }]]],
+      ['Minigame', [['Lumba kart', () => { ensureCity(); runKart(); }], ['Lumba online (bilik)', () => { ensureCity(); runKartOnline(); }], ['Memancing (bebas)', () => { ensureCity(); startKstFishing(true, true); }], ['Quest KST (Pak Su Mat)', () => { ensureCity(); S.flags.kstAsk = 0; S.flags.kstDone = false; S.flags.kstFish = 0; save(); kstAsk(); }], ['Panggang ikan', () => { ensureCity(); startGrill(POIS.find(q => q.name === 'KST Ikan Bakar')); }], ['Ujian lesen JPJ', () => { ensureCity(); startLicence(POIS.find(q => q.name.includes('JPJ'))); }]]],
       ['Paparan', [['Ketibaan', () => { $('title').hidden = true; showArrival(); }], ['Rupa kau', () => { ensureCity(); openLook('city'); }], ['Profil', () => { ensureCity(); openProfile(); }], ['Pasport', () => { ensureCity(); openPassport(); }], ['Cop baru (pop)', () => { const q = POIS[Math.floor(Math.random() * POIS.length)]; stampPop(q.stamp); }]]],
       ['Masa', [['Pagi 9.00', () => { timeOverride = 540; skyT = 0; }], ['Petang 4.30', () => { timeOverride = 990; skyT = 0; }], ['Senja 6.10', () => { timeOverride = 1090; skyT = 0; }], ['Malam 10.00', () => { timeOverride = 1320; skyT = 0; }], ['Masa sebenar', () => { timeOverride = null; skyT = 0; }]]],
       ['Pitis & cop', [['+1000 pitis', () => { S.kupang += 1000; save(); updateHUD(); }], ['Semua cop', () => { POIS.forEach(q => { if (!S.stamps.includes(q.stamp)) S.stamps.push(q.stamp); }); save(); updateHUD(); }], ['Buka beg & lesen', () => { S.bag = true; S.licence = true; save(); updateHUD(); }], ['Reset simpanan', () => { if (confirm('Padam semua simpanan di peranti ini?')) { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); } }]]],
@@ -1441,14 +1506,15 @@ function openSheet(p) {
     ${p.mg ? `<button class="btn ${p.name === 'KST Ikan Bakar' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'penalties' ? 'Buka acara stadium' : p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Lumba sekarang' : 'Main (akan datang)'}</button>` : ''}
     ${p.game === 'kart' ? '<button class="btn line" id="kartNet">Lumba dengan kawan (online)</button>' : ''}
     ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
-    ${p.name === 'KST Ikan Bakar' && S.flags.kstDone ? '<button class="btn line" id="fishFree">Memancing di sungai</button>' : ''}
+    ${p.name === 'KST Ikan Bakar' && S.flags.kstDone && !S.items.includes(OLD_ROD) ? `<button class="btn line" id="kstTrade">${S.bag ? 'Ambil Joran Lama' : 'Tanya Pak Su Mat tentang joran'}</button>` : ''}
+    ${p.name === 'KST Ikan Bakar' && S.items.includes(OLD_ROD) && S.flags.fishStock?.count ? `<button class="btn line" id="kstTrade">Jual ${S.flags.fishStock.count} ekor ikan · ${S.flags.fishStock.value} Pitis</button>` : ''}
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
   if (p.name === 'KB Mall') showMall($('mallCatalog'));
   if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'kart') { closeSheet(); runKart(); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
-  if ($('fishFree')) $('fishFree').onclick = () => { closeSheet(); startKstFishing(true); };
+  if ($('kstTrade')) $('kstTrade').onclick = kstTrade;
   if ($('shopBtn')) $('shopBtn').onclick = () => { if (p.url) window.open(p.url, '_blank', 'noopener'); else toast('Laman kedai (Connect Card / Bina Menu) dibuka di sini.'); };
   if ($('dirBtn')) $('dirBtn').onclick = () => toast('Arah ke kedai sebenar dibuka di Google Maps / Waze bila alamat disahkan.');
   $('closeBtn').onclick = closeAll;
@@ -1631,7 +1697,7 @@ function completeMission(m) {
   if (r.bag && !S.bag) S.bag = true;
   if (r.item && !S.items.includes(r.item)) S.items.push(r.item);
   S.mission++; save(); updateHUD(); sfx.draw();
-  if (r.bag) { toast('Beg Merayap percuma! Inventori dibuka.'); setTimeout(openBag, 900); }
+  if (r.bag) { toast('Beg Merayap dibuka! Jumpa Pak Su Mat di KST untuk ambil joran.', 5); }
   else toast('Quest selesai' + (r.item && S.bag ? ' · ' + r.item + ' masuk beg' : '') + '. Seterusnya: ' + MISSIONS[S.mission].t);
 }
 const BAG_SLOTS = 8;
@@ -1683,10 +1749,27 @@ if (/[?&]memancing\b/.test(location.search)) { const b = document.createElement(
 $('nProf').onclick = openProfile; $('profBtn').onclick = openProfile;
 function openBag() {
   const was = mode; mode = 'ui';
-  const cells = Array.from({ length: BAG_SLOTS }, (_, i) => S.items[i] ? `<div class="bslot on"><b>${S.items[i]}</b></div>` : `<div class="bslot"></div>`).join('');
+  const cells = Array.from({ length: Math.max(BAG_SLOTS, S.items.length) }, (_, i) => S.items[i] ? `<div class="bslot on"><b>${S.items[i]}</b></div>` : `<div class="bslot"></div>`).join('');
   $('bag').innerHTML = S.bag
     ? `<div class="eyebrow">Inventori</div><div class="tag" style="font-size:32px">Beg Merayap</div><div class="bslots">${cells}</div><div class="small">Barang dalam game sahaja · tiada nilai tunai</div><button class="btn ghost" id="bagLook">Tukar rupa</button><button class="btn" id="bagClose">Tutup</button>`
-    : `<div class="eyebrow">Inventori</div><div class="tag" style="font-size:30px">Beg berkunci</div><div class="small">Siapkan Main quest 1 di Pasar Siti Khadijah untuk dapat Beg Merayap percuma.</div><button class="btn ghost" id="bagLook">Tukar rupa</button><button class="btn" id="bagClose">OK</button>`;
+    : `<div class="eyebrow">Inventori</div><div class="tag" style="font-size:30px">Beg berkunci</div><div class="small">Siapkan Main quest 3 di Bazar Tok Guru untuk dapat Beg Merayap percuma.</div><button class="btn ghost" id="bagLook">Tukar rupa</button><button class="btn" id="bagClose">OK</button>`;
+  if (S.bag && S.items.includes(OLD_ROD)) {
+    const info = document.createElement('p');
+    const stock = S.flags.fishStock?.count || 0;
+    info.textContent = stock ? `${stock} ekor ikan dalam beg · Jual di KST Ikan Bakar` : 'Guna Joran Lama di tebing sungai atau pantai.';
+    const fish = document.createElement('button');
+    fish.className = 'btn line'; fish.textContent = 'Guna Joran Lama';
+    fish.onclick = () => {
+      if (!fishingWater(player.position) || was !== 'city') { toast('Pergi ke tebing sungai atau pantai dahulu.'); return; }
+      $('bag').hidden = true; startKstFishing(true);
+    };
+    $('bagClose').before(info, fish);
+  } else if (S.bag && S.flags.kstDone) {
+    const guide = document.createElement('button');
+    guide.className = 'btn line'; guide.textContent = 'Cari Pak Su Mat';
+    guide.onclick = () => { S.wp = 'KST Ikan Bakar'; save(); updateHUD(); $('bagClose').click(); };
+    $('bagClose').before(guide);
+  }
   $('bag').hidden = false; $('bagLook').onclick = () => { $('bag').hidden = true; mode = was === 'ui' ? 'city' : was; openLook('city'); };
   $('bagClose').onclick = () => { $('bag').hidden = true; mode = was === 'ui' ? 'city' : was; };
 }

@@ -39,7 +39,7 @@ function buzz(pattern) {
   try { navigator.vibrate?.(pattern); } catch (e) {}
 }
 
-/** opts: { need, have, firstCatch, onCatch(fish), onDone(), onClose(), title } */
+/** opts: { need, have, firstCatch, onCatch(fish), onDone(), onClose(), title, storedCatch } */
 export function startFishing(opts) {
   if (opts.need && opts.have >= opts.need) { opts.onDone?.(); return; }
 
@@ -125,7 +125,7 @@ export function startFishing(opts) {
   function win() {
     state = 'caught'; st = 0; have++; count(); sfx.fish(); buzz([80, 40, 80, 40, 160]); opts.onCatch?.(fish);
     const c = $('fCard'); c.hidden = false;
-    c.innerHTML = `<canvas class="fmodel" width="288" height="140" aria-hidden="true"></canvas><div class="fn" style="color:${fish.c}">${fish.n}</div><div class="fs">${fish.cm} cm${fish.rare ? ' · <b>JARANG</b>' : ''}</div><div class="fv">+${fish.value} Pitis</div>`;
+    c.innerHTML = `<canvas class="fmodel" width="288" height="140" aria-hidden="true"></canvas><div class="fn" style="color:${fish.c}">${fish.n}</div><div class="fs">${fish.cm} cm${fish.rare ? ' · <b>JARANG</b>' : ''}</div><div class="fv">${opts.storedCatch ? "Masuk beg · jual di KST" : "+" + fish.value + " Pitis"}</div>`;
     msg(''); act(opts.need && have >= opts.need ? 'Selesai' : 'Pancing lagi', afterCatch);
   }
   function afterCatch() {

@@ -32,7 +32,7 @@ export const HEADWEAR = {
 };
 export const ACCESSORIES = {
   none: { n: 'Tiada' }, cermin: { n: 'Cermin mata' }, beg: { n: 'Beg galas' }, kamera: { n: 'Kamera' }, selempang: { n: 'Selempang' },
-  beg_merayap: { n: 'Beg Merayap', rare: true, hint: 'Hadiah Main quest 1 (Pasar Siti Khadijah)', bag: true },
+  beg_merayap: { n: 'Beg Merayap', rare: true, hint: 'Hadiah Main quest 3 (Bazar Tok Guru)', bag: true },
   lencana_lesen: { n: 'Lencana Lesen', rare: true, hint: 'Lulus ujian lesen di JPJ', licence: true },
 };
 
