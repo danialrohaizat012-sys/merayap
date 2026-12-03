@@ -1,26 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="72 62 368 420">
-<defs>
-<radialGradient id="bg" cx="50%" cy="34%" r="80%"><stop offset="0" stop-color="#6A33A0"/><stop offset=".55" stop-color="#34205F"/><stop offset="1" stop-color="#171833"/></radialGradient>
-<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#F0A81F"/></linearGradient>
-<linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5A4D"/><stop offset="1" stop-color="#C92A25"/></linearGradient>
-<linearGradient id="teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34D6CE"/><stop offset="1" stop-color="#12857F"/></linearGradient>
-<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#0B0B1F" flood-opacity=".5"/></filter>
-</defs>
-
-<g filter="url(#sh)">
-<!-- tail ribbons -->
-<g fill="none" stroke-linecap="round" stroke-width="9"><path d="M256 372 C240 410 274 430 254 466" stroke="#FF7AD9"/><path d="M256 372 C226 398 246 436 216 456" stroke="#7AE2FF" opacity=".95"/><path d="M256 372 C286 398 266 436 296 456" stroke="#FFC93C"/></g>
-<!-- bottom crescent (bulan sabit) -->
-<path d="M108 296 C130 392 382 392 404 296 C360 352 152 352 108 296 Z" fill="url(#red)"/>
-<path d="M150 322 C200 360 312 360 362 322" fill="none" stroke="#FFE9B0" stroke-width="7" stroke-linecap="round" opacity=".9"/>
-<!-- wings -->
-<path d="M256 178 C206 178 142 198 84 252 C150 248 206 244 256 268 C306 244 362 248 428 252 C370 198 306 178 256 178 Z" fill="url(#gold)"/>
-<path d="M256 196 C216 198 172 212 130 244 C180 236 220 238 256 254 C292 238 332 236 382 244 C340 212 296 198 256 196 Z" fill="url(#teal)"/>
-<g fill="#FFF3DC"><circle cx="190" cy="232" r="6"/><circle cx="222" cy="226" r="5"/><circle cx="322" cy="226" r="5"/><circle cx="354" cy="232" r="6"/></g>
-<!-- head -->
-<path d="M256 78 C282 78 300 102 296 132 C292 156 274 172 256 172 C238 172 220 156 216 132 C212 102 230 78 256 78 Z" fill="url(#red)"/>
-<circle cx="256" cy="124" r="13" fill="#FFF3DC"/><circle cx="256" cy="124" r="6" fill="#E03E36"/>
-<!-- spine -->
-<rect x="252" y="150" width="8" height="226" rx="4" fill="#FFF3DC"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <path fill="#FFDA8B" fill-rule="evenodd" d="M16 119 74 71Q79 67 85 70L128 96 171 70Q177 67 182 71L240 119 192 111 128 155 64 111ZM68 99 128 140 188 99 175 91 128 120 81 91Z"/>
+  <path fill="#F66B50" d="m128 30 21 21-21 28-21-28zM44 135C68 154 96 166 128 171c32-5 60-17 84-36-16 31-47 51-84 59-37-8-68-28-84-59Z"/>
+  <path fill="#FFDA8B" d="m128 201 13 11-13 15-13-15z"/>
 </svg>
