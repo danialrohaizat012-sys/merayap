@@ -31,6 +31,7 @@ const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } 
 if (S.watak) { $('contBtn').hidden = false; $('profBtn').hidden = false; }
 // Google login: play as guest first, then save progress to a Google account (identity linking keeps progress).
 let PLAYER = null; // { player_no, title } once signed in with Google
+const playerLabel = player => (player.title === 'Perintis' ? 'Perintis (beta tester)' : player.title) + ' ' + fmtNo(player.player_no);
 const isDanial = () => PLAYER?.title === 'Pengasas' && PLAYER.player_no === 1;
 function showPlayer(p) {
   const wasDanial = isDanial();
@@ -43,7 +44,7 @@ function showPlayer(p) {
     }
   }
   if (!p) { b.hidden = true; return; }
-  b.textContent = (p.title === 'Pemain' ? 'Pemain ' : p.title + ' ') + fmtNo(p.player_no); b.hidden = false;
+  b.textContent = playerLabel(p); b.hidden = false;
   $('perintisLink').hidden = p.title !== 'Pemain';
   if (p.title !== 'Pemain') $('perintisForm').hidden = true;
 }
@@ -60,14 +61,14 @@ if (supabase) {
     const google = a && a.kind === 'google';
     if (google) {
       let pl = await getMyPlayer(), pending = null; try { pending = localStorage.getItem(BETA_KEY); } catch (e) {}
-      if (pending && !isBeta(pl)) { const r = await claimPerintis(pending); if (r.ok) { pl = r.player; toast('Selamat datang, ' + pl.title + ' ' + fmtNo(pl.player_no) + '!'); } else toast(r.error); }
+      if (pending && !isBeta(pl)) { const r = await claimPerintis(pending); if (r.ok) { pl = r.player; toast('Selamat datang, ' + playerLabel(pl) + '!'); } else toast(r.error); }
       try { localStorage.removeItem(BETA_KEY); } catch (e) {}
       if (!signupOpen() && !isBeta(pl)) { // not a beta tester yet: back to guest play
-        await signOut(); toast('Pendaftaran dibuka 12 Dis. Buat masa ni beta tester sahaja. Kau masih boleh main sebagai tetamu.'); return;
+        await signOut(); toast('Pendaftaran dibuka 12 Dis. Buat masa ni untuk Perintis (beta tester) sahaja. Kau masih boleh main sebagai tetamu.'); return;
       }
     }
     $('googleBtn').hidden = !!google;
-    $('googleBtn').textContent = signupOpen() ? 'Simpan progres dengan Google' : '🔒 Daftar / log masuk (beta tester)';
+    $('googleBtn').textContent = signupOpen() ? 'Simpan progres dengan Google' : '🔒 Daftar / log masuk Perintis (beta tester)';
     $('acct').hidden = !google;
     if (google) {
       $('acctName').textContent = a.name || 'akaun Google'; ACCT_NAME = a.name || null;
@@ -96,7 +97,7 @@ if (supabase) {
     }
     msg.textContent = 'Menyemak kod…';
     const r = await claimPerintis(code);
-    if (r.ok) { showPlayer(r.player); msg.textContent = ''; toast('Selamat datang, ' + r.player.title + ' ' + fmtNo(r.player.player_no) + '!'); }
+    if (r.ok) { showPlayer(r.player); msg.textContent = ''; toast('Selamat datang, ' + playerLabel(r.player) + '!'); }
     else msg.textContent = r.error;
   };
 }
@@ -1662,7 +1663,7 @@ function openPassport() {
   sfx.card();
   const was = mode; if (was === 'title') return; mode = 'ui';
   $('pport').innerHTML = `<div class="eyebrow">Merayap KB</div><div class="tag" style="font-size:34px">Pasport Merayap</div>
-   ${PLAYER ? `<div class="pbadge">${PLAYER.title === 'Pemain' ? 'Pemain' : PLAYER.title} ${fmtNo(PLAYER.player_no)}</div>` : ''}
+   ${PLAYER ? `<div class="pbadge">${playerLabel(PLAYER)}</div>` : ''}
    <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'} · tiba melalui ${(ARR.find(a => a.id === S.arrival) || ARR[0]).n}</div>
    <div class="pp">${POIS.map(p => `<div class="st ${S.stamps.includes(p.stamp) ? '' : 'off'}">${S.stamps.includes(p.stamp) ? stampSVG(p.stamp) : '?'}</div>`).join('')}</div>
    <div class="small">Kota Bharu ${S.stamps.length}/${POIS.length} · Jajahan lain dan negeri lain masih berkunci</div>
@@ -1818,13 +1819,13 @@ function openProfile() {
   const nm = isDanial() ? 'Danial' : S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Tetamu');
   $('profile').innerHTML = `<div class="pf"><div class="eyebrow">Profil pemain</div><div class="av" id="pfAv"></div>
     <input class="nick" id="pfNick" ${isDanial() ? 'readonly' : ''} maxlength="16" value="${nm.replace(/"/g, '&quot;')}" aria-label="Nama panggilan" autocomplete="off">
-    <div class="pbadge" style="margin:0">${PLAYER ? (PLAYER.title === 'Pemain' ? 'Pemain' : PLAYER.title) + ' ' + fmtNo(PLAYER.player_no) : 'Tetamu · belum daftar'}</div>
+    <div class="pbadge" style="margin:0">${PLAYER ? playerLabel(PLAYER) : 'Tetamu · belum daftar'}</div>
     <div class="grid"><div class="pstat"><b>${S.kupang}</b><span>Pitis</span></div><div class="pstat"><b>${done}/${total}</b><span>Cop pasport</span></div><div class="pstat"><b>${S.mission}/${MISSIONS.length}</b><span>Quest</span></div>
       <div class="pstat"><b>${S.licence ? 'Ada' : 'Belum'}</b><span>Lesen JPJ</span></div><div class="pstat"><b>${S.items.length}</b><span>Barang rare</span></div><div class="pstat"><b>${S.flags.fishTotal || 0}</b><span>Ikan dipancing</span></div></div>
     <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'}${arr ? ' · tiba melalui ' + arr.n : ''}</div>
     ${rare.length ? `<div class="chips">${rare.map(i => `<i>${i}</i>`).join('')}</div>` : ''}
     <div class="row">${isDanial() ? '' : '<button class="btn ghost" id="pfLook">Tukar rupa</button>'}<button class="btn ghost" id="pfPP">Pasport</button></div>
-    <button class="btn" id="pfClose">Tutup</button>${PLAYER ? '' : '<div class="small">Daftar dibuka 12 Dis. Beta tester log masuk di skrin tajuk untuk dapat nombor pemain.</div>'}</div>`;
+    <button class="btn" id="pfClose">Tutup</button>${PLAYER ? '' : '<div class="small">Daftar dibuka 12 Dis. Perintis (beta tester) log masuk di skrin tajuk untuk dapat nombor pemain.</div>'}</div>`;
   $('profile').hidden = false;
   const close = () => { save(); $('profile').hidden = true; mode = back; };
   $('pfNick').onchange = e => { S.nick = e.target.value.trim().slice(0, 16) || null; save(); };
