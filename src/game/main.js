@@ -1386,6 +1386,7 @@ function updateCompass() { const show = mode === 'state' || mode === 'city', y =
 /* ----- vendor sheet ----- */
 let nearPOI = null;
 $('enterBtn').onclick = () => { if (nearPOI) openSheet(nearPOI); };
+$('shoreFish').onclick = () => { if (mode === 'city') startKstFishing(true); };
 window.addEventListener('keydown', e => { if ((e.key === 'e' || e.key === 'Enter') && mode === 'city' && nearPOI && $('sheet').hidden) openSheet(nearPOI); if (e.key === 'Escape') closeAll(); });
 /* ---------------- KST fishing quest ---------------- */
 const KST_NEED = 5; let kstBusy = false, kstCool = 0;
@@ -1407,7 +1408,7 @@ function kstAsk() { // a villager runs up to the player as they reach KST
 const OLD_ROD = 'Joran Lama';
 function fishingWater({ x, z }) {
   if (bridgeHeight(x, z) > 0) return null;
-  if (z >= -72 && z <= 96 && Math.abs(x - riverX(z)) <= 15) return 'Sungai Kelantan';
+  if (z >= -72 && z <= 96 && Math.abs(x - riverX(z)) <= 23) return 'Sungai Kelantan';
   // The coast road stops inland of the rendered sea edge at z = -87.
   if (z <= -69 && x >= -95 && x <= 95) return 'Pantai';
   return null;
@@ -1792,7 +1793,7 @@ function openBag() {
     const fish = document.createElement('button');
     fish.className = 'btn line'; fish.textContent = 'Guna Joran Lama';
     fish.onclick = () => {
-      if (!fishingWater(player.position) || was !== 'city') { toast('Pergi ke tebing sungai atau pantai dahulu.'); return; }
+      if (!fishingWater(player.position) || was !== 'city') { info.textContent = 'Tutup beg dan berjalan ke tebing hingga butang Pancing muncul.'; return; }
       $('bag').hidden = true; startKstFishing(true);
     };
     $('bagClose').before(info, fish);
@@ -1965,7 +1966,11 @@ function renderCity(dt) {
   const guided = firstFishingGuide();
   const atKst = best?.name === 'KST Ikan Bakar';
   nearPOI = mode === 'city' && (!guided || atKst) ? best : null;
-  $('prompt').hidden = !nearPOI; if (nearPOI) $('enterBtn').textContent = (nearPOI.kind === 'v' ? 'Masuk ' : 'Lihat ') + nearPOI.name;
+  const canFish = mode === 'city' && !guided && S.bag && S.items.includes(OLD_ROD) && !!fishingWater(player.position);
+  $('prompt').hidden = !nearPOI && !canFish;
+  $('shoreFish').hidden = !canFish;
+  $('enterBtn').hidden = !nearPOI;
+  if (nearPOI) $('enterBtn').textContent = (nearPOI.kind === 'v' ? 'Masuk ' : 'Lihat ') + nearPOI.name;
   cityLabels.forEach(l => {
     if (guided && l.p.name !== 'KST Ikan Bakar') l.el.style.display = 'none';
     else placeLabel(l.el, l.p.pos, cityCam, LABEL_MAX);

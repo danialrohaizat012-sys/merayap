@@ -105,6 +105,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .lbl .t{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid var(--ink)}
 .lbl .sub{font:800 9.5px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;background:var(--cream);color:var(--red);border-radius:999px;padding:3px 6px;margin-top:3px}
 #prompt{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);transform:translateX(-50%);z-index:12}
+#prompt button+button:not([hidden]){margin-top:6px}
 #prompt .btn{white-space:nowrap;font-size:18px;height:54px;padding:0 20px}
 #nav{position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:12;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--night);border-radius:22px;padding:7px;max-width:460px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #nav button{border:0;background:transparent;color:var(--muted);font:800 11.5px/1 var(--body);display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0;border-radius:15px;cursor:pointer}
@@ -285,7 +286,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <button id="compass" hidden aria-label="Kompas: ketik untuk hala ke utara"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#1A1B3A" stroke="#FFF7E6" stroke-width="2"/><path d="M15 4 19.5 15H10.5z" fill="#E03E36"/><path d="M15 26 10.5 15h9z" fill="#FFF7E6"/><circle cx="15" cy="15" r="2" fill="#1A1B3A"/></svg></button>
   <div id="hint" hidden>Seret di skrin (atau WASD) untuk berjalan</div>
   <div id="joy" hidden><i></i></div>
-  <div id="prompt" hidden><button class="btn red" id="enterBtn">Masuk</button></div>
+  <div id="prompt" hidden><button class="btn red" id="enterBtn">Masuk</button><button class="btn line" id="shoreFish" hidden>Pancing</button></div>
 
   <nav id="nav" hidden aria-label="Menu utama">
     <button id="nKel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Kelantan</button>
