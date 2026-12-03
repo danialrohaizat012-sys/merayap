@@ -282,6 +282,13 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 #look{background:transparent;padding:0;justify-content:flex-end;align-items:stretch;overflow:hidden}
 .looking #hud,.looking #nav,.looking #mini,.looking #prompt,.looking #hint,.looking #joy,.looking #labels{display:none!important}
 .lk-panel{background:var(--night);border-radius:26px 26px 0 0;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;gap:10px;height:54%;box-shadow:0 -10px 40px rgba(0,0,0,.45);box-sizing:border-box}
+#look.lk-founder .lk-panel{height:auto}
+.lk-founder .lk-grid{display:block;flex:none}
+.lk-founder .lk-rare{display:none}
+@media (min-aspect-ratio:6/5){
+  #look.lk-founder{flex-direction:row;justify-content:flex-end}
+  #look.lk-founder .lk-panel{width:min(40%,440px);height:100%;border-radius:26px 0 0 26px;justify-content:center}
+}
 .lk-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.lk-top b{font:800 22px/1 var(--display)}
 .seg{display:flex;background:rgba(255,255,255,.08);border-radius:999px;padding:3px}
 .seg button{border:0;background:transparent;color:var(--cream);font:800 14px/1 var(--body);padding:9px 14px;border-radius:999px;cursor:pointer}
@@ -420,7 +427,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
       <input id="lkName" class="lkname" maxlength="16" placeholder="Nama kau (nama panggilan)" autocomplete="off" aria-label="Nama kau">
       <div class="lk-tabs" id="lkTabs" role="tablist"></div>
       <div class="lk-grid" id="lkGrid"></div>
-      <div class="small" style="text-align:center">Pakaian RARE dapat melalui quest dan acara. Seret skrin untuk pusing watak.</div>
+      <div class="small" style="text-align:center"><span class="lk-rare">Pakaian RARE dapat melalui quest dan acara. </span>Seret skrin untuk pusing watak.</div>
       <div class="lk-act"><button class="btn ghost" id="lkRand">Rawak</button><button class="btn" id="lkDone">Siap</button></div>
     </div>
   </div>

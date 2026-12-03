@@ -1071,6 +1071,20 @@ function renderLook(dt) {
   if (!lkDrag) lkRot += dt * .5;
   lkGroup.rotation.y = lkRot; if (lkGroup.userData.rig) lkGroup.userData.rig.mixer.update(dt);
   const land = W > H * 1.2;
+  if (isDanial()) {
+    const panel = $('look').firstElementChild;
+    const previewW = land ? W - panel.offsetWidth : W;
+    const previewH = land ? H : H - panel.offsetHeight;
+    lookCam.fov = 33;
+    lookCam.aspect = W / H;
+    const fit = Math.max(6.3 * H / Math.max(1, previewH), 4.1 * H / Math.max(1, previewW));
+    const distance = fit / (2 * Math.tan(THREE.MathUtils.degToRad(lookCam.fov / 2)));
+    lookCam.position.set(0, 2.5 + distance * .17, distance);
+    lookCam.lookAt(0, 2.5, 0);
+    lookCam.setViewOffset(W, H, land ? panel.offsetWidth / 2 : 0, land ? 0 : panel.offsetHeight / 2, W, H);
+    renderer.render(lookScene, lookCam);
+    return;
+  }
   lookCam.aspect = W / H; lookCam.fov = land ? 34 : 30;
   lookCam.position.set(0, land ? 4.0 : 5.0, land ? 12.5 : 27); lookCam.lookAt(0, 2.6, 0);
   lookCam.setViewOffset(W, H, land ? W * .25 : 0, land ? 0 : H * .24, W, H); lookCam.updateProjectionMatrix();
@@ -1086,6 +1100,7 @@ function lkActive(it) {
 }
 function renderLookUI() {
   const founder = isDanial();
+  $('look').classList.toggle('lk-founder', founder);
   for (const id of ['lkSex', 'lkTabs', 'lkRand']) $(id).style.display = founder ? 'none' : '';
   $('lkName').readOnly = founder;
   if (founder) {
