@@ -31,8 +31,7 @@ function storeProgress() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
 }
 const save = () => { S.updated_at = new Date().toISOString(); storeProgress(); queueSync(S); };
-if (S.watak) { $('contBtn').hidden = false; $('profBtn').hidden = false; }
-// Google login: play as guest first, then save progress to a Google account (identity linking keeps progress).
+// Google login also controls gameplay access during the closed beta.
 let PLAYER = null; // { player_no, title } once signed in with Google
 const playerLabel = player => (player.title === 'Perintis' ? 'Perintis (beta tester)' : player.title) + ' ' + fmtNo(player.player_no);
 const isDanial = () => PLAYER?.title === 'Pengasas' && PLAYER.player_no === 1;
@@ -46,37 +45,58 @@ function showPlayer(p) {
       lkApply();
     }
   }
+  updatePlayAccess();
   if (!p) { b.hidden = true; return; }
   b.textContent = playerLabel(p); b.hidden = false;
   $('perintisLink').hidden = p.title !== 'Pemain';
   if (p.title !== 'Pemain') $('perintisForm').hidden = true;
 }
-// Sign-up lock: until public launch only beta testers (Perintis / Pengasas) may register or sign in.
-// Guests (anonymous play) are never blocked. The lock lifts by itself at 12 Dis 2026 00:00 Malaysia time.
+// Closed beta requires an approved account until the public launch at midnight in Malaysia.
 const SIGNUP_OPEN_AT = Date.UTC(2026, 11, 11, 16, 0);
 const signupOpen = () => Date.now() >= SIGNUP_OPEN_AT || (typeof location !== 'undefined' && /[?&]open=1\b/.test(location.search) && import.meta.env.DEV);
 const BETA_KEY = 'merayap_beta_code';
-const isBeta = p => !!p && p.title !== 'Pemain';
+const isBeta = p => p?.title === 'Perintis' || p?.title === 'Pengasas';
+const canPlay = () => signupOpen() || isBeta(PLAYER);
+let signedInWithGoogle = false;
+function updatePlayAccess() {
+  const play = canPlay();
+  $('playGate').hidden = play;
+  if (!play) $('playGate').textContent = signedInWithGoogle
+    ? 'Akaun ini belum ada akses. Masukkan kod jemputan Perintis.'
+    : 'Akses main buat masa ini untuk Perintis yang dijemput. Log masuk dengan Google.';
+  $('startBtn').hidden = !play;
+  $('contBtn').hidden = !play || !S.watak;
+  $('profBtn').hidden = !play || !S.watak;
+}
+updatePlayAccess();
 if (supabase) {
   // The session lives in this browser's storage, so players stay signed in until they press Log keluar.
+  let accountRevision = 0;
   async function refreshAccount() {
+    const revision = accountRevision;
     const a = await accountInfo();
-    const google = a && a.kind === 'google';
+    if (revision !== accountRevision) return;
+    const google = a?.kind === 'google';
+    let pl = null;
     if (google) {
-      let pl = await getMyPlayer(), pending = null; try { pending = localStorage.getItem(BETA_KEY); } catch (e) {}
+      pl = await getMyPlayer();
+      if (revision !== accountRevision) return;
+      let pending = null; try { pending = localStorage.getItem(BETA_KEY); } catch (e) {}
       if (pending && !isBeta(pl)) { const r = await claimPerintis(pending); if (r.ok) { pl = r.player; toast('Selamat datang, ' + playerLabel(pl) + '!'); } else toast(r.error); }
       try { localStorage.removeItem(BETA_KEY); } catch (e) {}
-      if (!signupOpen() && !isBeta(pl)) { // not a beta tester yet: back to guest play
-        await signOut(); toast('Pendaftaran dibuka 12 Dis. Buat masa ni untuk Perintis (beta tester) sahaja. Kau masih boleh main sebagai tetamu.'); return;
-      }
     }
-    $('googleBtn').hidden = !!google;
-    $('googleBtn').textContent = signupOpen() ? 'Simpan progres dengan Google' : '🔒 Daftar / log masuk Perintis (beta tester)';
+    if (revision !== accountRevision) return;
+    signedInWithGoogle = google;
+    $('googleBtn').hidden = google;
+    $('googleBtn').textContent = signupOpen() ? 'Simpan progres dengan Google' : 'Log masuk Perintis';
+    $('perintisLink').hidden = !google || isBeta(pl);
+    if (!google) $('perintisForm').hidden = true;
     $('acct').hidden = !google;
     if (google) {
       $('acctName').textContent = a.name || 'akaun Google'; ACCT_NAME = a.name || null;
-      showPlayer(await getMyPlayer());
-      const srv = await loadProgress(a.id);
+      if (!signupOpen() && !isBeta(pl)) { showPlayer(pl); return; }
+      const srv = await loadProgress(a.id).catch(() => null);
+      if (revision !== accountRevision) return;
       if (srv && mode === 'title') {
         // Use timestamps for current saves. Prefer the more advanced copy for legacy saves.
         const localTime = Date.parse(S.updated_at || ''), serverTime = Date.parse(srv.updated_at || '');
@@ -86,13 +106,26 @@ if (supabase) {
         if (!S.watak || serverIsCurrent) {
           Object.assign(S, srv);
           storeProgress();
-          if (S.watak) { $('contBtn').hidden = false; $('profBtn').hidden = false; }
         } else if (S.updated_at) queueSync(S);
       }
+      showPlayer(pl);
     } else showPlayer(null);
   }
-  refreshAccount();
-  supabase.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') refreshAccount(); });
+  let accountRefresh = Promise.resolve();
+  const scheduleAccountRefresh = () => {
+    accountRefresh = accountRefresh.then(refreshAccount).catch(error => console.warn('[merayap] account check failed', error));
+  };
+  scheduleAccountRefresh();
+  supabase.auth.onAuthStateChange(ev => {
+    if (ev === 'SIGNED_OUT') {
+      accountRevision++;
+      const leaveGame = !signupOpen() && mode !== 'title';
+      signedInWithGoogle = false;
+      showPlayer(null);
+      if (leaveGame) { location.reload(); return; }
+    }
+    if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') scheduleAccountRefresh();
+  });
   $('googleBtn').onclick = () => {
     if (signupOpen()) { signInWithGoogle(); return; }
     $('lockNote').hidden = false; $('betaLogin').hidden = false; $('perintisForm').hidden = !$('perintisForm').hidden; // locked: beta testers use a code or an existing account
@@ -102,7 +135,7 @@ if (supabase) {
   $('perintisLink').onclick = () => { $('perintisForm').hidden = !$('perintisForm').hidden; };
   $('perintisForm').onsubmit = async e => {
     e.preventDefault(); const msg = $('perintisMsg'), code = $('perintisCode').value.trim();
-    if (!PLAYER) { // guest: keep the code, sign in with Google, and the code is claimed when this page comes back
+    if (!signedInWithGoogle) { // Keep the code through the Google redirect.
       try { localStorage.setItem(BETA_KEY, code); } catch (er) {} msg.textContent = 'Membuka log masuk Google…'; signInWithGoogle(); return;
     }
     msg.textContent = 'Menyemak kod…';
@@ -1310,8 +1343,9 @@ function checkRotate() {
 $('rotSkip').onclick = () => { rotSkipped = true; checkRotate(); };
 matchMedia('(orientation: portrait)').addEventListener('change', checkRotate);
 
-$('startBtn').onclick = () => { if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; $('pick').hidden = false; };
+$('startBtn').onclick = () => { if (!canPlay()) return; if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; $('pick').hidden = false; };
 $('contBtn').onclick = () => {
+  if (!canPlay()) return;
   if (!firstFishingGuide()) wantLandscape();
   $('title').hidden = true;
   if (!S.arrival) {
@@ -1588,7 +1622,9 @@ function startKstFishing(free, preview = false) {
 }
 /* ---------------- test menu: merayap.my/kb/?ujian, or tap the version line five times ---------------- */
 (function () {
+  if (!import.meta.env.DEV) return;
   const open = () => {
+    if (!canPlay()) return;
     let el = document.getElementById('testmenu'); if (el) { el.remove(); return; }
     el = document.createElement('div'); el.id = 'testmenu';
     const goto = poi => { ensureCity(); const q = POIS.find(x => x.name === poi); if (q) { player.position.set(q.at[0], 0, q.at[1]); toast('Di ' + q.name); } };
@@ -1878,15 +1914,15 @@ function openProfile() {
   $('pfPP').onclick = () => { close(); openPassport(); };
   snapAvatar().then(url => { const av = $('pfAv'); if (av && url) av.innerHTML = `<img src="${url}" alt="Watak kau">`; });
 }
-if (new URLSearchParams(location.search).has('stadium')) {
+if (import.meta.env.DEV && canPlay() && new URLSearchParams(location.search).has('stadium')) {
   const button = document.createElement('button');
   button.className = 'btn red'; button.textContent = 'Acara stadium';
   button.onclick = openPenalties; $('startBtn').before(button);
 }
 // test shortcut: merayap.my/kb/?memancing adds an "Uji memancing" button on the title screen (opens the fishing game straight away)
-if (/[?&]lumba\b/.test(location.search)) { const b = document.createElement('button'); b.className = 'btn red'; b.textContent = 'Uji lumba kart'; b.onclick = () => { $('title').hidden = true; S.watak = S.watak || 'pelancong'; buildPlayer(); spawn(S.arrival || 'ecrl'); goCity(); runKart(); }; $('startBtn').before(b); }
-if (/[?&]memancing\b/.test(location.search)) { const b = document.createElement('button'); b.className = 'btn red'; b.textContent = 'Uji memancing'; b.onclick = () => startFishing({ need: 0, have: 0, title: 'Ikan', onCatch: f => { S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; sfx.coin(); }, onClose: () => location.reload() }); $('startBtn').before(b); }
-$('nProf').onclick = openProfile; $('profBtn').onclick = openProfile;
+if (import.meta.env.DEV && canPlay() && /[?&]lumba\b/.test(location.search)) { const b = document.createElement('button'); b.className = 'btn red'; b.textContent = 'Uji lumba kart'; b.onclick = () => { $('title').hidden = true; S.watak = S.watak || 'pelancong'; buildPlayer(); spawn(S.arrival || 'ecrl'); goCity(); runKart(); }; $('startBtn').before(b); }
+if (import.meta.env.DEV && canPlay() && /[?&]memancing\b/.test(location.search)) { const b = document.createElement('button'); b.className = 'btn red'; b.textContent = 'Uji memancing'; b.onclick = () => startFishing({ need: 0, have: 0, title: 'Ikan', onCatch: f => { S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; sfx.coin(); }, onClose: () => location.reload() }); $('startBtn').before(b); }
+$('nProf').onclick = openProfile; $('profBtn').onclick = () => { if (canPlay()) openProfile(); };
 function openBag() {
   const was = mode; mode = 'ui';
   const cells = Array.from({ length: Math.max(BAG_SLOTS, S.items.length) }, (_, i) => S.items[i] ? `<div class="bslot on"><b>${S.items[i]}</b></div>` : `<div class="bslot"></div>`).join('');

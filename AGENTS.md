@@ -17,12 +17,12 @@ Beta Perintis 7 Dis, buka umum 12 Dis. Semua kerja ada di `main` dan Vercel depl
 
 Siap dan berfungsi: bandar KB (quest, cop pasport unik, profil, wardrobe, Pitis), memancing KST (`src/game/fishing.js`, gerakan telefon), lumba Mos Kart (`src/game/kart.js`, 3 pusingan, kuasa Sambal Pedas / Kulit Pisang / Wau Pemburu), lumba online dengan kawan (`src/game/kartnet.js`, Supabase Realtime, sahkan berfungsi di telefon sebenar), papan iklan disewa (8 di bandar, hoarding sepanjang litar), bunyi (`sfx.js`, `audio.js`), changelog "Apa baru".
 
-Jalan pintas ujian: `/kb/?ujian` (menu ujian), `/kb/?lumba`, `/kb/?memancing`, `/kb/?lokal` (kart online antara tab). Dalam `npm run dev`, `window.__mk` dedahkan keadaan untuk ujian.
+Jalan pintas ujian (mod pembangunan sahaja): `/kb/?ujian` (menu ujian), `/kb/?lumba`, `/kb/?memancing`, `/kb/?lokal` (kart online antara tab). Dalam `npm run dev`, `window.__mk` dedahkan keadaan untuk ujian.
 
 ## Belum siap / perlu dibuat (ikut keutamaan)
 1. **Ringkaskan hari pertama**: satu misi, satu anak panah, sorok menu lain sehingga pemain faham. Panduan 3 langkah ada di `startCoach()`.
 2. **Ganjaran harian** dan quest harian ringkas (pancing 3 ikan, lumba 1 kali, singgah 2 tempat).
-3. **Kunci pendaftaran di server.** Sekarang hanya di klien (`SIGNUP_OPEN_AT` dalam `main.js`). Tetamu (anonymous) mesti masih boleh main.
+3. **Kunci pendaftaran di server.** Sekarang hanya di klien (`SIGNUP_OPEN_AT` dalam `main.js`). Akses main tetamu dibuka selepas fasa Perintis.
 4. **Migrasi Supabase belum dijalankan**: `supabase/migrations/20261202030000_progress_extras.sql` (simpan rupa, beg, lesen).
 5. **Prestasi telefon murah**: ukur FPS di telefon sebenar. Boleh kurangkan NPC, bayang dan hoarding. Ada mod grafik rendah (`setQual`).
 6. Jual ikan dan koleksi ikan; papan pendahulu mingguan; "lumba lagi" dalam bilik yang sama; wau nampak pada skrin kawan.
@@ -50,6 +50,6 @@ Jalan pintas ujian: `/kb/?ujian` (menu ujian), `/kb/?lumba`, `/kb/?memancing`, `
 ## Belum siap (senarai kerja)
 1. Betulkan bug dari ujian telefon sebenar.
 2. Jalankan migrasi `supabase/migrations/20261202030000_progress_extras.sql`.
-3. Kunci pendaftaran di server (sekarang hanya di klien). Tetamu (anonymous) mesti masih boleh main.
+3. Kunci pendaftaran di server (sekarang hanya di klien). Akses main tetamu dibuka selepas fasa Perintis.
 4. Ganjaran harian, kongsi cop pasport, papan pendahulu.
 5. Kemas kini deck vendor dan pelabur.

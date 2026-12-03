@@ -370,8 +370,9 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
         <p class="title-tag">Main di bandar sebenar.<br>Dapat ganjaran sebenar.</p>
         <div class="title-actions">
           <button class="btn" id="contBtn" hidden>Sambung Merayap</button>
-          <button class="btn" id="startBtn">Mula Merayap</button>
+          <button class="btn" id="startBtn" hidden>Mula Merayap</button>
         </div>
+        <p class="small" id="playGate" role="status">Akses main buat masa ini untuk Perintis yang dijemput. Log masuk dengan akaun Google kau.</p>
         <div class="title-tools">
           <button class="btn ghost" id="newBtn">Apa baru <span id="newDot" class="newdot" hidden>BARU</span></button>
           <details class="title-settings">
@@ -388,7 +389,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
       <div id="playerBadge" class="pbadge" hidden></div>
       <button class="linkbtn" id="perintisLink" hidden>Ada kod Perintis (beta tester)?</button>
       <form id="perintisForm" class="pform" hidden>
-        <div class="small" id="lockNote" hidden>🔒 Pendaftaran dibuka kepada semua pada 12 Dis 2026. Sekarang untuk Perintis (beta tester) sahaja. Tetamu boleh terus main tanpa daftar.</div>
+        <div class="small" id="lockNote" hidden>🔒 Pendaftaran dibuka kepada semua pada 12 Dis 2026. Untuk main sekarang, log masuk dengan akaun Perintis atau tuntut kod jemputan.</div>
         <label for="perintisCode" class="small">Kod jemputan Perintis (beta tester)</label>
         <div class="row"><input id="perintisCode" autocomplete="off" autocapitalize="characters" placeholder="PERINTIS-XXXX-XXXX" required><button class="btn" type="submit" style="height:48px;font-size:17px" id="perintisGo">Tuntut &amp; masuk</button></div>
         <button class="linkbtn" type="button" id="betaLogin" hidden style="font-size:14px">Dah ada akaun Perintis? Log masuk dengan Google</button>
