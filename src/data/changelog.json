@@ -11,26 +11,6 @@
   ]
  },
  {
-  "v": "0.68",
-  "d": "2026-12-03",
-  "t": "17:35",
-  "title": "Kemasan rupa Danial Pengasas",
-  "items": [
-   "Mata, hidung dan rambut Danial diperhalus mengikut rujukan chibi.",
-   "Paparan Rupa kau kini muatkan model Pengasas dari kepala hingga kasut."
-  ]
- },
- {
-  "v": "0.67",
-  "d": "2026-12-03",
-  "t": "17:29",
-  "title": "Rupa baharu Danial Pengasas",
-  "items": [
-   "Rambut, muka, hoodie Meney dan pakaian Danial dikemas kini mengikut reka bentuk chibi asal.",
-   "Avatar Pengasas #001 dan NPC Meney Gaming berkongsi model baharu."
-  ]
- },
- {
   "v": "0.66",
   "d": "2026-12-03",
   "t": "17:19",
@@ -61,15 +41,6 @@
   ]
  },
  {
-  "v": "0.63",
-  "d": "2026-12-03",
-  "t": "16:11",
-  "title": "Gelaran Perintis lebih jelas",
-  "items": [
-   "Nama Perintis diterangkan sebagai beta tester pada laman daftar dan profil pemain."
-  ]
- },
- {
   "v": "0.62",
   "d": "2026-12-03",
   "t": "15:51",
@@ -77,16 +48,6 @@
   "items": [
    "Peta masuk tertumpu pada Kelantan dengan Kota Bharu sebagai kawasan yang boleh dimasuki.",
    "Butang zum membawa kau dekat ke Kota Bharu atau kembali ke peta Kelantan."
-  ]
- },
- {
-  "v": "0.61",
-  "d": "2026-12-03",
-  "t": "15:37",
-  "title": "Danial dalam Merayap",
-  "items": [
-   "Pengasas #001 dapat avatar chibi Danial dengan hoodie Meney.",
-   "Singgah di Meney Gaming untuk sembang dengan Danial."
   ]
  },
  {
@@ -406,7 +367,7 @@
   "title": "Laman web dikemas kini",
   "items": [
    "Gambar hero dan pratonton pautan guna tangkapan skrin game sebenar dengan logo baru",
-   "Soalan lazim ditambah: percuma, daftar, telefon, Pitis dan cara jadi Perintis"
+   "Soalan lazim ditambah: percuma, daftar, telefon, dan Pitis"
   ]
  },
  {
@@ -479,7 +440,7 @@
   "items": [
    "Logo Merayap baru: wau bulan berwarna-warni, dalam game dan di merayap.my",
    "Ikon PWA baru yang lebih cantik (letak di skrin utama telefon)",
-   "Pendaftaran dikunci sehingga 12 Dis: beta tester guna kod Perintis, tetamu masih boleh main tanpa daftar"
+   "Pendaftaran dikunci sehingga 12 Dis. Tetamu masih boleh main tanpa daftar"
   ]
  },
  {
@@ -637,7 +598,7 @@
   "t": "11:06",
   "title": "Website lebih ringkas, tarikh baru",
   "items": [
-   "Beta Perintis 7 Dis, dibuka umum 12 Dis",
+   "Dibuka kepada umum pada 12 Dis",
    "Ayat dipendekkan, gambar 3D lebih besar, pautan ke BinaLab"
   ]
  },
@@ -663,23 +624,12 @@
   ]
  },
  {
-  "v": "0.4",
-  "d": "2026-12-02",
-  "t": "10:27",
-  "title": "Perintis jadi 50 orang",
-  "items": [
-   "Nombor #001 hingga #050 dikhaskan untuk Perintis",
-   "Pemain biasa mula dari #051"
-  ]
- },
- {
   "v": "0.3",
   "d": "2026-12-02",
   "t": "10:24",
   "title": "Nombor pemain",
   "items": [
-   "Log masuk Google dapat nombor pemain",
-   "#001 hingga #020 dikhaskan untuk Perintis (beta tester dan vendor) dengan kod jemputan"
+   "Log masuk Google dapat nombor pemain"
   ]
  },
  {
