@@ -50,7 +50,65 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .logo{display:flex;align-items:flex-end;gap:8px}
 .logo b{font:800 clamp(56px,14vw,96px)/.9 var(--display);color:var(--cream);text-shadow:0 5px 0 #3B2350,0 10px 24px rgba(30,20,60,.5)}
 .logo img{height:clamp(58px,12vw,124px);width:auto;margin:0 -4px .02em 0;filter:drop-shadow(0 5px 10px rgba(0,0,0,.35))}.logo span{background:var(--red);font:800 clamp(22px,5vw,34px)/1 var(--display);padding:7px 9px 3px;border-radius:12px;transform:rotate(-6deg);box-shadow:0 4px 0 var(--red-d);margin-bottom:10px}
-#title{background:linear-gradient(180deg,rgba(43,42,107,.55) 0%,rgba(122,62,126,.35) 45%,rgba(26,27,58,.85) 100%);gap:14px;text-align:center}
+#title{
+  padding:0; display:block; overflow:auto; overscroll-behavior:contain; touch-action:pan-y;
+  background:#141e24 url('/img/hero_city_dusk.jpg') 64% center / cover no-repeat;
+}
+.title-shell{
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(230px,320px); align-content:center; align-items:end;
+  gap:clamp(22px,5vw,80px); min-height:100%; box-sizing:border-box;
+  padding:max(24px,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left));
+  background:linear-gradient(90deg,rgba(11,20,26,.95) 0%,rgba(11,20,26,.77) 28%,rgba(11,20,26,.14) 71%),linear-gradient(0deg,rgba(8,16,21,.78),transparent 55%);
+}
+.title-main{max-width:590px}
+#title .eyebrow{letter-spacing:.17em;color:#FFE7AE}
+#title .logo{margin:17px 0 16px;align-items:center;gap:12px}
+#title .logo img{height:clamp(52px,8vw,110px);flex:none}
+#title .logo b{font-size:clamp(48px,8vw,108px);letter-spacing:-.05em;text-shadow:0 5px 0 #303a31,0 9px 24px #111a}
+#title .logo span{font-size:clamp(19px,3vw,32px);margin:0 0 0 2px}
+.title-tag{margin:0;color:#F8EEDF;font:800 clamp(18px,2.6vw,30px)/1.18 var(--display);text-shadow:0 2px 14px #111}
+.title-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:22px}
+.title-actions #startBtn,.title-actions #contBtn{min-height:50px;height:auto;padding:12px 20px;border-radius:14px}
+.title-actions #contBtn:not([hidden]) ~ #startBtn{
+  background:rgba(17,29,32,.86);color:var(--cream);box-shadow:none;border:1px solid #e8ddc954;font-size:17px;
+}
+.title-tools{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;margin-top:18px}
+.title-tools #newBtn,.title-settings summary{
+  height:auto;min-height:40px;padding:8px 12px;border-radius:9px;box-sizing:border-box;border:1px solid #e8ddc954;
+  background:#152228eb;color:var(--cream);font:800 14px/1.2 var(--body);
+}
+.title-tools #newBtn{align-self:flex-start}
+.title-settings summary{cursor:pointer;line-height:22px}
+.title-settings[open]{padding-bottom:8px}
+.title-settings[open] summary{margin-bottom:6px}
+.title-settings .linkbtn{display:block;color:#FFE7AE;text-align:left;padding:7px 4px}
+.title-account{
+  display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px;border:1px solid #f4dfb85c;
+  border-radius:16px;background:#14242ced;box-shadow:0 14px 32px #080f1566;
+}
+.title-account:has(> :not([hidden]):not(#verLine)) .title-version{border-top:1px solid #e8ddc936;padding-top:8px}
+.title-account .btn.ghost{height:auto;min-height:44px;padding:8px 10px;font-size:16px;border-radius:10px}
+.title-account .pbadge{align-self:flex-start;font-size:16px}
+.title-account .linkbtn{text-align:left;color:#FFE7AE}
+.title-version{font:700 12px/1.35 var(--body);color:#E9DDC7}
+@media(max-width:640px){
+  #title{background-position:66% center}
+  .title-shell{grid-template-columns:minmax(0,1fr);align-content:end;gap:13px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:linear-gradient(180deg,#10181f19 0%,#10181f86 34%,#10181ff5 78%)}
+  #title .logo{margin:10px 0 12px;gap:9px}
+  #title .logo b{font-size:clamp(44px,12vw,72px)}
+  #title .logo img{height:clamp(44px,13vw,66px)}
+  .title-actions{margin-top:16px}
+  .title-tools{margin-top:14px}
+  .title-account{padding:12px}
+}
+@media(max-height:470px) and (min-width:641px){
+  .title-shell{gap:20px;padding:14px 5vw}
+  #title .logo{margin:8px 0 10px}
+  #title .logo b{font-size:clamp(48px,8vw,76px)}
+  #title .logo img{height:clamp(48px,7vw,70px)}
+  .title-actions{margin-top:14px}
+  .title-tools{margin-top:12px}
+}
 .eyebrow{font:800 13px/1 var(--body);letter-spacing:.22em;text-transform:uppercase;color:#FFE6A3}
 .tag{font:800 22px/1.25 var(--display)}
 .small{font:700 15px/1.45 var(--body);color:var(--muted)}
@@ -298,15 +356,26 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   </nav>
 
   <div id="title" class="ov">
-    <div class="eyebrow">Kota Bharu · Kelantan</div>
-    <div class="logo"><img src="/logo-mark.svg" alt="" width="120" height="120"><b>Merayap</b><span>KB</span></div>
-    <div class="tag">Main di bandar sebenar.<br>Dapat ganjaran sebenar.</div>
-    <div class="small">Apa khabar? Jom kito jale!</div>
-    <div class="col" style="margin-top:18px">
-      <button class="btn" id="startBtn">Mula Merayap</button>
-      <button class="btn ghost" id="contBtn" hidden>Sambung</button>
-      <button class="btn ghost" id="profBtn" hidden>Profil saya</button>
-      <button class="btn ghost" id="newBtn">Apa baru <span id="newDot" class="newdot" hidden>BARU</span></button>
+    <div class="title-shell">
+      <div class="title-main">
+        <div class="eyebrow">Kota Bharu · Kelantan</div>
+        <div class="logo"><img src="/logo-mark.svg" alt="" width="120" height="120"><b>Merayap</b><span>KB</span></div>
+        <p class="title-tag">Main di bandar sebenar.<br>Dapat ganjaran sebenar.</p>
+        <div class="title-actions">
+          <button class="btn" id="contBtn" hidden>Sambung Merayap</button>
+          <button class="btn" id="startBtn">Mula Merayap</button>
+        </div>
+        <div class="title-tools">
+          <button class="btn ghost" id="newBtn">Apa baru <span id="newDot" class="newdot" hidden>BARU</span></button>
+          <details class="title-settings">
+            <summary>Tetapan</summary>
+            <button class="linkbtn" id="sndLine"></button>
+            <button class="linkbtn" id="qLine"></button>
+          </details>
+        </div>
+      </div>
+      <div class="title-account">
+        <button class="btn ghost" id="profBtn" hidden>Profil saya</button>
       <button class="btn ghost" id="googleBtn" hidden>Simpan progres dengan Google</button>
       <div class="small" id="acct" hidden>✓ Log masuk: <b id="acctName"></b> · <button class="linkbtn" id="logoutBtn" style="padding:0;font-size:13px">Log keluar</button></div>
       <div id="playerBadge" class="pbadge" hidden></div>
@@ -318,11 +387,10 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
         <button class="linkbtn" type="button" id="betaLogin" hidden style="font-size:14px">Dah ada akaun Perintis? Log masuk dengan Google</button>
         <div class="small" id="perintisMsg" role="status" aria-live="polite"></div>
       </form>
+        <div class="small iostip" id="iosTip" hidden>iPhone: tekan <b>Kongsi</b> → <b>Add to Home Screen</b> untuk main skrin penuh.</div>
+        <div class="title-version" id="verLine">Prototaip beta · BinaLab</div>
+      </div>
     </div>
-    <div class="small iostip" id="iosTip" hidden>iPhone: tekan <b>Kongsi</b> → <b>Add to Home Screen</b> untuk main skrin penuh.</div>
-    <div class="small" style="margin-top:8px" id="verLine">Prototaip beta · BinaLab</div>
-    <button class="linkbtn" id="sndLine" style="font-size:13px"></button>
-    <button class="linkbtn" id="qLine" style="font-size:13px"></button>
   </div>
 
   <div id="pick" class="ov" hidden>
