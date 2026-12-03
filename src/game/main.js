@@ -745,21 +745,53 @@ let skyT = 0, wakafUpdate = () => {};
   wakafUpdate = () => { const st = shopStatus({ hours: WAKAF }); bm.color.set(st.open ? '#FFE27A' : '#4A4A40'); l1.intensity = l2.intensity = st.open ? 40 : 0; };
   poi({ name: 'Wakaf Che Yeh', kind: 'l', pos: new THREE.Vector3(x, 12, z), r: 16, stamp: 'Wakaf Che Yeh', sub: 'Pasar malam', gate: true, hours: WAKAF, hoursText: 'Setiap hari, 6 petang hingga 12 malam. Rehat sekejap 7 hingga 7.30 malam untuk azan.', desc: 'Pasar malam ikonik Kota Bharu, dikenali dengan gerbangnya. Datang selepas 6 petang untuk dapat cop.', at: [x, gz + 3.5] });
 })();
-// Bazar Tok Guru: open-air stalls under coloured awnings
+// Bazar Tok Guru, west of the stadium, with its main elevation facing the city street.
 (function () {
-  const x = -10, z = 51; ex(-26, 6, 36, 66);
-  box(30, .3, 24, '#E9DCB7', x, .15, z, { cast: false });
-  const aw = ['#E03E36', '#1FA5A0', '#FFC93C', '#7A3E7E'];
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
-    const sx = x - 10.5 + c * 7, sz = z - 6 + r * 7;
-    box(4.6, 1.1, 2.2, '#C98B4E', sx, .7, sz); // counter
-    [[-2.2, -1.4], [2.2, -1.4], [-2.2, 1.4], [2.2, 1.4]].forEach(([dx, dz]) => box(.25, 3.2, .25, '#5A3A1E', sx + dx, 1.6, sz + dz, { cast: false }));
-    box(5.4, .35, 3.6, aw[(r + c) % 4], sx, 3.3, sz);
+  const x = -12, z = 47, front = z - 8;
+  const wall = '#D9BD8F', cream = '#F4DFB7', glass = '#4E605E', green = '#34804F';
+  ex(x - 15, x + 15, z - 11, z + 9);
+  box(30, .15, 20, '#CFC2A7', x, .075, z - 1, { cast: false });
+  box(28, 10, 16, wall, x, 5, z);
+  box(29, .36, 16.8, cream, x, 10, z);
+  for (const y of [3.25, 6.25, 8.85]) box(28.3, .2, .45, cream, x, y, front);
+  for (const side of [-1, 1]) {
+    for (const dx of [5.8, 8.6, 11.4]) {
+      box(1.85, 1.3, .09, glass, x + side * dx, 4.65, front - .04, { cast: false });
+      box(1.85, 1.2, .09, glass, x + side * dx, 7.62, front - .04, { cast: false });
+    }
+    box(6.6, 2.4, .1, glass, x + side * 9, 1.6, front - .05, { cast: false });
+    box(.55, 10.5, .8, cream, x + side * 13.4, 5.25, front);
   }
-  box(.8, 7, .8, '#7A1F2B', x - 9, 3.5, z - 12.5); box(.8, 7, .8, '#7A1F2B', x + 9, 3.5, z - 12.5); box(19.6, 1.4, .8, '#7A1F2B', x, 7.4, z - 12.5);
-  sign('BAZAR TOK GURU', '#FFC93C', '#1A1B3A', x, 7.4, z - 13, 16);
-  addCol(x, z, 28, 22);
-  poi({ name: 'Bazar Tok Guru', kind: 'l', pos: new THREE.Vector3(x, 12, z), r: 16, stamp: 'Bazar Tok Guru', sub: 'Main quest', at: [x, z - 16] });
+  function arch(dx, base, width, shoulder, rise, color, depth) {
+    const shape = new THREE.Shape();
+    shape.moveTo(-width / 2, 0);
+    shape.lineTo(width / 2, 0);
+    shape.lineTo(width / 2, shoulder);
+    shape.quadraticCurveTo(width / 2, shoulder + rise * .55, 0, shoulder + rise);
+    shape.quadraticCurveTo(-width / 2, shoulder + rise * .55, -width / 2, shoulder);
+    shape.closePath();
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape, 10), mat(color, { side: THREE.DoubleSide }));
+    mesh.position.set(x + dx, base, front - depth);
+    city.add(mesh);
+  }
+  for (const dx of [-4.4, 0, 4.4]) {
+    arch(dx, .25, 3.9, 4.9, 2.1, cream, .10);
+    arch(dx, .31, 3.18, 4.65, 1.75, glass, .13);
+    box(3.25, .17, .17, cream, x + dx, 3.33, front - .2, { cast: false });
+  }
+  for (const dx of [-9.2, 0, 9.2]) {
+    const radius = dx === 0 ? 2.7 : 2.05;
+    box(radius * 2.1, .65, radius * 2.1, cream, x + dx, 10.35, front + 3.3);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(radius, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(green));
+    dome.position.set(x + dx, 10.66, front + 3.3);
+    dome.scale.y = 1.1; dome.castShadow = true; city.add(dome);
+    const finial = new THREE.Mesh(new THREE.ConeGeometry(.19, .65, 8), mat('#B58C47'));
+    finial.position.set(x + dx, 10.66 + radius * 1.1 + .22, front + 3.3);
+    city.add(finial);
+  }
+  sign('BAZAR TOK GURU', wall, '#382D24', x, 8.2, front - .23, 12, Math.PI);
+  addCol(x, z, 28, 16);
+  poi({ name: 'Bazar Tok Guru', kind: 'l', pos: new THREE.Vector3(x, 15, z), r: 13, stamp: 'Bazar Tok Guru', sub: 'Jalan Sultan Ibrahim', at: [x, front - 3.5] });
 })();
 
 // fill blocks
