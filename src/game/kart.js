@@ -36,7 +36,7 @@ function bananaMesh() { const g = new THREE.Group(); const m = mat('#FFD93C'); f
 function wauMesh() { const g = new THREE.Group(); const k = new THREE.Mesh(new THREE.OctahedronGeometry(.8, 0), mat('#E03E36', { emissive: '#E03E36', emissiveIntensity: .35 })); k.scale.set(1, 1.5, .25); k.position.y = 1.4; g.add(k); const k2 = new THREE.Mesh(new THREE.OctahedronGeometry(.45, 0), mat('#FFC93C')); k2.scale.set(1, 1.4, .3); k2.position.y = 1.4; g.add(k2); for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.BoxGeometry(.5, .08, .2), mat(i % 2 ? '#7AE2FF' : '#FF7AD9')); t.position.set(-.8 - i * .5, 1.1 - i * .08, 0); g.add(t); } return g; }
 function boxMesh() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#7AE2FF'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#FFF7E6'; x.lineWidth = 8; x.strokeRect(4, 4, 120, 120); x.fillStyle = '#1A1B3A'; x.font = '800 96px "Baloo 2",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: .92 })); }
 
-/** env: { scene, path:{pts,tan,N,ds,W2}, look, buildDriver(look)->Promise<{root,rig}|null>, botLooks[], onFrame(pos), onExit(result) } */
+/** env: { scene, path:{pts,tan,N,ds,W2}, look, buildDriver(look, isPlayer)->Promise<{root,rig}|null>, botLooks[], onFrame(pos), onExit(result) } */
 export function startRace(env) {
   const { scene, path } = env, N = path.N, pts = path.pts, tan = path.tan, W2 = path.W2;
   const cam = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, .5, 600), group = new THREE.Group(); scene.add(group);
@@ -56,7 +56,7 @@ export function startRace(env) {
   const gridStart = N - 7, slots = [[gridStart, -1.2], [gridStart + 3, 1.2], [gridStart - 3, -1.2], [gridStart, 1.2]];
   if (net) net.players.forEach((pl, i) => { const mine = pl.id === net.id, r = mk({ id: pl.id, name: mine ? 'Kau' : pl.nick, color: pl.color, num: 7 + i * 4, isPlayer: mine, remote: !mine && (!pl.bot || !net.isHost), skill: BOTS[i % 3].skill, look: pl.look }, slots[i][0], slots[i][1]); if (mine) me = r; });
   else { me = mk({ id: 'me', name: 'Kau', color: '#E03E36', num: 7, isPlayer: true, look: env.look }, slots[0][0], slots[0][1]); BOTS.forEach((b, i) => mk({ id: 'bot' + (i + 1), name: b.n, color: b.c, num: 11 + i * 4, skill: b.skill, look: env.botLooks[i % env.botLooks.length] }, slots[i + 1][0], slots[i + 1][1])); }
-  Promise.all(racers.map((r, i) => env.buildDriver(r.look || env.botLooks[i % env.botLooks.length]).then(d => { if (!d) return; d.root.position.set(-.3, -.1, 0); d.root.rotation.y = Math.PI / 2; d.root.scale.multiplyScalar(1.1); r.k.add(d.root); r.rig = d.rig; }).catch(() => {})));
+  Promise.all(racers.map((r, i) => env.buildDriver(r.look || env.botLooks[i % env.botLooks.length], r.isPlayer).then(d => { if (!d) return; d.root.position.set(-.3, -.1, 0); d.root.rotation.y = Math.PI / 2; d.root.scale.multiplyScalar(1.1); r.k.add(d.root); r.rig = d.rig; }).catch(() => {})));
 
   // ---- item boxes, hazards, missiles
   const boxes = []; [N * .08, N * .3, N * .55, N * .8].forEach(i0 => [-1.5, 0, 1.5].forEach(l => { const m = boxMesh(), a = at(i0, l); m.position.set(a.x, 1.2, a.z); group.add(m); boxes.push({ m, i: i0, lat: l, t: 0 }); }));

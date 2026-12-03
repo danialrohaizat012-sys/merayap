@@ -32,8 +32,17 @@ const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } 
 if (S.watak) { $('contBtn').hidden = false; $('profBtn').hidden = false; }
 // Google login: play as guest first, then save progress to a Google account (identity linking keeps progress).
 let PLAYER = null; // { player_no, title } once signed in with Google
+const isDanial = () => PLAYER?.title === 'Pengasas' && PLAYER.player_no === 1;
 function showPlayer(p) {
+  const wasDanial = isDanial();
   PLAYER = p; const b = $('playerBadge');
+  if (wasDanial !== isDanial() && S.watak) {
+    buildPlayer();
+    if (mode === 'look') {
+      $('lkName').value = S.nick || '';
+      lkApply();
+    }
+  }
   if (!p) { b.hidden = true; return; }
   b.textContent = (p.title === 'Pemain' ? 'Pemain ' : p.title + ' ') + fmtNo(p.player_no); b.hidden = false;
   $('perintisLink').hidden = p.title !== 'Pemain';
@@ -1051,14 +1060,14 @@ function dressInto(g, LK) {
   g.traverse(o => { o.castShadow = true; });
 }
 /* ---- chibi CC0 characters (see chibi.js) with the box hero as a quick fallback ---- */
-async function dressModel(g, look) {
+async function dressModel(g, look, danial = false) {
   const tok = (g.userData.tok = (g.userData.tok || 0) + 1);
   try {
-    const c = await CB.buildChibi(look);
+    const c = await (danial ? CB.buildDanial() : CB.buildChibi(look));
     if (g.userData.tok !== tok) { CB.disposeChar(c); return false; }
     CB.disposeChar(g.userData.model);
     while (g.children.length) g.remove(g.children[0]);
-    const mg = new THREE.Group(); c.root.rotation.y = Math.PI; mg.add(c.root); mg.scale.setScalar(CB.CHIBI_SCALE[look.style]); g.add(mg);
+    const mg = new THREE.Group(); c.root.rotation.y = Math.PI; mg.add(c.root); mg.scale.setScalar(CB.CHIBI_SCALE[danial ? 'kk' : look.style]); g.add(mg);
     g.userData.rig = c.rig; g.userData.legs = null; g.userData.model = c; return true;
   } catch (e) { console.warn('[merayap] character model failed, keeping the fallback', e); return false; }
 }
@@ -1073,7 +1082,7 @@ function ensureLook() { // older saves (realistic style, separate parts) are mov
   }
   return S.look;
 }
-function buildPlayer() { ensureLook(); dressInto(player, defaultLook(S.watak)); dressModel(player, S.look); }
+function buildPlayer() { ensureLook(); dressInto(player, defaultLook(S.watak)); dressModel(player, S.look, isDanial()); }
 
 // wardrobe screen: its own little scene, shown before the first arrival and from the bag
 const lookScene = new THREE.Scene(); lookScene.background = new THREE.Color('#2B1650');
@@ -1105,6 +1114,14 @@ function lkActive(it) {
   if (it.field === 'tunic') return LK.tunic === it.id; if (it.field === 'skirt') return LK.skirt === it.id; return LK[it.field] === it.id || (it.id === 'none' && !LK[it.field]);
 }
 function renderLookUI() {
+  const founder = isDanial();
+  for (const id of ['lkSex', 'lkTabs', 'lkRand']) $(id).style.display = founder ? 'none' : '';
+  $('lkName').readOnly = founder;
+  if (founder) {
+    $('lkName').value = 'Danial';
+    $('lkGrid').textContent = 'Avatar khas Pengasas #001';
+    return;
+  }
   $('lkSex').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.sex === LK.sex));
   $('lkTabs').innerHTML = LKT.map(([k, n]) => `<button data-t="${k}" class="${k === lkTab ? 'on' : ''}">${n}</button>`).join('');
   lkItems = {};
@@ -1122,7 +1139,7 @@ function renderLookUI() {
 }
 function lkApply() {
   renderLookUI(); $('lkBusy').hidden = false;
-  dressModel(lkGroup, LK).then(ok => { $('lkBusy').hidden = true; if (!ok && !lkGroup.children.length) dressInto(lkGroup, defaultLook(S.watak)); });
+  dressModel(lkGroup, LK, isDanial()).then(ok => { $('lkBusy').hidden = true; if (!ok && !lkGroup.children.length) dressInto(lkGroup, defaultLook(S.watak)); });
 }
 function openLook(ret) {
   $('lkName').value = S.nick || ''; lkReturn = ret; lkPrevMode = mode; LK = Object.assign({}, ensureLook()); lkTab = 'gaya';
@@ -1153,7 +1170,7 @@ $('lkRand').onclick = () => {
   LK.head = r(free(headItems())).id; LK.hj = Math.floor(Math.random() * CH.CLOTH.length); LK.acc = r(free(accItems())).id; lkApply();
 };
 $('lkDone').onclick = () => {
-  S.nick = ($('lkName').value || '').trim().slice(0, 16) || null; S.look = LK; save(); $('look').hidden = true; $('app').classList.remove('looking'); mode = lkPrevMode;
+  if (!isDanial()) S.nick = ($('lkName').value || '').trim().slice(0, 16) || null; S.look = LK; save(); $('look').hidden = true; $('app').classList.remove('looking'); mode = lkPrevMode;
   if (lkReturn === 'arrive') showArrival(); else { buildPlayer(); toast('Rupa baru disimpan'); }
 };
 $('look').addEventListener('pointerdown', e => { if (e.target.closest('.lk-panel')) return; lkDrag = { x: e.clientX, r: lkRot }; });
@@ -1194,6 +1211,27 @@ const MISSION_NPCS = [
   ['Petugas Stadium', '“Selamat datang! Acara sepakan penalti ado di stadium hari ni.”', 'mb', 'Tanya tentang acara'],
   ['Petugas Mos Kart', '“Mari tengok litar. Kalu mu nok berlumba, boleh daftar di sini.”', 'mf', 'Daftar kunjungan'],
 ];
+const meneyNpc = new THREE.Group();
+meneyNpc.position.set(24.5, 0, -6.8);
+// The store facade is solid; the service counter is at the entrance.
+box(2.1, 1.65, .65, '#101711', 24.5, .825, -8.0);
+box(2.2, .12, .78, '#A7FF1B', 24.5, 1.71, -8.0);
+addCol(24.5, -8.0, 2.1, .65);
+city.add(meneyNpc);
+dressModel(meneyNpc, null, true);
+
+function speakToDanial(place) {
+  const dialog = $('talk');
+  mode = 'ui'; joy.hidden = true; joyId = null; $('prompt').hidden = true;
+  dialog.innerHTML = `<div class="eyebrow">Danial · Meney Gaming</div>
+    <div class="tag" style="font-size:24px;max-width:520px">“Gapo khabar? Aku Danial. Mu nok cari game, nok trade-in, ko konsol buat perangai?”</div>
+    <div class="lqo"><button class="btn" id="danialShop">Lihat Meney Gaming</button><button class="btn line" id="danialClose">Sambung merayap</button></div>`;
+  dialog.hidden = false;
+  const close = () => { dialog.hidden = true; mode = 'city'; };
+  $('danialClose').onclick = close;
+  $('danialShop').onclick = () => { close(); openSheet(place); };
+}
+
 const missionNpc = new THREE.Group();
 const npcTorso = new THREE.Mesh(new THREE.CapsuleGeometry(.64, 1.15, 4, 8), mat('#32827A'));
 npcTorso.position.y = 1.25;
@@ -1435,6 +1473,7 @@ let nearPOI = null;
 function interactAtPlace() {
   if (!nearPOI || mode !== 'city') return;
   if (MISSIONS[S.mission]?.target === nearPOI.name) speakToMissionNpc(nearPOI);
+  else if (nearPOI.name === 'Meney Gaming') speakToDanial(nearPOI);
   else openSheet(nearPOI);
 }
 $('enterBtn').onclick = interactAtPlace;
@@ -1563,7 +1602,7 @@ function runKart(net) {
   if (!kartPath || raceCtl) return; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = 'none'; } mode = 'kart'; joy.hidden = true; joyId = null; wantLandscape();
   player.visible = false; playerRing.visible = false; npcs.forEach(n => { n.visible = false; }); karts.forEach(k => { k.visible = false; });
   ['hud', 'nav', 'mini', 'compass', 'prompt', 'hint'].forEach(id => { const e = $(id); if (e) e.hidden = true; }); cityLabels.forEach(l => l.el.style.display = 'none'); copLabels.forEach(l => l.el.style.display = 'none');
-  raceCtl = startRace({ net, scene: city, path: kartPath, look: ensureLook(), botLooks: KART_BOTS, buildDriver: async look => { try { const c = await CB.buildChibi(look); return { root: c.root, rig: c.rig }; } catch (e) { return null; } },
+  raceCtl = startRace({ net, scene: city, path: kartPath, look: ensureLook(), botLooks: KART_BOTS, buildDriver: async (look, isPlayer) => { try { const c = await (isPlayer && isDanial() ? CB.buildDanial() : CB.buildChibi(look)); return { root: c.root, rig: c.rig }; } catch (e) { return null; } },
     onFrame: me => { sun.position.set(me.x - 40, 80, me.z + 30); sun.target.position.set(me.x, 0, me.z); },
     onExit: res => {
       raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); player.position.set(72, 0, 58);
@@ -1605,7 +1644,7 @@ function openSheet(p) {
   $('closeBtn').onclick = closeAll;
 }
 function closeSheet() { $('sheet').hidden = true; }
-function closeAll() { closeSheet(); $('pport').hidden = true; if (mode === 'ui') mode = 'city'; }
+function closeAll() { if ($('danialClose') && !$('talk').hidden) $('danialClose').click(); closeSheet(); $('pport').hidden = true; if (mode === 'ui') mode = 'city'; }
 function shopStatus(p) {
   const hr = p.hours; if (!hr) return null; const t = myMinutes();
   for (const [a, b] of hr.breaks || []) if (t >= a && t < b) return { open: false, kind: 'brk', msg: 'Rehat azan · sambung ' + fmtMin(b) };
@@ -1790,7 +1829,7 @@ const BAG_SLOTS = 8;
 let ACCT_NAME = null;
 function snapAvatar() { // renders the player's current look to a small transparent picture with the wardrobe scene
   const g = new THREE.Group(); lookScene.add(g);
-  return dressModel(g, ensureLook()).then(ok => {
+  return dressModel(g, ensureLook(), isDanial()).then(ok => {
     if (!ok) { lookScene.remove(g); return null; }
     // a throw-away renderer so the main canvas and its settings are never touched
     let url = null; const r2 = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -1806,20 +1845,20 @@ function openProfile() {
   const was = mode; if (was === 'title') mode = 'ui'; else mode = 'ui'; const back = was === 'ui' ? 'city' : was;
   const look = ensureLook(), vr = (CB.VARIANTS[look.style] || []).find(v => v[0] === look.cv), arr = (ARR.find(a => a.id === S.arrival) || null);
   const total = POIS.length, done = S.stamps.length, rare = S.items.slice(0, 12);
-  const nm = S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Tetamu');
+  const nm = isDanial() ? 'Danial' : S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Tetamu');
   $('profile').innerHTML = `<div class="pf"><div class="eyebrow">Profil pemain</div><div class="av" id="pfAv"></div>
-    <input class="nick" id="pfNick" maxlength="16" value="${nm.replace(/"/g, '&quot;')}" aria-label="Nama panggilan" autocomplete="off">
+    <input class="nick" id="pfNick" ${isDanial() ? 'readonly' : ''} maxlength="16" value="${nm.replace(/"/g, '&quot;')}" aria-label="Nama panggilan" autocomplete="off">
     <div class="pbadge" style="margin:0">${PLAYER ? (PLAYER.title === 'Pemain' ? 'Pemain' : PLAYER.title) + ' ' + fmtNo(PLAYER.player_no) : 'Tetamu · belum daftar'}</div>
     <div class="grid"><div class="pstat"><b>${S.kupang}</b><span>Pitis</span></div><div class="pstat"><b>${done}/${total}</b><span>Cop pasport</span></div><div class="pstat"><b>${S.mission}/${MISSIONS.length}</b><span>Quest</span></div>
       <div class="pstat"><b>${S.licence ? 'Ada' : 'Belum'}</b><span>Lesen JPJ</span></div><div class="pstat"><b>${S.items.length}</b><span>Barang rare</span></div><div class="pstat"><b>${S.flags.fishTotal || 0}</b><span>Ikan dipancing</span></div></div>
     <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'}${arr ? ' · tiba melalui ' + arr.n : ''}</div>
     ${rare.length ? `<div class="chips">${rare.map(i => `<i>${i}</i>`).join('')}</div>` : ''}
-    <div class="row"><button class="btn ghost" id="pfLook">Tukar rupa</button><button class="btn ghost" id="pfPP">Pasport</button></div>
+    <div class="row">${isDanial() ? '' : '<button class="btn ghost" id="pfLook">Tukar rupa</button>'}<button class="btn ghost" id="pfPP">Pasport</button></div>
     <button class="btn" id="pfClose">Tutup</button>${PLAYER ? '' : '<div class="small">Daftar dibuka 12 Dis. Beta tester log masuk di skrin tajuk untuk dapat nombor pemain.</div>'}</div>`;
   $('profile').hidden = false;
   const close = () => { save(); $('profile').hidden = true; mode = back; };
   $('pfNick').onchange = e => { S.nick = e.target.value.trim().slice(0, 16) || null; save(); };
-  $('pfClose').onclick = close; $('pfLook').onclick = () => { close(); openLook(was === 'title' ? 'arrive' : 'city'); };
+  $('pfClose').onclick = close; if ($('pfLook')) $('pfLook').onclick = () => { close(); openLook(was === 'title' ? 'arrive' : 'city'); };
   $('pfPP').onclick = () => { close(); openPassport(); };
   snapAvatar().then(url => { const av = $('pfAv'); if (av && url) av.innerHTML = `<img src="${url}" alt="Watak kau">`; });
 }
@@ -2031,7 +2070,10 @@ function renderCity(dt) {
     showMissionNpc(S.mission, missionPlace);
     missionNpc.userData.rig?.mixer.update(dt);
   }
-  if (nearPOI) $('enterBtn').textContent = nearPOI === missionPlace
+  meneyNpc.userData.rig?.mixer.update(dt);
+  if (nearPOI) $('enterBtn').textContent = nearPOI.name === 'Meney Gaming'
+    ? 'Sembang dengan Danial'
+    : nearPOI === missionPlace
     ? 'Cakap dengan ' + MISSION_NPCS[S.mission][0]
     : (nearPOI.kind === 'v' ? 'Masuk ' : 'Lihat ') + nearPOI.name;
   cityLabels.forEach(l => {

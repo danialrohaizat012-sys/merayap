@@ -83,9 +83,8 @@ export async function buildChibi(look) {
   const g = await load((style === 'kn' ? 'kn_' : 'kk_') + cv);
   const m = SkeletonUtils.clone(g.scene); m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   recolor(m, look);
-  const mixer = new THREE.AnimationMixer(m), actions = {};
-  for (const c of g.animations) actions[c.name] = mixer.clipAction(c);
-  if (actions.Idle) actions.Idle.play();
+  const rig = animate(m, g.animations);
+  const { mixer } = rig;
   mixer.update(0); m.updateMatrixWorld(true);
   // measure in model units, in the rest pose
   const box = o => new THREE.Box3().setFromObject(o);
@@ -142,9 +141,34 @@ export async function buildChibi(look) {
   else if (ac === 'lencana_lesen') put(mk(new THREE.BoxGeometry(bw * .3, bw * .3, bw * .1), '#FFC93C', tcx + bw * .5, shoulder - (shoulder - waist) * .25, bb.max.z + bw * .06), torsoBone);
   // normalise the size; the wrapper carries the scale so every overlay shrinks with the model
   const root = new THREE.Group(); root.add(m); root.scale.setScalar(TARGET_H / Hm);
-  const rig = { mixer, actions, cur: 'Idle', root };
-  rig.play = (name, fade = .2) => { if (rig.cur === name || !actions[name]) return; const n = actions[name], o = actions[rig.cur]; n.reset().play(); if (o) o.crossFadeTo(n, fade, false); rig.cur = name; };
+  rig.root = root;
   return { root, rig, skel, look, chibi: true };
+}
+
+function animate(root, clips) {
+  const mixer = new THREE.AnimationMixer(root);
+  const actions = Object.fromEntries(clips.map(clip => [clip.name, mixer.clipAction(clip)]));
+  actions.Idle?.play();
+  return {
+    mixer,
+    actions,
+    root,
+    cur: 'Idle',
+    play(name, fade = .2) {
+      const next = actions[name];
+      if (!next || this.cur === name) return;
+      next.reset().play();
+      actions[this.cur]?.crossFadeTo(next, fade, false);
+      this.cur = name;
+    },
+  };
+}
+
+export async function buildDanial() {
+  const model = await load('danial');
+  const root = model.scene.clone();
+  root.traverse(part => { if (part.isMesh) part.castShadow = true; });
+  return { root, rig: animate(root, model.animations), chibi: true };
 }
 
 export function disposeChar(c) { /* models and materials are shared through the loader cache, so there is nothing to free per instance */ void c; }
