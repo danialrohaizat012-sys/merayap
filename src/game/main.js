@@ -342,11 +342,10 @@ function box(w, h, d, color, x, y, z, opt = {}) {
   m.position.set(x, y, z); m.castShadow = opt.cast !== false; m.receiveShadow = true; city.add(m); return m;
 }
 // ground, coast, sea
-box(260, .3, 14, '#F3E2B6', 0, .02, -80, { cast: false });
-const cSeaGeo = new THREE.PlaneGeometry(300, 120, 50, 20); cSeaGeo.rotateX(-Math.PI / 2);
+const cSeaGeo = new THREE.PlaneGeometry(500, 120, 80, 20); cSeaGeo.rotateX(-Math.PI / 2);
 const cSeaBase = cSeaGeo.attributes.position.array.slice();
 const seaWater = flowingWater('#398b9e', 1.25), riverWater = flowingWater('#527e72', .72);
-const citySea = new THREE.Mesh(cSeaGeo, seaWater.material); citySea.position.set(0, -.2, -147); city.add(citySea);
+const citySea = new THREE.Mesh(cSeaGeo, seaWater.material); citySea.position.set(0, -1.3, -147); city.add(citySea);
 // river (Sungai Kelantan) along the west, flowing north into the sea
 const riverX = z => -58 + 4 * Math.sin(z * .045);
 // Sunken water: the ground has holes cut for the river and the Pasir Tumboh tali air, with sloped banks (tebing) down to the water.
@@ -371,14 +370,25 @@ function channel(o) { // o: pts [[x,z]], half, depth, slope, waterY, wall:[top,b
   ribbon(Lb, Rb, o.bed, o.bed, CH_MAT); ribbon(Lw, Rw, '#ffffff', '#ffffff', o.waterMat, true);
   return { hole: [...Lt.map(p => [p[0], -p[2]]), ...Rt.slice().reverse().map(p => [p[0], -p[2]])] };
 }
-const riverPts = []; for (let z = -95; z <= 130; z += 5) riverPts.push([riverX(z), z]);
+const riverPts = []; for (let z = -74; z <= 131; z += 5) riverPts.push([riverX(z), z]);
 const riverCh = channel({ pts: riverPts, half: 10.5, depth: 2.4, slope: 2.2, waterY: -1.35, wall: ['#8E7A58', '#4F4A3A'], lip: '#9BBE63', bed: '#4B4636', waterMat: riverWater.material });
 const canalCh = channel({ pts: CANAL.pts, half: CANAL.half, depth: CANAL.depth, slope: CANAL.slope, waterY: CANAL.waterY, wall: ['#BDB7A8', '#6F6A5E'], lip: '#D9D2BE', bed: '#5A5446', waterMat: canalWater.material });
+box(24, 2.8, 1, '#8F8B82', riverX(-74), -1.3, -74.4); box(25, .5, 1.6, '#B9B4A8', riverX(-74), .1, -74.4); // river barrage at the north end
 (function () {
   const sh = new THREE.Shape(); sh.moveTo(-130, -150); sh.lineTo(250, -150); sh.lineTo(250, 110); sh.lineTo(-130, 110); sh.lineTo(-130, -150);
-  [riverCh.hole, canalCh.hole].forEach(h => { const pa = new THREE.Path(); h.forEach((q, i) => i ? pa.lineTo(q[0], q[1]) : pa.moveTo(q[0], q[1])); sh.holes.push(pa); });
+  const seaHole = [[-125, 76], [245, 76], [245, 108], [-125, 108]]; // shape y = -z, so z from -76 down to -108
+  [riverCh.hole, canalCh.hole, seaHole].forEach(h => { const pa = new THREE.Path(); h.forEach((q, i) => i ? pa.lineTo(q[0], q[1]) : pa.moveTo(q[0], q[1])); sh.holes.push(pa); });
   const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
   const ground = new THREE.Mesh(g, mat('#A9CF72')); ground.receiveShadow = true; city.add(ground);
+})();
+// Beach: flat sand at the road edge, then a slope into the sea (the ground is cut away at z < -76); wet sand darkens toward the water.
+(function () {
+  const X = []; for (let x = -125; x <= 245; x += 10) X.push(x);
+  const top = X.map(x => [x, 0, -76]), mid = X.map(x => [x, -1.3, -86.5]), bot = X.map(x => [x, -3, -100]), far = X.map(x => [x, -3, -108]);
+  ribbon(top, mid, '#F2E0B0', '#C9AE78', CH_MAT); ribbon(mid, bot, '#C9AE78', '#6F6048', CH_MAT); ribbon(bot, far, '#6F6048', '#6F6048', CH_MAT);
+  const sand = new THREE.Mesh(new THREE.PlaneGeometry(370, 5), mat('#F2E0B0')); sand.rotation.x = -Math.PI / 2; sand.position.set(60, .03, -73.5); city.add(sand);
+  const foam = ribbon(X.map(x => [x, -1.28, -85.6]), X.map(x => [x, -1.28, -87.4]), '#FFFFFF', '#E8F6F4', new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .55, side: THREE.DoubleSide }));
+  foam.receiveShadow = false;
 })();
 function canalDist(x, z) { let m = 1e9; for (let i = 0; i < CANAL.pts.length - 1; i++) { const [ax, az] = CANAL.pts[i], [bx, bz] = CANAL.pts[i + 1], dx = bx - ax, dz = bz - az, t = THREE.MathUtils.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return m; }
 
