@@ -41,7 +41,7 @@ export function dressBoats(boats) {
 // Four equally spaced boats share an oval route, including the turns at both ends.
 const straight = 172, radius = 3.7, bend = Math.PI * radius;
 const circuit = 2 * (straight + bend);
-export function positionBoat(boat, index, time, riverX) {
+export function positionBoat(boat, index, time, riverX, base = .2) {
   const distance = (time * 2.8 + index * circuit / 4) % circuit;
   let z, offset, dx = 0, dz;
   if (distance < straight) {
@@ -58,7 +58,7 @@ export function positionBoat(boat, index, time, riverX) {
     dx = Math.sin(angle); dz = -Math.cos(angle);
   }
   const gradient = (riverX(z + .1) - riverX(z - .1)) * 5;
-  boat.position.set(riverX(z) + offset, .2 + Math.sin(time * 1.5 + z) * .07, z);
+  boat.position.set(riverX(z) + offset, base + Math.sin(time * 1.5 + z) * .07, z);
   boat.rotation.y = Math.atan2(dx + gradient * dz, dz) + Math.PI;
   boat.rotation.z = .025 * Math.sin(time * 1.3 + z);
 }

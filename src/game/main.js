@@ -342,7 +342,6 @@ function box(w, h, d, color, x, y, z, opt = {}) {
   m.position.set(x, y, z); m.castShadow = opt.cast !== false; m.receiveShadow = true; city.add(m); return m;
 }
 // ground, coast, sea
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(380, 240), mat('#A9CF72')); ground.rotation.x = -Math.PI / 2; ground.position.set(60, 0, 10); ground.receiveShadow = true; city.add(ground);
 box(260, .3, 14, '#F3E2B6', 0, .02, -80, { cast: false });
 const cSeaGeo = new THREE.PlaneGeometry(300, 120, 50, 20); cSeaGeo.rotateX(-Math.PI / 2);
 const cSeaBase = cSeaGeo.attributes.position.array.slice();
@@ -350,13 +349,39 @@ const seaWater = flowingWater('#398b9e', 1.25), riverWater = flowingWater('#527e
 const citySea = new THREE.Mesh(cSeaGeo, seaWater.material); citySea.position.set(0, -.2, -147); city.add(citySea);
 // river (Sungai Kelantan) along the west, flowing north into the sea
 const riverX = z => -58 + 4 * Math.sin(z * .045);
+// Sunken water: the ground has holes cut for the river and the Pasir Tumboh tali air, with sloped banks (tebing) down to the water.
+const canalWater = flowingWater('#4FA79A', .3);
+const CANAL = { pts: [[190, 98.5], [160, 98.5], [130, 98.5], [118, 98.8], [106, 100], [96, 104], [88, 112], [82, 122], [80, 134]], half: 3.4, depth: 1.5, slope: 1.1, waterY: -.95 }; // traced from the Jalan Binjai / Jln Belukar Machang tali air beside AH18
+const CH_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+function ribbon(P, Q, c0, c1, material, up = false) {
+  const pos = [], col = [], idx = [], a = new THREE.Color(c0), b = new THREE.Color(c1);
+  P.forEach((p, i) => { pos.push(p[0], p[1], p[2], Q[i][0], Q[i][1], Q[i][2]); col.push(a.r, a.g, a.b, b.r, b.g, b.b); });
+  for (let i = 0; i < P.length - 1; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  if (up && g.attributes.normal.getY(0) < 0) { g.setIndex(idx.map((v, i) => idx[i - (i % 3) + [0, 2, 1][i % 3]])); g.computeVertexNormals(); }
+  const m = new THREE.Mesh(g, material); m.receiveShadow = true; city.add(m); return m;
+}
+function channel(o) { // o: pts [[x,z]], half, depth, slope, waterY, wall:[top,bottom], lip, bed, waterMat
+  const n = o.pts.length, side = (i, h, y, sd) => { const a = o.pts[Math.max(0, i - 1)], b = o.pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; return [o.pts[i][0] + nx * h * sd, y, o.pts[i][1] + nz * h * sd]; };
+  const dw = -o.waterY, inW = o.slope * dw / o.depth, Lt = [], Rt = [], Lb = [], Rb = [], Lw = [], Rw = [], Lo = [], Ro = [];
+  for (let i = 0; i < n; i++) { Lt.push(side(i, o.half, 0, 1)); Rt.push(side(i, o.half, 0, -1)); Lb.push(side(i, o.half - o.slope, -o.depth, 1)); Rb.push(side(i, o.half - o.slope, -o.depth, -1)); Lw.push(side(i, o.half - inW, o.waterY, 1)); Rw.push(side(i, o.half - inW, o.waterY, -1)); Lo.push(side(i, o.half + .7, .05, 1)); Ro.push(side(i, o.half + .7, .05, -1)); }
+  const wl = o.waterY * .6; // wet line on the bank
+  ribbon(Lt, Lb, o.wall[0], o.wall[1], CH_MAT); ribbon(Rt, Rb, o.wall[0], o.wall[1], CH_MAT);
+  ribbon(Lt, Lo, o.lip, o.lip, CH_MAT); ribbon(Rt, Ro, o.lip, o.lip, CH_MAT);
+  ribbon(Lb, Rb, o.bed, o.bed, CH_MAT); ribbon(Lw, Rw, '#ffffff', '#ffffff', o.waterMat, true);
+  return { hole: [...Lt.map(p => [p[0], -p[2]]), ...Rt.slice().reverse().map(p => [p[0], -p[2]])] };
+}
+const riverPts = []; for (let z = -95; z <= 130; z += 5) riverPts.push([riverX(z), z]);
+const riverCh = channel({ pts: riverPts, half: 10.5, depth: 2.4, slope: 2.2, waterY: -1.35, wall: ['#8E7A58', '#4F4A3A'], lip: '#9BBE63', bed: '#4B4636', waterMat: riverWater.material });
+const canalCh = channel({ pts: CANAL.pts, half: CANAL.half, depth: CANAL.depth, slope: CANAL.slope, waterY: CANAL.waterY, wall: ['#BDB7A8', '#6F6A5E'], lip: '#D9D2BE', bed: '#5A5446', waterMat: canalWater.material });
 (function () {
-  const sh = new THREE.Shape(), L = [], R = [];
-  for (let z = -95; z <= 130; z += 5) { L.push([riverX(z) - 9, z]); R.push([riverX(z) + 9, z]); }
-  L.forEach((p, i) => i ? sh.lineTo(p[0], -p[1]) : sh.moveTo(p[0], -p[1])); R.reverse().forEach(p => sh.lineTo(p[0], -p[1]));
+  const sh = new THREE.Shape(); sh.moveTo(-130, -150); sh.lineTo(250, -150); sh.lineTo(250, 110); sh.lineTo(-130, 110); sh.lineTo(-130, -150);
+  [riverCh.hole, canalCh.hole].forEach(h => { const pa = new THREE.Path(); h.forEach((q, i) => i ? pa.lineTo(q[0], q[1]) : pa.moveTo(q[0], q[1])); sh.holes.push(pa); });
   const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(g, riverWater.material); m.position.y = .2; m.receiveShadow = true; city.add(m);
+  const ground = new THREE.Mesh(g, mat('#A9CF72')); ground.receiveShadow = true; city.add(ground);
 })();
+function canalDist(x, z) { let m = 1e9; for (let i = 0; i < CANAL.pts.length - 1; i++) { const [ax, az] = CANAL.pts[i], [bx, bz] = CANAL.pts[i + 1], dx = bx - ax, dz = bz - az, t = THREE.MathUtils.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return m; }
+
 // roads
 const roadM = mat('#6E6A7C'), lineM = new THREE.MeshBasicMaterial({ color: '#FFF3DC' });
 const HZ = [-48, -8, 32, 70], VX = [-30, 10, 50];
@@ -848,7 +873,7 @@ const boats = [];
 for (let i = 0; i < 4; i++) {
   const b = new THREE.Group(); const hull = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 7), mat(['#B5543A', '#1FA5A0', '#FFC93C', '#7A1F2B'][i])); b.add(hull);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(2, .2, 3), mat('#FFF3DC')); roof.position.y = 1.6; b.add(roof);
-  positionBoat(b, i, 0, riverX); b.traverse(o => o.castShadow = true); city.add(b); boats.push(b);
+  positionBoat(b, i, 0, riverX, -1.15); b.traverse(o => o.castShadow = true); city.add(b); boats.push(b);
 }
 let boatsDressed = false;
 // cars
@@ -936,27 +961,25 @@ function placeNear(poiName, caption, theme) {
     }
   });
 })();
-const TALI = { x0: 98, x1: 154, z0: 84, z1: 100, cz: 92, bridgeX: 124 }; // the tali air at Pasir Tumboh (placeholder layout until the real map is traced)
-// Pasir Tumboh: Rumah Danial beside a tali air, with a school across the lane. PLACEHOLDER layout (not traced from the real map yet).
+// Pasir Tumboh, traced from the owner's map screenshots: AH18 (N-S) crosses the tali air at the Jalan Binjai / Jln Belukar Machang junction; SK Long Gafar is on the east side; Rumah Danial sits at the north-west corner.
 (function () {
-  const cx = (TALI.x0 + TALI.x1) / 2, cz = TALI.cz, len = TALI.x1 - TALI.x0, bx = TALI.bridgeX; ex(94, 160, 72, 112);
-  box(66, .22, 40, '#9CCB5A', 127, .11, 92, { cast: false }); // paddy-green lawn
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(len, 6.6), mat('#4FB6A6', { roughness: .3 })); water.rotation.x = -Math.PI / 2; water.position.set(cx, .12, cz); water.receiveShadow = true; city.add(water);
-  [-1, 1].forEach(sd => { box(len, .5, 1.6, '#7A5A2E', cx, .25, cz + sd * 4.2, { cast: false }); box(len, .15, .7, '#B7D77A', cx, .55, cz + sd * 3.6, { cast: false }); }); // banks
-  for (let i = 0; i < 26; i++) { const x = TALI.x0 + 2 + i * 2.1, z = cz + (i % 2 ? -3 : 3) + (i % 3) * .3; const r = new THREE.Mesh(new THREE.CylinderGeometry(.05, .08, 1.6, 5), mat('#4E8A3E')); r.position.set(x, .9, z); city.add(r); }
-  box(5.4, .5, 9, '#8A5A32', bx, .75, cz); [-1, 1].forEach(sd => box(5.4, .9, .3, '#6B4A2E', bx, 1.4, cz + sd * 4.1)); // little wooden bridge
-  addCol((TALI.x0 + bx - 2.7) / 2, cz, bx - 2.7 - TALI.x0, 5.2); addCol((TALI.x1 + bx + 2.7) / 2, cz, TALI.x1 - bx - 2.7, 5.2);
-  road(92, 70, 150, 70, 8); road(bx, 70, bx, 108, 5.5);
-  // Rumah Danial: raised kampung house
-  const hx = 110, hz = 80; [[-3.4, -2.6], [3.4, -2.6], [-3.4, 2.6], [3.4, 2.6]].forEach(([dx, dz]) => box(.5, 2.6, .5, '#6B4A2E', hx + dx, 1.3, hz + dz));
+  ex(80, 190, 66, 136);
+  road(130, 70, 130, 134, 11); road(135.5, 92.6, 190, 92.6, 5); // AH18 and Jln Belukar Machang 1
+  const jb = [[130, 92.4], [118, 92.7], [106, 94], [96, 98.5], [88, 106], [83, 116], [81, 128]]; // Jalan Binjai, on the north-west bank of the tali air
+  for (let i = 0; i < jb.length - 1; i++) { const [ax, az] = jb[i], [bx, bz] = jb[i + 1], l = Math.hypot(bx - ax, bz - az); const r = box(l + 1, .12, 5, roadM, (ax + bx) / 2, .075, (az + bz) / 2, { cast: false }); r.rotation.y = -Math.atan2(bz - az, bx - ax); }
+  box(11, .5, 8.4, '#9C968A', 130, -.4, 98.5, { cast: false }); // culvert under AH18
+  [[190, 98.5], [80, 134]].forEach(([x, z], i) => box(i ? 7.2 : .5, CANAL.depth, i ? .5 : 7.2, '#3E3C46', x + (i ? 0 : -.2), -CANAL.depth / 2, z + (i ? .3 : 0))); // pipe mouths at both ends
+  // Rumah Danial: raised kampung house at the NW corner (placeholder look until a photo is shared)
+  const hx = 104, hz = 80; [[-3.4, -2.6], [3.4, -2.6], [-3.4, 2.6], [3.4, 2.6]].forEach(([dx, dz]) => box(.5, 2.6, .5, '#6B4A2E', hx + dx, 1.3, hz + dz));
   box(9, .4, 7, '#A9744F', hx, 2.8, hz); box(8.2, 3.4, 6.2, '#D9B98A', hx, 4.7, hz); box(1.8, 2.6, .3, '#4A2E1A', hx, 4.1, hz + 3.2); [-2.6, 2.6].forEach(dx => box(1.4, 1.2, .3, '#7AC8F2', hx + dx, 5.0, hz + 3.2)); box(2.2, .4, 1.6, '#A9744F', hx, 2.2, hz + 4.2);
   [-1, 1].forEach(sd => { const r = box(10.2, .5, 4.4, '#B5251E', hx, 7.2, hz + sd * 1.9); r.rotation.x = sd * -.5; }); addCol(hx, hz, 9.6, 7.6);
   sign('RUMAH DANIAL', '#FFF7E6', '#1A1B3A', hx, 9.4, hz + 3.6, 9);
-  // Sekolah Kebangsaan Long Gafar (plain building, no logos)
-  const sx = 142, sz = 104; box(24, 4.4, 7.6, '#EDE3C8', sx, 2.2, sz); box(25, .6, 8.6, '#2F6DB5', sx, 4.7, sz); for (let i = 0; i < 6; i++) box(2, 1.6, .2, '#7AC8F2', sx - 9 + i * 3.6, 2.6, sz + 3.9); box(.25, 7, .25, '#C9C2B6', sx - 14, 3.5, sz + 5); box(1.8, 1.1, .1, '#E03E36', sx - 13.1, 6.6, sz + 5); addCol(sx, sz, 25, 8.6);
-  sign('SK LONG GAFAR', '#2F6DB5', '#FFF7E6', sx, 6.1, sz + 4.4, 11);
-  [[100, 78], [100, 104], [150, 80], [120, 100], [132, 80], [105, 90]].forEach(([x, z], i) => (i % 2 ? palm : tree)(x, z));
-  poi({ name: 'Tali Air Pasir Tumboh', kind: 'l', pos: new THREE.Vector3(118, 8, 88), r: 12, stamp: 'Tali Air', sub: 'Pancing · Joran Lama', game: 'fishspot', mg: 'Memancing di tali air', desc: 'Air cetek dan dasar nampak. Sesuai untuk Joran Lama dan ikan kecil.', at: [118, 87.2] });
+  // Sekolah Kebangsaan Long Gafar (plain building, no logos), east of AH18
+  const sx = 153, sz = 117; box(24, 4.4, 7.6, '#EDE3C8', sx, 2.2, sz); box(25, .6, 8.6, '#2F6DB5', sx, 4.7, sz); for (let i = 0; i < 6; i++) box(2, 1.6, .2, '#7AC8F2', sx - 9 + i * 3.6, 2.6, sz - 3.9); box(.25, 7, .25, '#C9C2B6', sx - 14, 3.5, sz - 5); box(1.8, 1.1, .1, '#E03E36', sx - 13.1, 6.6, sz - 5); addCol(sx, sz, 25, 8.6);
+  sign('SK LONG GAFAR', '#2F6DB5', '#FFF7E6', sx, 6.1, sz - 4.4, 11, Math.PI);
+  [[141, 106], [170, 104], [145, 126], [122, 112], [116, 120], [100, 112], [112, 84], [124, 82], [150, 86], [175, 88]].forEach(([x, z], i) => (i % 2 ? palm : tree)(x, z));
+  [[122, 108], [122, 119]].forEach(([x, z]) => shophouse(x, z, 1));
+  poi({ name: 'Tali Air Pasir Tumboh', kind: 'l', pos: new THREE.Vector3(146, 8, 104), r: 12, stamp: 'Tali Air', sub: 'Pancing · Joran Lama', game: 'fishspot', mg: 'Memancing di tali air', desc: 'Tali air tepi AH18, dekat SK Long Gafar. Air cetek dan dasar nampak. Sesuai untuk Joran Lama dan ikan kecil.', at: [146, 103.2] });
 })();
 // NPC walkers
 const npcs = [];
@@ -1571,7 +1594,7 @@ function kstAsk() {
 }
 const OLD_ROD = 'Joran Lama';
 function fishingWater({ x, z }) {
-  if (x >= TALI.x0 && x <= TALI.x1 && z >= TALI.z0 && z <= TALI.z1) return 'Tali Air';
+  if (canalDist(x, z) < CANAL.half + 4.5) return 'Tali Air';
   if (bridgeHeight(x, z) > 0) return null;
   if (z >= -72 && z <= 96 && Math.abs(x - riverX(z)) <= 23) return 'Sungai Kelantan';
   // The coast road stops inland of the rendered sea edge at z = -87.
@@ -1883,7 +1906,9 @@ function endGrill(quit) {
 const clock = new THREE.Clock(); let time = 0;
 const tmpV = new THREE.Vector3();
 function blockedFootprint(x, z, rx, rz) {
-  if (x - rx < -96.1 || x + rx > 96.1 || z - rz < -73.1 || z + rz > 97.1) return true;
+  if (x - rx < -96.1 || z - rz < -73.1 || x + rx > 188 || z + rz > 134) return true;
+  if ((x + rx > 96.1 || z + rz > 97.1) && !(x - rx > 80 && z - rz > 66)) return true; // outside the city only the Pasir Tumboh spur is open
+  if (canalDist(x, z) < CANAL.half + .5 + rx * .5 && !(Math.abs(x - 130) + rx < 5.5)) return true; // tali air (AH18 culvert is walkable)
   const islandX = Math.max(0, Math.abs(x - clockCircle.x) - rx);
   const islandZ = Math.max(0, Math.abs(z - clockCircle.z) - rz);
   if (islandX ** 2 + islandZ ** 2 < clockCircle.island ** 2) return true;
@@ -2083,7 +2108,7 @@ function startTalk(p) {
 
 /* ---------------- minimap ---------------- */
 const mini = $('miniC'), mctx = mini.getContext('2d');
-const MB = { x0: -96, x1: 160, z0: -80, z1: 112 };
+const MB = { x0: -96, x1: 190, z0: -80, z1: 136 };
 let miniOpen = false, frameN = 0;
 try { miniOpen = localStorage.getItem('merayap_mini') === '1'; } catch (e) {}
 function setMini(open) {
@@ -2167,9 +2192,9 @@ function renderCity(dt) {
   if (miniOpen && (frameN++ & 1) === 0) drawMini();
   sun.position.set(player.position.x - 40, 80, player.position.z + 30); sun.target.position.copy(player.position);
   // ambient life
-  seaWater.clock.value = riverWater.clock.value = time;
+  seaWater.clock.value = riverWater.clock.value = canalWater.clock.value = time;
   const sp = cSeaGeo.attributes.position.array; for (let i = 0; i < sp.length; i += 3) sp[i + 1] = cSeaBase[i + 1] + Math.sin(cSeaBase[i] * .08 + time * 1.3) * .35; cSeaGeo.attributes.position.needsUpdate = true;
-  boats.forEach((boat, i) => positionBoat(boat, i, time, riverX));
+  boats.forEach((boat, i) => positionBoat(boat, i, time, riverX, -1.15));
   traffic.update(dt, player.position, bridgeHeight);
   if (kartPath) karts.forEach(k => { const u = k.userData; u.t += dt * u.sp; const q = kartPath.at(u.t); k.position.set(q.p.x, .3, q.p.z); k.rotation.y = Math.atan2(-q.d.z, q.d.x); });
   smoke.forEach(s => { s.userData.t = (s.userData.t + dt * .35) % 1; const t = s.userData.t; s.position.set(-37.5 + Math.sin(t * 9) * .6, 2.4 + t * 7, 16 + Math.cos(t * 7) * .6); s.scale.setScalar(.5 + t * 1.4); s.material.opacity = .55 * (1 - t); });
