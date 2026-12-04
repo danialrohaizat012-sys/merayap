@@ -1290,7 +1290,7 @@ const MISSIONS = [
   { k: 'Main quest 7', t: 'Kenduri Besar di Wakaf Che Yeh (malam sahaja, buka 6 petang)', target: 'Wakaf Che Yeh', reward: { item: 'Baju Melayu Kenduri', kupang: 400 } },
   { k: 'Acara', t: 'Tengok acara di Stadium', target: 'Stadium' },
   { k: 'Teroka', t: 'Lawat Mos Kart', target: 'Mos Kart' },
-  { k: 'Bebas', t: 'Kumpul semua cop di Kota Bharu', target: null },
+  { k: 'Bebas', t: 'Merayap bebas dan kumpul cop. Daerah seterusnya dibuka nanti', target: null },
 ];
 const MISSION_NPCS = [
   ['Pok Su Mat', '', 'ma'],
@@ -1433,16 +1433,23 @@ const INTRO = [
   'Misi pertama mu: jumpa Pok Su kat tepi sungai. Dia bagi joran, kita pancing dulu.',
   'Okey, jom pilih rupa mu dulu. Nanti kita jumpa kat Kota Bharu!',
 ];
+const ENDING = [
+  'Alhamdulillah, kenduri jadi! Terima kasih sebab tolong satu Kota Bharu.',
+  'Tapi ni baru permulaan Merayap. Kelantan ni luas, banyak daerah lagi nok kito jelajah.',
+  'Daerah seterusnya akan dibuka nanti. Bila tiba masanya, aku bagitahu mu.',
+  'Sementara tu, mu boleh merayap bebas: pancing, lumba kart, kumpul cop pasport.',
+  'Quest sampingan akan datang sikit demi sikit, mungkin ada main quest baharu jugok. Jange lupa singgah selalu!',
+];
 let introImg = null;
-function runIntro(done) {
-  $('intro').hidden = false; mode = 'ui'; let i = 0, busy = false, ended = false;
+function runIntro(done, lines = INTRO, flag = 'introSeen') {
+  $('intro').hidden = false; mode = 'ui'; joy.hidden = true; joyId = null; let i = 0, busy = false, ended = false;
   const img = $('introImg'); if (introImg) img.src = introImg; else snapLook(null, true, 560).then(u => { if (u) { introImg = u; img.src = u; } });
-  const finish = () => { if (ended) return; ended = true; $('intro').hidden = true; S.flags.introSeen = true; save(); done(); };
+  const finish = () => { if (ended) return; ended = true; $('intro').hidden = true; S.flags[flag] = true; save(); done(); };
   const say = () => {
     const t = $('introText'); busy = true; img.classList.add('talk');
-    typeInto(t, INTRO[i], 52, () => { busy = false; img.classList.remove('talk'); });
+    typeInto(t, lines[i], 52, () => { busy = false; img.classList.remove('talk'); });
   };
-  $('introBox').onclick = () => { sfx.unlock(); const t = $('introText'); if (busy) { t._fin && t._fin(); return; } i++; if (i >= INTRO.length) finish(); else say(); };
+  $('introBox').onclick = () => { sfx.unlock(); const t = $('introText'); if (busy) { t._fin && t._fin(); return; } i++; if (i >= lines.length) finish(); else say(); };
   $('introSkip').onclick = finish; say();
 }
 
@@ -2043,6 +2050,7 @@ function completeMission(m) {
   if (r.item && !S.items.includes(r.item)) S.items.push(r.item);
   S.mission++; save(); updateHUD(); sfx.draw();
   if (r.bag) { toast('Beg Merayap dibuka! Jumpa Pok Su Mat di kedai Pok Su untuk ambil joran.', 5); }
+  else if (m.k === 'Main quest 7') { S.flags.ending = true; save(); toast('Kenduri Besar selesai!', 3); setTimeout(() => runIntro(() => { mode = 'city'; toast('Daerah seterusnya dibuka nanti. Merayap bebas dulu.', 5); }, ENDING, 'endingSeen'), 1800); }
   else toast('Quest selesai' + (r.item && S.bag ? ' · ' + r.item + ' masuk beg' : '') + '. Seterusnya: ' + MISSIONS[S.mission].t);
 }
 const BAG_SLOTS = 8;
@@ -2323,4 +2331,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
