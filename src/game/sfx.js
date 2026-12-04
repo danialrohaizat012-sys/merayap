@@ -31,6 +31,9 @@ const N = m => 440 * Math.pow(2, (m - 69) / 12);
 
 export const sfx = {
   unlock() { ac(); },
+  // Animal Crossing style "gibberish" speech: a short bleep per letter. base = the speaker's voice pitch (midi), ch = the letter.
+  blip(base = 64, ch = 'a') { if (!ac()) return; const t = now(), k = ch.toLowerCase().charCodeAt(0) || 97, step = [0, 2, 4, 7, 9, 12, 5, 11][k % 8] + (k % 3 === 0 ? 1 : 0), f = N(base + step), v = 'aeiou'.includes(ch.toLowerCase()) ? .09 : .06;
+    osc('square', f, t, .075, v * .5, { f1: f * (1 + ((k % 5) - 2) * .03), rel: .05, cutoff: 2600 }); osc('triangle', f * 2, t, .06, v * .4, { rel: .04 }); },
   click() { if (!ac()) return; const t = now(); osc('sine', 760, t, .07, .09, { f1: 560 }); osc('triangle', 1520, t, .04, .03); },
   back() { if (!ac()) return; const t = now(); osc('sine', 520, t, .08, .08, { f1: 380 }); },
   tick(i = 0) { if (!ac()) return; const t = now(); osc('triangle', 1000 + (i % 3) * 140, t, .05, .07, { rel: .04 }); noise(t, .02, .03, { type: 'highpass', f0: 3000 }); },

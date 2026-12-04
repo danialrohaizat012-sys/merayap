@@ -59,3 +59,5 @@ Jalan pintas ujian (mod pembangunan sahaja): `/kb/?ujian` (menu ujian), `/kb/?lu
 - `supabase/migrations/20261205000000_applications.sql`: jadual `applications`, `admins`, RPC `submit_application` / `application_status`. Beta tester dapat nombor Perintis kosong seterusnya (2-100; #001 Pengasas) dan kod jemputan secara automatik; borang tutup bila penuh. Vendor disemak secara manual (status baru/disemak/lulus/ditolak/dihubungi).
 - Laman admin `/admin/` (Google login, hanya akaun dalam jadual `admins`; tambah diri sendiri dengan SQL di hujung fail migration). Tambah `https://merayap.my/admin/` dalam Supabase Auth Redirect URLs.
 - Borang di `index.html#beta`, logik di `src/site/main.ts`.
+- `20261205010000_feedback_export.sql`: jadual `feedback` (butang Lapor isu/idea di skrin utama), `export_applications(secret)` untuk Google Sheet. Skrip sync: `docs/sheet-sync.gs` (rahsia hanya dalam Script Properties dan jadual `app_secrets`, jangan commit).
+- Intro Danial (`runIntro` dalam `main.js`) dan suara gibberish NPC (`sfx.blip`, `typeInto`) untuk semua dialog `#talk`.

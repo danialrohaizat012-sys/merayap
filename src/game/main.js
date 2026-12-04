@@ -1399,7 +1399,69 @@ function checkRotate() {
 $('rotSkip').onclick = () => { rotSkipped = true; checkRotate(); };
 matchMedia('(orientation: portrait)').addEventListener('change', checkRotate);
 
-$('startBtn').onclick = () => { if (!canPlay()) return; if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; $('pick').hidden = false; };
+/* ---------------- NPC gibberish speech (Animal Crossing style) ---------------- */
+const voiceOf = name => { let h = 0; for (const c of name || '') h = (h * 31 + c.charCodeAt(0)) >>> 0; return 58 + (h % 14); };
+function typeInto(el, text, voice, done) { // types the text out, with one gibberish bleep per two letters
+  let i = 0, stopped = false; el.textContent = '';
+  const fin = () => { if (stopped) return; stopped = true; el.textContent = text; el._fin = null; done && done(); };
+  el._fin = fin;
+  const step = () => {
+    if (stopped) return; i++; el.textContent = text.slice(0, i);
+    const ch = text[i - 1]; if (/[a-zA-Z]/.test(ch) && i % 2 === 0) sfx.blip(voice, ch);
+    if (i >= text.length) { fin(); return; }
+    setTimeout(step, /[.,!?]/.test(ch) ? 170 : 34);
+  };
+  step();
+}
+function gibBurst(voice, text) { let n = Math.min(10, Math.ceil(text.length / 6)); const go = () => { if (n-- <= 0) return; sfx.blip(voice, 'abcdefghij'[n % 10]); setTimeout(go, 85); }; go(); }
+new MutationObserver(() => {
+  const talk = $('talk'); if (talk.hidden) return;
+  const who = talk.querySelector('.eyebrow')?.textContent || '';
+  talk.querySelectorAll('.tag').forEach(t => { if (t.dataset.typed || t.children.length) return; t.dataset.typed = '1'; typeInto(t, t.textContent, voiceOf(who)); t.onclick = () => t._fin && t._fin(); });
+}).observe($('talk'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+
+/* ---------------- intro: Danial teaches the basics (Prof Oak style) ---------------- */
+const INTRO = [
+  'Hoi! Selamat datang ke Merayap KB. Aku Danial, orang yang buat game ni.',
+  'Ni Kota Bharu, kampung halaman aku. Dalam ni mu boleh merayap, buat quest, tolong orang kampung dan singgah kedai betul.',
+  'Nok jalan senang je. Sentuh dan seret jari kat skrin. Ikut anak panah kuning, dia tunjuk misi mu.',
+  'Mu akan dapat Pitis dari quest dan memancing. Pitis tak boleh tukar duit, tapi boleh beli joran, baju dan macam-macam.',
+  'Cop pasport pulok kumpul kat setiap tempat. Ada yang rare, tau!',
+  'Misi pertama mu: jumpa Pok Su kat tepi sungai. Dia bagi joran, kita pancing dulu.',
+  'Okey, jom pilih rupa mu dulu. Nanti kita jumpa kat Kota Bharu!',
+];
+let introImg = null;
+function runIntro(done) {
+  $('intro').hidden = false; mode = 'ui'; let i = 0, busy = false, ended = false;
+  const img = $('introImg'); if (introImg) img.src = introImg; else snapLook(null, true, 560).then(u => { if (u) { introImg = u; img.src = u; } });
+  const finish = () => { if (ended) return; ended = true; $('intro').hidden = true; S.flags.introSeen = true; save(); done(); };
+  const say = () => {
+    const t = $('introText'); busy = true; img.classList.add('talk');
+    typeInto(t, INTRO[i], 52, () => { busy = false; img.classList.remove('talk'); });
+  };
+  $('introBox').onclick = () => { sfx.unlock(); const t = $('introText'); if (busy) { t._fin && t._fin(); return; } i++; if (i >= INTRO.length) finish(); else say(); };
+  $('introSkip').onclick = finish; say();
+}
+
+/* ---------------- title: report, vendor, billboard ---------------- */
+let fbKind = 'isu';
+$('lnkFb').onclick = () => { $('fb').hidden = false; $('fbRes').textContent = ''; };
+$('fbCancel').onclick = () => { $('fb').hidden = true; };
+$('fbKind').onclick = e => { const b = e.target.closest('button'); if (!b) return; fbKind = b.dataset.k; [...$('fbKind').children].forEach(x => x.classList.toggle('on', x === b)); };
+$('fbForm').onsubmit = async e => {
+  e.preventDefault(); const msg = $('fbMsg').value.trim(), res = $('fbRes');
+  if (msg.length < 5) { res.textContent = 'Tulis sikit lagi supaya kami faham.'; return; }
+  if (!supabase) { res.textContent = 'Tiada sambungan ke server sekarang.'; return; }
+  $('fbSend').disabled = true; res.textContent = 'Menghantar…';
+  const { data, error } = await supabase.rpc('submit_feedback', { p_kind: fbKind, p_message: msg, p_contact: $('fbContact').value.trim() || null, p_page: navigator.userAgent.slice(0, 180), p_hp: $('fbWeb').value });
+  $('fbSend').disabled = false;
+  if (error || !data || !data.ok) { res.textContent = (data && data.error) || 'Tak dapat hantar sekarang. Cuba lagi sekejap.'; return; }
+  $('fbMsg').value = ''; res.textContent = 'Terima kasih! Kami dah terima.'; setTimeout(() => { $('fb').hidden = true; }, 1400);
+};
+$('lnkVendor').onclick = () => { window.open('/?tab=vendor#beta', '_blank', 'noopener'); };
+$('lnkBoard').onclick = () => { window.open('https://wa.me/60199400004?text=' + encodeURIComponent('Salam, saya berminat nak sewa papan iklan dalam MerayapKB. Boleh saya tahu lokasi yang ada dan harga?'), '_blank', 'noopener'); };
+
+$('startBtn').onclick = () => { if (!canPlay()) return; if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; const toPick = () => { mode = 'title'; $('pick').hidden = false; }; if (!S.watak && !S.flags.introSeen) runIntro(toPick); else toPick(); };
 $('contBtn').onclick = () => {
   if (!canPlay()) return;
   if (!firstFishingGuide()) wantLandscape();
@@ -1499,7 +1561,7 @@ const CHAT = ['"Apa khabar? Mu nok gi mano?"', '"Pasar Siti Khadijah ado kat san
 let chatCool = 8, chatI = 0;
 function npcChat(dt) {
   chatCool -= dt; if (chatCool > 0 || !$('sheet').hidden || mode !== 'city') return;
-  for (const n of npcs) { if (n.userData.cop || !n.userData.rig) continue; if (Math.hypot(n.position.x - player.position.x, n.position.z - player.position.z) < 6) { toast('Orang kampung: ' + CHAT[chatI++ % CHAT.length], 3.4); chatCool = 14; sfx.click(); break; } }
+  for (const n of npcs) { if (n.userData.cop || !n.userData.rig) continue; if (Math.hypot(n.position.x - player.position.x, n.position.z - player.position.z) < 6) { { const line = CHAT[chatI++ % CHAT.length]; toast('Orang kampung: ' + line, 3.4); gibBurst(60 + (chatI % 9), line); } chatCool = 14; break; } }
 }
 function enterCity() { if (mode !== 'state' || stateZooming) return; stateZooming = true; stateZoomT = 0; }
 $('nKel').onclick = () => { if (mode === 'city') fade(goState); else if (mode === 'state' && !stateZooming) { stateTween = { t: 0, p0: stateTarget.clone(), p1: STATE_HOME.clone(), z0: sz, z1: 1 }; yawTween = { t: 0, a: stateYaw, b: Math.round(stateYaw / (Math.PI * 2)) * Math.PI * 2 }; } };
@@ -1981,14 +2043,15 @@ function completeMission(m) {
 const BAG_SLOTS = 8;
 /* ---------------- player profile ---------------- */
 let ACCT_NAME = null;
-function snapAvatar() { // renders the player's current look to a small transparent picture with the wardrobe scene
+function snapAvatar() { return snapLook(ensureLook(), isDanial()); }
+function snapLook(look, founder, px = 320) { // renders a look to a small transparent picture with the wardrobe scene
   const g = new THREE.Group(); lookScene.add(g);
-  return dressModel(g, ensureLook(), isDanial()).then(ok => {
+  return dressModel(g, look, founder).then(ok => {
     if (!ok) { lookScene.remove(g); return null; }
     // a throw-away renderer so the main canvas and its settings are never touched
     let url = null; const r2 = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     try {
-      r2.setPixelRatio(1); r2.setSize(320, 320); r2.setClearColor(0x000000, 0);
+      r2.setPixelRatio(1); r2.setSize(px, px); r2.setClearColor(0x000000, 0);
       const cam = new THREE.PerspectiveCamera(24, 1, .1, 100); cam.position.set(0, 4.2, 16); cam.lookAt(0, 2.9, 0); g.rotation.y = Math.PI + .35;
       const bg = lookScene.background; lookScene.background = null; lkPed.visible = false; r2.render(lookScene, cam); lookScene.background = bg; lkPed.visible = true; url = r2.domElement.toDataURL('image/png');
     } finally { r2.dispose(); r2.forceContextLoss(); lookScene.remove(g); }

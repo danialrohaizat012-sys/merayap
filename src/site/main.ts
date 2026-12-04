@@ -19,7 +19,8 @@ function render() {
   if (kind === 'vendor') slotInfo.textContent = 'Terbuka untuk semua jenis perniagaan di Kelantan. Kami pilih dan hubungi yang terpilih.';
   else if (closed) slotInfo.textContent = 'Permohonan Perintis dah cukup. Terima kasih atas sambutan! Merayap dibuka kepada umum pada 12 Disember.';
 }
-tabBeta?.addEventListener('click', () => { kind = 'beta'; msg && (msg.textContent = ''); render(); loadSlots(); });
+tabBeta?.addEventListener('click', () => { kind = 'beta'; msg && (msg.textContent = ''); if (new URLSearchParams(location.search).get('tab') === 'vendor') kind = 'vendor';
+render(); loadSlots(); });
 tabVendor?.addEventListener('click', () => { kind = 'vendor'; msg && (msg.textContent = ''); render(); });
 
 async function loadSlots() {
