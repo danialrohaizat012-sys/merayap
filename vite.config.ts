@@ -8,6 +8,7 @@ export default defineConfig({
       input: {
         site: resolve(__dirname, 'index.html'),
         kb: resolve(__dirname, 'kb/index.html'),
+        admin: resolve(__dirname, 'admin/index.html'),
       },
     },
   },

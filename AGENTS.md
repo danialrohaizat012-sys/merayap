@@ -53,3 +53,9 @@ Jalan pintas ujian (mod pembangunan sahaja): `/kb/?ujian` (menu ujian), `/kb/?lu
 3. Kunci pendaftaran di server (sekarang hanya di klien). Akses main tetamu dibuka selepas fasa Perintis.
 4. Ganjaran harian, kongsi cop pasport, papan pendahulu.
 5. Kemas kini deck vendor dan pelabur.
+
+
+## Borang beta tester & vendor (5 Dis 2026)
+- `supabase/migrations/20261205000000_applications.sql`: jadual `applications`, `admins`, RPC `submit_application` / `application_status`. Beta tester dapat nombor Perintis kosong seterusnya (2-100; #001 Pengasas) dan kod jemputan secara automatik; borang tutup bila penuh. Vendor disemak secara manual (status baru/disemak/lulus/ditolak/dihubungi).
+- Laman admin `/admin/` (Google login, hanya akaun dalam jadual `admins`; tambah diri sendiri dengan SQL di hujung fail migration). Tambah `https://merayap.my/admin/` dalam Supabase Auth Redirect URLs.
+- Borang di `index.html#beta`, logik di `src/site/main.ts`.

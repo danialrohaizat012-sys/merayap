@@ -55,6 +55,7 @@ form{display:flex;flex-direction:column;gap:12px;max-width:520px}
 label{font:800 14px/1 var(--body);color:#5A4E6E}
 input,select{height:52px;border-radius:14px;border:2px solid #D9CDB4;padding:0 14px;font:700 17px var(--body);background:#fff;color:var(--ink)}
 .msg{font:800 16px/1.4 var(--body)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{height:46px;border-radius:999px;border:2px solid #D9CDB4;background:#fff;padding:0 18px;font:800 16px var(--body);color:var(--ink);cursor:pointer}.tabs button[aria-selected=true]{background:var(--ink);color:var(--cream);border-color:var(--ink)}.hp{position:absolute;left:-9999px;height:0;overflow:hidden}#vFields{display:flex;flex-direction:column;gap:12px}#vFields[hidden]{display:none}
 .launch{align-self:flex-start;background:var(--red);color:#fff;border-radius:999px;padding:9px 16px;font:800 15px/1 var(--body);box-shadow:0 4px 0 var(--red-d)}
 .note{background:rgba(255,255,255,.06);border:2px solid rgba(255,201,60,.45);border-radius:24px;padding:22px 24px;display:flex;flex-direction:column;gap:10px}
 .note p{margin:0;color:#E8E0FF}
@@ -226,16 +227,23 @@ footer{padding-block:40px;color:var(--muted);font-size:15px}
 </section>
 <section class="sand" id="beta" style="border-top:2px solid #E9DCC0">
   <div class="wrap" style="display:flex;flex-direction:column;gap:18px">
-    <div class="eb" style="color:var(--red)">Jemputan Perintis</div>
-    <h2>Main dulu. Dapat nombor bawah #101.</h2>
+    <div class="eb" style="color:var(--red)">Sertai Merayap</div>
+    <h2>Main dulu, atau bawa kedai anda.</h2>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tabBeta" aria-selected="true">Beta tester (Perintis)</button><button type="button" role="tab" id="tabVendor" aria-selected="false">Vendor / kedai</button></div>
+    <p id="slotInfo" class="msg" style="margin:0"></p>
     <form id="betaForm" novalidate>
-      <label for="bName">Nama</label><input id="bName" name="name" autocomplete="name" required>
-      <label for="bWa">Nombor WhatsApp</label><input id="bWa" name="whatsapp" inputmode="tel" autocomplete="tel" required>
-      <label for="bSeg">Kau ni…</label>
-      <select id="bSeg" name="segment"><option value="tempatan">Anak Kelantan (tinggal di Kelantan)</option><option value="perantau">Perantau Kelantan</option><option value="luar">Orang luar Kelantan</option></select>
-      <label for="bPhone">Jenis telefon</label><input id="bPhone" name="phone" placeholder="contoh: Samsung A15">
-      <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4"><input id="bConsent" type="checkbox" required style="height:22px;width:22px;flex:none"> Saya setuju data ini disimpan dan saya dihubungi tentang program beta MerayapKB (PDPA).</label>
-      <button class="btn" type="submit">Daftar</button>
+      <div class="hp" aria-hidden="true"><label for="fWeb">Laman web</label><input id="fWeb" name="website" tabindex="-1" autocomplete="off"></div>
+      <label for="fName">Nama</label><input id="fName" name="name" autocomplete="name" required>
+      <label for="fPhone">No. telefon (WhatsApp)</label><input id="fPhone" name="phone" inputmode="tel" autocomplete="tel" placeholder="012-345 6789" required>
+      <label for="fEmail">Emel</label><input id="fEmail" name="email" type="email" inputmode="email" autocomplete="email" required>
+      <div id="vFields" hidden>
+        <label for="fBtype">Jenis perniagaan</label><input id="fBtype" name="btype" placeholder="contoh: kafe, kedai kraf, ikan bakar">
+        <label for="fBname">Nama perniagaan</label><input id="fBname" name="bname">
+        <label for="fSocial">Link media sosial (Facebook / Instagram / TikTok)</label><input id="fSocial" name="social" inputmode="url" placeholder="https://">
+        <label for="fMaps">Link Google Maps kedai</label><input id="fMaps" name="maps" inputmode="url" placeholder="https://maps.app.goo.gl/…">
+      </div>
+      <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4"><input id="bConsent" type="checkbox" required style="height:22px;width:22px;flex:none"> Saya setuju data ini disimpan dan saya dihubungi tentang MerayapKB (PDPA).</label>
+      <button class="btn" type="submit" id="fSubmit">Daftar</button>
       <div class="msg" id="bMsg" role="status" aria-live="polite"></div>
     </form>
   </div>

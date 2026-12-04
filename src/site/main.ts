@@ -3,24 +3,65 @@ import changelog from '../data/changelog.json';
 
 const form = document.getElementById('betaForm') as HTMLFormElement | null;
 const msg = document.getElementById('bMsg') as HTMLElement | null;
+const slotInfo = document.getElementById('slotInfo') as HTMLElement | null;
+const vFields = document.getElementById('vFields') as HTMLElement | null;
+const tabBeta = document.getElementById('tabBeta') as HTMLButtonElement | null;
+const tabVendor = document.getElementById('tabVendor') as HTMLButtonElement | null;
+let kind: 'beta' | 'vendor' = 'beta', betaOpen = true;
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+function render() {
+  if (!form || !msg || !slotInfo || !vFields || !tabBeta || !tabVendor) return;
+  tabBeta.setAttribute('aria-selected', String(kind === 'beta')); tabVendor.setAttribute('aria-selected', String(kind === 'vendor'));
+  vFields.hidden = kind !== 'vendor';
+  const closed = kind === 'beta' && !betaOpen;
+  form.hidden = closed;
+  if (kind === 'vendor') slotInfo.textContent = 'Terbuka untuk semua jenis perniagaan di Kelantan. Kami pilih dan hubungi yang terpilih.';
+  else if (closed) slotInfo.textContent = 'Permohonan Perintis dah cukup. Terima kasih atas sambutan! Merayap dibuka kepada umum pada 12 Disember.';
+}
+tabBeta?.addEventListener('click', () => { kind = 'beta'; msg && (msg.textContent = ''); render(); loadSlots(); });
+tabVendor?.addEventListener('click', () => { kind = 'vendor'; msg && (msg.textContent = ''); render(); });
+
+async function loadSlots() {
+  if (!supabase || !slotInfo) return;
+  const { data } = await supabase.rpc('application_status');
+  const d = data as { open: boolean; remaining: number; total: number } | null;
+  if (!d) return;
+  betaOpen = d.open; render();
+  if (kind === 'beta' && d.open) slotInfo.textContent = `Tinggal ${d.remaining} tempat daripada ${d.total} Perintis.`;
+}
+render(); loadSlots();
 
 form?.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!msg) return;
   const fd = new FormData(form);
-  const name = String(fd.get('name') ?? '').trim();
-  const whatsapp = String(fd.get('whatsapp') ?? '').replace(/[^\d+]/g, '');
+  const v = (k: string) => String(fd.get(k) ?? '').trim();
   const consent = (document.getElementById('bConsent') as HTMLInputElement).checked;
-  if (name.length < 2) { msg.textContent = 'Tulis nama kau dulu.'; return; }
-  if (whatsapp.length < 9) { msg.textContent = 'Nombor WhatsApp tu macam tak lengkap.'; return; }
+  if (v('name').length < 2) { msg.textContent = 'Tulis nama dulu.'; return; }
+  if (v('phone').replace(/\D/g, '').length < 9) { msg.textContent = 'Nombor telefon tu macam tak lengkap.'; return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) { msg.textContent = 'Emel tu macam tak betul.'; return; }
+  if (kind === 'vendor' && (v('btype').length < 2 || v('bname').length < 2)) { msg.textContent = 'Isi jenis dan nama perniagaan.'; return; }
   if (!consent) { msg.textContent = 'Tandakan persetujuan PDPA untuk teruskan.'; return; }
   if (!supabase) { msg.textContent = 'Pendaftaran belum dibuka lagi. Cuba sekejap lagi.'; return; }
-  msg.textContent = 'Menghantar…';
-  const { error } = await supabase.from('beta_signups').insert({
-    name, whatsapp, segment: String(fd.get('segment')), phone_model: String(fd.get('phone') ?? '').slice(0, 60), consent_pdpa: true,
+  const btn = document.getElementById('fSubmit') as HTMLButtonElement; btn.disabled = true; msg.textContent = 'Menghantar…';
+  const { data, error } = await supabase.rpc('submit_application', {
+    p_kind: kind, p_name: v('name'), p_phone: v('phone'), p_email: v('email'),
+    p_business_type: kind === 'vendor' ? v('btype') : null, p_business_name: kind === 'vendor' ? v('bname') : null,
+    p_social: kind === 'vendor' ? v('social') : null, p_maps: kind === 'vendor' ? v('maps') : null,
+    p_consent: true, p_hp: v('website'),
   });
-  msg.textContent = error ? 'Tak dapat hantar sekarang. Cuba lagi sekejap.' : 'Terima kasih! Kami akan hubungi kau melalui WhatsApp.';
-  if (!error) form.reset();
+  btn.disabled = false;
+  const r = data as { ok: boolean; closed?: boolean; error?: string; kind?: string; player_no?: number; code?: string } | null;
+  if (error || !r) { msg.textContent = 'Tak dapat hantar sekarang. Cuba lagi sekejap.'; return; }
+  if (r.closed) { betaOpen = false; render(); return; }
+  if (!r.ok) { msg.textContent = r.error ?? 'Tak dapat hantar sekarang.'; return; }
+  form.reset();
+  if (r.kind === 'beta' && r.player_no) {
+    const no = '#' + String(r.player_no).padStart(3, '0');
+    msg.innerHTML = `Tahniah, kau Perintis <b>${no}</b>!<br>Kod jemputan: <b style="letter-spacing:.12em">${esc(r.code ?? '')}</b><br>Tangkap skrin ni. Bila beta bermula, buka merayap.my/kb, log masuk dengan Google dan masukkan kod ini.`;
+    loadSlots();
+  } else msg.textContent = 'Terima kasih! Permohonan vendor diterima. Kami akan hubungi anda jika terpilih.';
 });
 
 // Public changelog: shows how often the game is updated
