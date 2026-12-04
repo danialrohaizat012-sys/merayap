@@ -55,6 +55,8 @@ form{display:flex;flex-direction:column;gap:12px;max-width:520px}
 label{font:800 14px/1 var(--body);color:#5A4E6E}
 input,select{height:52px;border-radius:14px;border:2px solid #D9CDB4;padding:0 14px;font:700 17px var(--body);background:#fff;color:var(--ink)}
 .msg{font:800 16px/1.4 var(--body)}
+.qlinks{display:flex;flex-wrap:wrap;gap:6px 18px}.qlinks button{background:none;border:0;color:var(--cream);font:800 16px var(--body);text-decoration:underline;cursor:pointer;padding:6px 0}
+dialog{border:0;border-radius:24px;padding:22px;max-width:min(440px,92vw);background:var(--sand);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.5)}dialog::backdrop{background:rgba(10,10,30,.7)}dialog form{display:flex;flex-direction:column;gap:10px;max-width:none}dialog p{margin:8px 0 14px}dialog textarea{border-radius:14px;border:2px solid #D9CDB4;padding:12px;font:700 16px var(--body);color:var(--ink)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{height:46px;border-radius:999px;border:2px solid #D9CDB4;background:#fff;padding:0 18px;font:800 16px var(--body);color:var(--ink);cursor:pointer}.tabs button[aria-selected=true]{background:var(--ink);color:var(--cream);border-color:var(--ink)}.hp{position:absolute;left:-9999px;height:0;overflow:hidden}#vFields{display:flex;flex-direction:column;gap:12px}#vFields[hidden]{display:none}
 .launch{align-self:flex-start;background:var(--red);color:#fff;border-radius:999px;padding:9px 16px;font:800 15px/1 var(--body);box-shadow:0 4px 0 var(--red-d)}
 .note{background:rgba(255,255,255,.06);border:2px solid rgba(255,201,60,.45);border-radius:24px;padding:22px 24px;display:flex;flex-direction:column;gap:10px}
@@ -105,6 +107,7 @@ footer{padding-block:40px;color:var(--muted);font-size:15px}
     <h1>Kota Bharu sebenar, dalam game.</h1>
     <p style="margin:0;max-width:560px;color:#E8E0FF">Siapkan quest, tolong orang kampung, singgah kedai sebenar. Percuma, terus dari browser.</p>
     <div class="btns"><a class="btn" href="/kb/">Masuk Merayap</a><a class="btn ghost" href="#beta">Jadi Perintis (beta tester)</a></div>
+    <div class="qlinks"><button type="button" id="oFb">Lapor isu / idea</button><button type="button" id="oVendor">Jadi vendor</button><button type="button" id="oBoard">Sewa papan iklan</button></div>
   </div>
 </header>
 
@@ -190,7 +193,7 @@ footer{padding-block:40px;color:var(--muted);font-size:15px}
       <div class="eb" style="color:var(--red)">Untuk bisnes</div>
       <h2>Kedai anda, dalam game Kota Bharu.</h2>
       <ul class="ticks">
-        <li><i>✓</i><div><b>60 hari percuma</b>Program Rakan Vendor Perintis.</div></li>
+        <li><i>✓</i><div><b>Program Rakan Vendor</b>Dibuka selepas sesi percubaan tamat.</div></li>
         <li><i>✓</i><div><b>Kedai dalam peta & minigame</b>Ikut jenis bisnes anda.</div></li>
         <li><i>✓</i><div><b>Pelanggan datang</b>Baucar & Cop Emas di kaunter.</div></li>
         <li><i>✓</i><div><b>Papan iklan dalam game</b>8 lokasi strategik di bandar, ruang disewa.</div></li>
@@ -221,7 +224,7 @@ footer{padding-block:40px;color:var(--muted);font-size:15px}
       <details><summary>Lokasi kedai betul ke?</summary><p>Kedai sebenar dan daerah yang betul. Kedudukan tepat dalam bandar belum disahkan, jadi kami tak dakwa ia tepat.</p></details>
       <details><summary>Pitis boleh ditukar duit?</summary><p>Tak. Pitis tiada nilai tunai. Baucar dan Cop Emas hanya diberi bila kau singgah kedai sebenar.</p></details>
       <details><summary>Macam mana nak jadi Perintis (beta tester)?</summary><p>Daftar di bahagian bawah. Terhad 100 orang; kod jemputan dihantar melalui WhatsApp. Nombor pemain bawah #101 kekal selamanya.</p></details>
-      <details><summary>Saya ada kedai. Boleh sertai?</summary><p>Boleh. 60 hari percuma untuk vendor Perintis, satu kedai setiap kategori. WhatsApp Danial di bahagian rakan vendor.</p></details>
+      <details><summary>Saya ada kedai. Boleh sertai?</summary><p>Pendaftaran vendor dibuka selepas sesi percubaan tamat. Satu kedai setiap kategori setiap musim. Nantikan pengumuman di sini.</p></details>
     </div>
   </div>
 </section>
@@ -249,6 +252,16 @@ footer{padding-block:40px;color:var(--muted);font-size:15px}
   </div>
 </section>
 
+<dialog id="dlgSoon"><b id="soonT"></b><p id="soonD"></p><button class="btn" type="button" data-close>Okey</button></dialog>
+<dialog id="dlgFb"><form id="fbForm" method="dialog" novalidate>
+  <b>Lapor isu atau bagi idea</b>
+  <div class="tabs"><button type="button" role="tab" aria-selected="true" data-k="isu">Ada isu</button><button type="button" role="tab" aria-selected="false" data-k="idea">Ada idea</button></div>
+  <div class="hp" aria-hidden="true"><input id="fbWeb" tabindex="-1" autocomplete="off"></div>
+  <label for="fbMsg">Ceritalah</label><textarea id="fbMsg" rows="5" maxlength="1000" placeholder="Kat mana, apa jadi, atau apa yang kau nak tengok dalam game"></textarea>
+  <label for="fbContact">WhatsApp atau emel (kalau nak dibalas)</label><input id="fbContact" maxlength="120">
+  <div class="msg" id="fbRes" role="status" aria-live="polite"></div>
+  <div class="btns"><button class="btn" type="submit" id="fbSend">Hantar</button><button class="btn" type="button" data-close style="background:#fff">Tutup</button></div>
+</form></dialog>
 <footer><div class="wrap">Develop by <a href="https://binalab.my" target="_blank" rel="noopener">BinaLab</a> · Merayap ialah projek perniagaan BinaLab · Visual konsep, tertakluk kepada perubahan. Bentuk negeri dan sempadan daerah mengikut peta sebenar; susun atur bandar dimampatkan, jadi kedudukan kedai dalam game adalah anggaran dalam daerah yang betul. Nama vendor dipaparkan sebagai contoh sehingga kerjasama disahkan.</div></footer>
 <script type="module" src="/src/site/main.ts"></script>
 </body>

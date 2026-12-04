@@ -178,8 +178,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .mg{background:var(--ink);color:var(--cream);border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .btn.line{background:transparent;border:3px solid var(--ink);color:var(--ink);box-shadow:none;height:50px;font-size:16px;border-radius:16px}
-.first-fishing #hud .row,.first-fishing #compass{display:none}
-.first-fishing #coach{top:calc(env(safe-area-inset-top,0px) + 82px);bottom:auto}
+.first-fishing #coach{top:calc(env(safe-area-inset-top,0px) + 138px);bottom:auto}
 #coach{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 132px);z-index:45;display:flex;justify-content:center;padding:0 16px;pointer-events:none}#coach .cc{pointer-events:auto;width:min(420px,100%);background:var(--ink);border:3px solid var(--gold);border-radius:20px;padding:14px 16px;box-shadow:0 12px 30px rgba(0,0,0,.5);color:var(--cream)}#coach .cs{font:900 11px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}#coach .ct{font:700 16px/1.35 var(--body);margin-bottom:10px}#coach .cb{display:flex;justify-content:space-between;align-items:center}
 @media (orientation:landscape) and (max-height:500px){#coach{top:auto;bottom:8px;justify-content:flex-end;padding-right:70px}#coach .cc{width:min(420px,52%);padding:10px 14px}}
 #toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 168px);transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--cream);border:2px solid var(--gold);border-radius:16px;padding:11px 16px;font:800 14px/1.3 var(--body);max-width:min(380px,88vw);text-align:center;pointer-events:none}
@@ -450,6 +449,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
     <div class="in-stage"><img id="introImg" alt="" width="260" height="260"></div>
     <div class="in-box" id="introBox"><div class="eyebrow" id="introWho">Danial</div><div class="in-text" id="introText"></div><div class="in-next">Sentuh untuk sambung ▸</div></div>
   </div>
+  <div id="soon" class="ov res" hidden><div class="eyebrow">Tak lama lagi</div><div class="tag" id="soonT"></div><p class="small" id="soonD" style="max-width:360px"></p><button class="btn" id="soonOk">Okey</button></div>
   <div id="fb" class="ov res" hidden>
     <form id="fbForm" class="pform" style="max-width:420px;width:100%;text-align:left">
       <div class="eyebrow" style="text-align:center">Lapor isu atau bagi idea</div>

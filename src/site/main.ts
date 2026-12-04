@@ -8,19 +8,19 @@ const vFields = document.getElementById('vFields') as HTMLElement | null;
 const tabBeta = document.getElementById('tabBeta') as HTMLButtonElement | null;
 const tabVendor = document.getElementById('tabVendor') as HTMLButtonElement | null;
 let kind: 'beta' | 'vendor' = 'beta', betaOpen = true;
+const VENDOR_OPEN = false; // vendor sign-ups open after the trial session ends
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
 function render() {
   if (!form || !msg || !slotInfo || !vFields || !tabBeta || !tabVendor) return;
   tabBeta.setAttribute('aria-selected', String(kind === 'beta')); tabVendor.setAttribute('aria-selected', String(kind === 'vendor'));
   vFields.hidden = kind !== 'vendor';
-  const closed = kind === 'beta' && !betaOpen;
+  const closed = (kind === 'beta' && !betaOpen) || (kind === 'vendor' && !VENDOR_OPEN);
   form.hidden = closed;
-  if (kind === 'vendor') slotInfo.textContent = 'Terbuka untuk semua jenis perniagaan di Kelantan. Kami pilih dan hubungi yang terpilih.';
+  if (kind === 'vendor') slotInfo.textContent = VENDOR_OPEN ? 'Terbuka untuk semua jenis perniagaan di Kelantan. Kami pilih dan hubungi yang terpilih.' : 'Pendaftaran vendor dibuka selepas sesi percubaan tamat. Nantikan pengumuman di sini.';
   else if (closed) slotInfo.textContent = 'Permohonan Perintis dah cukup. Terima kasih atas sambutan! Merayap dibuka kepada umum pada 12 Disember.';
 }
-tabBeta?.addEventListener('click', () => { kind = 'beta'; msg && (msg.textContent = ''); if (new URLSearchParams(location.search).get('tab') === 'vendor') kind = 'vendor';
-render(); loadSlots(); });
+tabBeta?.addEventListener('click', () => { kind = 'beta'; msg && (msg.textContent = ''); render(); loadSlots(); });
 tabVendor?.addEventListener('click', () => { kind = 'vendor'; msg && (msg.textContent = ''); render(); });
 
 async function loadSlots() {
@@ -80,4 +80,28 @@ form?.addEventListener('submit', async (e) => {
     btn.onclick = () => { box.insertAdjacentHTML('beforeend', changelog.slice(6).map((c, i) => row(c, i + 6)).join('')); btn.remove(); };
     box.appendChild(btn);
   }
+})();
+
+// Home buttons: report / idea (works now), vendor and billboard (coming soon)
+(() => {
+  const $ = (id: string) => document.getElementById(id) as HTMLElement | null;
+  const soon = $('dlgSoon') as HTMLDialogElement | null, fb = $('dlgFb') as HTMLDialogElement | null;
+  const open = (t: string) => { ($('soonT') as HTMLElement).textContent = t; ($('soonD') as HTMLElement).textContent = 'Akan dibuka selepas sesi percubaan tamat. Nantikan pengumuman di sini.'; soon?.showModal(); };
+  $('oVendor')?.addEventListener('click', () => open('Jadi vendor'));
+  $('oBoard')?.addEventListener('click', () => open('Sewa papan iklan'));
+  $('oFb')?.addEventListener('click', () => { const r = $('fbRes'); if (r) r.textContent = ''; fb?.showModal(); });
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => (b.closest('dialog') as HTMLDialogElement).close()));
+  let fk = 'isu';
+  fb?.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { fk = (b as HTMLElement).dataset.k ?? 'isu'; fb.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b))); }));
+  document.getElementById('fbForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault(); const res = $('fbRes') as HTMLElement, msgEl = $('fbMsg') as HTMLTextAreaElement;
+    const m = msgEl.value.trim(); if (m.length < 5) { res.textContent = 'Tulis sikit lagi supaya kami faham.'; return; }
+    if (!supabase) { res.textContent = 'Belum boleh hantar sekarang.'; return; }
+    (document.getElementById('fbSend') as HTMLButtonElement).disabled = true; res.textContent = 'Menghantar…';
+    const { data, error } = await supabase.rpc('submit_feedback', { p_kind: fk, p_message: m, p_contact: ($('fbContact') as HTMLInputElement).value.trim() || null, p_page: 'laman web', p_hp: ($('fbWeb') as HTMLInputElement).value });
+    (document.getElementById('fbSend') as HTMLButtonElement).disabled = false;
+    const r = data as { ok?: boolean; error?: string } | null;
+    if (error || !r?.ok) { res.textContent = r?.error ?? 'Tak dapat hantar sekarang. Cuba lagi sekejap.'; return; }
+    msgEl.value = ''; res.textContent = 'Terima kasih! Kami dah terima.'; setTimeout(() => fb?.close(), 1400);
+  });
 })();

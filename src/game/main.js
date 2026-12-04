@@ -1366,8 +1366,8 @@ function updateHUD() {
   const guided = firstFishingGuide();
   $('app').classList.toggle('first-fishing', !!guided);
   if (mode === 'city' || mode === 'ui' || mode === 'fishing') {
-    $('nav').hidden = !!guided;
-    $('mini').hidden = !!guided || !miniOpen;
+    $('nav').hidden = false;
+    $('mini').hidden = !miniOpen;
   }
   $('kupang').textContent = fmt(S.kupang); $('ppN').textContent = S.stamps.length + '/' + POIS.length;
   const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)];
@@ -1458,8 +1458,10 @@ $('fbForm').onsubmit = async e => {
   if (error || !data || !data.ok) { res.textContent = (data && data.error) || 'Tak dapat hantar sekarang. Cuba lagi sekejap.'; return; }
   $('fbMsg').value = ''; res.textContent = 'Terima kasih! Kami dah terima.'; setTimeout(() => { $('fb').hidden = true; }, 1400);
 };
-$('lnkVendor').onclick = () => { window.open('/?tab=vendor#beta', '_blank', 'noopener'); };
-$('lnkBoard').onclick = () => { window.open('https://wa.me/60199400004?text=' + encodeURIComponent('Salam, saya berminat nak sewa papan iklan dalam MerayapKB. Boleh saya tahu lokasi yang ada dan harga?'), '_blank', 'noopener'); };
+const soon = (t, d) => { $('soonT').textContent = t; $('soonD').textContent = d; $('soon').hidden = false; };
+$('soonOk').onclick = () => { $('soon').hidden = true; };
+$('lnkVendor').onclick = () => soon('Jadi vendor', 'Akan dibuka selepas sesi percubaan tamat. Nantikan pengumuman di merayap.my.');
+$('lnkBoard').onclick = () => soon('Sewa papan iklan', 'Akan dibuka selepas sesi percubaan tamat. Nantikan pengumuman di merayap.my.');
 
 $('startBtn').onclick = () => { if (!canPlay()) return; if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; const toPick = () => { mode = 'title'; $('pick').hidden = false; }; if (!S.watak && !S.flags.introSeen) runIntro(toPick); else toPick(); };
 $('contBtn').onclick = () => {
