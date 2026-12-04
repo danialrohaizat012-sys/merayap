@@ -23,7 +23,7 @@ Jalan pintas ujian (mod pembangunan sahaja): `/kb/?ujian` (menu ujian), `/kb/?lu
 1. **Ringkaskan hari pertama**: satu misi, satu anak panah, sorok menu lain sehingga pemain faham. Panduan 3 langkah ada di `startCoach()`.
 2. **Ganjaran harian** dan quest harian ringkas (pancing 3 ikan, lumba 1 kali, singgah 2 tempat).
 3. **Kunci pendaftaran di server.** Sekarang hanya di klien (`SIGNUP_OPEN_AT` dalam `main.js`). Akses main tetamu dibuka selepas fasa Perintis.
-4. **Migrasi Supabase belum dijalankan**: `supabase/migrations/20261202030000_progress_extras.sql` (simpan rupa, beg, lesen).
+4. **Migrasi Supabase belum dijalankan** (sahkan dengan pemilik): `20261202030000_progress_extras.sql` (simpan rupa, beg, lesen) dan `20261204000000_perintis_100.sql` (Perintis 50 menjadi 100; nombor awam bermula #101; kod jemputan #051-#100 dimasukkan oleh pemilik, jangan commit kod).
 5. **Prestasi telefon murah**: ukur FPS di telefon sebenar. Boleh kurangkan NPC, bayang dan hoarding. Ada mod grafik rendah (`setQual`).
 6. Jual ikan dan koleksi ikan; papan pendahulu mingguan; "lumba lagi" dalam bilik yang sama; wau nampak pada skrin kawan.
 7. Minigame vendor lain (Nasken, Meney, Fix Mobile, Nasrom) masih "akan datang".

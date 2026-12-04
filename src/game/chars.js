@@ -13,7 +13,7 @@ export const TUNICS = {
   batik: { n: 'Kemeja batik', color: '#1F6E8C', trim: '#FFC93C', len: 1.1, collar: true },
   jersi: { n: 'Jersi bola', color: '#E03E36', trim: '#FFF7E6', len: 0, stripe: true },
   kot_putih: { n: 'Kot sukarelawan', color: '#F4F1E8', trim: '#1FA5A0', len: .6, collar: true, rare: true, hint: 'Hadiah Main quest 6 (HRPZ)', item: 'Kot sukarelawan' },
-  jaket_perintis: { n: 'Jaket Perintis', color: '#101711', trim: '#FFC93C', len: 0, collar: true, rare: true, hint: 'Untuk Perintis #001 hingga #050', perintis: true },
+  jaket_perintis: { n: 'Jaket Perintis', color: '#101711', trim: '#FFC93C', len: 0, collar: true, rare: true, hint: 'Untuk Perintis #001 hingga #100', perintis: true },
   jersi_stadium: { n: 'Jersi Emas Stadium', color: '#E8B13A', trim: '#7A1F2B', len: 0, stripe: true, rare: true, hint: 'Hadiah acara Stadium (akan datang)', item: 'Jersi Emas Stadium' },
   baju_wau: { n: 'Baju Wau Hologram', color: '#FF7AD9', trim: '#7AE2FF', len: 0, stripe: true, rare: true, hint: 'Hadiah Musim Wau (akan datang)', item: 'Baju Wau Hologram' },
 };
