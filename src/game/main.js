@@ -1052,6 +1052,7 @@ const TOPS = [
   { id: 'batik', n: 'Kemeja batik', c: '#1F6E8C', trim: '#FFC93C', long: true }, { id: 'hoodie', n: 'Hoodie', c: '#5A5F7A', long: true },
   { id: 'jaket_perintis', n: 'Jaket Perintis', c: '#101711', trim: '#FFC93C', long: true, rare: true, hint: 'Untuk Perintis #001 hingga #100', req: () => PLAYER && PLAYER.title !== 'Pemain' },
   { id: 'kot_putih', n: 'Kot sukarelawan', c: '#F4F1E8', trim: '#1FA5A0', long: true, rare: true, hint: 'Hadiah Main quest 6 (HRPZ)', req: () => has('Kot sukarelawan') },
+  { id: 'melayu_kenduri', n: 'Baju Melayu Kenduri', c: '#7A1F2B', trim: '#E8B13A', long: true, rare: true, hint: 'Hadiah Main quest 7 (Kenduri Besar)', req: () => has('Baju Melayu Kenduri') },
   { id: 'jersi_stadium', n: 'Jersi Emas Stadium', c: '#E8B13A', trim: '#7A1F2B', stripe: true, rare: true, hint: 'Hadiah acara Stadium (akan datang)', req: () => has('Jersi Emas Stadium') },
   { id: 'baju_wau', n: 'Baju Wau Hologram', c: '#FF7AD9', trim: '#7AE2FF', long: true, rare: true, hint: 'Hadiah Musim Wau (akan datang)', req: () => has('Baju Wau Hologram') },
 ];

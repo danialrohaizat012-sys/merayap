@@ -12,6 +12,7 @@ export const TUNICS = {
   kurung: { n: 'Baju Kurung', color: '#8E5BD6', trim: '#FFE6A3', len: .55, collar: false },
   batik: { n: 'Kemeja batik', color: '#1F6E8C', trim: '#FFC93C', len: 1.1, collar: true },
   jersi: { n: 'Jersi bola', color: '#E03E36', trim: '#FFF7E6', len: 0, stripe: true },
+  melayu_kenduri: { n: 'Baju Melayu Kenduri', color: '#7A1F2B', trim: '#E8B13A', len: .96, collar: true, rare: true, hint: 'Hadiah Main quest 7 (Kenduri Besar)', item: 'Baju Melayu Kenduri' },
   kot_putih: { n: 'Kot sukarelawan', color: '#F4F1E8', trim: '#1FA5A0', len: .6, collar: true, rare: true, hint: 'Hadiah Main quest 6 (HRPZ)', item: 'Kot sukarelawan' },
   jaket_perintis: { n: 'Jaket Perintis', color: '#101711', trim: '#FFC93C', len: 0, collar: true, rare: true, hint: 'Untuk Perintis #001 hingga #100', perintis: true },
   jersi_stadium: { n: 'Jersi Emas Stadium', color: '#E8B13A', trim: '#7A1F2B', len: 0, stripe: true, rare: true, hint: 'Hadiah acara Stadium (akan datang)', item: 'Jersi Emas Stadium' },
