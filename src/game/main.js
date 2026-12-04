@@ -1280,25 +1280,27 @@ stateLabels.forEach(l => l.el.style.display = 'none');
 let mode = 'title'; // title | state | city | ui
 let zoom = 1;
 const MISSIONS = [
-  { k: 'Misi pertama', t: 'Cari Ikan Bakar Pok Su di tepi sungai', target: 'Ikan Bakar Pok Su' },
-  { k: 'Main quest 1', t: 'Tolong Mek Nab di Pasar Siti Khadijah', target: 'Pasar Siti Khadijah', reward: { item: 'Peta lipat KB', kupang: 150 } },
-  { k: 'Main quest 2', t: 'Gotong-royong di Masjid Muhammadi', target: 'Masjid Muhammadi', reward: { item: 'Songkok corak wau', kupang: 150 } },
-  { k: 'Main quest 3', t: 'Hidupkan Bazar Tok Guru', target: 'Bazar Tok Guru', reward: { bag: true, item: 'Kain pelikat Bazar', kupang: 200 } },
-  { k: 'Main quest 4', t: 'Ambil ujian lesen di JPJ', target: 'JPJ Kota Bharu', done: () => S.licence, reward: { item: 'Lencana Lesen', kupang: 250 } },
-  { k: 'Main quest 5', t: 'Bantu pelajar baharu di UMK Pengkalan Chepa', target: 'UMK Pengkalan Chepa', done: () => S.flags.umk, reward: { item: 'Topi graduasi', kupang: 200 } },
-  { k: 'Main quest 6', t: 'Bantu pelawat di HRPZ', target: 'HRPZ', done: () => S.flags.hrpz, reward: { item: 'Kot sukarelawan', kupang: 200 } },
+  { k: 'Misi pertama', t: 'Cari Pok Su di tepi sungai: dia nok buat kenduri', target: 'Ikan Bakar Pok Su' },
+  { k: 'Main quest 1', t: 'Kenduri: cari sayur dan rempah dengan Mek Nab, Pasar Siti Khadijah', target: 'Pasar Siti Khadijah', reward: { item: 'Peta lipat KB', kupang: 150 } },
+  { k: 'Main quest 2', t: 'Kenduri: gotong-royong dan tikar di Masjid Muhammadi', target: 'Masjid Muhammadi', reward: { item: 'Songkok corak wau', kupang: 150 } },
+  { k: 'Main quest 3', t: 'Kenduri: hidupkan Bazar Tok Guru (dapat Beg Merayap)', target: 'Bazar Tok Guru', reward: { bag: true, item: 'Kain pelikat Bazar', kupang: 200 } },
+  { k: 'Main quest 4', t: 'Kenduri: ambil lesen di JPJ untuk bawa van', target: 'JPJ Kota Bharu', done: () => S.licence, reward: { item: 'Lencana Lesen', kupang: 250 } },
+  { k: 'Main quest 5', t: 'Kenduri: ajak sukarelawan di UMK Pengkalan Chepa', target: 'UMK Pengkalan Chepa', done: () => S.flags.umk, reward: { item: 'Topi graduasi', kupang: 200 } },
+  { k: 'Main quest 6', t: 'Kenduri: bantu pelawat di HRPZ', target: 'HRPZ', done: () => S.flags.hrpz, reward: { item: 'Kot sukarelawan', kupang: 200 } },
+  { k: 'Main quest 7', t: 'Kenduri Besar di Wakaf Che Yeh (malam sahaja, buka 6 petang)', target: 'Wakaf Che Yeh', reward: { item: 'Baju Melayu Kenduri', kupang: 400 } },
   { k: 'Acara', t: 'Tengok acara di Stadium', target: 'Stadium' },
   { k: 'Teroka', t: 'Lawat Mos Kart', target: 'Mos Kart' },
   { k: 'Bebas', t: 'Kumpul semua cop di Kota Bharu', target: null },
 ];
 const MISSION_NPCS = [
   ['Pok Su Mat', '', 'ma'],
-  ['Mek Nab', '“Mu boleh tolong Mek Nab susun bakul dan kemah gerai ni?”', 'fa', 'Susun bakul dan kemas gerai'],
-  ['Pak Leh', '“Jom tolong Pak Leh sapu laman masjid. Penyapu ado sini.”', 'mb', 'Sapu laman masjid'],
+  ['Mek Nab', '“Pok Su nok buat kenduri, kena cari sayur dan rempah. Mu boleh tolong Mek Nab susun bakul dan kemah gerai ni dulu?”', 'fa', 'Susun bakul dan kemas gerai'],
+  ['Pak Leh', '“Kenduri nanti nok guna laman masjid. Jom tolong Pak Leh sapu dulu. Penyapu ado sini.”', 'mb', 'Sapu laman masjid'],
   ['Kak Yah', '“Gerai belum siap bukak. Tolong susun barang dengan hidupkan lampu. Ada beg lebih untuk mu.”', 'fb', 'Siapkan gerai dan hidupkan lampu'],
   ['Pegawai JPJ', '“Mu mari nok ambik ujian lesen? Boleh mula bilo doh sedia.”', 'mc', 'Mula ujian lesen'],
   ['Petugas UMK', '', 'fa'],
   ['Petugas HRPZ', '', 'ma'],
+  ['Pok Su Mat', '“Kenduri doh nok mulo! Semua orang doh sampai. Mari tolong Pok Su hidang.”', 'mb', 'Hidang kenduri'],
   ['Petugas Stadium', '“Selamat datang! Acara sepakan penalti ado di stadium hari ni.”', 'mb', 'Tanya tentang acara'],
   ['Petugas Mos Kart', '“Mari tengok litar. Kalu mu nok berlumba, boleh daftar di sini.”', 'mf', 'Daftar kunjungan'],
 ];
@@ -1344,6 +1346,7 @@ function speakToMissionNpc(place) {
   if (!npc || mission.target !== place.name) return;
   if (index === 0) { if (S.flags.kstAsk) startKstFishing(); else kstAsk(); return; }
   if (place.talk) { startTalk(place); return; }
+  if (place.gate) { const st = shopStatus(place); if (st && !st.open) { toast('Kenduri bermula bila pasar malam buka. ' + st.msg + '.', 4.5); return; } }
   const [name, line, , action] = npc;
   const el = $('talk');
   mode = 'ui'; joy.hidden = true; joyId = null; el.hidden = false;
@@ -1661,7 +1664,7 @@ function kstAsk() {
     S.flags.firstFishingGuide = true; S.flags.tuto = true; save();
   }
   $('coach').hidden = true; mode = 'ui'; joy.hidden = true; joyId = null; sfx.bite(); const el = $('talk'); el.hidden = false;
-  el.innerHTML = `<div class="eyebrow">Pok Su Mat · Ikan Bakar Pok Su</div><div class="tag" style="font-size:26px;max-width:520px">"Tolong! Tolong! Stok ikan kami habih doh! Pinjam joran Pok Su ni. Pancing ${KST_NEED} ekor kat tebing sebelah kedai. Kawe bayar Pitis."</div>
+  el.innerHTML = `<div class="eyebrow">Pok Su Mat · Ikan Bakar Pok Su</div><div class="tag" style="font-size:26px;max-width:520px">"Mu! Pok Su nok buat kenduri besar kat Wakaf Che Yeh, tapi stok ikan habih doh! Pinjam joran Pok Su ni. Pancing ${KST_NEED} ekor kat tebing sebelah kedai. Kawe bayar Pitis."</div>
     <div class="lqo"><button class="btn line" id="kYes">Boleh, jom pancing!</button><button class="btn line" id="kNo">Nanti dulu</button></div>`;
   $('kYes').onclick = () => { S.flags.kstAsk = 1; S.flags.kstFish = S.flags.kstFish || 0; save(); updateHUD(); el.hidden = true; mode = 'city'; startKstFishing(); };
   $('kNo').onclick = () => { el.hidden = true; mode = 'city'; toast('Pok Su Mat: "Kalu mu doh sedia, mari semula."'); };
