@@ -1536,18 +1536,21 @@ function showArrival() {
   if (S.arrival) { $('arrive').hidden = true; buildPlayer(); spawn(S.arrival); fade(goCity); return; }
   $('arrive').hidden = false; const box = $('tickets'); $('arriveBtn').hidden = true; const old = $('arrive').querySelector('.scene'); if (old) old.remove();
   box.innerHTML = ARR.map(a => `<div class="ticket" data-id="${a.id}"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF7E6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${a.ic}</svg></div><div><div class="m">${a.m}</div><div class="n">${a.n}</div></div></div>`).join('');
-  const els = [...box.children]; const pick = Math.floor(Math.random() * 3); let i = 0, steps = 9 + pick;
-  const tick = () => { els.forEach(e => e.classList.remove('hot')); els[i % 3].classList.add('hot'); sfx.tick(i);
-    if (i < steps) { i++; setTimeout(tick, 90 + i * 22); }
-    else {
-      sfx.draw(); els.forEach((e, j) => { if (j !== pick) e.classList.add('dim'); }); S.arrival = ARR[pick].id; save();
+  // The player chooses how to arrive. This happens once; the choice is saved straight away.
+  const els = [...box.children]; let chosen = false;
+  els.forEach((e, pick) => {
+    e.setAttribute('role', 'button'); e.tabIndex = 0; e.style.cursor = 'pointer';
+    const choose = () => {
+      if (chosen) return; chosen = true;
+      sfx.draw(); e.classList.add('hot'); els.forEach((o, j) => { if (j !== pick) o.classList.add('dim'); }); S.arrival = ARR[pick].id; save();
       setTimeout(() => { // collapse the other tickets and play the arrival scene
-        els.forEach((e, j) => { if (j !== pick) e.style.display = 'none'; });
+        els.forEach((o, j) => { if (j !== pick) o.style.display = 'none'; });
         const sc = document.createElement('div'); sc.className = 'scene'; sc.innerHTML = SCENES[S.arrival](); box.after(sc); ARR_SFX[S.arrival]();
         setTimeout(() => { $('arriveBtn').textContent = 'Turun di ' + ARR[pick].n; $('arriveBtn').hidden = false; }, 4700);
-      }, 900);
-    } };
-  tick();
+      }, 700);
+    };
+    e.onclick = choose; e.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choose(); } };
+  });
 }
 $('arriveBtn').onclick = () => {
   $('arrive').hidden = true; buildPlayer(); spawn(S.arrival);
