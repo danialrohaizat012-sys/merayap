@@ -9,11 +9,31 @@ export const supabase: SupabaseClient | null = url && key ? createClient(url, ke
 /** Signs the player in anonymously on first visit (enable "Anonymous sign-ins" in Supabase Auth). */
 export async function ensureSession(): Promise<string | null> {
   if (!supabase) return null;
+  if (await recoverLinkConflict()) return null; // page is leaving for a normal Google sign-in
   const { data } = await supabase.auth.getSession();
   if (data.session) return data.session.user.id;
   const { data: signed, error } = await supabase.auth.signInAnonymously();
   if (error) { console.warn('[merayap] anonymous sign-in failed', error.message); return null; }
   return signed.user?.id ?? null;
+}
+
+/**
+ * Linking Google to a guest fails at the callback ("identity_already_exists") when that Google account already
+ * belongs to another user, e.g. a returning player on a new device. The error comes back in the URL, so on the next
+ * page load we drop the guest session link attempt and do a normal Google sign-in instead. Returns true if it redirected.
+ */
+export async function recoverLinkConflict(): Promise<boolean> {
+  if (!supabase || new URLSearchParams(window.location.search).get('error_code') !== 'identity_already_exists') return false;
+  const clean = new URL(window.location.href); ['error', 'error_code', 'error_description'].forEach((k) => clean.searchParams.delete(k));
+  history.replaceState(null, '', clean.pathname + clean.search);
+  await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: clean.href.split('#')[0] } });
+  return true;
+}
+
+/** Plain Google sign-in with no guest linking (used by the admin page). */
+export async function signInPlainGoogle(): Promise<void> {
+  if (!supabase) return;
+  await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + '/admin/' } });
 }
 
 /**

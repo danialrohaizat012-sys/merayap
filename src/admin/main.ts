@@ -1,4 +1,4 @@
-import { supabase, signInWithGoogle, signOut } from '../lib/supabase';
+import { supabase, signInPlainGoogle, signOut } from '../lib/supabase';
 
 interface App {
   id: number; kind: 'beta' | 'vendor'; name: string; phone: string; email: string;
@@ -90,7 +90,7 @@ function csv() {
 
 async function start() {
   if (!supabase) { $('msg').textContent = 'Supabase belum disambung.'; return; }
-  $('login').onclick = () => signInWithGoogle();
+  $('login').onclick = () => signInPlainGoogle();
   $('out').onclick = async () => { await signOut(); location.reload(); };
   const tabs: Record<string, 'beta' | 'vendor' | 'fb'> = { tBeta: 'beta', tVendor: 'vendor', tFb: 'fb' };
   Object.entries(tabs).forEach(([id, k]) => { $(id).onclick = () => { kind = k; Object.keys(tabs).forEach((t) => $(t).setAttribute('aria-selected', String(t === id))); draw(); }; });
