@@ -3,7 +3,7 @@
 Baca fail ini dahulu. Peraturan penuh ada dalam `CLAUDE.md`; ringkasannya di sini.
 
 ## Peraturan
-- UI dalam Bahasa Melayu (dialog NPC loghat Kelantan). Kod dan komen dalam Bahasa Inggeris.
+- UI dalam Bahasa Melayu biasa (dialog NPC bukan loghat Kelantan supaya pemain luar faham; aku/kamu). Kod dan komen dalam Bahasa Inggeris.
 - Jangan commit `.env*`, kata laluan database, `service_role`, kunci Stripe atau rahsia Google. Repo ini awam. Jangan tampal rahsia dalam chat.
 - Nilai dunia sebenar (Cop Emas, baucar, imbasan kad, bayaran) hanya melalui `supabase/functions/*`. Jangan tambah polisi RLS yang benarkan klien tulis ke `stamps`, `cards` atau `voucher_claims`. Bayaran guna Stripe sahaja, disahkan di server.
 - Pitis tiada nilai tunai. Jangan bina laluan Pitis ke baucar atau duit.

@@ -1,6 +1,6 @@
 # Merayap: nota untuk pembangun & AI
 
-- Bahasa UI: Bahasa Melayu (loghat Kelantan untuk dialog NPC). Kod & komen dalam Bahasa Inggeris.
+- Bahasa UI: Bahasa Melayu biasa, mudah difahami pemain luar Kelantan (dialog NPC guna aku/kamu, bukan loghat Kelantan; keputusan 5 Dis 2026). Kod & komen dalam Bahasa Inggeris.
 - Jangan commit `.env*`, kata laluan database atau `service_role` key.
 - Nilai dunia sebenar (Cop Emas, baucar, imbasan kad) hanya melalui `supabase/functions/*`. Jangan tambah polisi RLS yang benarkan klien tulis ke `stamps`, `cards` atau `voucher_claims`.
 - Semua bayaran wang sebenar melalui Stripe, dicipta dan disahkan hanya di `supabase/functions/*` (Checkout + webhook bertandatangan). Klien tak boleh tandakan bayaran sendiri. Kunci Stripe hanya dalam Supabase secrets.

@@ -758,9 +758,9 @@ const kartAdBays = [[135, 14], [147, 12], [105, 66], [158, 66]];
   poi({ name: 'UMK Pengkalan Chepa', kind: 'l', pos: new THREE.Vector3(x, 15, -62), r: 16, stamp: 'UMK PC', sub: 'Main quest', game: 'talk', mg: 'Bantu pelajar baharu',
     desc: 'Kampus Universiti Malaysia Kelantan di Pengkalan Chepa. Ada pelajar baharu yang perlukan bantuan kau.',
     talk: { key: 'umk', who: 'Aisyah, pelajar baharu', steps: [
-      { say: 'Mu, tolong sikit. Aku pelajar baru, nok gi daftar tapi tak tahu hok mano.', opts: ['Ikut papan tanda ke bangunan pentadbiran, tanya pengawal kalau ragu', 'Masuk mana-mana bilik, nanti jumpa jugok', 'Tunggu je di parkir sampai ado orang panggil'], bad: 'Eh, bukan gitu. Cuba fikir cara hok lebih senang.' },
-      { say: 'Doh, aku risau lambat. Apo aku patut bawok?', opts: ['Kad pengenalan, surat tawaran dan alat tulis', 'Main game je cukup', 'Tak payah bawok apo-apo'], bad: 'Hmm, takut kena tolak nanti. Fikir lagi.' }],
-      done: 'Terima kasih banyok! Ambik topi graduasi ni, simpan dulu sampai mu graduat betul-betul, hehe.' }, at: [x, -51.2] });
+      { say: 'Kamu, tolong sikit. Aku pelajar baru, nak pergi daftar tapi tak tahu di mana.', opts: ['Ikut papan tanda ke bangunan pentadbiran, tanya pengawal kalau ragu', 'Masuk mana-mana bilik, nanti jumpa juga', 'Tunggu je di parkir sampai ada orang panggil'], bad: 'Eh, bukan begitu. Cuba fikir cara yang lebih senang.' },
+      { say: 'Oh, aku risau lambat. Apa yang patut aku bawa?', opts: ['Kad pengenalan, surat tawaran dan alat tulis', 'Main game je cukup', 'Tak payah bawa apa-apa'], bad: 'Hmm, takut kena tolak nanti. Fikir lagi.' }],
+      done: 'Terima kasih banyak! Ambil topi graduasi ni, simpan dulu sampai kamu graduat betul-betul, hehe.' }, at: [x, -51.2] });
 })();
 // HRPZ: Hospital Raja Perempuan Zainab II on the west bank. Generic building, no official logo or red cross.
 (function () {
@@ -779,9 +779,9 @@ const kartAdBays = [[135, 14], [147, 12], [105, 66], [158, 66]];
   poi({ name: 'HRPZ', kind: 'l', pos: new THREE.Vector3(x, 17, z), r: 15, stamp: 'HRPZ', sub: 'Hospital Raja Perempuan Zainab II', game: 'talk', mg: 'Bantu pelawat hospital',
     desc: 'Hospital besar di Kota Bharu. Ada pelawat yang perlukan bantuan sebelum masuk wad.',
     talk: { key: 'hrpz', who: 'Mak Nab, pelawat', steps: [
-      { say: 'Anok makcik dok wad. Makcik nok tanya, nok gi mano dulu ni?', opts: ['Pi kaunter pertanyaan di pintu masuk, tanya wad dan waktu melawat', 'Terus masuk mana-mana wad', 'Tanya doktor hok tengah sibuk di bilik bedah'], bad: 'Eh, bahaya gitu. Fikir cara hok lebih betul.' },
-      { say: 'Bila doh jumpa anok, apo makcik patut jaga?', opts: ['Bercakap perlahan, cuci tangan dan ikut arahan jururawat', 'Bawok ramai orang sekali gus', 'Ambik gambar pesakit lain'], bad: 'Jange gitu. Hospital kena tenang dan jaga privasi.' }],
-      done: 'Terima kasih nak. Ambik kot putih ni, Mak Nab pinjamkan untuk jadi sukarelawan sehari.' }, at: [x, z + 11] });
+      { say: 'Anak makcik ada di wad. Makcik nak tanya, nak pergi ke mana dulu ni?', opts: ['Pergi ke kaunter pertanyaan di pintu masuk, tanya wad dan waktu melawat', 'Terus masuk mana-mana wad', 'Tanya doktor yang tengah sibuk di bilik bedah'], bad: 'Eh, bahaya begitu. Fikir cara yang lebih betul.' },
+      { say: 'Bila dah jumpa anak, apa yang makcik patut jaga?', opts: ['Bercakap perlahan, cuci tangan dan ikut arahan jururawat', 'Bawa ramai orang sekali gus', 'Ambil gambar pesakit lain'], bad: 'Jangan begitu. Hospital kena tenang dan jaga privasi.' }],
+      done: 'Terima kasih, nak. Ambil kot putih ni, Mak Nab pinjamkan untuk jadi sukarelawan sehari.' }, at: [x, z + 11] });
 })();
 // Wakaf Che Yeh: night market with its iconic gerbang. Real Malaysia time: open 6 pm to 12 midnight,
 // with a short azan break 7 to 7.30 pm. Lights and stamp follow the opening hours.
@@ -1287,7 +1287,7 @@ stateLabels.forEach(l => l.el.style.display = 'none');
 let mode = 'title'; // title | state | city | ui
 let zoom = 1;
 const MISSIONS = [
-  { k: 'Misi pertama', t: 'Cari Pok Su di tepi sungai: dia nok buat kenduri', target: 'Ikan Bakar Pok Su' },
+  { k: 'Misi pertama', t: 'Cari Pok Su di tepi sungai: dia nak buat kenduri', target: 'Ikan Bakar Pok Su' },
   { k: 'Main quest 1', t: 'Kenduri: cari sayur dan rempah dengan Mek Nab, Pasar Siti Khadijah', target: 'Pasar Siti Khadijah', reward: { item: 'Peta lipat KB', kupang: 100 } },
   { k: 'Main quest 2', t: 'Kenduri: gotong-royong dan tikar di Masjid Muhammadi', target: 'Masjid Muhammadi', reward: { item: 'Songkok corak wau', kupang: 100 } },
   { k: 'Main quest 3', t: 'Kenduri: hidupkan Bazar Tok Guru (dapat Beg Merayap)', target: 'Bazar Tok Guru', reward: { bag: true, item: 'Kain pelikat Bazar', kupang: 150 } },
@@ -1299,8 +1299,8 @@ const MISSIONS = [
 ];
 const MAIN_N = 8; // main quests; index 8 onwards is the free-roam entry
 const SIDE_QUESTS = [
-  { side: true, id: 'stadium', k: 'Side quest', t: 'Tengok acara di Stadium', target: 'Stadium', reward: { kupang: 100 }, npc: ['Petugas Stadium', '“Selamat datang! Acara sepakan penalti ado di stadium hari ni.”', 'mb', 'Tanya tentang acara'] },
-  { side: true, id: 'kart', k: 'Side quest', t: 'Lawat Mos Kart', target: 'Mos Kart', reward: { kupang: 100 }, npc: ['Petugas Mos Kart', '“Mari tengok litar. Kalu mu nok berlumba, boleh daftar di sini.”', 'mf', 'Daftar kunjungan'] },
+  { side: true, id: 'stadium', k: 'Side quest', t: 'Tengok acara di Stadium', target: 'Stadium', reward: { kupang: 100 }, npc: ['Petugas Stadium', '“Selamat datang! Acara sepakan penalti ada di stadium hari ni.”', 'mb', 'Tanya tentang acara'] },
+  { side: true, id: 'kart', k: 'Side quest', t: 'Lawat Mos Kart', target: 'Mos Kart', reward: { kupang: 100 }, npc: ['Petugas Mos Kart', '“Mari tengok litar. Kalau kamu nak berlumba, boleh daftar di sini.”', 'mf', 'Daftar kunjungan'] },
 ];
 // The quest the HUD, arrow and NPC follow: main quests first, then unfinished side quests, then free roam.
 function curMission() {
@@ -1315,13 +1315,13 @@ function completeSide(q) {
 }
 const MISSION_NPCS = [
   ['Pok Su Mat', '', 'ma'],
-  ['Mek Nab', '“Pok Su nok buat kenduri, kena cari sayur dan rempah. Mu boleh tolong Mek Nab susun bakul dan kemah gerai ni dulu?”', 'fa', 'Susun bakul dan kemas gerai'],
-  ['Pak Leh', '“Kenduri nanti nok guna laman masjid. Jom tolong Pak Leh sapu dulu. Penyapu ado sini.”', 'mb', 'Sapu laman masjid'],
-  ['Kak Yah', '“Gerai belum siap bukak. Tolong susun barang dengan hidupkan lampu. Ada beg lebih untuk mu.”', 'fb', 'Siapkan gerai dan hidupkan lampu'],
-  ['Pegawai JPJ', '“Mu mari nok ambik ujian lesen? Boleh mula bilo doh sedia.”', 'mc', 'Mula ujian lesen'],
+  ['Mek Nab', '“Pok Su nak buat kenduri, kena cari sayur dan rempah. Kamu boleh tolong Mek Nab susun bakul dan kemah gerai ni dulu?”', 'fa', 'Susun bakul dan kemas gerai'],
+  ['Pak Leh', '“Kenduri nanti nak guna laman masjid. Jom tolong Pak Leh sapu dulu. Penyapu ada di sini.”', 'mb', 'Sapu laman masjid'],
+  ['Kak Yah', '“Gerai belum siap dibuka. Tolong susun barang dengan hidupkan lampu. Ada beg lebih untuk kamu.”', 'fb', 'Siapkan gerai dan hidupkan lampu'],
+  ['Pegawai JPJ', '“Kamu datang nak ambil ujian lesen? Boleh mula bila dah sedia.”', 'mc', 'Mula ujian lesen'],
   ['Petugas UMK', '', 'fa'],
   ['Petugas HRPZ', '', 'ma'],
-  ['Pok Su Mat', '“Kenduri doh nok mulo! Semua orang doh sampai. Mari tolong Pok Su hidang.”', 'mb', 'Hidang kenduri'],
+  ['Pok Su Mat', '“Kenduri dah nak mula! Semua orang dah sampai. Mari tolong Pok Su hidang.”', 'mb', 'Hidang kenduri'],
 ];
 const meneyNpc = new THREE.Group();
 meneyNpc.position.set(24.5, 0, -6.8);
@@ -1336,7 +1336,7 @@ function speakToDanial(place) {
   const dialog = $('talk');
   mode = 'ui'; joy.hidden = true; joyId = null; $('prompt').hidden = true;
   dialog.innerHTML = `<div class="eyebrow">Danial · Meney Gaming</div>
-    <div class="tag" style="font-size:24px;max-width:520px">“Gapo khabar? Aku Danial. Mu nok cari game, nok trade-in, ko konsol buat perangai?”</div>
+    <div class="tag" style="font-size:24px;max-width:520px">“Apa khabar? Aku Danial. Kamu nak cari game, nak trade-in, atau konsol buat perangai?”</div>
     <div class="lqo"><button class="btn" id="danialShop">Lihat Meney Gaming</button><button class="btn line" id="danialClose">Sambung merayap</button></div>`;
   dialog.hidden = false;
   const close = () => { dialog.hidden = true; mode = 'city'; };
@@ -1370,7 +1370,7 @@ function speakToMissionNpc(place) {
   const el = $('talk');
   mode = 'ui'; joy.hidden = true; joyId = null; el.hidden = false;
   const licensed = index === 4 && S.licence;
-  el.innerHTML = `<div class="eyebrow">${name}</div><div class="tag" style="font-size:24px;max-width:520px">${licensed ? '“Lesen mu doh siap. Mari ambik lencana.”' : line}</div>
+  el.innerHTML = `<div class="eyebrow">${name}</div><div class="tag" style="font-size:24px;max-width:520px">${licensed ? '“Lesen kamu dah siap. Mari ambil lencana.”' : line}</div>
     <div class="lqo"><button class="btn" id="missionAccept">${licensed ? 'Ambil Lencana Lesen' : action}</button><button class="btn line" id="missionLater">Nanti dulu</button></div>`;
   const close = () => { el.hidden = true; mode = 'city'; };
   $('missionLater').onclick = close;
@@ -1446,19 +1446,19 @@ new MutationObserver(() => {
 /* ---------------- intro: Danial teaches the basics (Prof Oak style) ---------------- */
 const INTRO = [
   'Hoi! Selamat datang ke Merayap KB. Aku Danial, orang yang buat game ni.',
-  'Ni Kota Bharu, kampung halaman aku. Dalam ni mu boleh merayap, buat quest, tolong orang kampung dan singgah kedai betul.',
-  'Nok jalan senang je. Sentuh dan seret jari kat skrin. Ikut anak panah kuning, dia tunjuk misi mu.',
-  'Mu akan dapat Pitis dari quest dan memancing. Pitis tak boleh tukar duit, tapi boleh beli joran, baju dan macam-macam.',
-  'Cop pasport pulok kumpul kat setiap tempat. Ada yang rare, tau!',
-  'Misi pertama mu: jumpa Pok Su kat tepi sungai. Dia bagi joran, kita pancing dulu.',
-  'Okey, jom pilih rupa mu dulu. Nanti kita jumpa kat Kota Bharu!',
+  'Ni Kota Bharu, kampung halaman aku. Dalam ni kamu boleh merayap, buat quest, tolong orang kampung dan singgah kedai betul.',
+  'Nak jalan senang je. Sentuh dan seret jari di skrin. Ikut anak panah kuning, dia tunjuk misi kamu.',
+  'Kamu akan dapat Pitis dari quest dan memancing. Pitis tak boleh tukar duit, tapi boleh beli joran, baju dan macam-macam.',
+  'Cop pasport pula kumpul di setiap tempat. Ada yang rare, tau!',
+  'Misi pertama kamu: jumpa Pok Su di tepi sungai. Dia bagi joran, kita pancing dulu.',
+  'Okey, jom pilih rupa kamu dulu. Nanti kita jumpa di Kota Bharu!',
 ];
 const ENDING = [
   'Alhamdulillah, kenduri jadi! Terima kasih sebab tolong satu Kota Bharu.',
-  'Tapi ni baru permulaan Merayap. Kelantan ni luas, banyak daerah lagi nok kito jelajah.',
-  'Daerah seterusnya akan dibuka nanti. Bila tiba masanya, aku bagitahu mu.',
-  'Sementara tu, mu boleh merayap bebas: pancing, lumba kart, kumpul cop pasport.',
-  'Quest sampingan akan datang sikit demi sikit, mungkin ada main quest baharu jugok. Jange lupa singgah selalu!',
+  'Tapi ni baru permulaan Merayap. Kelantan ni luas, banyak daerah lagi nak kita jelajah.',
+  'Daerah seterusnya akan dibuka nanti. Bila tiba masanya, aku beritahu kamu.',
+  'Sementara tu, kamu boleh merayap bebas: pancing, lumba kart, kumpul cop pasport.',
+  'Quest sampingan akan datang sikit demi sikit, mungkin ada main quest baharu juga. Jangan lupa singgah selalu!',
 ];
 let introImg = null;
 function runIntro(done, lines = INTRO, flag = 'introSeen') {
@@ -1596,7 +1596,7 @@ function startCoach() {
   el.hidden = false;
 }
 // villagers say a short line when the player walks past (Kelantan dialect)
-const CHAT = ['"Apa khabar? Mu nok gi mano?"', '"Pasar Siti Khadijah ado kat sano, mari tengok."', '"Kalau lapa, cuba ikan bakar kat tepi sungai."', '"Hari ni panah gak, make air kelapa la."', '"Jange lupa singgah Bazar Tok Guru."', '"Mu dari mano ni? Baru sampai ko?"', '"Nasi kerabu sedap kat sini, serius."', '"Jale elok-elok, kereta banyok."', '"Wakaf Che Yeh bukak petang nanti."', '"Ambo tolong gak kalau mu sesat."'];
+const CHAT = ['"Apa khabar? Kamu nak ke mana?"', '"Pasar Siti Khadijah ada di sana, mari tengok."', '"Kalau lapar, cuba ikan bakar di tepi sungai."', '"Hari ni panas juga, minumlah air kelapa."', '"Jangan lupa singgah Bazar Tok Guru."', '"Kamu dari mana ni? Baru sampai ke?"', '"Nasi kerabu sedap di sini, serius."', '"Jalan elok-elok, kereta banyak."', '"Wakaf Che Yeh buka petang nanti."', '"Saya tolong juga kalau kamu sesat."'];
 let chatCool = 8, chatI = 0;
 function npcChat(dt) {
   chatCool -= dt; if (chatCool > 0 || !$('sheet').hidden || mode !== 'city') return;
@@ -1695,19 +1695,19 @@ function kstText() {
 }
 // Pok Su's first greeting depends on how the player arrived in Kota Bharu.
 const ARR_GREET = {
-  ecrl: 'Mu turun ECRL tadi ko? Keto api laju doh sekarang, belum sempat panas punggung doh sampai Kota Bharu.',
-  bas: 'Mu naik bas jauh ko? Mesti sakit pinggang doh. Mari, duduk sat, Pok Su ado kijo senang.',
-  udara: 'Mu turun dari kapal terbang ko? Pengkalan Chepa tu jauh nok mati. Mesti lapa doh.',
+  ecrl: 'Kamu turun ECRL tadi, ya? Keretapi laju sekarang, belum sempat panas punggung dah sampai Kota Bharu.',
+  bas: 'Kamu naik bas jauh, ya? Mesti sakit pinggang. Mari duduk sekejap, Pok Su ada kerja senang.',
+  udara: 'Kamu turun dari kapal terbang, ya? Pengkalan Chepa tu jauh juga. Mesti dah lapar.',
 };
 function kstAsk() {
   if (firstFishingGuide() && !S.flags.tuto) {
     S.flags.firstFishingGuide = true; S.flags.tuto = true; save();
   }
   $('coach').hidden = true; mode = 'ui'; joy.hidden = true; joyId = null; sfx.bite(); const el = $('talk'); el.hidden = false;
-  el.innerHTML = `<div class="eyebrow">Pok Su Mat · Ikan Bakar Pok Su</div><div class="tag" style="font-size:26px;max-width:520px">"${ARR_GREET[S.arrival] || 'Mu!'} Pok Su nok buat kenduri besar kat Wakaf Che Yeh, tapi stok ikan habih doh! Pinjam joran Pok Su ni. Pancing ${KST_NEED} ekor kat tebing sebelah kedai. Kawe bayar Pitis."</div>
+  el.innerHTML = `<div class="eyebrow">Pok Su Mat · Ikan Bakar Pok Su</div><div class="tag" style="font-size:26px;max-width:520px">"${ARR_GREET[S.arrival] || 'Hai!'} Pok Su nak buat kenduri besar di Wakaf Che Yeh, tapi stok ikan dah habis! Pinjam joran Pok Su ni. Pancing ${KST_NEED} ekor di tebing sebelah kedai. Pok Su bayar Pitis."</div>
     <div class="lqo"><button class="btn line" id="kYes">Boleh, jom pancing!</button><button class="btn line" id="kNo">Nanti dulu</button></div>`;
   $('kYes').onclick = () => { S.flags.kstAsk = 1; S.flags.kstFish = S.flags.kstFish || 0; save(); updateHUD(); el.hidden = true; mode = 'city'; startKstFishing(); };
-  $('kNo').onclick = () => { el.hidden = true; mode = 'city'; toast('Pok Su Mat: "Kalu mu doh sedia, mari semula."'); };
+  $('kNo').onclick = () => { el.hidden = true; mode = 'city'; toast('Pok Su Mat: "Kalau kamu dah sedia, mari semula."'); };
 }
 const OLD_ROD = 'Joran Lama';
 function fishingWater({ x, z }) {
@@ -1755,7 +1755,7 @@ function openFishShop() {
 }
 function kstTrade() {
   if (!S.bag) {
-    toast('Pok Su Mat: “Siapkan misi Bazar Tok Guru untuk dapat beg. Lepas tu mari ambik joran.”', 5);
+    toast('Pok Su Mat: “Siapkan misi Bazar Tok Guru untuk dapat beg. Lepas tu mari ambil joran.”', 5);
     return;
   }
   if (!S.items.includes(OLD_ROD)) {
@@ -1766,7 +1766,7 @@ function kstTrade() {
     mode = 'ui';
     const el = $('talk');
     el.hidden = false;
-    el.innerHTML = `<div class="eyebrow">Pok Su Mat</div><div class="tag" style="font-size:25px;max-width:520px">“Ni Joran Lama Pok Su. Joran Lama sesuai di tali air Pasir Tumboh. Kalu mu dapat ikan, mari jual kat Pok Su. Bila dah ado duit, beli Joran Sungai kat kedai Pok Su.”</div><button class="btn" id="kstTradeOk">Simpan dalam beg</button>`;
+    el.innerHTML = `<div class="eyebrow">Pok Su Mat</div><div class="tag" style="font-size:25px;max-width:520px">“Ni Joran Lama Pok Su. Joran Lama sesuai di tali air Pasir Tumboh. Kalau kamu dapat ikan, mari jual di Pok Su. Bila dah ada duit, beli Joran Sungai di kedai Pok Su.”</div><button class="btn" id="kstTradeOk">Simpan dalam beg</button>`;
     $('kstTradeOk').onclick = () => { el.hidden = true; mode = 'city'; };
     return;
   }
@@ -1817,8 +1817,8 @@ function startKstFishing(free, preview = false) {
       save(); updateHUD(); mode = 'ui';
       const el = $('talk');
       el.hidden = false;
-      const next = S.bag ? 'Beg mu doh ada. Mari jumpa Pok Su untuk ambik joran ni.' : 'Pok Su nok bagi joran ni, tapi mu belum ada beg. Siapkan misi di Bazar Tok Guru dulu, lepas tu mari ambik.';
-      el.innerHTML = `<div class="eyebrow">Pok Su Mat</div><div class="tag" style="font-size:26px;max-width:520px">“Terima kasih! Cukup ${KST_NEED} ekor. Ini upah mu. ${next}”</div><div class="pill" style="font-size:22px"><span class="coin">P</span>+100 Pitis</div><button class="btn" id="kOk">Terima kasih</button>`;
+      const next = S.bag ? 'Beg kamu dah ada. Mari jumpa Pok Su untuk ambil joran ni.' : 'Pok Su nak bagi joran ni, tapi kamu belum ada beg. Siapkan misi di Bazar Tok Guru dulu, lepas tu mari ambil.';
+      el.innerHTML = `<div class="eyebrow">Pok Su Mat</div><div class="tag" style="font-size:26px;max-width:520px">“Terima kasih! Cukup ${KST_NEED} ekor. Ini upah kamu. ${next}”</div><div class="pill" style="font-size:22px"><span class="coin">P</span>+100 Pitis</div><button class="btn" id="kOk">Terima kasih</button>`;
       sfx.coin();
       $('kOk').onclick = () => { el.hidden = true; mode = 'city'; };
     },
@@ -1882,7 +1882,7 @@ function openSheet(p) {
     ${(() => { const st = shopStatus(p); return st ? `<div class="stat ${st.kind}">&#9679; ${st.msg}</div>${p.hoursText ? `<div style="font:700 12.5px/1.3 var(--body);color:#7A6E8E">${p.hoursText}</div>` : ''}` : ''; })()}
     ${p.name === 'KB Mall' ? '<div id="mallCatalog"></div>' : p.mg ? `<div class="mg"><div class="coin" style="width:46px;height:46px;font-size:18px;border-radius:14px">&#9654;</div><div><div style="font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">${p.isEvent ? 'Acara' : 'Minigame'}</div><div style="font:800 19px/1.15 var(--display)">${p.mg}</div><div style="font:700 13px/1.35 var(--body);color:var(--muted)">${p.desc}</div></div></div>` : `<div style="font:700 15px/1.45 var(--body);color:#5A4E6E">Mercu tanda Kota Bharu. Singgah untuk dapat cop dalam Pasport Merayap.</div>`}
     <div style="font:700 13.5px/1.3 var(--body);color:#5A4E6E">Cop pasport: <b style="color:var(--ink)">${has ? 'Dah dapat' : 'Belum dapat'}</b></div>
-    ${p.name === 'Ikan Bakar Pok Su' && !S.flags.kstDone ? `<button class="btn red" id="fishBtn">${S.flags.kstAsk ? 'Pancing ikan (' + (S.flags.kstFish || 0) + '/' + KST_NEED + ')' : 'Pok Su Mat nak jumpa mu'}</button>` : ''}
+    ${p.name === 'Ikan Bakar Pok Su' && !S.flags.kstDone ? `<button class="btn red" id="fishBtn">${S.flags.kstAsk ? 'Pancing ikan (' + (S.flags.kstFish || 0) + '/' + KST_NEED + ')' : 'Pok Su Mat nak jumpa kamu'}</button>` : ''}
     ${p.mg ? `<button class="btn ${p.name === 'Ikan Bakar Pok Su' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'penalties' ? 'Buka acara stadium' : p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Lumba sekarang' : p.game === 'fishspot' ? 'Memancing di sini' : 'Main (akan datang)'}</button>` : ''}
     ${p.game === 'kart' ? '<button class="btn line" id="kartNet">Lumba dengan kawan (online)</button>' : ''}
     ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
@@ -2208,7 +2208,7 @@ function startTalk(p) {
     const mission = MISSIONS[S.mission];
     if (mission?.target === p.name && mission.done?.()) completeMission(mission);
     else { save(); updateHUD(); }
-    el.innerHTML = `<div class="eyebrow">${T.who}</div><div class="tag" style="font-size:24px;max-width:520px">${first ? T.done : 'Terima kasih lagi! Mu memang baik.'}</div><button class="btn" id="tkClose">Tutup</button>`;
+    el.innerHTML = `<div class="eyebrow">${T.who}</div><div class="tag" style="font-size:24px;max-width:520px">${first ? T.done : 'Terima kasih lagi! Kamu memang baik.'}</div><button class="btn" id="tkClose">Tutup</button>`;
     $('tkClose').onclick = close;
   };
   const show = () => {
@@ -2346,7 +2346,7 @@ function renderCity(dt) {
   copLabels.forEach(l => { if (guided) { l.el.style.display = 'none'; return; } tmpV.copy(l.g.position); tmpV.y = 4.3; placeLabel(l.el, tmpV, cityCam, 70); });
   copCool = Math.max(0, copCool - dt); if (!guided) npcChat(dt);
   if (!guided && mode === 'city' && copCool <= 0) for (const c of COPS) if (Math.hypot(c.position.x - player.position.x, c.position.z - player.position.z) < 6) {
-    copCool = 20; toast(S.licence ? 'Polis Trafik: "Lesen mu doh ado? Bagus. Pandu elok-elok, jange laju sangat."' : 'Polis Trafik: "Hoi, jale elok-elok! Nok bawok kereta kena ado lesen. Gi JPJ ambik ujian dulu."', 4.5); break;
+    copCool = 20; toast(S.licence ? 'Polis Trafik: "Lesen kamu dah ada? Bagus. Pandu elok-elok, jangan laju sangat."' : 'Polis Trafik: "Hoi, jalan elok-elok! Nak bawa kereta kena ada lesen. Pergi JPJ ambil ujian dulu."', 4.5); break;
   }
   // mission marker
   const m = curMission(); const mt = m.target && POIS.find(p => p.name === m.target);

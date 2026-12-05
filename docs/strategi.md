@@ -69,7 +69,7 @@ MerayapKB ialah game **asli**: peta, watak, cerita dan rupa sendiri. Kita cuma b
 | | Perantau balik bercuti | Pelancong dari luar |
 |---|---|---|
 | Tempat tinggal | Rumah keluarga (mak, ayah, nenek sebagai NPC) | Hotel atau homestay, yang jadi slot vendor |
-| Loghat | Faham. Dialog penuh loghat Kelantan. | "Kamus loghat": lucu dan mendidik |
+| Loghat | Faham. Dialog NPC dalam Bahasa Melayu biasa (keputusan 5 Dis 2026); loghat hanya sebagai perisa kecil jika perlu. | "Kamus loghat": lucu dan mendidik |
 | Misi awal | Nostalgia: kawan lama, kedai zaman kecil, kenduri | Senarai wajib: pasar, nasi kerabu, pantai |
 | Ke negeri lain | "Balik ke tempat kerja" | "Sambung pengembaraan" |
 
@@ -257,7 +257,7 @@ Vendor baru masuk dengan reskin, bukan game baru.
 - **Perancang Trip KB:** tempat yang pemain suka dalam game jadi senarai lawatan sebenar, dengan arah, kedai dan homestay.
 - **Budaya Kelantan sebagai permainan:** wau, dikir barat, gasing, batik dan songket. Dibuat dengan hormat, dengan rujukan pengamal.
 - **Kebanggaan tempat:** ranking jajahan lawan jajahan, kemudian negeri lawan negeri. Pilihan "kampung aku" untuk perantau.
-- **Loghat penuh:** dialog dan suara dalam loghat Kelantan, dan kamus loghat untuk orang luar.
+- **Loghat:** dialog NPC kini Bahasa Melayu biasa supaya pemain luar faham; kamus loghat boleh jadi ciri pilihan kemudian.
 - **Tabung Komuniti bertaja:** bila pemain capai sasaran bersama, penaja menderma duit sebenar kepada komuniti setempat.
 - ⚠️ **Pitis tak boleh ditukar kepada duit atau baucar secara terus.** Baucar kekal sebagai ganjaran pencapaian sahaja.
 
@@ -476,7 +476,7 @@ Urutan: **pemain datang → PKS untung → data impak → perhatian kerajaan.**
 
 ## Main quest tambahan (2 Dis 2026)
 
-Tempat penting seperti kampus dan hospital jadi main quest. Pemain bantu NPC melalui dialog pendek (loghat Kelantan), dan dapat Pitis serta pakaian RARE.
+Tempat penting seperti kampus dan hospital jadi main quest. Pemain bantu NPC melalui dialog pendek (Bahasa Melayu biasa), dan dapat Pitis serta pakaian RARE.
 
 | # | Tempat | Tugas | Ganjaran |
 | --- | --- | --- | --- |
