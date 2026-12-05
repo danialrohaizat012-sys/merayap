@@ -17,7 +17,7 @@ function render() {
   vFields.hidden = kind !== 'vendor';
   const closed = (kind === 'beta' && !betaOpen) || (kind === 'vendor' && !VENDOR_OPEN);
   form.hidden = closed;
-  if (kind === 'vendor') slotInfo.textContent = VENDOR_OPEN ? 'Percubaan 30 hari PERCUMA untuk perniagaan di Kelantan. Kami pilih dan hubungi yang terpilih. Pakej berbayar dibuka kemudian.' : '';
+  if (kind === 'vendor') slotInfo.textContent = VENDOR_OPEN ? 'Percubaan 30 hari percuma untuk vendor kumpulan pertama sahaja. Tempat terhad, kami pilih sendiri. Permohonan lain dibuka kemudian.' : '';
   else if (closed) slotInfo.textContent = 'Permohonan Perintis dah cukup. Terima kasih atas sambutan! Merayap dibuka kepada umum pada 12 Disember.';
 }
 tabBeta?.addEventListener('click', () => { kind = 'beta'; msg && (msg.textContent = ''); render(); loadSlots(); });
