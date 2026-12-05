@@ -71,7 +71,7 @@ function updatePlayAccess() {
     : signedInWithGoogle
     ? 'Akaun ini belum ada akses. Masukkan kod jemputan Perintis.'
     : 'Akses main buat masa ini untuk Perintis yang dijemput. Log masuk dengan Google.';
-  $('startBtn').hidden = !play;
+  $('startBtn').hidden = !play || !!S.watak; // returning players only see Sambung: the character pick and arrival draw happen once
   $('contBtn').hidden = !play || !S.watak;
   $('profBtn').hidden = !play || !S.watak;
 }
@@ -1495,7 +1495,7 @@ if (supabase) supabase.rpc('kaki_rayap_link').then(({ data }) => { if (typeof da
 $('lnkVendor').onclick = () => soon('Jadi vendor', 'Akan dibuka selepas sesi percubaan tamat. Nantikan pengumuman di merayap.my.');
 $('lnkBoard').onclick = () => soon('Sewa papan iklan', 'Akan dibuka selepas sesi percubaan tamat. Nantikan pengumuman di merayap.my.');
 
-$('startBtn').onclick = () => { if (!canPlay()) return; if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; const toPick = () => { mode = 'title'; $('pick').hidden = false; }; if (!S.watak && !S.flags.introSeen) runIntro(toPick); else toPick(); };
+$('startBtn').onclick = () => { if (!canPlay()) return; if (S.watak) { $('contBtn').click(); return; } if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; const toPick = () => { mode = 'title'; $('pick').hidden = false; }; if (!S.watak && !S.flags.introSeen) runIntro(toPick); else toPick(); };
 $('contBtn').onclick = () => {
   if (!canPlay()) return;
   if (!firstFishingGuide()) wantLandscape();
@@ -1532,6 +1532,8 @@ const SCENES = {
 };
 const ARR_SFX = { udara: () => sfx.plane(), bas: () => sfx.bus(), ecrl: () => sfx.train() };
 function showArrival() {
+  // The arrival draw happens only once per player; later entries skip straight to the city.
+  if (S.arrival) { $('arrive').hidden = true; buildPlayer(); spawn(S.arrival); fade(goCity); return; }
   $('arrive').hidden = false; const box = $('tickets'); $('arriveBtn').hidden = true; const old = $('arrive').querySelector('.scene'); if (old) old.remove();
   box.innerHTML = ARR.map(a => `<div class="ticket" data-id="${a.id}"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF7E6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${a.ic}</svg></div><div><div class="m">${a.m}</div><div class="n">${a.n}</div></div></div>`).join('');
   const els = [...box.children]; const pick = Math.floor(Math.random() * 3); let i = 0, steps = 9 + pick;
@@ -1823,7 +1825,7 @@ function startKstFishing(free, preview = false) {
     const goto = poi => { ensureCity(); const q = POIS.find(x => x.name === poi); if (q) { player.position.set(q.at[0], 0, q.at[1]); toast('Di ' + q.name); } };
     const acts = [
       ['Minigame', [['Lumba kart', () => { ensureCity(); runKart(); }], ['Lumba online (bilik)', () => { ensureCity(); runKartOnline(); }], ['Memancing (bebas)', () => { ensureCity(); startKstFishing(true, true); }], ['Quest KST (Pok Su Mat)', () => { ensureCity(); S.flags.kstAsk = 0; S.flags.kstDone = false; S.flags.kstFish = 0; save(); kstAsk(); }], ['Panggang ikan', () => { ensureCity(); startGrill(POIS.find(q => q.name === 'Ikan Bakar Pok Su')); }], ['Ujian lesen JPJ', () => { ensureCity(); startLicence(POIS.find(q => q.name.includes('JPJ'))); }]]],
-      ['Paparan', [['Ketibaan', () => { $('title').hidden = true; showArrival(); }], ['Rupa kau', () => { ensureCity(); openLook('city'); }], ['Profil', () => { ensureCity(); openProfile(); }], ['Pasport', () => { ensureCity(); openPassport(); }], ['Cop baru (pop)', () => { const q = POIS[Math.floor(Math.random() * POIS.length)]; stampPop(q.stamp); }]]],
+      ['Paparan', [['Ketibaan', () => { S.arrival = null; $('title').hidden = true; showArrival(); }], ['Rupa kau', () => { ensureCity(); openLook('city'); }], ['Profil', () => { ensureCity(); openProfile(); }], ['Pasport', () => { ensureCity(); openPassport(); }], ['Cop baru (pop)', () => { const q = POIS[Math.floor(Math.random() * POIS.length)]; stampPop(q.stamp); }]]],
       ['Masa', [['Pagi 9.00', () => { timeOverride = 540; skyT = 0; }], ['Petang 4.30', () => { timeOverride = 990; skyT = 0; }], ['Senja 6.10', () => { timeOverride = 1090; skyT = 0; }], ['Malam 10.00', () => { timeOverride = 1320; skyT = 0; }], ['Masa sebenar', () => { timeOverride = null; skyT = 0; }]]],
       ['Pitis & cop', [['+1000 pitis', () => { S.kupang += 1000; save(); updateHUD(); }], ['Semua cop', () => { POIS.forEach(q => { if (!S.stamps.includes(q.stamp)) S.stamps.push(q.stamp); }); save(); updateHUD(); }], ['Buka beg & lesen', () => { S.bag = true; S.licence = true; save(); updateHUD(); }], ['Reset simpanan', () => { if (confirm('Padam semua simpanan di peranti ini?')) { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); } }]]],
     ];
