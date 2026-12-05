@@ -17,7 +17,7 @@ function render() {
   vFields.hidden = kind !== 'vendor';
   const closed = (kind === 'beta' && !betaOpen) || (kind === 'vendor' && !VENDOR_OPEN);
   form.hidden = closed;
-  if (kind === 'vendor') slotInfo.textContent = VENDOR_OPEN ? 'Percubaan 30 hari percuma untuk vendor kumpulan pertama sahaja. Tempat terhad, kami pilih sendiri. Permohonan lain dibuka kemudian.' : '';
+  if (kind === 'vendor') slotInfo.textContent = VENDOR_OPEN ? 'Percubaan 30 hari percuma untuk vendor edisi pertama bersama beta tester sahaja. Tempat terhad, kami pilih sendiri. Pakej berbayar dibuka mulai 1 Januari 2027.' : '';
   else if (closed) slotInfo.textContent = 'Permohonan Perintis dah cukup. Terima kasih atas sambutan! Merayap dibuka kepada umum pada 12 Disember.';
 }
 tabBeta?.addEventListener('click', () => { kind = 'beta'; msg && (msg.textContent = ''); render(); loadSlots(); });
@@ -103,7 +103,7 @@ form?.addEventListener('submit', async (e) => {
 (() => {
   const $ = (id: string) => document.getElementById(id) as HTMLElement | null;
   const soon = $('dlgSoon') as HTMLDialogElement | null, fb = $('dlgFb') as HTMLDialogElement | null;
-  const open = (t: string) => { ($('soonT') as HTMLElement).textContent = t; ($('soonD') as HTMLElement).textContent = 'Akan dibuka kemudian. Nantikan pengumuman di sini.'; soon?.showModal(); };
+  const open = (t: string) => { ($('soonT') as HTMLElement).textContent = t; ($('soonD') as HTMLElement).textContent = 'Dibuka mulai 1 Januari 2027. Nantikan pengumuman di sini.'; soon?.showModal(); };
   $('oVendor')?.addEventListener('click', () => { kind = 'vendor'; render(); document.getElementById('beta')?.scrollIntoView({ behavior: 'smooth' }); });
   $('oBoard')?.addEventListener('click', () => open('Sewa papan iklan'));
   $('oFb')?.addEventListener('click', () => { const r = $('fbRes'); if (r) r.textContent = ''; fb?.showModal(); });
