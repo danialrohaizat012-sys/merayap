@@ -67,3 +67,4 @@ Jalan pintas ujian (mod pembangunan sahaja): `/kb/?ujian` (menu ujian), `/kb/?lu
 - Peringatan: selepas beta, pecahkan `main.js` berperingkat (blok berdiri sendiri dahulu).
 
 - `20261205040000_beta_start.sql`: Perintis hanya boleh guna ciri server mulai 7 Dis 2026 00:00 Malaysia (`beta_start_at()`); Pengasas tiada had; orang awam tunggu `launch_at()` (12 Dis). Sebelah klien: `BETA_START_AT` dan `canPlay()` dalam `main.js`. Ubah kedua-duanya serentak.
+- `20261205050000_admin_players.sql`: tab Pemain di `/admin/` (RPC `admin_players()`, admin sahaja) dan jadual `admin_settings` untuk pautan group WhatsApp (Vendor, Perintis, Kaki Rayap) yang diisi dalam admin, bukan dalam kod. Butang jemput group ada pada setiap kad Beta/Vendor/Pemain.

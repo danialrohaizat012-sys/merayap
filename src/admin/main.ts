@@ -14,7 +14,27 @@ const TPL = {
 const waLink = (r: App, msg: string) => 'https://wa.me/' + r.phone + '?text=' + encodeURIComponent(msg);
 const STATUS = ['baru', 'disemak', 'lulus', 'ditolak', 'dihubungi'];
 interface Fb { id: number; kind: string; message: string; contact: string | null; status: string; created_at: string }
-let rows: App[] = [], fbRows: Fb[] = [], kind: 'beta' | 'vendor' | 'fb' = 'beta';
+interface Pl { player_no: number; title: string; email: string | null; name: string | null; created_at: string; last_sign_in_at: string | null; mission: number | null; stamps: number | null; pitis: number | null; watak: string | null; licence: boolean | null; bag: boolean | null; items: number | null; progress_at: string | null }
+let rows: App[] = [], fbRows: Fb[] = [], plRows: Pl[] = [], guests = 0, kind: 'beta' | 'vendor' | 'fb' | 'players' = 'beta';
+// WhatsApp group invite links, stored in admin_settings (admin only). Keys match the table's check constraint.
+const WA: Record<'vendor' | 'perintis' | 'kaki', string> = { vendor: '', perintis: '', kaki: '' };
+const WA_KEY = { vendor: 'wa_group_vendor', perintis: 'wa_group_perintis', kaki: 'wa_group_kaki_rayap' } as const;
+const GROUP_MSG = {
+  vendor: (name: string, link: string) => `Salam ${name}! Jemput sertai group WhatsApp Rakan Vendor MerayapKB untuk info percubaan 30 hari dan pengumuman:\n${link}\n\nDanial, BinaLab`,
+  perintis: (name: string, link: string) => `Salam ${name}! Jemput sertai group WhatsApp Perintis MerayapKB (beta bermula 7 Dis) untuk lapor pepijat dan info terkini:\n${link}\n\nDanial, BinaLab`,
+  kaki: (_name: string, link: string) => `Jom sertai group WhatsApp Kaki Rayap, komuniti pemain MerayapKB! Berbual, kongsi tip dan dapat info terkini:\n${link}`,
+};
+/** Opens WhatsApp with the group invite. With a phone it goes straight to that person; without, WhatsApp lets you pick who to send to. */
+function groupBtn(label: string, key: 'vendor' | 'perintis' | 'kaki', name = '', phone = '') {
+  const b = el('button', { class: 'btn alt', textContent: label });
+  b.onclick = () => {
+    const link = safeUrl(WA[key]);
+    if (!link) { $('msg').textContent = 'Isi pautan group dulu (kotak "Pautan group WhatsApp" di atas), kemudian Simpan.'; ($('wa') as HTMLDetailsElement).open = true; $('wa').scrollIntoView(); return; }
+    $('msg').textContent = '';
+    window.open((phone ? 'https://wa.me/' + phone : 'https://wa.me/') + '?text=' + encodeURIComponent(GROUP_MSG[key](name, link)), '_blank', 'noopener,noreferrer');
+  };
+  return b;
+}
 
 const safeUrl = (u: string | null) => { if (!u) return ''; try { const x = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u); return x.protocol.startsWith('http') ? x.href : ''; } catch { return ''; } };
 const fmtNo = (n: number | null) => (n ? '#' + String(n).padStart(3, '0') : '');
@@ -43,7 +63,23 @@ function drawFb() {
     box.append(el('div', { class: 'card' }, el('header', {}, el('b', { textContent: r.kind === 'isu' ? 'Isu' : 'Idea' }), el('span', { class: 'meta', textContent: fmtDate(r.created_at) })), el('div', { textContent: r.message }), el('div', { class: 'meta', textContent: r.contact ? 'Hubungi: ' + r.contact : 'Tiada kontak' }), el('div', { class: 'row' }, 'Status: ', sel)));
   });
 }
+function drawPlayers() {
+  const q = (($('q') as HTMLInputElement).value || '').toLowerCase();
+  const list = plRows.filter((r) => !q || [r.name, r.email, fmtNo(r.player_no), r.title].join(' ').toLowerCase().includes(q));
+  $('count').textContent = `${list.length} pemain berdaftar (Google) · ${guests} tetamu yang main tanpa log masuk`;
+  const box = $('list'); box.replaceChildren();
+  list.forEach((r) => {
+    const head = el('header', {}, el('span', {}, el('span', { class: 'no', textContent: fmtNo(r.player_no) }), ' ', el('b', { textContent: r.name || '(tiada nama)' }), ' · ' + r.title), el('span', { class: 'meta', textContent: 'Daftar ' + fmtDate(r.created_at) }));
+    const prog = r.mission === null ? 'Belum mula main' : `Main quest ${Math.min(r.mission, 8)}/8 · ${r.stamps ?? 0} cop · ${r.pitis ?? 0} Pitis · ${r.items ?? 0} barang · watak ${r.watak ?? '-'} · lesen ${r.licence ? 'ya' : 'tidak'} · beg ${r.bag ? 'ya' : 'tidak'}`;
+    box.append(el('div', { class: 'card' }, head, el('div', { class: 'meta', textContent: r.email ?? '' }), el('div', { class: 'meta', textContent: prog }), el('div', { class: 'meta', textContent: `Log masuk terakhir: ${r.last_sign_in_at ? fmtDate(r.last_sign_in_at) : '-'} · Simpan terakhir: ${r.progress_at ? fmtDate(r.progress_at) : '-'}` }), el('div', { class: 'row' }, groupBtn('WA: kongsi group Kaki Rayap', 'kaki'))));
+  });
+}
 function draw() {
+  const extra = $('extra'); extra.replaceChildren();
+  if (kind === 'beta') extra.append(groupBtn('Kongsi group Perintis (pilih kenalan di WhatsApp)', 'perintis'));
+  if (kind === 'vendor') extra.append(groupBtn('Kongsi group Vendor (pilih kenalan di WhatsApp)', 'vendor'));
+  if (kind === 'players') extra.append(groupBtn('Kongsi group Kaki Rayap (pilih kenalan di WhatsApp)', 'kaki'));
+  if (kind === 'players') return drawPlayers();
   if (kind === 'fb') return drawFb();
   const q = (($('q') as HTMLInputElement).value || '').toLowerCase();
   const list = rows.filter((r) => r.kind === (kind as string) && (!q || [r.name, r.phone, r.email, r.business_name, r.business_type].join(' ').toLowerCase().includes(q)));
@@ -68,7 +104,7 @@ function draw() {
     const note = el('textarea', { placeholder: 'Catatan', value: r.admin_note ?? '' }); note.onchange = () => save(r.id, { admin_note: note.value });
     const wab = (label: string, msg: string) => { const a = el('a', { class: 'btn alt', href: waLink(r, msg), target: '_blank', rel: 'noopener noreferrer', textContent: label }); a.style.cssText = 'display:inline-flex;align-items:center;text-decoration:none;color:inherit'; return a; };
     const acts = el('div', { class: 'row' }, 'Status: ', sel);
-    if (r.kind === 'beta') acts.append(wab('WA: hantar kod', TPL.kod(r))); else acts.append(wab('WA: lulus', TPL.lulus(r)), wab('WA: tak berjaya', TPL.gagal(r)));
+    if (r.kind === 'beta') acts.append(wab('WA: hantar kod', TPL.kod(r)), groupBtn('WA: jemput group Perintis', 'perintis', r.name, r.phone)); else acts.append(wab('WA: lulus', TPL.lulus(r)), wab('WA: tak berjaya', TPL.gagal(r)), groupBtn('WA: jemput group Vendor', 'vendor', r.name, r.phone));
     card.append(acts, note); box.append(card);
   });
 }
@@ -78,10 +114,21 @@ async function load() {
   const { data, error } = await supabase!.from('applications').select('*').order('created_at', { ascending: true });
   if (error || !data) { $('msg').textContent = 'Tak dapat baca data.'; return; }
   if (!data.length) { const { data: adm } = await supabase!.rpc('is_admin'); if (!adm) { $('msg').textContent = 'Akaun ini bukan admin.'; return; } }
+  const st = await supabase!.from('admin_settings').select('key,value');
+  (st.data ?? []).forEach((x: { key: string; value: string }) => { (Object.keys(WA_KEY) as (keyof typeof WA_KEY)[]).forEach((k) => { if (WA_KEY[k] === x.key) WA[k] = x.value; }); });
+  ($('waVendor') as HTMLInputElement).value = WA.vendor; ($('waPerintis') as HTMLInputElement).value = WA.perintis; ($('waKaki') as HTMLInputElement).value = WA.kaki;
+  const pl = await supabase!.rpc('admin_players');
+  if (pl.data) { plRows = (pl.data as { players: Pl[] }).players; guests = (pl.data as { guests: number }).guests; } else if (pl.error) $('msg').textContent = 'Senarai pemain gagal: ' + pl.error.message;
   rows = data as App[]; $('gate').hidden = true; $('app').hidden = false; draw();
 }
 
 function csv() {
+  if (kind === 'players') {
+    const pc: (keyof Pl)[] = ['player_no', 'title', 'name', 'email', 'mission', 'stamps', 'pitis', 'watak', 'licence', 'bag', 'items', 'created_at', 'last_sign_in_at', 'progress_at'];
+    const pcell = (v: unknown) => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    const txt = [pc.join(','), ...plRows.map((r) => pc.map((c) => pcell(r[c])).join(','))].join('\n');
+    el('a', { href: URL.createObjectURL(new Blob([txt], { type: 'text/csv' })), download: `merayap-pemain-${new Date().toISOString().slice(0, 10)}.csv` }).click(); return;
+  }
   const cols: (keyof App)[] = ['id', 'kind', 'player_no', 'name', 'phone', 'email', 'business_type', 'business_name', 'social_url', 'maps_url', 'invite_code', 'status', 'admin_note', 'created_at'];
   const cell = (v: unknown) => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
   const text = [cols.join(','), ...rows.filter((r) => r.kind === (kind === 'fb' ? 'beta' : kind)).map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n');
@@ -92,9 +139,17 @@ async function start() {
   if (!supabase) { $('msg').textContent = 'Supabase belum disambung.'; return; }
   $('login').onclick = () => signInPlainGoogle();
   $('out').onclick = async () => { await signOut(); location.reload(); };
-  const tabs: Record<string, 'beta' | 'vendor' | 'fb'> = { tBeta: 'beta', tVendor: 'vendor', tFb: 'fb' };
+  const tabs: Record<string, 'beta' | 'vendor' | 'fb' | 'players'> = { tBeta: 'beta', tVendor: 'vendor', tPlayers: 'players', tFb: 'fb' };
   Object.entries(tabs).forEach(([id, k]) => { $(id).onclick = () => { kind = k; Object.keys(tabs).forEach((t) => $(t).setAttribute('aria-selected', String(t === id))); draw(); }; });
   $('q').oninput = draw; $('csv').onclick = csv;
+  $('waSave').onclick = async () => {
+    const vals = { vendor: ($('waVendor') as HTMLInputElement).value.trim(), perintis: ($('waPerintis') as HTMLInputElement).value.trim(), kaki: ($('waKaki') as HTMLInputElement).value.trim() };
+    const bad = (Object.entries(vals) as [keyof typeof vals, string][]).find(([, v]) => v && !/^https:\/\/chat\.whatsapp\.com\/\S+$/.test(v));
+    if (bad) { $('msg').textContent = 'Pautan group mesti bermula dengan https://chat.whatsapp.com/'; return; }
+    const { error } = await supabase!.from('admin_settings').upsert((Object.keys(WA_KEY) as (keyof typeof WA_KEY)[]).map((k) => ({ key: WA_KEY[k], value: vals[k] })));
+    $('msg').textContent = error ? 'Gagal simpan: ' + error.message : 'Pautan group disimpan.';
+    if (!error) Object.assign(WA, vals);
+  };
   const { data } = await supabase.auth.getSession();
   if (data.session && !data.session.user.is_anonymous) load();
 }
