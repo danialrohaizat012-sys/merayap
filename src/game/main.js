@@ -1492,7 +1492,7 @@ const soon = (t, d) => { $('soonT').textContent = t; $('soonD').textContent = d;
 $('soonOk').onclick = () => { $('soon').hidden = true; };
 $('lnkKaki').onclick = () => { if (kakiLink) window.open(kakiLink, '_blank', 'noopener,noreferrer'); };
 if (supabase) supabase.rpc('kaki_rayap_link').then(({ data }) => { if (typeof data === 'string' && /^https:\/\/chat\.whatsapp\.com\//.test(data)) { kakiLink = data; updatePlayAccess(); } });
-$('lnkVendor').onclick = () => window.open('/#vendor', '_blank', 'noopener');
+$('lnkVendor').onclick = () => soon('Jadi vendor', 'Akan dibuka kemudian. Nantikan pengumuman di merayap.my.');
 $('lnkBoard').onclick = () => soon('Sewa papan iklan', 'Akan dibuka kemudian. Nantikan pengumuman di merayap.my.');
 
 $('startBtn').onclick = () => { if (!canPlay()) return; if (S.watak) { $('contBtn').click(); return; } if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; const toPick = () => { mode = 'title'; $('pick').hidden = false; }; if (!S.watak && !S.flags.introSeen) runIntro(toPick); else toPick(); };
