@@ -1693,12 +1693,18 @@ function kstText() {
   if (S.flags.kstAsk && !S.flags.kstDone) return `Pancing ${Math.min(S.flags.kstFish || 0, KST_NEED)}/${KST_NEED} ekor ikan di sungai untuk Pok Su`;
   return null;
 }
+// Pok Su's first greeting depends on how the player arrived in Kota Bharu.
+const ARR_GREET = {
+  ecrl: 'Mu turun ECRL tadi ko? Keto api laju doh sekarang, belum sempat panas punggung doh sampai Kota Bharu.',
+  bas: 'Mu naik bas jauh ko? Mesti sakit pinggang doh. Mari, duduk sat, Pok Su ado kijo senang.',
+  udara: 'Mu turun dari kapal terbang ko? Pengkalan Chepa tu jauh nok mati. Mesti lapa doh.',
+};
 function kstAsk() {
   if (firstFishingGuide() && !S.flags.tuto) {
     S.flags.firstFishingGuide = true; S.flags.tuto = true; save();
   }
   $('coach').hidden = true; mode = 'ui'; joy.hidden = true; joyId = null; sfx.bite(); const el = $('talk'); el.hidden = false;
-  el.innerHTML = `<div class="eyebrow">Pok Su Mat · Ikan Bakar Pok Su</div><div class="tag" style="font-size:26px;max-width:520px">"Mu! Pok Su nok buat kenduri besar kat Wakaf Che Yeh, tapi stok ikan habih doh! Pinjam joran Pok Su ni. Pancing ${KST_NEED} ekor kat tebing sebelah kedai. Kawe bayar Pitis."</div>
+  el.innerHTML = `<div class="eyebrow">Pok Su Mat · Ikan Bakar Pok Su</div><div class="tag" style="font-size:26px;max-width:520px">"${ARR_GREET[S.arrival] || 'Mu!'} Pok Su nok buat kenduri besar kat Wakaf Che Yeh, tapi stok ikan habih doh! Pinjam joran Pok Su ni. Pancing ${KST_NEED} ekor kat tebing sebelah kedai. Kawe bayar Pitis."</div>
     <div class="lqo"><button class="btn line" id="kYes">Boleh, jom pancing!</button><button class="btn line" id="kNo">Nanti dulu</button></div>`;
   $('kYes').onclick = () => { S.flags.kstAsk = 1; S.flags.kstFish = S.flags.kstFish || 0; save(); updateHUD(); el.hidden = true; mode = 'city'; startKstFishing(); };
   $('kNo').onclick = () => { el.hidden = true; mode = 'city'; toast('Pok Su Mat: "Kalu mu doh sedia, mari semula."'); };
@@ -2358,4 +2364,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
