@@ -8,7 +8,7 @@ const vFields = document.getElementById('vFields') as HTMLElement | null;
 const tabBeta = document.getElementById('tabBeta') as HTMLButtonElement | null;
 const tabVendor = document.getElementById('tabVendor') as HTMLButtonElement | null;
 let kind: 'beta' | 'vendor' = 'beta', betaOpen = true;
-const VENDOR_OPEN = false; // vendor sign-ups open after the trial session ends
+const VENDOR_OPEN = true; // free 30-day trial only; paid packages open later
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
 function render() {
@@ -17,7 +17,7 @@ function render() {
   vFields.hidden = kind !== 'vendor';
   const closed = (kind === 'beta' && !betaOpen) || (kind === 'vendor' && !VENDOR_OPEN);
   form.hidden = closed;
-  if (kind === 'vendor') slotInfo.textContent = VENDOR_OPEN ? 'Terbuka untuk semua jenis perniagaan di Kelantan. Kami pilih dan hubungi yang terpilih.' : 'Pendaftaran vendor dibuka selepas sesi percubaan tamat. Nantikan pengumuman di sini.';
+  if (kind === 'vendor') slotInfo.textContent = VENDOR_OPEN ? 'Percubaan 30 hari PERCUMA untuk perniagaan di Kelantan. Kami pilih dan hubungi yang terpilih. Pakej berbayar dibuka kemudian.' : '';
   else if (closed) slotInfo.textContent = 'Permohonan Perintis dah cukup. Terima kasih atas sambutan! Merayap dibuka kepada umum pada 12 Disember.';
 }
 tabBeta?.addEventListener('click', () => { kind = 'beta'; msg && (msg.textContent = ''); render(); loadSlots(); });
@@ -32,6 +32,7 @@ async function loadSlots() {
   if (kind === 'beta' && d.open) slotInfo.textContent = `Tinggal ${d.remaining} tempat daripada ${d.total} Perintis.`;
 }
 render(); loadSlots();
+if (location.hash === '#vendor') { kind = 'vendor'; render(); document.getElementById('beta')?.scrollIntoView(); }
 
 form?.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -102,8 +103,8 @@ form?.addEventListener('submit', async (e) => {
 (() => {
   const $ = (id: string) => document.getElementById(id) as HTMLElement | null;
   const soon = $('dlgSoon') as HTMLDialogElement | null, fb = $('dlgFb') as HTMLDialogElement | null;
-  const open = (t: string) => { ($('soonT') as HTMLElement).textContent = t; ($('soonD') as HTMLElement).textContent = 'Akan dibuka selepas sesi percubaan tamat. Nantikan pengumuman di sini.'; soon?.showModal(); };
-  $('oVendor')?.addEventListener('click', () => open('Jadi vendor'));
+  const open = (t: string) => { ($('soonT') as HTMLElement).textContent = t; ($('soonD') as HTMLElement).textContent = 'Akan dibuka kemudian. Nantikan pengumuman di sini.'; soon?.showModal(); };
+  $('oVendor')?.addEventListener('click', () => { kind = 'vendor'; render(); document.getElementById('beta')?.scrollIntoView({ behavior: 'smooth' }); });
   $('oBoard')?.addEventListener('click', () => open('Sewa papan iklan'));
   $('oFb')?.addEventListener('click', () => { const r = $('fbRes'); if (r) r.textContent = ''; fb?.showModal(); });
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => (b.closest('dialog') as HTMLDialogElement).close()));

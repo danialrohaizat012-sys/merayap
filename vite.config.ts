@@ -9,6 +9,8 @@ export default defineConfig({
         site: resolve(__dirname, 'index.html'),
         kb: resolve(__dirname, 'kb/index.html'),
         admin: resolve(__dirname, 'admin/index.html'),
+        privasi: resolve(__dirname, 'privasi/index.html'),
+        syaratVendor: resolve(__dirname, 'syarat-vendor/index.html'),
       },
     },
   },
