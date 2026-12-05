@@ -1,6 +1,6 @@
 # Merayap
 
-**Main di bandar sebenar. Dapat ganjaran sebenar.**
+**Main di bandar sebenar. Kenali Kota Bharu dengan merayap.**
 Game merayap Kota Bharu dalam 3D, terus dari browser. Kedai sebenar di daerah yang betul (kedudukan dalam game anggaran), Pasport Merayap, baucar di kaunter, dan Cop Emas dengan Kad Edisi Merayap.
 
 | Alamat | Isi |
