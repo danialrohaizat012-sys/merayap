@@ -7,9 +7,9 @@ interface App {
 }
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const TPL = {
-  kod: (r: App) => `Salam ${r.name}! Tahniah, anda terpilih jadi Perintis MerayapKB nombor ${fmtNo(r.player_no)}.\n\nKod jemputan anda: ${r.invite_code}\n\nBila beta bermula 7 Dis, buka merayap.my/kb, log masuk dengan Google dan masukkan kod ini di "Ada kod Perintis?". Kod ini untuk anda seorang sahaja, jangan kongsi ya.\n\nTerima kasih sebab sertai! Danial, BinaLab`,
-  lulus: (r: App) => `Salam ${r.name}. Terima kasih sebab memohon jadi rakan vendor MerayapKB untuk ${r.business_name}.\n\nAlhamdulillah, permohonan anda terpilih. Boleh kita bincang butiran seterusnya (tempat dalam game, tarikh mula dan apa yang kami perlukan daripada anda)? Bila anda free?\n\nDanial, BinaLab`,
-  gagal: (r: App) => `Salam ${r.name}. Terima kasih sebab berminat bawa ${r.business_name} ke MerayapKB.\n\nBuat masa ini kami belum dapat pilih kedai anda untuk musim ini sebab ruang untuk setiap kategori terhad. Kami simpan butiran anda dan akan hubungi semula kalau ada ruang untuk musim seterusnya.\n\nTerima kasih atas sokongan. Danial, BinaLab`,
+  kod: (r: App) => `Salam ${r.name}! Tahniah, anda terpilih jadi Perintis MerayapKB nombor ${fmtNo(r.player_no)}.\n\nKod jemputan anda: ${r.invite_code}\n\nBila beta bermula 7 Dis, buka merayap.my/kb, log masuk dengan Google dan masukkan kod ini di "Ada kod Perintis?". Kod ini untuk anda seorang sahaja, jangan kongsi ya.\n\nTerima kasih sebab sertai! Kaki Rayap No. 1`,
+  lulus: (r: App) => `Salam ${r.name}. Terima kasih sebab memohon jadi rakan vendor MerayapKB untuk ${r.business_name}.\n\nAlhamdulillah, permohonan anda terpilih. Boleh kita bincang butiran seterusnya (tempat dalam game, tarikh mula dan apa yang kami perlukan daripada anda)? Bila anda free?\n\nKaki Rayap No. 1`,
+  gagal: (r: App) => `Salam ${r.name}. Terima kasih sebab berminat bawa ${r.business_name} ke MerayapKB.\n\nBuat masa ini kami belum dapat pilih kedai anda untuk musim ini sebab ruang untuk setiap kategori terhad. Kami simpan butiran anda dan akan hubungi semula kalau ada ruang untuk musim seterusnya.\n\nTerima kasih atas sokongan. Kaki Rayap No. 1`,
 };
 const waLink = (r: App, msg: string) => 'https://wa.me/' + r.phone + '?text=' + encodeURIComponent(msg);
 const STATUS = ['baru', 'disemak', 'lulus', 'ditolak', 'dihubungi'];
@@ -20,9 +20,9 @@ let rows: App[] = [], fbRows: Fb[] = [], plRows: Pl[] = [], guests = 0, kind: 'b
 const WA: Record<'vendor' | 'perintis' | 'kaki', string> = { vendor: '', perintis: '', kaki: '' };
 const WA_KEY = { vendor: 'wa_group_vendor', perintis: 'wa_group_perintis', kaki: 'wa_group_kaki_rayap' } as const;
 const GROUP_MSG = {
-  vendor: (name: string, link: string) => `Salam ${name}! Jemput sertai group WhatsApp Rakan Vendor MerayapKB untuk info percubaan 30 hari dan pengumuman:\n${link}\n\nDanial, BinaLab`,
-  perintis: (name: string, link: string) => `Salam ${name}! Jemput sertai group WhatsApp Perintis MerayapKB (beta bermula 7 Dis) untuk lapor pepijat dan info terkini:\n${link}\n\nDanial, BinaLab`,
-  kaki: (_name: string, link: string) => `Jom sertai group WhatsApp Kaki Rayap, komuniti pemain MerayapKB! Berbual, kongsi tip dan dapat info terkini:\n${link}`,
+  vendor: (name: string, link: string) => `Salam ${name}! Jemput sertai group WhatsApp Rakan Vendor MerayapKB untuk info percubaan 30 hari dan pengumuman:\n${link}\n\nKaki Rayap No. 1`,
+  perintis: (name: string, link: string) => `Salam ${name}! Jemput sertai group WhatsApp Perintis MerayapKB (beta bermula 7 Dis) untuk lapor pepijat dan info terkini:\n${link}\n\nKaki Rayap No. 1`,
+  kaki: (_name: string, link: string) => `Jom join komuniti Kaki Rayap di WhatsApp group! Berbual, kongsi tip dan dapat info terkini MerayapKB:\n${link}`,
 };
 /** Opens WhatsApp with the group invite. With a phone it goes straight to that person; without, WhatsApp lets you pick who to send to. */
 function groupBtn(label: string, key: 'vendor' | 'perintis' | 'kaki', name = '', phone = '') {

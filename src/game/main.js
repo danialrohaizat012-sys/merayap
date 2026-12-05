@@ -61,8 +61,10 @@ const BETA_START_AT = Date.UTC(2026, 11, 6, 16, 0); // Perintis beta starts 7 Di
 const betaStarted = () => Date.now() >= BETA_START_AT;
 const canPlay = () => signupOpen() || PLAYER?.title === 'Pengasas' || (betaStarted() && isBeta(PLAYER));
 let signedInWithGoogle = false;
+let kakiLink = ''; // WhatsApp community invite, set by admin and fetched from Supabase (public RPC)
 function updatePlayAccess() {
   const play = canPlay();
+  $('lnkKaki').hidden = !(play && kakiLink);
   $('playGate').hidden = play;
   if (!play) $('playGate').textContent = isBeta(PLAYER) && !betaStarted()
     ? 'Nombor Perintis kau dah disimpan. Beta bermula 7 Disember 2026, jumpa nanti!'
@@ -1488,6 +1490,8 @@ $('fbForm').onsubmit = async e => {
 };
 const soon = (t, d) => { $('soonT').textContent = t; $('soonD').textContent = d; $('soon').hidden = false; };
 $('soonOk').onclick = () => { $('soon').hidden = true; };
+$('lnkKaki').onclick = () => { if (kakiLink) window.open(kakiLink, '_blank', 'noopener,noreferrer'); };
+if (supabase) supabase.rpc('kaki_rayap_link').then(({ data }) => { if (typeof data === 'string' && /^https:\/\/chat\.whatsapp\.com\//.test(data)) { kakiLink = data; updatePlayAccess(); } });
 $('lnkVendor').onclick = () => soon('Jadi vendor', 'Akan dibuka selepas sesi percubaan tamat. Nantikan pengumuman di merayap.my.');
 $('lnkBoard').onclick = () => soon('Sewa papan iklan', 'Akan dibuka selepas sesi percubaan tamat. Nantikan pengumuman di merayap.my.');
 
