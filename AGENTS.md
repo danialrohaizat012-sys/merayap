@@ -65,3 +65,5 @@ Jalan pintas ujian (mod pembangunan sahaja): `/kb/?ujian` (menu ujian), `/kb/?lu
 - Side quest: `SIDE_QUESTS` dan `curMission()` dalam `main.js` (Stadium, Mos Kart). Tambah side quest baharu dengan menambah objek dalam `SIDE_QUESTS` (`side: true`).
 - Harga: vendor RM50/bulan, papan iklan RM10/bulan, landing page RM100 sekali bayar. Percubaan vendor 30 hari. Merayap tidak menjanjikan trafik atau jualan.
 - Peringatan: selepas beta, pecahkan `main.js` berperingkat (blok berdiri sendiri dahulu).
+
+- `20261205040000_beta_start.sql`: Perintis hanya boleh guna ciri server mulai 7 Dis 2026 00:00 Malaysia (`beta_start_at()`); Pengasas tiada had; orang awam tunggu `launch_at()` (12 Dis). Sebelah klien: `BETA_START_AT` dan `canPlay()` dalam `main.js`. Ubah kedua-duanya serentak.

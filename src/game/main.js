@@ -57,12 +57,16 @@ const SIGNUP_OPEN_AT = Date.UTC(2026, 11, 11, 16, 0);
 const signupOpen = () => Date.now() >= SIGNUP_OPEN_AT || (typeof location !== 'undefined' && /[?&]open=1\b/.test(location.search) && import.meta.env.DEV);
 const BETA_KEY = 'merayap_beta_code';
 const isBeta = p => p?.title === 'Perintis' || p?.title === 'Pengasas';
-const canPlay = () => signupOpen() || isBeta(PLAYER);
+const BETA_START_AT = Date.UTC(2026, 11, 6, 16, 0); // Perintis beta starts 7 Dis 2026 00:00 Malaysia; Pengasas is never restricted
+const betaStarted = () => Date.now() >= BETA_START_AT;
+const canPlay = () => signupOpen() || PLAYER?.title === 'Pengasas' || (betaStarted() && isBeta(PLAYER));
 let signedInWithGoogle = false;
 function updatePlayAccess() {
   const play = canPlay();
   $('playGate').hidden = play;
-  if (!play) $('playGate').textContent = signedInWithGoogle
+  if (!play) $('playGate').textContent = isBeta(PLAYER) && !betaStarted()
+    ? 'Nombor Perintis kau dah disimpan. Beta bermula 7 Disember 2026, jumpa nanti!'
+    : signedInWithGoogle
     ? 'Akaun ini belum ada akses. Masukkan kod jemputan Perintis.'
     : 'Akses main buat masa ini untuk Perintis yang dijemput. Log masuk dengan Google.';
   $('startBtn').hidden = !play;
