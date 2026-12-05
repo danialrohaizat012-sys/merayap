@@ -2,7 +2,7 @@
 //  Player scans counter QR:   { mode: 'qr',   place_id, token, planned_before? }   (auth: player)
 //  Vendor scans player card:  { mode: 'card', place_id, chip_hash }                (auth: vendor staff)
 // Cop Emas only via a physical card scanned by staff; QR gives Cop biasa. One of each per player per place.
-import { admin, caller, cors, hmac, json, myDate } from '../_shared.ts';
+import { admin, caller, canPlay, cors, hmac, json, myDate } from '../_shared.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -13,6 +13,7 @@ Deno.serve(async (req) => {
   const db = admin();
 
   if (body.mode === 'qr') {
+    if (!(await canPlay(uid))) return json({ error: 'Akses beta untuk Perintis sahaja buat masa ini.' }, 403);
     const { data: s } = await db.from('qr_secrets').select('secret').eq('place_id', body.place_id).maybeSingle();
     if (!s) return json({ error: 'Tempat tidak dikenali.' }, 404);
     const today = await hmac(s.secret, `${body.place_id}:${myDate()}`);

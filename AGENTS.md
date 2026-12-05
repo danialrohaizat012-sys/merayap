@@ -61,3 +61,7 @@ Jalan pintas ujian (mod pembangunan sahaja): `/kb/?ujian` (menu ujian), `/kb/?lu
 - Borang di `index.html#beta`, logik di `src/site/main.ts`.
 - `20261205010000_feedback_export.sql`: jadual `feedback` (butang Lapor isu/idea di skrin utama), `export_applications(secret)` untuk Google Sheet. Skrip sync: `docs/sheet-sync.gs` (rahsia hanya dalam Script Properties dan jadual `app_secrets`, jangan commit).
 - Intro Danial (`runIntro` dalam `main.js`) dan suara gibberish NPC (`sfx.blip`, `typeInto`) untuk semua dialog `#talk`.
+- `20261205020000_beta_lock.sql`: kunci beta di server (`can_play`, `launch_at`); `award-stamp` mod QR semak `canPlay`. `20261205030000_vendor_logo.sql`: muat naik logo vendor (bucket peribadi `vendor-logos`) dengan kebenaran dan pengakuan syarat. Borang vendor kekal tertutup (`VENDOR_OPEN` dalam `src/site/main.ts`) sehingga sesi percubaan tamat.
+- Side quest: `SIDE_QUESTS` dan `curMission()` dalam `main.js` (Stadium, Mos Kart). Tambah side quest baharu dengan menambah objek dalam `SIDE_QUESTS` (`side: true`).
+- Harga: vendor RM50/bulan, papan iklan RM10/bulan, landing page RM100 sekali bayar. Percubaan vendor 30 hari. Merayap tidak menjanjikan trafik atau jualan.
+- Peringatan: selepas beta, pecahkan `main.js` berperingkat (blok berdiri sendiri dahulu).

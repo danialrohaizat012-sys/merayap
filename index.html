@@ -57,7 +57,7 @@ input,select{height:52px;border-radius:14px;border:2px solid #D9CDB4;padding:0 1
 .msg{font:800 16px/1.4 var(--body)}
 .qlinks{display:flex;flex-wrap:wrap;gap:6px 18px}.qlinks button{background:none;border:0;color:var(--cream);font:800 16px var(--body);text-decoration:underline;cursor:pointer;padding:6px 0}
 dialog{border:0;border-radius:24px;padding:22px;max-width:min(440px,92vw);background:var(--sand);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.5)}dialog::backdrop{background:rgba(10,10,30,.7)}dialog form{display:flex;flex-direction:column;gap:10px;max-width:none}dialog p{margin:8px 0 14px}dialog textarea{border-radius:14px;border:2px solid #D9CDB4;padding:12px;font:700 16px var(--body);color:var(--ink)}
-.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{height:46px;border-radius:999px;border:2px solid #D9CDB4;background:#fff;padding:0 18px;font:800 16px var(--body);color:var(--ink);cursor:pointer}.tabs button[aria-selected=true]{background:var(--ink);color:var(--cream);border-color:var(--ink)}.hp{position:absolute;left:-9999px;height:0;overflow:hidden}#vFields{display:flex;flex-direction:column;gap:12px}#vFields[hidden]{display:none}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{height:46px;border-radius:999px;border:2px solid #D9CDB4;background:#fff;padding:0 18px;font:800 16px var(--body);color:var(--ink);cursor:pointer}.tabs button[aria-selected=true]{background:var(--ink);color:var(--cream);border-color:var(--ink)}.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}.chk input{height:22px;width:22px;flex:none}.hp{position:absolute;left:-9999px;height:0;overflow:hidden}#vFields{display:flex;flex-direction:column;gap:12px}#vFields[hidden]{display:none}
 .launch{align-self:flex-start;background:var(--red);color:#fff;border-radius:999px;padding:9px 16px;font:800 15px/1 var(--body);box-shadow:0 4px 0 var(--red-d)}
 .note{background:rgba(255,255,255,.06);border:2px solid rgba(255,201,60,.45);border-radius:24px;padding:22px 24px;display:flex;flex-direction:column;gap:10px}
 .note p{margin:0;color:#E8E0FF}
@@ -193,11 +193,13 @@ footer{padding-block:40px;color:var(--muted);font-size:15px}
       <div class="eb" style="color:var(--red)">Untuk bisnes</div>
       <h2>Kedai anda, dalam game Kota Bharu.</h2>
       <ul class="ticks">
-        <li><i>✓</i><div><b>Program Rakan Vendor</b>Dibuka selepas sesi percubaan tamat.</div></li>
+        <li><i>✓</i><div><b>Percubaan 30 hari percuma</b>Program Rakan Vendor, dibuka selepas sesi percubaan tamat. Selepas itu RM50 sebulan.</div></li>
         <li><i>✓</i><div><b>Kedai dalam peta & minigame</b>Ikut jenis bisnes anda.</div></li>
         <li><i>✓</i><div><b>Pelanggan datang</b>Baucar & Cop Emas di kaunter.</div></li>
-        <li><i>✓</i><div><b>Papan iklan dalam game</b>8 lokasi strategik di bandar, ruang disewa.</div></li>
+        <li><i>✓</i><div><b>Papan iklan dalam game</b>8 lokasi strategik di bandar. RM10 sebulan.</div></li>
+        <li><i>✓</i><div><b>Landing page (pilihan)</b>RM100 sekali bayar. Kalau sudah ada laman web, kami pautkan ke situ. Kalau tiada, kami pautkan ke WhatsApp atau media sosial anda.</div></li>
       </ul>
+      <p style="margin:0;font-size:14px;color:#5A4E6E">Merayap tidak menjanjikan trafik atau jualan. Ini salah satu inisiatif pemasaran segar daripada pihak Merayap.</p>
       <p style="margin:0">Hubungi kami: <a id="contact" href="https://wa.me/60199400004" target="_blank" rel="noopener">WhatsApp Danial · 019-940 0004</a></p>
     </div>
     <div class="shot"><img src="/img/g_jalan.jpg" alt="Jalan di Kota Bharu dalam game dengan kedai rakan dan papan iklan untuk disewa" loading="lazy"></div>
@@ -244,6 +246,9 @@ footer{padding-block:40px;color:var(--muted);font-size:15px}
         <label for="fBname">Nama perniagaan</label><input id="fBname" name="bname">
         <label for="fSocial">Link media sosial (Facebook / Instagram / TikTok)</label><input id="fSocial" name="social" inputmode="url" placeholder="https://">
         <label for="fMaps">Link Google Maps kedai</label><input id="fMaps" name="maps" inputmode="url" placeholder="https://maps.app.goo.gl/…">
+        <label for="fLogo">Logo perniagaan (pilihan, PNG / JPG / WEBP, maksimum 2 MB)</label><input id="fLogo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" style="height:auto;padding:10px 14px">
+        <label class="chk"><input id="fLogoOk" type="checkbox"> Saya pemilik logo ini atau diberi kuasa, dan membenarkan Merayap KB menggunakannya dalam game, laman web dan bahan pemasaran Merayap.</label>
+        <label class="chk"><input id="fTerms" type="checkbox"> Saya faham percubaan 30 hari ini percuma dan Merayap tidak menjanjikan trafik atau jualan. Ia inisiatif pemasaran daripada pihak Merayap.</label>
       </div>
       <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4"><input id="bConsent" type="checkbox" required style="height:22px;width:22px;flex:none"> Saya setuju data ini disimpan dan saya dihubungi tentang MerayapKB (PDPA).</label>
       <button class="btn" type="submit" id="fSubmit">Daftar</button>

@@ -45,8 +45,24 @@ form?.addEventListener('submit', async (e) => {
   if (kind === 'vendor' && (v('btype').length < 2 || v('bname').length < 2)) { msg.textContent = 'Isi jenis dan nama perniagaan.'; return; }
   if (!consent) { msg.textContent = 'Tandakan persetujuan PDPA untuk teruskan.'; return; }
   if (!supabase) { msg.textContent = 'Pendaftaran belum dibuka lagi. Cuba sekejap lagi.'; return; }
+  const file = (document.getElementById('fLogo') as HTMLInputElement).files?.[0] ?? null;
+  const logoOk = (document.getElementById('fLogoOk') as HTMLInputElement).checked, termsOk = (document.getElementById('fTerms') as HTMLInputElement).checked;
+  if (kind === 'vendor') {
+    if (!termsOk) { msg.textContent = 'Tandakan bahawa anda faham syarat percubaan.'; return; }
+    if (file && !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) { msg.textContent = 'Logo mesti PNG, JPG atau WEBP.'; return; }
+    if (file && file.size > 2 * 1024 * 1024) { msg.textContent = 'Logo terlalu besar (maksimum 2 MB).'; return; }
+    if (file && !logoOk) { msg.textContent = 'Tandakan kebenaran untuk guna logo.'; return; }
+  }
   const btn = document.getElementById('fSubmit') as HTMLButtonElement; btn.disabled = true; msg.textContent = 'Menghantar…';
+  let logoPath: string | null = null;
+  if (kind === 'vendor' && file) {
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    logoPath = `incoming/${crypto.randomUUID()}.${ext}`;
+    const up = await supabase.storage.from('vendor-logos').upload(logoPath, file, { contentType: file.type, upsert: false });
+    if (up.error) { btn.disabled = false; msg.textContent = 'Logo tak dapat dimuat naik. Cuba lagi atau hantar tanpa logo.'; return; }
+  }
   const { data, error } = await supabase.rpc('submit_application', {
+    p_logo_path: logoPath, p_logo_consent: logoPath ? logoOk : false, p_terms: kind === 'vendor' ? termsOk : false,
     p_kind: kind, p_name: v('name'), p_phone: v('phone'), p_email: v('email'),
     p_business_type: kind === 'vendor' ? v('btype') : null, p_business_name: kind === 'vendor' ? v('bname') : null,
     p_social: kind === 'vendor' ? v('social') : null, p_maps: kind === 'vendor' ? v('maps') : null,

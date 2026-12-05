@@ -3,7 +3,7 @@ import { supabase, signInWithGoogle, signOut } from '../lib/supabase';
 interface App {
   id: number; kind: 'beta' | 'vendor'; name: string; phone: string; email: string;
   business_type: string | null; business_name: string | null; social_url: string | null; maps_url: string | null;
-  player_no: number | null; invite_code: string | null; status: string; admin_note: string | null; created_at: string;
+  player_no: number | null; invite_code: string | null; logo_path: string | null; logo_consent: boolean; terms_ack: boolean; status: string; admin_note: string | null; created_at: string;
 }
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const TPL = {
@@ -55,6 +55,13 @@ function draw() {
     if (r.kind === 'beta') head.prepend(el('span', { class: 'no', textContent: fmtNo(r.player_no) }));
     const card = el('div', { class: 'card' }, head, el('div', { class: 'meta' }, wa, ' · ', r.email));
     if (r.kind === 'vendor') card.append(el('div', { class: 'meta' }, `${r.business_name ?? ''} · ${r.business_type ?? ''} `, link('Media sosial', r.social_url), ' ', link('Google Maps', r.maps_url)));
+    if (r.kind === 'vendor') {
+      card.append(el('div', { class: 'meta', textContent: `Syarat percubaan: ${r.terms_ack ? 'faham' : 'belum'} · Kebenaran logo: ${r.logo_path ? (r.logo_consent ? 'ya' : 'TIDAK') : 'tiada logo'}` }));
+      if (r.logo_path && r.logo_consent) {
+        const holder = el('div', { class: 'meta' }); card.append(holder);
+        supabase!.storage.from('vendor-logos').createSignedUrl(r.logo_path, 600).then(({ data }) => { if (data?.signedUrl) { const im = el('img', { src: data.signedUrl, alt: 'Logo ' + (r.business_name ?? '') }); im.style.cssText = 'max-height:90px;max-width:220px;border:1px solid #E3D8BF;border-radius:8px;background:#fff'; holder.append(im); } });
+      }
+    }
     else card.append(el('div', { class: 'meta', textContent: 'Kod jemputan: ' + (r.invite_code ?? '') }));
     const sel = el('select'); STATUS.forEach((s) => { const o = el('option', { value: s, textContent: s }); o.selected = s === r.status; sel.append(o); });
     sel.onchange = () => save(r.id, { status: sel.value });

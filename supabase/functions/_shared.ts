@@ -26,3 +26,9 @@ export async function hmac(secret: string, msg: string): Promise<string> {
 
 /** Malaysia date (UTC+8) so the counter QR rotates at local midnight. */
 export const myDate = (d = new Date()) => new Date(d.getTime() + 8 * 3600e3).toISOString().slice(0, 10);
+
+/** Beta lock: before public launch only Perintis / Pengasas may use server features (see migration 20261205020000_beta_lock.sql). */
+export async function canPlay(uid: string): Promise<boolean> {
+  const { data } = await admin().rpc('can_play', { uid });
+  return data === true;
+}

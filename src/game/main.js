@@ -1282,17 +1282,31 @@ let mode = 'title'; // title | state | city | ui
 let zoom = 1;
 const MISSIONS = [
   { k: 'Misi pertama', t: 'Cari Pok Su di tepi sungai: dia nok buat kenduri', target: 'Ikan Bakar Pok Su' },
-  { k: 'Main quest 1', t: 'Kenduri: cari sayur dan rempah dengan Mek Nab, Pasar Siti Khadijah', target: 'Pasar Siti Khadijah', reward: { item: 'Peta lipat KB', kupang: 150 } },
-  { k: 'Main quest 2', t: 'Kenduri: gotong-royong dan tikar di Masjid Muhammadi', target: 'Masjid Muhammadi', reward: { item: 'Songkok corak wau', kupang: 150 } },
-  { k: 'Main quest 3', t: 'Kenduri: hidupkan Bazar Tok Guru (dapat Beg Merayap)', target: 'Bazar Tok Guru', reward: { bag: true, item: 'Kain pelikat Bazar', kupang: 200 } },
-  { k: 'Main quest 4', t: 'Kenduri: ambil lesen di JPJ untuk bawa van', target: 'JPJ Kota Bharu', done: () => S.licence, reward: { item: 'Lencana Lesen', kupang: 250 } },
-  { k: 'Main quest 5', t: 'Kenduri: ajak sukarelawan di UMK Pengkalan Chepa', target: 'UMK Pengkalan Chepa', done: () => S.flags.umk, reward: { item: 'Topi graduasi', kupang: 200 } },
-  { k: 'Main quest 6', t: 'Kenduri: bantu pelawat di HRPZ', target: 'HRPZ', done: () => S.flags.hrpz, reward: { item: 'Kot sukarelawan', kupang: 200 } },
-  { k: 'Main quest 7', t: 'Kenduri Besar di Wakaf Che Yeh (malam sahaja, buka 6 petang)', target: 'Wakaf Che Yeh', reward: { item: 'Baju Melayu Kenduri', kupang: 400 } },
-  { k: 'Acara', t: 'Tengok acara di Stadium', target: 'Stadium' },
-  { k: 'Teroka', t: 'Lawat Mos Kart', target: 'Mos Kart' },
+  { k: 'Main quest 1', t: 'Kenduri: cari sayur dan rempah dengan Mek Nab, Pasar Siti Khadijah', target: 'Pasar Siti Khadijah', reward: { item: 'Peta lipat KB', kupang: 100 } },
+  { k: 'Main quest 2', t: 'Kenduri: gotong-royong dan tikar di Masjid Muhammadi', target: 'Masjid Muhammadi', reward: { item: 'Songkok corak wau', kupang: 100 } },
+  { k: 'Main quest 3', t: 'Kenduri: hidupkan Bazar Tok Guru (dapat Beg Merayap)', target: 'Bazar Tok Guru', reward: { bag: true, item: 'Kain pelikat Bazar', kupang: 150 } },
+  { k: 'Main quest 4', t: 'Kenduri: ambil lesen di JPJ untuk bawa van', target: 'JPJ Kota Bharu', done: () => S.licence, reward: { item: 'Lencana Lesen', kupang: 150 } },
+  { k: 'Main quest 5', t: 'Kenduri: ajak sukarelawan di UMK Pengkalan Chepa', target: 'UMK Pengkalan Chepa', done: () => S.flags.umk, reward: { item: 'Topi graduasi', kupang: 150 } },
+  { k: 'Main quest 6', t: 'Kenduri: bantu pelawat di HRPZ', target: 'HRPZ', done: () => S.flags.hrpz, reward: { item: 'Kot sukarelawan', kupang: 150 } },
+  { k: 'Main quest 7', t: 'Kenduri Besar di Wakaf Che Yeh (malam sahaja, buka 6 petang)', target: 'Wakaf Che Yeh', reward: { item: 'Baju Melayu Kenduri', kupang: 300 } },
   { k: 'Bebas', t: 'Merayap bebas dan kumpul cop. Daerah seterusnya dibuka nanti', target: null },
 ];
+const MAIN_N = 8; // main quests; index 8 onwards is the free-roam entry
+const SIDE_QUESTS = [
+  { side: true, id: 'stadium', k: 'Side quest', t: 'Tengok acara di Stadium', target: 'Stadium', reward: { kupang: 100 }, npc: ['Petugas Stadium', '“Selamat datang! Acara sepakan penalti ado di stadium hari ni.”', 'mb', 'Tanya tentang acara'] },
+  { side: true, id: 'kart', k: 'Side quest', t: 'Lawat Mos Kart', target: 'Mos Kart', reward: { kupang: 100 }, npc: ['Petugas Mos Kart', '“Mari tengok litar. Kalu mu nok berlumba, boleh daftar di sini.”', 'mf', 'Daftar kunjungan'] },
+];
+// The quest the HUD, arrow and NPC follow: main quests first, then unfinished side quests, then free roam.
+function curMission() {
+  if (S.mission < MAIN_N) return MISSIONS[S.mission];
+  const side = SIDE_QUESTS.find(q => !(S.flags.side && S.flags.side[q.id]));
+  return side || MISSIONS[Math.min(S.mission, MISSIONS.length - 1)];
+}
+function completeSide(q) {
+  S.flags.side = S.flags.side || {}; if (S.flags.side[q.id]) return;
+  S.flags.side[q.id] = true; if (q.reward?.kupang) S.kupang += q.reward.kupang; save(); updateHUD(); sfx.draw();
+  const next = curMission(); toast('Side quest selesai' + (q.reward?.kupang ? ' · +' + q.reward.kupang + ' Pitis' : '') + (next.target ? '. Seterusnya: ' + next.t : '. Kini merayap bebas.'), 4.5);
+}
 const MISSION_NPCS = [
   ['Pok Su Mat', '', 'ma'],
   ['Mek Nab', '“Pok Su nok buat kenduri, kena cari sayur dan rempah. Mu boleh tolong Mek Nab susun bakul dan kemah gerai ni dulu?”', 'fa', 'Susun bakul dan kemas gerai'],
@@ -1302,8 +1316,6 @@ const MISSION_NPCS = [
   ['Petugas UMK', '', 'fa'],
   ['Petugas HRPZ', '', 'ma'],
   ['Pok Su Mat', '“Kenduri doh nok mulo! Semua orang doh sampai. Mari tolong Pok Su hidang.”', 'mb', 'Hidang kenduri'],
-  ['Petugas Stadium', '“Selamat datang! Acara sepakan penalti ado di stadium hari ni.”', 'mb', 'Tanya tentang acara'],
-  ['Petugas Mos Kart', '“Mari tengok litar. Kalu mu nok berlumba, boleh daftar di sini.”', 'mf', 'Daftar kunjungan'],
 ];
 const meneyNpc = new THREE.Group();
 meneyNpc.position.set(24.5, 0, -6.8);
@@ -1335,15 +1347,15 @@ missionNpc.add(npcTorso, npcHead);
 missionNpc.visible = false;
 city.add(missionNpc);
 let dressedMission = -1;
-function showMissionNpc(index, place) {
+function showMissionNpc(index, place, cvOverride) {
   missionNpc.position.set(place.at[0] + 1.6, 0, place.at[1]);
   if (dressedMission === index) return;
   dressedMission = index;
-  const cv = MISSION_NPCS[index][2];
+  const cv = cvOverride || MISSION_NPCS[index][2];
   dressModel(missionNpc, { style: 'kn', cv, sex: cv[0] === 'f' ? 'p' : 'l', head: 'none', acc: 'none' });
 }
 function speakToMissionNpc(place) {
-  const index = S.mission, mission = MISSIONS[index], npc = MISSION_NPCS[index];
+  const mission = curMission(), index = mission.side ? -1 : S.mission, npc = mission.side ? mission.npc : MISSION_NPCS[index];
   if (!npc || mission.target !== place.name) return;
   if (index === 0) { if (S.flags.kstAsk) startKstFishing(); else kstAsk(); return; }
   if (place.talk) { startTalk(place); return; }
@@ -1358,6 +1370,7 @@ function speakToMissionNpc(place) {
   $('missionLater').onclick = close;
   $('missionAccept').onclick = () => {
     close();
+    if (mission.side) { completeSide(mission); return; }
     if (S.mission !== index) return;
     if (index === 4 && !S.licence) startLicence(place);
     else completeMission(mission);
@@ -1374,7 +1387,7 @@ function updateHUD() {
     $('mini').hidden = !miniOpen;
   }
   $('kupang').textContent = fmt(S.kupang); $('ppN').textContent = S.stamps.length + '/' + POIS.length;
-  const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)];
+  const m = curMission();
   const waypoint = !guided && S.wp;
   $('mK').textContent = waypoint ? 'Navigasi' : m.k;
   $('mT').textContent = waypoint ? 'Ke ' + waypoint : (S.mission === 0 && kstText()) || m.t;
@@ -1653,7 +1666,7 @@ function updateCompass() { const show = mode === 'state' || mode === 'city', y =
 let nearPOI = null;
 function interactAtPlace() {
   if (!nearPOI || mode !== 'city') return;
-  if (MISSIONS[S.mission]?.target === nearPOI.name) speakToMissionNpc(nearPOI);
+  if (curMission()?.target === nearPOI.name) speakToMissionNpc(nearPOI);
   else if (nearPOI.name === 'Meney Gaming') speakToDanial(nearPOI);
   else openSheet(nearPOI);
 }
@@ -2052,7 +2065,7 @@ function completeMission(m) {
   S.mission++; save(); updateHUD(); sfx.draw();
   if (r.bag) { toast('Beg Merayap dibuka! Jumpa Pok Su Mat di kedai Pok Su untuk ambil joran.', 5); }
   else if (m.k === 'Main quest 7') { S.flags.ending = true; save(); toast('Kenduri Besar selesai!', 3); setTimeout(() => runIntro(() => { mode = 'city'; toast('Daerah seterusnya dibuka nanti. Merayap bebas dulu.', 5); }, ENDING, 'endingSeen'), 1800); }
-  else toast('Quest selesai' + (r.item && S.bag ? ' · ' + r.item + ' masuk beg' : '') + '. Seterusnya: ' + MISSIONS[S.mission].t);
+  else toast('Quest selesai' + (r.item && S.bag ? ' · ' + r.item + ' masuk beg' : '') + '. Seterusnya: ' + curMission().t);
 }
 const BAG_SLOTS = 8;
 /* ---------------- player profile ---------------- */
@@ -2080,7 +2093,7 @@ function openProfile() {
   $('profile').innerHTML = `<div class="pf"><div class="eyebrow">Profil pemain</div><div class="av" id="pfAv"></div>
     <input class="nick" id="pfNick" ${isDanial() ? 'readonly' : ''} maxlength="16" value="${nm.replace(/"/g, '&quot;')}" aria-label="Nama panggilan" autocomplete="off">
     <div class="pbadge" style="margin:0">${PLAYER ? playerLabel(PLAYER) : 'Tetamu · belum daftar'}</div>
-    <div class="grid"><div class="pstat"><b>${S.kupang}</b><span>Pitis</span></div><div class="pstat"><b>${done}/${total}</b><span>Cop pasport</span></div><div class="pstat"><b>${S.mission}/${MISSIONS.length}</b><span>Quest</span></div>
+    <div class="grid"><div class="pstat"><b>${S.kupang}</b><span>Pitis</span></div><div class="pstat"><b>${done}/${total}</b><span>Cop pasport</span></div><div class="pstat"><b>${Math.min(S.mission, MAIN_N)}/${MAIN_N}</b><span>Main quest</span></div>
       <div class="pstat"><b>${S.licence ? 'Ada' : 'Belum'}</b><span>Lesen JPJ</span></div><div class="pstat"><b>${S.items.length}</b><span>Barang rare</span></div><div class="pstat"><b>${S.flags.fishTotal || 0}</b><span>Ikan dipancing</span></div></div>
     <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'}${arr ? ' · tiba melalui ' + arr.n : ''}</div>
     ${rare.length ? `<div class="chips">${rare.map(i => `<i>${i}</i>`).join('')}</div>` : ''}
@@ -2216,7 +2229,7 @@ function drawMini() {
   c.strokeStyle = '#E9E4F2'; c.lineWidth = w * .022;
   HZ.forEach(z => { c.beginPath(); c.moveTo(mx2(-48), mz2(z)); c.lineTo(mx2(92), mz2(z)); c.stroke(); });
   VX.forEach(x => { c.beginPath(); c.moveTo(mx2(x), mz2(-72)); c.lineTo(mx2(x), mz2(96)); c.stroke(); });
-  const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)], tgtName = S.wp || m.target;
+  const m = curMission(), tgtName = S.wp || m.target;
   POIS.forEach(p => {
     const px = mx2(p.at[0]), pz = mz2(p.at[1]), got = S.stamps.includes(p.stamp);
     if (p.name === tgtName) { c.strokeStyle = '#FFF7E6'; c.lineWidth = 3; c.beginPath(); c.arc(px, pz, w * .055 + Math.sin(time * 5) * 2, 0, 7); c.stroke(); }
@@ -2295,10 +2308,10 @@ function renderCity(dt) {
   $('prompt').hidden = !nearPOI && !canFish;
   $('shoreFish').hidden = !canFish;
   $('enterBtn').hidden = !nearPOI;
-  const missionPlace = POIS.find(p => p.name === MISSIONS[S.mission]?.target);
+  const cm = curMission(), missionPlace = POIS.find(p => p.name === cm?.target);
   missionNpc.visible = !!missionPlace;
   if (missionPlace) {
-    showMissionNpc(S.mission, missionPlace);
+    showMissionNpc(cm.side ? 'side:' + cm.id : S.mission, missionPlace, cm.side ? cm.npc[2] : null);
     missionNpc.userData.rig?.mixer.update(dt);
   }
   meneyNpc.userData.rig?.mixer.update(dt);
@@ -2317,7 +2330,7 @@ function renderCity(dt) {
     copCool = 20; toast(S.licence ? 'Polis Trafik: "Lesen mu doh ado? Bagus. Pandu elok-elok, jange laju sangat."' : 'Polis Trafik: "Hoi, jale elok-elok! Nok bawok kereta kena ado lesen. Gi JPJ ambik ujian dulu."', 4.5); break;
   }
   // mission marker
-  const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)]; const mt = m.target && POIS.find(p => p.name === m.target);
+  const m = curMission(); const mt = m.target && POIS.find(p => p.name === m.target);
   const wpP = !guided && S.wp && POIS.find(p => p.name === S.wp); const tgt = wpP || mt;
   if (wpP && Math.hypot(player.position.x - wpP.at[0], player.position.z - wpP.at[1]) < wpP.r * .6) { toast('Sampai: ' + wpP.name); S.wp = null; save(); updateHUD(); }
   if (tgt) {
