@@ -1317,7 +1317,7 @@ const MISSIONS = [
   { k: 'Main quest 5', t: 'Kenduri: ajak sukarelawan di UMK Pengkalan Chepa', target: 'UMK Pengkalan Chepa', done: () => S.flags.umk, reward: { item: 'Topi graduasi', kupang: 150 } },
   { k: 'Main quest 6', t: 'Kenduri: bantu pelawat di HRPZ', target: 'HRPZ', done: () => S.flags.hrpz, reward: { item: 'Kot sukarelawan', kupang: 150 } },
   { k: 'Main quest 7', t: 'Kenduri Besar di Wakaf Che Yeh (malam sahaja, buka 6 petang)', target: 'Wakaf Che Yeh', reward: { item: 'Baju Melayu Kenduri', kupang: 300 } },
-  { k: 'Bebas', t: 'Merayap bebas dan kumpul cop. Daerah seterusnya dibuka nanti', target: null },
+  { k: 'Bebas', t: 'Merayap bebas dan kumpul cop. Jambatan ke Tumpat masih rosak, cerita bersambung nanti', target: null },
 ];
 const MAIN_N = 8; // main quests; index 8 onwards is the free-roam entry
 const SIDE_QUESTS = [
@@ -1478,8 +1478,8 @@ const INTRO = [
 ];
 const ENDING = [
   'Alhamdulillah, kenduri jadi! Terima kasih sebab tolong satu Kota Bharu.',
-  'Tapi ni baru permulaan Merayap. Kelantan ni luas, banyak daerah lagi nak kita jelajah.',
-  'Daerah seterusnya akan dibuka nanti. Bila tiba masanya, aku beritahu kamu.',
+  'Tapi tengok sungai tu. Jambatan ke Tumpat dah roboh, dan sampah bersepah di merata tempat. Orang kata Abe Din punya kerja.',
+  'Kalau jambatan tu tak dibaiki, kita tak boleh ke Tumpat. Nanti aku cari orang yang boleh tolong. Tunggu kemas kini seterusnya.',
   'Sementara tu, kamu boleh merayap bebas: pancing, lumba kart, kumpul cop pasport.',
   'Quest sampingan akan datang sikit demi sikit, mungkin ada main quest baharu juga. Jangan lupa singgah selalu!',
 ];
@@ -2110,7 +2110,7 @@ function completeMission(m) {
   const mp = POIS.find(q => q.name === m.target); if (mp) giveStamp(mp, true);
   S.mission++; save(); updateHUD(); sfx.draw();
   if (r.bag) { toast('Beg Merayap dibuka! Jumpa Pok Su Mat di kedai Pok Su untuk ambil joran.', 5); }
-  else if (m.k === 'Main quest 7') { S.flags.ending = true; save(); toast('Kenduri Besar selesai!', 3); setTimeout(() => runIntro(() => { mode = 'city'; toast('Daerah seterusnya dibuka nanti. Merayap bebas dulu.', 5); }, ENDING, 'endingSeen'), 1800); }
+  else if (m.k === 'Main quest 7') { S.flags.ending = true; save(); toast('Kenduri Besar selesai!', 3); setTimeout(() => runIntro(() => { mode = 'city'; toast('Jambatan ke Tumpat masih rosak. Cerita bersambung nanti. Merayap bebas dulu.', 5); }, ENDING, 'endingSeen'), 1800); }
   else toast('Quest selesai' + (r.item && S.bag ? ' · ' + r.item + ' masuk beg' : '') + '. Seterusnya: ' + curMission().t);
 }
 const BAG_SLOTS = 8;
