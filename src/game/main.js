@@ -981,7 +981,7 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
   // flight of steps down from the gate to the lawn
   for (let i = 0; i < 3; i++) box(5.2, .18, .6, '#CFC8B8', x + 3.2 + i * .55, .1 + (2 - i) * .1, z, { cast: false });
   // clock tower: open pavilion with two terracotta hip roofs, peach shaft, arched belfry, silver dome
-  { const tx = x + .3, tz = z + 11.2, hipR = (w, d, h, col, py) => { const g = new THREE.ConeGeometry(1, 1, 4, 1); g.rotateY(Math.PI / 4); g.scale(w / 1.4142, h, d / 1.4142); const m = new THREE.Mesh(g, mat(col)); m.position.set(tx, py + h / 2, tz); m.castShadow = true; city.add(m); return m; };
+  { const tx = x + .3, tz = z + 10.8, hipR = (w, d, h, col, py) => { const g = new THREE.ConeGeometry(1, 1, 4, 1); g.rotateY(Math.PI / 4); g.scale(w / 1.4142, h, d / 1.4142); const m = new THREE.Mesh(g, mat(col)); m.position.set(tx, py + h / 2, tz); m.castShadow = true; city.add(m); return m; };
     box(8, .5, 8, '#D8C7A8', tx, .25, tz); for (const [px, pz] of [[-3, -3], [3, -3], [-3, 3], [3, 3], [-1, 3], [1, 3]]) box(.8, 3.2, .8, PEACH, tx + px, 2.1, tz + pz);
     box(7.6, .5, 7.6, '#E8D9B8', tx, 3.9, tz); box(6.6, 1.5, 6.6, '#E6C9A0', tx, 4.9, tz); for (const sd of [-1, 1]) { box(6.6, .1, .1, '#6B5B4B', tx, 5.4, tz + sd * 3.35, { cast: false }); }
     hipR(9.2, 9.2, 1.7, TERRA, 5.7); hipR(5.2, 5.2, 1.9, '#CF6A44', 7.0);
@@ -993,6 +993,10 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
     const fp = box(.14, 12, .14, '#B8BCC2', tx + 6, 6, tz + 1, { cast: false }); void fp; const fl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4), new THREE.MeshBasicMaterial({ color: '#C6252B', side: THREE.DoubleSide })); fl.position.set(tx + 7.2, 11, tz + 1); city.add(fl);
     addCol(tx, tz, 8, 8);
   }
+  // name board on posts facing the south camera (the gate lettering faces the jetty)
+  for (const dx of [-2.6, 2.6]) box(.25, 2.4, .25, YL, x + 1.2 + dx, 1.2, z + 6.2);
+  { const nb = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.05), new THREE.MeshBasicMaterial({ map: signTex("TAMBATAN D'RAJA", '#F4F1E6', '#8A6A22', 1024, 168) })); nb.position.set(x + 1.2, 2.3, z + 6.35); city.add(nb); box(6.8, .22, .3, YL, x + 1.2, 2.95, z + 6.25, { cast: false }); }
+  addCol(x + 1.2, z + 6.2, 6.4, .5);
   addCol(x + 1.2, z - 4.15, 1.8, 1.6); addCol(x + 1.2, z + 4.15, 1.8, 1.6); addCol(x - 10.6, z - 2.5, 1.3, 1.1); addCol(x - 10.6, z + 2.5, 1.3, 1.1); addCol(x - 4.8, z - 3.05, 11, .6); addCol(x - 4.8, z + 3.05, 11, .6);
   poi({ name: 'Tambatan Diraja', kind: 'l', pos: new THREE.Vector3(x, 10, z), r: 12, stamp: 'Tambatan Diraja', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Tambatan di tepi Sungai Kelantan. Bangunan generik buat sementara. Cerita dan aktiviti akan dibuka tidak lama lagi.', at: [x + 7.5, z] });
 })();
