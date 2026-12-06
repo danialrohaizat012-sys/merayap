@@ -1303,7 +1303,7 @@ function placeNear(poiName, caption, theme) {
   const pot = (px, pz, hue, big) => { const s = big ? 1.3 : 1; const p = new THREE.Mesh(new THREE.CylinderGeometry(.42 * s, .3 * s, .6 * s, 10), mat('#B8582F')); p.position.set(px, .3 * s, pz); p.castShadow = true; city.add(p); const rim = new THREE.Mesh(new THREE.CylinderGeometry(.46 * s, .46 * s, .12, 10), mat('#C9693E')); rim.position.set(px, .62 * s, pz); city.add(rim);
     const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(.55 * s, 0), mat('#3E8E4A')); lf.position.set(px, 1.05 * s, pz); lf.scale.y = .8; city.add(lf);
     for (let k = 0; k < 5; k++) { const a = k * 1.26 + hue, fl = new THREE.Mesh(new THREE.IcosahedronGeometry(.17 * s, 0), mat(['#E03E6B', '#FFC93C', '#F27C2B', '#FFFFFF', '#B15BE0'][(k + Math.floor(hue * 3)) % 5])); fl.position.set(px + Math.cos(a) * .45 * s, 1.15 * s + Math.sin(a * 2) * .15, pz + Math.sin(a) * .45 * s); city.add(fl); } };
-  [[-3.2, 6.1], [3.2, 6.1], [-5.6, 4.2], [5.6, 4.2], [-5.2, 8.2], [5.2, 8.2], [-2.2, 9.8], [2.2, 9.8]].forEach(([dx, dz], i) => pot(hx + dx, hz + dz, i * .8, i % 3 === 0));
+  [[-4.6, 6.4], [4.6, 6.4], [-6.2, 4.2], [6.2, 4.2], [-7.4, 8.6], [7.4, 8.6], [-3.2, 12.4], [3.4, 12.4]].forEach(([dx, dz], i) => pot(hx + dx, hz + dz, i * .8, i % 3 === 0));
   city.userData.ducks = [];
   [[-4, 10.5], [-1, 12], [2.5, 11], [5.5, 12.2], [0, 9]].forEach(([dx, dz], i) => { const d = new THREE.Group(), cb = i === 3 ? '#8A6A4A' : '#F7F3E3';
     const bd = new THREE.Mesh(new THREE.SphereGeometry(.42, 10, 8), mat(cb)); bd.scale.set(.85, .7, 1.25); bd.position.y = .5; d.add(bd);
@@ -2303,7 +2303,7 @@ $('nZoom').onclick = () => {
   } zoom = zoom > 1.2 ? .7 : zoom < .9 ? 1 : 1.5; };
 
 function spawn(id) {
-  if (S.flags.homeDone) { player.position.set(101.5, 0, 86.5); player.rotation.y = Math.PI; return; } // respawn in front of Danial's house
+  if (S.flags.homeDone) { player.position.set(95.5, 0, 91); player.rotation.y = Math.PI; return; } // respawn in front of Danial's house
   const p = POIS.find(q => q.spawn === id) || POIS.find(q => q.spawn === 'ecrl');
   const at = S.mission === 0 && S.flags.kstAsk && !S.flags.kstDone ? POIS.find(q => q.name === 'Ikan Bakar Pok Su').at : p.at;
   player.position.set(at[0], 0, at[1]); player.rotation.y = 0;
@@ -2557,7 +2557,7 @@ function runKart(net, opts = {}) {
     onExit: res => {
       raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); player.position.set(94, 0, 63);
       if (res && res.reward) { S.kupang += res.reward; const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp, true); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
-      if (opts.danial) { player.position.set(101.5, 0, 86.5); player.rotation.y = Math.PI; goCity(); homeScene(!!(res && res.beat)); return; }
+      if (opts.danial) { player.position.set(95.5, 0, 91); player.rotation.y = Math.PI; goCity(); homeScene(!!(res && res.beat)); return; }
       if (res && res.again && !net) { mode = 'city'; runKart(); return; }
       if (/[?&]lumba\b/.test(location.search)) { location.reload(); return; }
       goCity();
