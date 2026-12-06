@@ -1571,16 +1571,40 @@ addCol(24.5, -8.0, 2.1, .65);
 city.add(meneyNpc);
 dressModel(meneyNpc, null, true);
 
+// NPC scenes: talking to a character plays like the intro (camera two-shot, typed lines with a voice), then the choices appear.
+let nsc = null;
+function chunkLines(text) { // translate first, then split into short lines (max ~2 sentences, ~120 chars)
+  const full = T_(String(text).replace(/^[“"]|[”"]$/g, '')), parts = full.split(/(?<=[.!?])\s+/), out = [];
+  for (const q of parts) { const last = out[out.length - 1]; if (last && (last + ' ' + q).length <= 120) out[out.length - 1] = last + ' ' + q; else out.push(q); }
+  return out.filter(Boolean);
+}
+function endNpcScene() {
+  if (!nsc) return; nsc.cb.hidden?.forEach(o => { o.visible = true; }); nsc = null; $('app').classList.remove('cut'); $('introWho').textContent = 'Danial'; $('talk').hidden = true; $('talk').classList.remove('scene'); mode = 'city';
+}
+function npcScene({ who, text, npc, buttons, end }) { // buttons: [[label, 'line'|'', fn]]; none = the scene just ends
+  const P = player.position, G = npc.position, dx = G.x - P.x, dz = G.z - P.z, len = Math.hypot(dx, dz) || 1, d = new THREE.Vector3(dx / len, 0, dz / len);
+  mode = 'ui'; joy.hidden = true; joyId = null; $('prompt').hidden = true; $('coach').hidden = true; $('app').classList.add('cut'); sfx.unlock();
+  nsc = { npc, d, cb: pickCam(d), look: new THREE.Vector3(P.x + dx * .5, 1.5, P.z + dz * .5), t: 0 };
+  const el = $('talk');
+  const after = () => {
+    if (!buttons || !buttons.length) { endNpcScene(); end && end(); return; }
+    el.hidden = false; el.classList.add('scene'); el.innerHTML = `<div class="eyebrow">${who}</div><div class="lqo">${buttons.map((b, i) => `<button class="btn ${b[1] || ''}" data-i="${i}">${b[0]}</button>`).join('')}</div>`;
+    el.querySelectorAll('button').forEach(b => b.onclick = () => { endNpcScene(); buttons[+b.dataset.i][2](); });
+  };
+  runIntro(after, chunkLines(text), 'ns_' + who, { city: true, who, voice: voiceOf(who) });
+  $('introSkip').onclick = () => { $('intro').hidden = true; $('intro').classList.remove('city'); IS.talk = false; after(); };
+}
+function npcSceneCam(dt) {
+  const s = nsc, P = player.position, G = s.npc.position, land = W > H * 1.2, d = s.d, sg = s.cb.sg, back = land ? 7 : 9, side = (land ? 12 : 15) * sg, h = land ? 6 : 8;
+  wcV.set(P.x - d.x * back - d.z * side, P.y + h, P.z - d.z * back + d.x * side);
+  cityCam.position.lerp(wcV, Math.min(1, dt * 3.2));
+  wcT.set(P.x + d.x * (Math.hypot(G.x - P.x, G.z - P.z) * .5), 1.5, P.z + d.z * (Math.hypot(G.x - P.x, G.z - P.z) * .5)); s.look.lerp(wcT, Math.min(1, dt * 4)); cityCam.lookAt(s.look);
+  const turn = (o, tx, tz) => { let dr = Math.atan2(tx - o.position.x, tz - o.position.z) + Math.PI - o.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); o.rotation.y += dr * Math.min(1, dt * 8); };
+  turn(player, G.x, G.z); turn(s.npc, P.x, P.z); s.t += dt; s.npc.position.y = IS.talk ? Math.abs(Math.sin(s.t * 13)) * .07 : 0;
+}
 function speakToDanial(place) {
-  const dialog = $('talk');
-  mode = 'ui'; joy.hidden = true; joyId = null; $('prompt').hidden = true;
-  dialog.innerHTML = `<div class="eyebrow">Danial · Meney Gaming</div>
-    <div class="tag" style="font-size:24px;max-width:520px">“Apa khabar? Aku Danial. Kamu nak cari game, nak trade-in, atau konsol buat perangai?”</div>
-    <div class="lqo"><button class="btn" id="danialShop">Lihat Meney Gaming</button><button class="btn line" id="danialClose">Sambung merayap</button></div>`;
-  dialog.hidden = false;
-  const close = () => { dialog.hidden = true; mode = 'city'; };
-  $('danialClose').onclick = close;
-  $('danialShop').onclick = () => { close(); openSheet(place); };
+  $('prompt').hidden = true;
+  npcScene({ who: 'Danial', text: 'Apa khabar? Aku Danial. Kamu nak cari game, nak trade-in, atau konsol buat perangai?', npc: meneyNpc, buttons: [['Lihat Meney Gaming', '', () => openSheet(place)], ['Sambung merayap', 'line', () => {}]] });
 }
 
 const missionNpc = new THREE.Group();
@@ -1605,22 +1629,14 @@ function speakToMissionNpc(place) {
   if (index === 0) { if (S.flags.kstAsk) startKstFishing(); else kstAsk(); return; }
   if (place.talk) { startTalk(place); return; }
   if (place.gate) { const st = shopStatus(place); if (st && !st.open) { toast('Kenduri bermula bila pasar malam buka. ' + st.msg + '.', 4.5); return; } }
-  const [name, line, , action] = npc;
-  const el = $('talk');
-  mode = 'ui'; joy.hidden = true; joyId = null; el.hidden = false;
-  const licensed = index === 4 && S.licence;
-  el.innerHTML = `<div class="eyebrow">${name}</div><div class="tag" style="font-size:24px;max-width:520px">${licensed ? '“Lesen kamu dah siap. Mari ambil lencana.”' : line}</div>
-    <div class="lqo"><button class="btn" id="missionAccept">${licensed ? 'Ambil Lencana Lesen' : action}</button><button class="btn line" id="missionLater">Nanti dulu</button></div>`;
-  const close = () => { el.hidden = true; mode = 'city'; };
-  $('missionLater').onclick = close;
-  $('missionAccept').onclick = () => {
-    close();
+  const [name, line, , action] = npc, licensed = index === 4 && S.licence;
+  npcScene({ who: name, text: licensed ? 'Lesen kamu dah siap. Mari ambil lencana.' : line, npc: missionNpc, buttons: [[licensed ? 'Ambil Lencana Lesen' : action, '', () => {
     if (mission.side) { completeSide(mission); return; }
     if (S.mission !== index) return;
     if (TASKS[index]) { startTask(index, place); return; }
     if (index === 4 && !S.licence) startLicence(place);
     else completeMission(mission);
-  };
+  }], ['Nanti dulu', 'line', () => {}]] });
 }
 function firstFishingGuide() {
   return S.mission === 0 && !S.flags.kstDone && !S.flags.kstFish && (!S.flags.tuto || S.flags.firstFishingGuide);
@@ -1758,12 +1774,12 @@ async function introStageStart() {
 function introStageStop() { if (IS.raf) cancelAnimationFrame(IS.raf); IS.raf = 0; if (IS.r) { IS.r.dispose(); IS.r.forceContextLoss(); IS.r = null; } const cv = $('introCv'); if (cv) cv.style.display = 'none'; const img = $('introImg'); if (img) img.style.display = ''; }
 let introImg = null;
 function runIntro(done, lines = INTRO, flag = 'introSeen', opts = {}) {
-  const inCity = !!opts.city; $('intro').hidden = false; $('intro').classList.toggle('city', inCity); mode = 'ui'; joy.hidden = true; joyId = null; let i = 0, busy = false, ended = false;
+  const inCity = !!opts.city; $('introWho').textContent = opts.who || 'Danial'; $('intro').hidden = false; $('intro').classList.toggle('city', inCity); mode = 'ui'; joy.hidden = true; joyId = null; let i = 0, busy = false, ended = false;
   const img = $('introImg'); if (!inCity) { if (introImg) img.src = introImg; else snapLook(null, true, 560).then(u => { if (u) { introImg = u; img.src = u; } }); introStageStart(); }
   const finish = () => { if (ended) return; ended = true; if (!inCity) introStageStop(); IS.talk = false; $('intro').hidden = true; $('intro').classList.remove('city'); S.flags[flag] = true; save(); done(); };
   const say = () => {
     const t = $('introText'); busy = true; img.classList.add('talk'); IS.talk = true; IS.gest = 'auto';
-    typeInto(t, lines[i], 52, () => { busy = false; img.classList.remove('talk'); IS.talk = false; });
+    typeInto(t, lines[i], opts.voice || 52, () => { busy = false; img.classList.remove('talk'); IS.talk = false; });
   };
   $('introBox').onclick = () => { sfx.unlock(); const t = $('introText'); if (busy) { t._fin && t._fin(); return; } i++; if (i >= lines.length) finish(); else say(); };
   $('introSkip').onclick = finish; say();
@@ -2103,11 +2119,10 @@ function kstAsk() {
   if (firstFishingGuide() && !S.flags.tuto) {
     S.flags.firstFishingGuide = true; S.flags.tuto = true; save();
   }
-  $('coach').hidden = true; mode = 'ui'; joy.hidden = true; joyId = null; sfx.bite(); const el = $('talk'); el.hidden = false;
-  el.innerHTML = `<div class="eyebrow">Pok Su Mat · Ikan Bakar Pok Su</div><div class="tag" style="font-size:26px;max-width:520px">"${ARR_GREET[S.arrival] || 'Hai!'} Pok Su nak buat kenduri besar di Wakaf Che Yeh, tapi stok ikan dah habis! Pinjam joran Pok Su ni. Pancing ${KST_NEED} ekor di tebing sebelah kedai. Pok Su bayar Pitis."</div>
-    <div class="lqo"><button class="btn line" id="kYes">Boleh, jom pancing!</button><button class="btn line" id="kNo">Nanti dulu</button></div>`;
-  $('kYes').onclick = () => { S.flags.kstAsk = 1; S.flags.kstFish = S.flags.kstFish || 0; save(); updateHUD(); el.hidden = true; mode = 'city'; startKstFishing(); };
-  $('kNo').onclick = () => { el.hidden = true; mode = 'city'; toast('Pok Su Mat: "Kalau kamu dah sedia, mari semula."'); };
+  sfx.bite();
+  npcScene({ who: 'Pok Su Mat', text: `${ARR_GREET[S.arrival] || 'Hai!'} Pok Su nak buat kenduri besar di Wakaf Che Yeh, tapi stok ikan dah habis! Pinjam joran Pok Su ni. Pancing ${KST_NEED} ekor di tebing sebelah kedai. Pok Su bayar Pitis.`, npc: missionNpc, buttons: [
+    ['Boleh, jom pancing!', '', () => { S.flags.kstAsk = 1; S.flags.kstFish = S.flags.kstFish || 0; save(); updateHUD(); startKstFishing(); }],
+    ['Nanti dulu', 'line', () => toast('Pok Su Mat: "Kalau kamu dah sedia, mari semula."')]] });
 }
 const OLD_ROD = 'Joran Lama';
 function fishingWater({ x, z }) {
@@ -2682,19 +2697,19 @@ function startTalk(p) {
   mode = 'ui'; const T = p.talk, el = $('talk'); el.hidden = false; let i = 0, msg = '';
   const close = () => { el.hidden = true; mode = 'city'; };
   const done = () => {
-    const first = !S.flags[T.key]; S.flags[T.key] = true; giveStamp(p, true);
-    const mission = MISSIONS[S.mission];
-    if (mission?.target === p.name && mission.done?.()) completeMission(mission);
-    else { save(); updateHUD(); }
-    el.innerHTML = `<div class="eyebrow">${T.who}</div><div class="tag" style="font-size:24px;max-width:520px">${first ? T.done : 'Terima kasih lagi! Kamu memang baik.'}</div><button class="btn" id="tkClose">Tutup</button>`;
-    $('tkClose').onclick = close;
+    const first = !S.flags[T.key];
+    npcScene({ who: T.who, text: first ? T.done : 'Terima kasih lagi! Kamu memang baik.', npc: missionNpc, buttons: null, end: () => {
+      S.flags[T.key] = true; giveStamp(p, true);
+      const mission = MISSIONS[S.mission];
+      if (mission?.target === p.name && mission.done?.()) completeMission(mission);
+      else { save(); updateHUD(); }
+    } });
   };
   const show = () => {
     if (S.flags[T.key] && i === 0 && !msg) { done(); return; }
     if (T.mini) {
-      el.innerHTML = `<div class="eyebrow">${T.who}</div><div class="tag" style="font-size:24px;max-width:520px">${T.steps[0].say}</div><div class="lqo"><button class="btn line" id="tkGo">Okey, aku tolong</button></div><button class="linkbtn" id="tkQuit">Tutup</button>`;
-      $('tkQuit').onclick = close;
-      $('tkGo').onclick = () => { el.hidden = true; playMini(T.mini).then(r => { if (r.win) { if (r.bonus) { S.kupang += r.bonus; toast(T_('Bonus') + ' +' + r.bonus + ' Pitis'); } el.hidden = false; done(); } else close(); }); };
+      el.hidden = true;
+      npcScene({ who: T.who, text: T.steps[0].say, npc: missionNpc, buttons: [['Okey, aku tolong', '', () => { mode = 'ui'; playMini(T.mini).then(r => { if (r.win) { if (r.bonus) { S.kupang += r.bonus; toast(T_('Bonus') + ' +' + r.bonus + ' Pitis'); } done(); } else close(); }); }], ['Nanti dulu', 'line', close]] });
       return;
     }
     const st = T.steps[i], opts = shuf(st.opts.map((t, k) => ({ t, k })));
@@ -2791,7 +2806,7 @@ function renderCity(dt) {
   off.y *= 1 - .45 * corridor;
   off.z *= 1 - .18 * corridor;
   off.applyAxisAngle(UP, cityYaw); tmpV2.set(0, 0, -(land ? 7 : 2)).applyAxisAngle(UP, cityYaw);
-  if (welcome && !welcome.loading && welcome.phase !== 'leave') { updateWelcome(dt); if (welcome) welcomeCam(dt); } else { tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, player.position.y + 2, player.position.z + tmpV2.z); if (welcome && !welcome.loading) updateWelcome(dt); }
+  if (nsc) npcSceneCam(dt); else if (welcome && !welcome.loading && welcome.phase !== 'leave') { updateWelcome(dt); if (welcome) welcomeCam(dt); } else { tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, player.position.y + 2, player.position.z + tmpV2.z); if (welcome && !welcome.loading) updateWelcome(dt); }
   if (miniOpen && (frameN++ & 1) === 0) drawMini();
   sun.position.set(player.position.x - 40, 80, player.position.z + 30); sun.target.position.copy(player.position);
   // ambient life
@@ -2813,7 +2828,7 @@ function renderCity(dt) {
   $('enterBtn').hidden = !nearPOI;
   const cm = curMission(), missionPlace = POIS.find(p => p.name === cm?.target);
   missionNpc.visible = !!missionPlace;
-  if (missionPlace) {
+  if (missionPlace && !nsc) {
     showMissionNpc(cm.side ? 'side:' + cm.id : S.mission, missionPlace, cm.side ? cm.npc[2] : null);
     missionNpc.userData.rig?.mixer.update(dt);
   }
