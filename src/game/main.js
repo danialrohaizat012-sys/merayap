@@ -1341,7 +1341,7 @@ function billTex(where, theme) {
 const billboards = [];
 function billboard(x, z, rotY, where, theme) {
   const hit = (px, pz) => colliders.some(([a, b, c, d]) => px > a - 1 && px < b + 1 && pz > c - 1 && pz < d + 1);
-  const dx = Math.cos(rotY) * 7, dz = -Math.sin(rotY) * 7;
+  const dx = Math.cos(rotY) * 3.4, dz = -Math.sin(rotY) * 3.4;
   if (hit(x + dx, z + dz) || hit(x - dx, z - dz) || hit(x, z)) return false;
   const g = new THREE.Group(), post = mat('#3B3F4C');
   [-7, 7].forEach(o => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.55, .7, 9, 8), post); p.position.set(o, 4.5, 0); g.add(p); });
@@ -1349,26 +1349,25 @@ function billboard(x, z, rotY, where, theme) {
   const tex = billTex(where, theme);
   [1, -1].forEach(s => { const pl = new THREE.Mesh(new THREE.PlaneGeometry(20, 10), new THREE.MeshBasicMaterial({ map: tex })); pl.position.set(0, 14.2, .32 * s); if (s < 0) pl.rotation.y = Math.PI; g.add(pl); });
   [-8, 0, 8].forEach(o => { const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, .5, 1.6), mat('#FFE9A8', { emissive: '#FFE9A8', emissiveIntensity: .6 })); l.position.set(o, 20.2, .9); g.add(l); });
-  g.position.set(x, 0, z); g.rotation.y = rotY; g.scale.setScalar(.58); g.traverse(o => { o.castShadow = true; }); city.add(g);
-  addCol(x + dx * .58, z + dz * .58, 1.2, 1.2); addCol(x - dx * .58, z - dz * .58, 1.2, 1.2); billboards.push(g); return true;
+  g.position.set(x, 0, z); g.rotation.y = rotY; g.scale.setScalar(.45); g.traverse(o => { o.castShadow = true; }); city.add(g);
+  addCol(x + dx * .92, z + dz * .92, 1.1, 1.1); addCol(x - dx * .92, z - dz * .92, 1.1, 1.1); billboards.push(g); return true;
 }
 // Keep the full sign span out of roads, door approaches and the clock sightline.
 // no tall building directly south of the board (camera looks from the south, so the face would be hidden)
-const hidesFace = (x, z) => colliders.some(([a, b, c, d]) => b - a > 4 && d - c > 4 && b > x - 8 && a < x + 8 && d > z && c < z + 18);
-const freeSpot = (x, z) => !blockedFootprint(x, z, 6.4, 1.8) && !hidesFace(x, z)
-  && VX.every(road => Math.abs(x - road) >= 11)
-  && Math.abs(x - riverX(z)) >= 17
-  && Math.hypot(x - clockCircle.x, z - clockCircle.z) >= 30
-  && POIS.every(p => Math.hypot(x - p.at[0], z - p.at[1]) >= 16)
-  && POIS.every(p => Math.abs(x - p.pos.x) >= 13 || Math.abs(z - p.pos.z) >= 24);
+const hidesFace = (x, z) => colliders.some(([a, b, c, d]) => b - a > 4 && d - c > 4 && b > x - 5 && a < x + 5 && d > z && c < z + 8);
+const freeSpot = (x, z) => !blockedFootprint(x, z, 5.2, 1.4) && !hidesFace(x, z) && !excl.some(e => x + 5.2 > e[0] && x - 5.2 < e[1] && z + 1.4 > e[2] && z - 1.4 < e[3])
+  && VX.every(road => Math.abs(x - road) >= 7)
+  && Math.abs(x - riverX(z)) >= 14
+  && Math.hypot(x - clockCircle.x, z - clockCircle.z) >= 22
+  && POIS.every(p => Math.hypot(x - p.at[0], z - p.at[1]) >= 10);
 function placeNear(poiName, caption, theme) {
   const poi = POIS.find(q => q.name.includes(poiName));
   if (!poi) return false;
-  let best = null, distance = 34;
+  let best = null, distance = 80;
   for (let x = -70; x <= 86; x += 2) for (let z = -68; z <= 92; z += 2) {
     const roadGap = Math.min(...HZ.map(h => Math.abs(z - h)));
-    if (roadGap < 8 || roadGap > 14 || !freeSpot(x, z)) continue;
-    if (billboards.some(g => Math.hypot(g.position.x - x, g.position.z - z) < 24)) continue;
+    if (roadGap < 6.5 || roadGap > 16 || !freeSpot(x, z)) continue;
+    if (billboards.some(g => Math.hypot(g.position.x - x, g.position.z - z) < 19)) continue;
     const d = Math.hypot(x - poi.at[0], z - poi.at[1]);
     if (d < distance) { distance = d; best = [x, z]; }
   }
