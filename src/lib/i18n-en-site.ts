@@ -173,6 +173,7 @@ export const EN_SITE: Record<string, string> = {
   'Permohonan vendor: nama, telefon, e-mel, nama dan jenis perniagaan, logo (jika dihantar) dan kebenaran guna logo.': 'Vendor application: name, phone, email, business name and type, logo (if sent) and permission to use the logo.',
   'Log masuk Google: nama, e-mel dan ID akaun Google anda (hanya jika anda pilih log masuk Google).': 'Google sign-in: your Google name, email and account ID (only if you choose Google sign-in).',
   'Dalam game: nama panggilan, kemajuan permainan, Cop Emas, kad dan laporan isu/idea yang anda hantar.': 'In the game: nickname, game progress, Cop Emas, cards and the issue/idea reports you send.',
+  'Statistik pemain: kami kira berapa pelayar yang dah buka game dan berapa sedang main, tanpa nama atau maklumat peribadi. Nama di Dinding Perintis hanya dipaparkan jika Perintis sendiri memilih untuk meletakkannya, dan boleh dibuang bila-bila.': 'Player statistics: we count how many browsers have opened the game and how many are playing now, without names or personal details. A name on the Perintis Wall is shown only if the Perintis chooses to put it there, and can be removed any time.',
   'Data teknikal asas (log pelayan) untuk keselamatan dan membaiki masalah.': 'Basic technical data (server logs) for security and fixing problems.',
   'Kenapa kami guna data ini': 'Why we use this data',
   'Memilih dan menghubungi Perintis dan vendor percubaan.': 'To select and contact Perintis and trial vendors.',
