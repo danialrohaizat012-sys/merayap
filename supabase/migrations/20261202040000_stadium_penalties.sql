@@ -7,7 +7,7 @@ alter table public.stadium_penalties enable row level security;
 revoke all on table public.stadium_penalties from public, anon, authenticated;
 
 create function public.stadium_board(result integer default null)
-returns table(position bigint, shirt bigint, goals_scored smallint, mine boolean)
+returns table("position" bigint, shirt bigint, goals_scored smallint, mine boolean)
 language plpgsql security definer set search_path = '' as $$
 begin
   if result is not null then

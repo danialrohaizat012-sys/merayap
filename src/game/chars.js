@@ -12,6 +12,8 @@ export const TUNICS = {
   kurung: { n: 'Baju Kurung', color: '#8E5BD6', trim: '#FFE6A3', len: .55, collar: false },
   batik: { n: 'Kemeja batik', color: '#1F6E8C', trim: '#FFC93C', len: 1.1, collar: true },
   jersi: { n: 'Jersi bola', color: '#E03E36', trim: '#FFF7E6', len: 0, stripe: true },
+  melayu_sutera: { n: 'Baju Melayu Sutera Emas', color: '#3B1F5C', trim: '#F3C24E', len: .96, collar: true, rare: true, price: 900, hint: 'Beli dengan Pitis', item: 'Baju Melayu Sutera Emas' },
+  kurung_songket: { n: 'Baju Kurung Songket', color: '#7A1F4B', trim: '#F3C24E', len: .55, collar: false, rare: true, price: 900, hint: 'Beli dengan Pitis', item: 'Baju Kurung Songket' },
   melayu_kenduri: { n: 'Baju Melayu Kenduri', color: '#7A1F2B', trim: '#E8B13A', len: .96, collar: true, rare: true, hint: 'Hadiah Main quest 7 (Kenduri Besar)', item: 'Baju Melayu Kenduri' },
   kot_putih: { n: 'Kot sukarelawan', color: '#F4F1E8', trim: '#1FA5A0', len: .6, collar: true, rare: true, hint: 'Hadiah Main quest 6 (HRPZ)', item: 'Kot sukarelawan' },
   jaket_perintis: { n: 'Jaket Perintis', color: '#101711', trim: '#FFC93C', len: 0, collar: true, rare: true, hint: 'Untuk Perintis #001 hingga #100', perintis: true },
@@ -23,7 +25,7 @@ export const KAIN = {
   batik_kain: { n: 'Kain batik', color: '#B5543A', trim: '#FFC93C' },
   skirt: { n: 'Skirt panjang', color: '#8E5BD6', trim: null },
   pelikat_bazar: { n: 'Kain pelikat Bazar', color: '#7A1F2B', trim: '#FFC93C', rare: true, hint: 'Hadiah Main quest 3 (Bazar Tok Guru)', item: 'Kain pelikat Bazar' },
-  songket: { n: 'Kain songket', color: '#E8B13A', trim: '#7A1F2B', rare: true, hint: 'Hadiah acara (akan datang)', item: 'Kain songket' },
+  songket: { n: 'Kain songket', color: '#E8B13A', trim: '#7A1F2B', rare: true, price: 1200, hint: 'Beli dengan Pitis', item: 'Kain songket' },
 };
 export const HEADWEAR = {
   none: { n: 'Tiada' }, tudung: { n: 'Tudung bawal' }, kopiah: { n: 'Kopiah putih' }, songkok: { n: 'Songkok hitam' }, topi: { n: 'Topi besbol' }, jerami: { n: 'Topi jerami' }, beanie: { n: 'Beanie' },

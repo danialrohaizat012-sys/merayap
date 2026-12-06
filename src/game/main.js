@@ -1283,8 +1283,8 @@ function renderLook(dt) {
   lookCam.setViewOffset(W, H, land ? W * .25 : 0, land ? 0 : H * .24, W, H); lookCam.updateProjectionMatrix();
   renderer.render(lookScene, lookCam);
 }
-const tunicItems = () => Object.entries(CH.TUNICS).map(([id, t]) => ({ field: 'tunic', id, n: t.n, c: t.color, rare: !!t.rare, hint: t.hint, req: t.rare ? (t.perintis ? () => PLAYER && PLAYER.title !== 'Pemain' : () => has(t.item)) : null }));
-const kainItems = () => Object.entries(CH.KAIN).map(([id, k]) => ({ field: 'skirt', id, n: k.n, c: k.color, rare: !!k.rare, hint: k.hint, req: k.rare ? () => has(k.item) : null }));
+const tunicItems = () => Object.entries(CH.TUNICS).map(([id, t]) => ({ field: 'tunic', id, n: t.n, c: t.color, rare: !!t.rare, hint: t.hint, price: t.price, item: t.item, req: t.rare ? (t.perintis ? () => PLAYER && PLAYER.title !== 'Pemain' : () => has(t.item)) : null }));
+const kainItems = () => Object.entries(CH.KAIN).map(([id, k]) => ({ field: 'skirt', id, n: k.n, c: k.color, rare: !!k.rare, hint: k.hint, price: k.price, item: k.item, req: k.rare ? () => has(k.item) : null }));
 const headItems = () => Object.entries(CH.HEADWEAR).map(([id, h]) => ({ field: 'head', id, n: h.n, rare: !!h.rare, hint: h.hint, req: h.rare ? () => has(h.item) : null }));
 const accItems = () => Object.entries(CH.ACCESSORIES).map(([id, a]) => ({ field: 'acc', id, n: a.n, rare: !!a.rare, hint: a.hint, req: a.bag ? () => S.bag : a.licence ? () => S.licence : null }));
 function lkActive(it) {
@@ -1305,7 +1305,7 @@ function renderLookUI() {
   $('lkTabs').innerHTML = LKT.map(([k, n]) => `<button data-t="${k}" class="${k === lkTab ? 'on' : ''}">${n}</button>`).join('');
   lkItems = {};
   const sw = (list, cur, key, asal) => `<div class="sws">${asal ? `<button class="sw asal ${cur < 0 ? 'on' : ''}" data-k="${key}" data-i="-1" aria-label="Warna asal">A</button>` : ''}${list.map((c, i) => `<button class="sw ${i === cur ? 'on' : ''}" data-k="${key}" data-i="${i}" style="background:${c}" aria-label="Warna ${i + 1}"></button>`).join('')}</div>`;
-  const chips = arr => arr.map(it => { const ok = !it.req || it.req(); lkItems[it.field + ':' + it.id] = it; return `<button class="ch ${lkActive(it) ? 'on' : ''} ${ok ? '' : 'lock'}" data-f="${it.field}" data-id="${it.id}">${it.c ? `<i style="background:${it.c}"></i>` : ''}<b>${it.n}</b>${it.rare ? `<em>${ok ? 'RARE' : '&#128274; RARE'}</em>` : ''}</button>`; }).join('');
+  const chips = arr => arr.map(it => { const ok = !it.req || it.req(); lkItems[it.field + ':' + it.id] = it; return `<button class="ch ${lkActive(it) ? 'on' : ''} ${ok ? '' : 'lock'}" data-f="${it.field}" data-id="${it.id}">${it.c ? `<i style="background:${it.c}"></i>` : ''}<b>${it.n}</b>${it.rare ? `<em>${ok ? 'RARE' : it.price ? '&#128274; ' + it.price + ' P' : '&#128274; RARE'}</em>` : ''}</button>`; }).join('');
   let h = '';
   if (lkTab === 'gaya') h = `<h4>Gaya</h4>${chips(styleItems())}<h4>Bentuk badan & rambut asal</h4>${chips(variantItems())}<div class="small" style="text-align:left">Lepas tu tukar warna kulit, rambut, baju dan seluar supaya jadi rupa kau sendiri.</div>`;
   else if (lkTab === 'kulit') h = `<h4>Warna kulit</h4>${sw(CH.SKINS, LK.skin, 'skin', true)}`;
@@ -1333,7 +1333,14 @@ $('lkGrid').onclick = e => {
   const sb = e.target.closest('.sw'); if (sb) { LK[sb.dataset.k] = +sb.dataset.i; lkApply(); return; }
   const cb = e.target.closest('.ch'); if (!cb) return;
   const it = lkItems[cb.dataset.f + ':' + cb.dataset.id]; if (!it) return;
-  if (it.req && !it.req()) { toast('Rare: ' + it.hint); return; }
+  if (it.req && !it.req()) {
+    if (it.price) {
+      if (S.kupang < it.price) { toast(T_('Pitis tak cukup') + ': ' + it.price + ' Pitis', 3.5); return; }
+      if (!confirm(T_('Beli') + ' ' + it.n + ' ' + it.price + ' Pitis?')) return;
+      S.kupang -= it.price; if (!S.items.includes(it.item)) S.items.push(it.item); save(); updateHUD(); sfx.coin(); toast(it.n + ' ' + T_('dah jadi milik kamu'), 3); renderLookUI(); return;
+    }
+    toast('Rare: ' + it.hint); return;
+  }
   const f = it.field, v = it.id;
   if (f === 'style') { LK.style = v; LK.cv = CB.defaultVariant(v, LK.sex); LK.tunic = null; LK.skirt = null; lkApply(); return; }
   if (f === 'tunic') { LK.tunic = v; LK.tc = -1; } else if (f === 'skirt') LK.skirt = v;
@@ -1434,7 +1441,10 @@ function taskFinish() {
     if (S.mission !== idx) return;
     completeMission(MISSIONS[idx]);
     if (bonus) setTimeout(() => toast(T_('Bonus') + ' +' + bonus + ' Pitis', 3), 400);
-    if (CHOICES[idx] && !S.flags['ch' + idx]) setTimeout(() => showChoice(idx), 1600);
+    if (CHOICES[idx] && !S.flags['ch' + idx]) {
+      if (idx === 1) setTimeout(() => showChoice(idx), 1600); // the one real choice: it changes the Kenduri Besar bonus
+      else { S.kupang += 60; S.flags['ch' + idx] = 'upah'; save(); updateHUD(); setTimeout(() => toast(T_('Upah') + ' +60 Pitis', 3), 900); }
+    }
   }, 0);
 }
 function taskHit(o) {
