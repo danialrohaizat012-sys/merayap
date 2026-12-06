@@ -65,12 +65,32 @@ def acc(i):
     a=oj['accessors'][i]; v=oj['bufferViews'][a['bufferView']]; n={'SCALAR':1,'VEC3':3,'VEC4':4}[a['type']]
     off=obo+v.get('byteOffset',0)+a.get('byteOffset',0); return np.frombuffer(old,np.float32,a['count']*n,off).reshape(a['count'],n).copy()
 oname={i:n.get('name') for i,n in enumerate(oj['nodes'])}
+def qx(a): return np.array([np.sin(a/2),0,0,np.cos(a/2)])
+def qz(a): return np.array([0,0,np.sin(a/2),np.cos(a/2)])
+def qy(a): return np.array([0,np.sin(a/2),0,np.cos(a/2)])
+def qm(p,q):
+    x1,y1,z1,w1=p; x2,y2,z2,w2=q
+    return np.array([w1*x2+x1*w2+y1*z2-z1*y2, w1*y2-x1*z2+y1*w2+z1*x2, w1*z2+x1*y2-y1*x2+z1*w2, w1*w2-x1*x2-y1*y2-z1*z2])
+NK=9
+def cyc(T,f,rot=True):
+    t=np.linspace(0,T,NK+1).astype(np.float32); ph=2*np.pi*t/T
+    return t,np.array([f(p) for p in ph],np.float32)
 anims=[]
-for an in oj['animations']:
-    ch=[]
-    for c in an['channels']:
-        s=an['samplers'][c['sampler']]; ch.append((oname[c['target']['node']],c['target']['path'],acc(s['input']),acc(s['output'])))
-    anims.append((an['name'],ch))
+# Idle: calm breathing, slight head sway, arms hang with a small drift
+t,H1=cyc(4.8,lambda p: qm(qy(.07*np.sin(p)),qz(.02*np.sin(p*2))))
+_,B1=cyc(4.8,lambda p: qm(qx(.012*np.sin(p*2)),qy(.03*np.sin(p))))
+_,AL=cyc(4.8,lambda p: qm(qz(-.03-.02*np.sin(p*2)),qx(.03*np.sin(p))))
+_,AR=cyc(4.8,lambda p: qm(qz(.03+.02*np.sin(p*2)),qx(-.03*np.sin(p))))
+anims.append(('Idle',[('Head','rotation',t,H1),('Body','rotation',t,B1),('ArmLeft','rotation',t,AL),('ArmRight','rotation',t,AR)]))
+# Run: bigger limb swing, arms kept off the hips, forward lean and bounce
+T=.5
+t,LL=cyc(T,lambda p: qx(-.75*np.sin(p))); _,LR=cyc(T,lambda p: qx(.75*np.sin(p)))
+_,AL=cyc(T,lambda p: qm(qz(-.22),qx(.65*np.sin(p)))); _,AR=cyc(T,lambda p: qm(qz(.22),qx(-.65*np.sin(p))))
+_,BD=cyc(T,lambda p: qm(qx(.14),qy(.08*np.sin(p))))
+_,HD=cyc(T,lambda p: qm(qx(-.08),qy(-.06*np.sin(p))))
+pb=np.array([piv['Body']])*H; ph_=np.array([piv['Head']])*H
+_,BT=cyc(T,lambda p: pb[0]+np.array([0,.022*abs(np.sin(p)),0])); _,HT=cyc(T,lambda p: ph_[0]+np.array([0,.022*abs(np.sin(p)),0]))
+anims.append(('Run',[('ArmLeft','rotation',t,AL),('ArmRight','rotation',t,AR),('LegLeft','rotation',t,LL),('LegRight','rotation',t,LR),('Body','rotation',t,BD),('Head','rotation',t,HD),('Body','translation',t,BT.astype(np.float32)),('Head','translation',t,HT.astype(np.float32))]))
 # 5) write glb
 blob=bytearray(); views=[]; accs=[]
 def add(arr,target=None,**kw):
