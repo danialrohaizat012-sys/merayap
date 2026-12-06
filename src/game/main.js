@@ -1081,70 +1081,83 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 // Toko Kopi Téja and Fiora Spa: generic placeholder buildings east of the stadium, until the real designs arrive
 (function () {
   const z = 46;
-  // Toko Kopi Téja, modelled on photos: two-storey shophouse built onto the back (south side) of Stadium Sultan Muhammad IV, facing the z = 70 road. Pink breeze-block upper wall, white lightbox sign, orange fascia,
-  // dark-green glazing with sheer curtains, orange lower panels, glass centre door with a neon sign, potted plants.
-  { const X = 30, W = 10, D = 4, cz = 63.9, fz = cz + D / 2, o = d => fz + d, GR = '#2F3F34', OR = '#E8601C';
-    box(W, 7, D, '#F2EDE4', X, 3.5, cz); box(W + .3, .4, D + .3, '#E6DCCB', X, 7.2, cz);
-    box(W - .2, 3.5, .3, '#D9628F', X, 5.55, o(.1)); // pink breeze-block wall
-    { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(.52, .15, .14), new THREE.MeshStandardMaterial({ color: '#7A1F3D', roughness: .9 }), 14 * 7), m4 = new THREE.Object3D(); let k = 0;
-      for (let r = 0; r < 7; r++) for (let c = 0; c < 14; c++) { m4.position.set(X - 4.55 + c * .7, 3.95 + r * .48, o(.27)); m4.updateMatrix(); im.setMatrixAt(k++, m4.matrix); } city.add(im); }
-    box(W + .2, .35, 1, '#EDA9C0', X, 3.95, o(.4)); // pink ledge
-    box(W + .2, .95, .5, OR, X, 3.2, o(.2)); // orange fascia
-    box(1.5, .9, .6, '#F4F4F2', X + 3.4, 5.2, o(.5)); box(1.1, .6, .06, '#BDBDB8', X + 3.4, 5.2, o(.83), { cast: false }); // AC unit
-    box(7, 1.45, .5, '#FFFFFF', X - .4, 4.9, o(.75)); box(7.3, .1, .6, '#E4E4E0', X - .4, 5.68, o(.78), { cast: false });
-    sign('TOKO KOPI TÉJA', '#FFFFFF', '#6F7F4F', X - .4, 4.95, o(1.04), 6.4, 0);
-    [-2.8, 2.2].forEach(dx => { box(.9, .16, .2, '#1A1A1A', X + dx, 2.8, o(.35), { cast: false }); }); // track lights
-    // shopfront: green frames, glass, sheer curtains, orange lower panels
-    [[-3.1, 3.6], [3.1, 3.6]].forEach(([dx, w]) => { const cx = X + dx; box(w, 2.05, .12, '#BFD6D2', cx, 1.9, o(.1), { cast: false }); box(w, 1.05, .35, OR, cx, .55, o(.2));
-      box(w - .5, 1.9, .06, '#F3EEE3', cx, 1.95, o(.2), { cast: false }); box(.12, 2.1, .16, GR, cx - w / 2, 1.9, o(.15)); box(.12, 2.1, .16, GR, cx + w / 2, 1.9, o(.15)); box(.12, 2.1, .16, GR, cx, 1.9, o(.15)); box(w, .14, .16, GR, cx, 2.95, o(.15)); box(w, .14, .16, GR, cx, 1.1, o(.15)); });
-    box(1.9, 2.7, .12, '#6F7D80', X, 1.5, o(.1), { cast: false }); box(1.9, .9, .16, '#F1F1EE', X, .5, o(.14)); box(.14, 2.9, .2, GR, X - 1, 1.5, o(.15)); box(.14, 2.9, .2, GR, X + 1, 1.5, o(.15)); box(2.1, .14, .2, GR, X, 2.95, o(.15));
-    sign('MULA SEDUH', '#1B1514', '#FF7A45', X, 1.9, o(.2), 1.5, 0);
-    [[X - 4.9, 1], [X + 4.9, 1.15]].forEach(([px, sc]) => { box(.8, .8, .8, '#F4F2EC', px, .4, o(1)); const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(.75 * sc, 0), mat('#2F7A3E')); lf.position.set(px, 1.8, o(1)); lf.scale.y = 1.7; lf.castShadow = true; city.add(lf); });
-    addCol(X, cz, W, D); }
   poi({ name: 'Toko Kopi Téja', kind: 'v', pos: new THREE.Vector3(30, 12, 63.9), r: 11, stamp: 'Toko Kopi Téja', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [30, 67.6] });
   vendorShop({ x: 80, z, w: 12, d: 11, h: 7, color: '#C98FA5', sgn: 'FIORA HOLISTIC WELLNESS SPA', sgnBg: '#FFF7E6', sgnFg: '#8A4A63', face: 1, awning: '#E8C4D2' });
   poi({ name: 'Fiora Holistic Wellness Spa', kind: 'v', pos: new THREE.Vector3(80, 13, z), r: 12, stamp: 'Fiora Spa', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [80, z + 8.5] });
 })();
-// Stadium
+// Stadium Sultan Muhammad IV, modelled on photos: rounded oval bowl, pink / white / red seat blocks, a two-storey pink and white louvred outer wall
+// with a shop row along the ground, a cantilevered pink roof edge with white railing, floodlight masts, a tile-roofed gate on the north side and
+// Toko Kopi Téja built into the south facade.
 (function () {
   const x = 30, z = 51; ex(14, 46, 36, 66);
-  box(22, .2, 14, '#2E8B4A', x, .15, z, { cast: false });
-  const ring = (profile, color) => {
-    const geometry = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 28);
-    const mesh = new THREE.Mesh(geometry, mat(color, { side: THREE.DoubleSide }));
-    mesh.position.set(x, 0, z); mesh.scale.z = .78; mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
+  const OX = 15.5, OZ = 14.0, N = 220, PINK = '#D2336F', WHITE = '#F1EFEC';
+  const rr = (hx, hz, r) => { // rounded rectangle, counter-clockwise, resampled to N evenly spaced points (so rings of different size line up)
+    const dense = [], cs = [[hx - r, hz - r, 0], [-(hx - r), hz - r, 1], [-(hx - r), -(hz - r), 2], [hx - r, -(hz - r), 3]];
+    for (const [cx, cz, q] of cs) for (let k = 0; k <= 10; k++) { const a = (q + k / 10) * Math.PI / 2; dense.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); }
+    dense.push(dense[0]); const cum = [0]; for (let k = 1; k < dense.length; k++) cum.push(cum[k - 1] + Math.hypot(dense[k][0] - dense[k - 1][0], dense[k][1] - dense[k - 1][1]));
+    const L = cum[cum.length - 1], out = []; let k = 1;
+    for (let n = 0; n < N; n++) { const d = n / N * L; while (cum[k] < d) k++; const t = (d - cum[k - 1]) / (cum[k] - cum[k - 1] || 1); out.push({ x: x + dense[k - 1][0] + (dense[k][0] - dense[k - 1][0]) * t, z: z + dense[k - 1][1] + (dense[k][1] - dense[k - 1][1]) * t, s: d }); }
+    out.L = L; return out;
   };
-  // Closed grandstand profiles give the bowl visible depth from the high phone camera.
-  ring([[11.5, 0], [17, 0], [17, 3.6], [16, 4.5], [11.5, .55], [11.5, 0]], '#E9DCB7');
-  for (let tier = 0; tier < 4; tier++) {
-    const r = 11.5 + tier * 1.12, y = .55 + tier * .93;
-    ring([[r, y], [r, y + .85], [r + 1.12, y + .85], [r + 1.12, y], [r, y]], tier % 2 ? '#A72F2C' : '#D64B3E');
-  }
-  ring([[14.8, 4.7], [17.45, 4.7], [17.45, 5.35], [14.8, 5.35], [14.8, 4.7]], '#702B36');
-
+  const wallTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); g.fillStyle = '#F4F4F4'; g.fillRect(0, 0, 64, 64);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) { g.fillStyle = '#6E6E6E'; g.fillRect(c * 32 + 3, r * 16 + 9, 26, 5); g.fillStyle = '#D6D6D6'; g.fillRect(c * 32 + 3, r * 16 + 5, 26, 4); }
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })();
+  // a strip between ring A (height ya) and ring B (height yb); colour per segment; optional louvre uv
+  const strip = (A, ya, B, yb, colAt, tex) => {
+    const pos = [], col = [], uv = [], c = new THREE.Color(), L = A.L;
+    for (let i = 0; i < N; i++) { const j = (i + 1) % N; const col_ = c.set(colAt(i, A[i])); const q = [[A[i], ya], [A[j], ya], [B[j], yb], [B[i], yb]], u0 = A[i].s / 2.2, u1 = (i + 1 === N ? L : A[j].s) / 2.2;
+      [0, 1, 2, 0, 2, 3].forEach(k => { pos.push(q[k][0].x, q[k][1], q[k][0].z); col.push(c.r, c.g, c.b); uv.push(k === 1 || k === 2 ? u1 : u0, q[k][1] / 1.6); }); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, flatShading: true, side: THREE.DoubleSide, map: tex || null })); m.castShadow = m.receiveShadow = true; city.add(m); return m; };
+  // pitch (long axis along x) and its markings
+  box(22.8, .2, 15.2, '#2E8B4A', x, .15, z, { cast: false });
   const paint = (w, d, dx, dz) => box(w, .025, d, '#F6F4D7', x + dx, .27, z + dz, { cast: false });
   for (const edge of [-1, 1]) {
-    paint(20, .11, 0, edge * 6.35);
-    paint(.11, 12.7, edge * 10, 0);
-    paint(.11, 5.6, edge * 7, 0);
+    paint(20, .11, 0, edge * 6.35); paint(.11, 12.7, edge * 10, 0); paint(.11, 5.6, edge * 7, 0);
     for (const side of [-1, 1]) paint(3, .11, edge * 8.5, side * 2.8);
     for (const dz of [-1.6, 1.6]) box(.14, 1.4, .14, '#FFFDF5', x + edge * 10.2, .95, z + dz);
     box(.14, .14, 3.35, '#FFFDF5', x + edge * 10.2, 1.65, z);
   }
   paint(.11, 12.7, 0, 0);
-  const circle = new THREE.Mesh(new THREE.RingGeometry(1.48, 1.58, 20), new THREE.MeshBasicMaterial({ color: '#F6F4D7' }));
-  circle.rotation.x = -Math.PI / 2; circle.position.set(x, .29, z); city.add(circle);
-
-  box(9, 3.2, 1.8, '#C5B59F', x, 1.6, z - 13);
-  box(5.8, 2.45, .18, '#332D3B', x, 1.23, z - 13.94);
-  box(10.4, .36, 2.8, '#A72F2C', x, 3.35, z - 13.25);
-  sign('STADIUM', '#702B36', '#FFF7E6', x, 3.8, z - 14.1, 7.5, Math.PI);
-  [[-14, -10], [14, -10], [-14, 10], [14, 10]].forEach(([dx, dz]) => {
-    box(.6, 14, .6, '#C9C2B6', x + dx, 7, z + dz);
-    box(2.4, 1.2, .6, '#383D49', x + dx, 14, z + dz);
-    box(2.1, .75, .12, '#FFF2CC', x + dx, 14, z + dz + (dz < 0 ? .32 : -.32), { cast: false });
-  });
-  addCol(x, z, 32, 26);
+  const circle = new THREE.Mesh(new THREE.RingGeometry(1.48, 1.58, 20), new THREE.MeshBasicMaterial({ color: '#F6F4D7' })); circle.rotation.x = -Math.PI / 2; circle.position.set(x, .29, z); city.add(circle);
+  // seat tiers: pink, white, red and blue-grey blocks, deeper along the long sides than at the ends
+  const SEAT = ['#D6336C', '#F2F0EE', '#B31F4D', '#9AA8C2', '#E8548A', '#F2F0EE', '#C42A58', '#B7C0D6'], blk = i => SEAT[Math.floor(i / (N / 16)) % 8];
+  const T = 7, tier = k => rr(11.4 + (15 - 11.4) * k / T, 7.6 + (13.4 - 7.6) * k / T, 3 + (8.4 - 3) * k / T), ty = k => .3 + k * .72;
+  for (let k = 0; k < T; k++) { const A = tier(k), B = tier(k + 1); strip(A, ty(k), A, ty(k) + .72, (i) => new THREE.Color(blk(i)).multiplyScalar(.82)); strip(A, ty(k) + .72, B, ty(k) + .72, (i) => blk(i)); }
+  // outer wall: ground-floor shutters, pink ledge, louvred upper wall, cantilevered roof edge
+  const W0 = rr(OX, OZ, 8.4), W1 = rr(OX + .35, OZ + .35, 8.6), W2 = rr(OX + .6, OZ + .6, 8.8);
+  const inTeja = p => p.z > z + OZ - 2 && Math.abs(p.x - x) < 5.8;
+  strip(W0, 0, W0, 3, (i, p) => inTeja(p) ? '#EDE6DA' : (Math.floor(p.s / 2.2) % 2 ? '#8A1F45' : '#DCDCD6'));
+  strip(W0, 3, W1, 3, () => '#CC4C88'); strip(W1, 3, W1, 3.5, () => '#CC4C88'); strip(W1, 3.5, W0, 3.5, () => '#CC4C88');
+  strip(W0, 3.5, W0, 6.4, (i, p) => inTeja(p) ? PINK : (Math.floor(p.s / 4.4) % 2 ? WHITE : PINK), wallTex);
+  strip(W0, 6.4, W2, 6.4, () => '#B72763'); strip(W2, 6.4, W2, 7, () => '#D0407F'); strip(W2, 7, W0, 7, () => '#E7A1C3');
+  { const rl = new THREE.InstancedMesh(new THREE.BoxGeometry(.12, 1, .12), mat('#F3F1EA'), N / 2), o = new THREE.Object3D(); for (let i = 0; i < N; i += 2) { o.position.set(W2[i].x, 7.5, W2[i].z); o.updateMatrix(); rl.setMatrixAt(i / 2, o.matrix); } city.add(rl);
+    strip(W2, 7.95, W2, 8.05, () => '#F3F1EA'); }
+  // light masts and the white roof over the east stand
+  [[-12.3, -9.4], [12.3, -9.4], [-12.3, 9.4], [12.3, 9.4]].forEach(([dx, dz]) => { box(.5, 16, .5, '#C9C2B6', x + dx, 8, z + dz); box(2.6, 1.3, .6, '#383D49', x + dx, 16.3, z + dz); box(2.3, .85, .12, '#FFF2CC', x + dx, 16.3, z + dz + (dz < 0 ? .34 : -.34), { cast: false }); });
+  box(4.2, .3, 13, '#F4F3EF', x + 13.1, 6.1, z, { cast: false }); [-5.5, 0, 5.5].forEach(dz => box(.25, 3.4, .25, '#E8E4DA', x + 11.4, 4.4, z + dz));
+  // north gate: twin tile-roofed pavilions with a yellow portal between them, and the name board
+  { const gz = z - OZ - .5; box(4.6, 2.8, .5, '#2B2430', x, 1.4, gz + .3); box(5.4, .5, .7, '#E3B93F', x, 3.0, gz + .25); [-1, 1].forEach(sd => { const px = x + sd * 4.6;
+      box(3.6, 2.9, 2.4, '#E3B93F', px, 1.45, gz + .5); box(3.9, .3, 2.7, '#B8872B', px, 2.95, gz + .5, { cast: false });
+      const rf = new THREE.Mesh(new THREE.ConeGeometry(3.1, 1.9, 4), mat('#C0603D')); rf.rotation.y = Math.PI / 4; rf.position.set(px, 4, gz + .5); rf.castShadow = true; city.add(rf);
+      const rf2 = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1, 4), mat('#A94E30')); rf2.rotation.y = Math.PI / 4; rf2.position.set(px, 5.4, gz + .5); city.add(rf2);
+      box(1.6, 2.1, .1, '#3B2A2A', px, 1.1, gz - .72, { cast: false }); });
+    sign('STADIUM SULTAN MUHAMMAD IV', '#3A1F2B', '#F3CB57', x, 8.7, gz - .1, 12, Math.PI); }
+  sign('KEDAI BULAT STADIUM', '#141414', '#F5F5F0', x - OX - .45, 3.9, z, 5.2, -Math.PI / 2);
+  // Toko Kopi Téja: the shopfront in the south facade (the pink louvred wall above is the stadium itself)
+  { const X = x, W = 10, fz = z + OZ, o = d => fz + d, GR = '#2F3F34', OR = '#E8601C';
+    box(W + .2, .95, .6, OR, X, 3.25, o(.3)); // orange fascia
+    box(1.5, .9, .6, '#F4F4F2', X + 3.4, 4.9, o(.4)); box(1.1, .6, .06, '#BDBDB8', X + 3.4, 4.9, o(.72), { cast: false }); // AC unit
+    box(7, 1.45, .5, '#FFFFFF', X - .4, 4.75, o(.9)); box(7.3, .1, .6, '#E4E4E0', X - .4, 5.53, o(.95), { cast: false });
+    sign('TOKO KOPI TÉJA', '#FFFFFF', '#6F7F4F', X - .4, 4.8, o(1.17), 6.4, 0);
+    [-2.8, 2.2].forEach(dx => box(.9, .16, .2, '#1A1A1A', X + dx, 2.75, o(.55), { cast: false })); // track lights
+    [[-3.1, 3.6], [3.1, 3.6]].forEach(([dx, w]) => { const cx = X + dx; box(w, 2.05, .12, '#BFD6D2', cx, 1.9, o(.1), { cast: false }); box(w, 1.05, .35, OR, cx, .55, o(.2));
+      box(w - .5, 1.9, .06, '#F3EEE3', cx, 1.95, o(.2), { cast: false }); [-w / 2, 0, w / 2].forEach(ox => box(.12, 2.1, .16, GR, cx + ox, 1.9, o(.15))); box(w, .14, .16, GR, cx, 2.95, o(.15)); box(w, .14, .16, GR, cx, 1.1, o(.15)); });
+    box(1.9, 2.7, .12, '#6F7D80', X, 1.5, o(.1), { cast: false }); box(1.9, .9, .16, '#F1F1EE', X, .5, o(.14)); box(.14, 2.9, .2, GR, X - 1, 1.5, o(.15)); box(.14, 2.9, .2, GR, X + 1, 1.5, o(.15)); box(2.1, .14, .2, GR, X, 2.95, o(.15));
+    sign('MULA SEDUH', '#1B1514', '#FF7A45', X, 1.9, o(.2), 1.5, 0);
+    [[X - 4.9, 1], [X + 4.9, 1.15]].forEach(([px, sc]) => { box(.8, .8, .8, '#F4F2EC', px, .4, o(.75)); const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(.75 * sc, 0), mat('#2F7A3E')); lf.position.set(px, 1.8, o(.75)); lf.scale.y = 1.7; lf.castShadow = true; city.add(lf); }); }
+  // colliders: a cross that follows the rounded corners closely enough
+  addCol(x, z, 2 * OX - 5.2, 2 * OZ); addCol(x, z, 2 * OX, 2 * OZ - 5.2); addCol(x, z + OZ + .45, 10, .9);
   poi({ name: 'Stadium', kind: 'l', pos: new THREE.Vector3(x, 18, z), r: 18, stamp: 'Stadium', sub: 'Acara minggu ini', game: 'penalties', mg: 'Sepakan Penalti', desc: 'Lima sepakan. Skor terbaik masuk papan kedudukan minggu ini.', at: [x, z - 16], isEvent: true });
 })();
 // Mos Kart circuit, laid out from the club's concept plan (V2, 2 Dis 2026): start straight at the bottom, a small inner hairpin,
@@ -3687,7 +3700,8 @@ requestAnimationFrame(tick);
   const roadBoxes = []; city.traverse(m => { if (m.isMesh && m.material === roadM) { const bb = new THREE.Box3().setFromObject(m); if (bb.max.y < 1) roadBoxes.push(bb); } });
   const onRoad = ([x, z], m) => roadBoxes.some(bb => x > bb.min.x - m && x < bb.max.x + m && z > bb.min.z - m && z < bb.max.z + m);
   const inKart = ([x, z]) => x > 94 && x < 194 && z > 2 && z < 64;
-  const clash = (pt, m, rm) => { const [x, z] = pt; return bigCols.some(c => x > c[0] - m && x < c[1] + m && z > c[2] - m && z < c[3] + m) || onRoad(pt, rm) || (!inKart(pt) && isEx(x, z)); };
+  const hitCol = ([x, z]) => colliders.some(c => !(c[1] - c[0] < 1.6 && c[3] - c[2] < 1.6 && Math.abs((c[0] + c[1]) / 2 - x) < .8 && Math.abs((c[2] + c[3]) / 2 - z) < .8) && x > c[0] - .5 && x < c[1] + .5 && z > c[2] - .5 && z < c[3] + .5); // any solid object, not just the big ones (a tree's own 1.4 box excepted)
+  const clash = (pt, m, rm) => { const [x, z] = pt; return bigCols.some(c => x > c[0] - m && x < c[1] + m && z > c[2] - m && z < c[3] + m) || onRoad(pt, rm) || (!inKart(pt) && isEx(x, z)) || hitCol(pt); };
   for (let i = treePts.length - 1; i >= 0; i--) if (clash(treePts[i], 4.8, 5.4)) { const [tx, tz] = treePts[i]; const ci = colliders.findIndex(c => Math.abs(c[0] - (tx - .7)) < .01 && Math.abs(c[2] - (tz - .7)) < .01); if (ci >= 0) colliders.splice(ci, 1); treePts.splice(i, 1); }
   for (let i = palmPts.length - 1; i >= 0; i--) if (clash(palmPts[i], 3, 2.6)) palmPts.splice(i, 1);
   // replant: fill open grass with fresh trees that pass the same checks (keeps the town green after the clean-up)

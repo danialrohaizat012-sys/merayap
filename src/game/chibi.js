@@ -19,7 +19,8 @@ export const VARIANTS = { // [id, label, sex]: numbered looks, not named people
     ['ma', 'Rupa 1', 'l'], ['mb', 'Rupa 2', 'l'], ['mc', 'Rupa 3', 'l'], ['md', 'Rupa 4', 'l'], ['me', 'Rupa 5', 'l'], ['mf', 'Rupa 6', 'l']],
   kk: [['Rogue', 'Rupa 1', 'p'], ['Mage', 'Rupa 2'], ['Rogue_Hooded', 'Rupa 3'], ['Knight', 'Rupa 4', 'l'], ['Barbarian', 'Rupa 5', 'l']],
 };
-export const CHIBI_SCALE = { kn: 3.6, kk: 3.4 }; // model height is normalised to ~1.45 m first, then x this
+export const CHAR_K = .7; // people were taller than the cars; this brings them to a believable size against roads, doors and cars
+export const CHIBI_SCALE = { kn: 3.6 * CHAR_K, kk: 3.4 * CHAR_K }; // model height is normalised to ~1.45 m first, then x this
 export const defaultVariant = (style, sex) => style === 'kn' ? (sex === 'p' ? 'fa' : 'ma') : (sex === 'p' ? 'Rogue' : 'Knight');
 
 const M = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: .8, metalness: 0, flatShading: true }, o));
