@@ -37,6 +37,7 @@ const CSS = `
 #mgame .sbins button b{display:block;font-size:34px;line-height:1.1}
 #mgame .scard{position:absolute;left:50%;width:min(76vw,260px);margin-left:calc(min(76vw,260px)/-2);padding:12px;border-radius:20px;background:#FFC93C;color:#302539;text-align:center;font:800 22px/1.15 "Baloo 2",sans-serif;box-shadow:0 6px 0 rgba(0,0,0,.28)}
 #mgame .scard b{display:block;font-size:44px}
+#mgame .mg-hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);z-index:3;border:0;border-radius:999px;padding:10px 20px;background:#FFC93C;color:#302539;font:800 17px/1 "Baloo 2",sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.28);cursor:pointer}#mgame .mg-hint.on{background:#FFF7E6}
 #mgame .shake{animation:mgshake .3s}
 @keyframes mgshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 `;
@@ -115,18 +116,19 @@ const GAMES = {
   },
 
   litar: {
-    title: 'Bazar Tok Guru', intro: 'Ketik kepingan wayar untuk memutarnya. Sambungkan kuasa dari penjana di bawah ke semua 3 lampu gerai di atas!', time: 70,
+    title: 'Bazar Tok Guru', intro: 'Ketik kepingan wayar untuk memutarnya. Sambungkan kuasa dari penjana di bawah ke semua 3 lampu gerai di atas! Buntu? Ketik Hint untuk nampak bayang laluan, tapi bonus Pitis hilang.', time: 70,
     start(ctx) {
       const { stage, hud, win, lose } = ctx; const cv = document.createElement('canvas'); stage.append(cv); const c = cv.getContext('2d');
       const COLS = 5, ROWS = 6, N = 1, E = 2, S = 4, Wd = 8, DIRS = [[N, 0, -1, S], [E, 1, 0, Wd], [S, 0, 1, N], [Wd, -1, 0, E]];
       const rot = m => ((m << 1) & 15) | (m & 8 ? 1 : 0);
-      let grid, lamps, src, left = 70, dead = false, W = 0, H = 0, lit = new Set(), moves = 0;
+      let grid, lamps, src, left = 70, dead = false, W = 0, H = 0, lit = new Set(), moves = 0, sol = [], onPath = [], hintOn = false, usedHint = false;
       function gen() {
         src = { r: ROWS - 1, c: 2 }; const seen = new Set([src.r * COLS + src.c]), parent = {}, stack = [src];
         while (stack.length) { const cur = stack[stack.length - 1]; const nb = DIRS.map(d => ({ r: cur.r + d[2], c: cur.c + d[1] })).filter(p => p.r >= 0 && p.r < ROWS && p.c >= 0 && p.c < COLS && !seen.has(p.r * COLS + p.c)); if (!nb.length) { stack.pop(); continue; } const nx = pick(nb); seen.add(nx.r * COLS + nx.c); parent[nx.r * COLS + nx.c] = cur.r * COLS + cur.c; stack.push(nx); }
         const cols = [0, 1, 2, 3, 4].sort(() => Math.random() - .5).slice(0, 3); lamps = cols.map(cc => ({ r: 0, c: cc }));
         const mask = new Array(ROWS * COLS).fill(0), link = (a, b) => { const ar = (a / COLS) | 0, ac = a % COLS, br = (b / COLS) | 0, bc = b % COLS; for (const d of DIRS) if (ar + d[2] === br && ac + d[1] === bc) { mask[a] |= d[0]; mask[b] |= d[3]; } };
         for (const l of lamps) { let k = l.r * COLS + l.c; while (k !== src.r * COLS + src.c) { link(k, parent[k]); k = parent[k]; } }
+        onPath = mask.map(m => m !== 0); sol = mask.slice(); // remembered for the hint silhouette
         for (let i = 0; i < mask.length; i++) if (!mask[i]) { const r = Math.random(); mask[i] = r < .3 ? N | S : r < .65 ? N | E : r < .85 ? N | E | S : N; }
         grid = mask.slice();
         const solved = () => lamps.every(l => calc().has(l.r * COLS + l.c));
@@ -138,13 +140,15 @@ const GAMES = {
         return s;
       }
       gen(); lit = calc();
+      const hb = document.createElement('button'); hb.className = 'mg-hint'; hb.textContent = '💡 Hint'; stage.append(hb);
+      hb.onclick = () => { hintOn = !hintOn; if (hintOn) usedHint = true; hb.classList.toggle('on', hintOn); hb.textContent = hintOn ? '💡 Sorok hint' : '💡 Hint'; };
       const fit = () => { W = cv.width = stage.clientWidth; H = cv.height = stage.clientHeight; }; fit();
       const geom = () => { const cs = Math.min((W - 24) / COLS, (H - 24) / ROWS), ox = (W - cs * COLS) / 2, oy = (H - cs * ROWS) / 2; return { cs, ox, oy }; };
       cv.onpointerdown = e => {
         if (dead) return; const r = cv.getBoundingClientRect(), g = geom(), x = e.clientX - r.left, y = e.clientY - r.top, cc = Math.floor((x - g.ox) / g.cs), rr = Math.floor((y - g.oy) / g.cs);
         if (cc < 0 || cc >= COLS || rr < 0 || rr >= ROWS || (rr === src.r && cc === src.c)) return;
         const k = rr * COLS + cc; grid[k] = rot(grid[k]); moves++; buzz(10); lit = calc();
-        if (lamps.every(l => lit.has(l.r * COLS + l.c))) { dead = true; setTimeout(() => win(left > 25 ? 40 : 0), 500); }
+        if (lamps.every(l => lit.has(l.r * COLS + l.c))) { dead = true; setTimeout(() => win(left > 25 && !usedHint ? 40 : 0), 500); }
       };
       const loop = dt => {
         if (dead && !lamps.every(l => lit.has(l.r * COLS + l.c))) return; if (!dead) left -= dt; fit(); const g = geom();
@@ -152,6 +156,7 @@ const GAMES = {
         for (let r = 0; r < ROWS; r++) for (let cc = 0; cc < COLS; cc++) {
           const k = r * COLS + cc, x = g.ox + cc * g.cs, y = g.oy + r * g.cs, m = grid[k], on = lit.has(k), mx = x + g.cs / 2, my = y + g.cs / 2;
           c.fillStyle = 'rgba(255,255,255,.07)'; c.beginPath(); if (c.roundRect) c.roundRect(x + 3, y + 3, g.cs - 6, g.cs - 6, 12); else c.rect(x + 3, y + 3, g.cs - 6, g.cs - 6); c.fill();
+          if (hintOn && onPath[k]) { c.lineCap = 'round'; c.lineWidth = Math.max(7, g.cs * .13) + 12; c.strokeStyle = 'rgba(255,247,230,.5)'; for (const d of DIRS) if (sol[k] & d[0]) { c.beginPath(); c.moveTo(mx, my); c.lineTo(mx + d[1] * g.cs / 2, my + d[2] * g.cs / 2); c.stroke(); } c.fillStyle = 'rgba(255,247,230,.5)'; c.beginPath(); c.arc(mx, my, c.lineWidth * .5, 0, 7); c.fill(); }
           c.lineCap = 'round'; c.lineWidth = Math.max(7, g.cs * .13); c.strokeStyle = on ? '#FFC93C' : '#8A93B8'; if (on) { c.shadowColor = '#FFC93C'; c.shadowBlur = 14; }
           for (const d of DIRS) if (m & d[0]) { c.beginPath(); c.moveTo(mx, my); c.lineTo(mx + d[1] * g.cs / 2, my + d[2] * g.cs / 2); c.stroke(); } c.shadowBlur = 0;
           c.fillStyle = on ? '#FFC93C' : '#8A93B8'; c.beginPath(); c.arc(mx, my, c.lineWidth * .6, 0, 7); c.fill();
