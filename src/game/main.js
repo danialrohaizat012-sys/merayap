@@ -763,14 +763,15 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 // a long diagonal, a deep U and a big sweeping left side. Plan pixels are mapped to world units; tracing is approximate (plan has no scale).
 const karts = []; let kartPath = null;
 // Advertising bays on the outer verges, away from the bends and the entry road.
-const kartAdBays = [[135, 14], [147, 12], [105, 66], [158, 66]];
+const kartAdBays = [[118, 5], [134, 5], [108, 61], [146, 62]];
 (function () {
-  const S = .12, OX = 100, OZ = 8, PX0 = 105, PY0 = 320, tw = p => new THREE.Vector3(OX + (p[0] - PX0) * S, 0, OZ + (p[1] - PY0) * S);
+  const S = .105, OX = 100, OZ = 8, PX0 = 105, PY0 = 320, tw = p => new THREE.Vector3(OX + (p[0] - PX0) * S, 0, OZ + (p[1] - PY0) * S);
   const ctrl = [[322, 718], [400, 718], [470, 716], [488, 690], [488, 600], [500, 556], [520, 542], [543, 556], [555, 600], [555, 690], [562, 725], [580, 736], [598, 722], [612, 660], [624, 580], [624, 535], [608, 516], [560, 495], [470, 452], [390, 418], [348, 402], [328, 410], [322, 440], [322, 540], [312, 582], [282, 600], [250, 582], [238, 540], [236, 420], [236, 355], [222, 332], [190, 330], [150, 350], [120, 395], [114, 470], [114, 600], [120, 670], [150, 725], [200, 752], [250, 766], [282, 750], [300, 728]].map(tw);
   const curve = new THREE.CatmullRomCurve3(ctrl, true, 'catmullrom', .5), N = Math.round(curve.getLength() / .55), pts = curve.getSpacedPoints(N), tan = pts.map((_, i) => curve.getTangentAt(i / N));
   kartPath = { pts, tan, N, ds: curve.getLength() / N, W2: 2.5, len: curve.getLength(), at: u => { const t = ((u % 1) + 1) % 1; return { p: curve.getPointAt(t), d: curve.getTangentAt(t) }; } };
-  ex(94, 174, 2, 70);
-  box(78, .25, 66, '#8FBF5A', 135, .1, 36, { cast: false }); box(80, .3, 1, '#3B2A1C', 135, .15, 69, { cast: false }); // lawn pad
+  ex(94, 164, 2, 70);
+  box(62, .25, 58, '#8FBF5A', 128, .1, 32, { cast: false }); box(64, .3, 1, '#3B2A1C', 128, .15, 61, { cast: false }); // lawn pad, fitted to the circuit
+  for (let x = 98; x <= 158; x += 3) box(.2, .5, .2, '#E8E2D0', x, .35, 3.2, { cast: false }); // low fence post line along the back edge
   // ribbons: asphalt, blue/yellow kerbs, white edge lines
   const ribbon = (o0, o1, y, colorAt, base) => {
     const pos = [], col = [], idx = []; const c = new THREE.Color();
@@ -790,13 +791,13 @@ const kartAdBays = [[135, 14], [147, 12], [105, 66], [158, 66]];
   sign('MOS KART CLUB', '#1A1B3A', '#FFC93C', pv.x, 6.4, pv.z + 2.6, 10); addCol(pv.x, pv.z, 15, 5);
   // trees and palms around the track, never on it
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let n = 0, k = 0; n < 200 && k < 34; n++) { const x = 98 + rnd() * 72, z = 6 + rnd() * 62; if (kartAdBays.some(([ax, az]) => Math.abs(x - ax) < 6 && Math.abs(z - az) < 4) || pts.some(p => Math.hypot(p.x - x, p.z - z) < 5.2) || Math.hypot(x - pv.x, z - pv.z) < 11 || Math.hypot(x - st.x, z - st.z) < 8) continue; (k % 3 ? tree : palm)(x, z); k++; }
+  for (let n = 0, k = 0; n < 200 && k < 26; n++) { const x = 98 + rnd() * 60, z = 4 + rnd() * 56; if (kartAdBays.some(([ax, az]) => Math.abs(x - ax) < 6 && Math.abs(z - az) < 4) || pts.some(p => Math.hypot(p.x - x, p.z - z) < 5.2) || Math.hypot(x - pv.x, z - pv.z) < 11 || Math.hypot(x - st.x, z - st.z) < 8) continue; (k % 3 ? tree : palm)(x, z); k++; }
   // karts on the grid and a few racing the lap
   ['#E03E36', '#1FA5A0', '#8E5BD6', '#FFC93C'].forEach((c, i) => { const k = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, .7, 1.3), mat(c)); b.position.y = .55; k.add(b); const s = new THREE.Mesh(new THREE.BoxGeometry(.7, .7, .7), mat('#1A1B3A')); s.position.set(-.2, 1.1, 0); k.add(s); k.traverse(o => o.castShadow = true); k.userData = { t: i * .23, sp: .02 + i * .0025 }; city.add(k); karts.push(k); });
   // gate and the road from the town side
-  road(90, 56, 124, 56, 6); sign('LITAR MOS KART →', '#1A1B3A', '#FFC93C', 96, 5.2, 50, 10);
-  const x = 72, z = 51; box(8, 3.6, 4, '#FFC93C', x, 1.8, z); sign('KAUNTER LUMBA', '#1A1B3A', '#FFC93C', x, 4.6, z + 2.1, 8); addCol(x, z, 8, 4);
-  poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'kart', mg: 'Lumba Kart', desc: 'Lumba 3 pusingan lawan 3 kart di litar Mos Kart. Condongkan telefon untuk pusing stereng dan kutip kuasa: Sambal Pedas, Kulit Pisang dan Wau Pemburu.', at: [x, z - 17] });
+  road(88, 64.5, 122, 64.5, 5); sign('LITAR MOS KART →', '#1A1B3A', '#FFC93C', 96, 5.2, 59.5, 10);
+  const x = 92, z = 58; box(8, 3.6, 4, '#FFC93C', x, 1.8, z); sign('KAUNTER LUMBA', '#1A1B3A', '#FFC93C', x, 4.6, z + 2.1, 8); addCol(x, z, 8, 4);
+  poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'kart', mg: 'Lumba Kart', desc: 'Lumba 3 pusingan lawan 3 kart di litar Mos Kart. Condongkan telefon untuk pusing stereng dan kutip kuasa: Sambal Pedas, Kulit Pisang dan Wau Pemburu.', at: [x, z + 5] });
 })();
 // JPJ Kota Bharu: licence test centre. Generic civic building, no official logo or insignia.
 (function () {
@@ -837,7 +838,7 @@ const kartAdBays = [[135, 14], [147, 12], [105, 66], [158, 66]];
 (function () {
   const x = -10, z = 15; ex(-26, 6, 3, 29);
   box(24, 9, 10, '#EEF3F2', x, 4.5, z); box(24.3, 1, 10.3, '#1FA5A0', x, 2.2, z, { cast: false }); box(24.3, 1, 10.3, '#1FA5A0', x, 7.2, z, { cast: false });
-  box(8, 15, 8, '#E4ECEB', x, 7.5, z - 1); box(8.5, 1, 8.5, '#1FA5A0', x, 15.5, z - 1);
+  box(8, 12, 7, '#E4ECEB', x, 6, z - 2); box(8.5, 1, 7.5, '#1FA5A0', x, 12.5, z - 2);
   for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) if (c !== 2 && c !== 3) box(1.5, 1.4, .1, '#BFE7EE', x - 9.2 + c * 3.7, 3.8 + r * 3.1, z + 5.1, { cast: false });
   box(10, .6, 5, '#1FA5A0', x, 5.2, z + 7.4); [-4.5, 4.5].forEach(dx => box(.4, 5, .4, '#F4F1E8', x + dx, 2.5, z + 9.6, { cast: false }));
   const hs = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: signTex('H', '#2F7DD8', '#FFFFFF', 256, 256), transparent: true })); hs.position.set(x, 11.5, z + 3.05); city.add(hs);
