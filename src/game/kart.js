@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { sfx } from './sfx.js';
 
-const LAPS = 3, VMAX = 27, ITEMS = { boost: ['Sambal Pedas', '#E03E36', 'Pecut!'], banana: ['Kulit Pisang', '#FFC93C', 'Letak di belakang'], wau: ['Wau Pemburu', '#8E5BD6', 'Hentam kart depan'] };
+const LAPS = 3, VMAX = 20, ITEMS = { boost: ['Sambal Pedas', '#E03E36', 'Pecut!'], banana: ['Kulit Pisang', '#FFC93C', 'Letak di belakang'], wau: ['Wau Pemburu', '#8E5BD6', 'Hentam kart depan'] };
 function formatTime(seconds) {
   const tenths = Math.round(seconds * 10);
   return Math.floor(tenths / 600) + ':' + ((tenths % 600) / 10).toFixed(1).padStart(4, '0');
@@ -57,13 +57,13 @@ export function startRace(env) {
     const r = { id: spec.id, name: spec.name, k, isPlayer: !!spec.isPlayer, remote: !!spec.remote, skill: spec.skill || .9, x: a.x, z: a.z, h: a.h, v: 0, idx: gridIdx, lat: gridLat, prog: gridIdx - N, lap: -1, last: gridIdx, spin: 0, boost: 0, item: null, itemT: 5 + Math.random() * 8, lapT: [], finished: false, finT: 0, rig: null, wrong: 0, lt: gridLat, tx: a.x, tz: a.z, th: a.h, tv: 0, tprog: gridIdx - N, look: spec.look };
     racers.push(r); return r;
   };
-  const gridStart = N - 7, slots = [[gridStart, -1.2], [gridStart + 3, 1.2], [gridStart - 3, -1.2], [gridStart, 1.2]];
+  const gridStart = N - 7, slots = [[gridStart, -1.8], [gridStart + 5, 1.8], [gridStart - 5, -1.8], [gridStart, 1.8]];
   if (net) net.players.forEach((pl, i) => { const mine = pl.id === net.id, r = mk({ id: pl.id, name: mine ? 'Kau' : pl.nick, color: pl.color, num: 7 + i * 4, isPlayer: mine, remote: !mine && (!pl.bot || !net.isHost), skill: BOTS[i % 3].skill, look: pl.look }, slots[i][0], slots[i][1]); if (mine) me = r; });
   else { me = mk({ id: 'me', name: 'Kau', color: '#E03E36', num: 7, isPlayer: true, look: env.look }, slots[0][0], slots[0][1]); BOTS.forEach((b, i) => mk({ id: 'bot' + (i + 1), name: b.n, color: b.c, num: 11 + i * 4, skill: b.skill, look: env.botLooks[i % env.botLooks.length] }, slots[i + 1][0], slots[i + 1][1])); }
   Promise.all(racers.map((r, i) => env.buildDriver(r.look || env.botLooks[i % env.botLooks.length], r.isPlayer).then(d => { if (!d) return; d.root.position.set(-.3, -.1, 0); d.root.rotation.y = Math.PI / 2; d.root.scale.multiplyScalar(1.1); r.k.add(d.root); r.rig = d.rig; }).catch(() => {})));
 
   // ---- item boxes, hazards, missiles
-  const boxes = []; [N * .08, N * .3, N * .55, N * .8].forEach(i0 => [-1.5, 0, 1.5].forEach(l => { const m = boxMesh(), a = at(i0, l); m.position.set(a.x, 1.2, a.z); group.add(m); boxes.push({ m, i: i0, lat: l, t: 0 }); }));
+  const boxes = []; [N * .08, N * .3, N * .55, N * .8].forEach(i0 => [-2.4, 0, 2.4].forEach(l => { const m = boxMesh(), a = at(i0, l); m.position.set(a.x, 1.2, a.z); group.add(m); boxes.push({ m, i: i0, lat: l, t: 0 }); }));
   const hazards = [], missiles = [];
 
   // ---- network (optional): everyone simulates their own kart and shares its state about eight times a second; the host also drives the robots
@@ -141,13 +141,13 @@ export function startRace(env) {
     if (useMotion) { phiS += (phi - phiS) * Math.min(1, dt * 12); const dz = .07, full = .42, x = Math.abs(phiS) < dz ? 0 : Math.min(1, (Math.abs(phiS) - dz) / (full - dz)); s = Math.sign(phiS) * Math.pow(x, 1.3); } // 4 to 24 degrees of tilt, eased, with a smoothed signal
     if (touchL || keys['a'] || keys['arrowleft']) s -= 1; if (touchR || keys['d'] || keys['arrowright']) s += 1; s = Math.max(-1, Math.min(1, s));
     steerIn += (s - steerIn) * Math.min(1, dt * 9);
-    const onTrack = Math.abs(r.lat) < W2 + .75, vmax = (onTrack ? VMAX : 11) + (r.boost > 0 ? 14 : 0);
+    const onTrack = Math.abs(r.lat) < W2 + .75, vmax = (onTrack ? VMAX : 8) + (r.boost > 0 ? 9 : 0);
     if (r.spin > 0) { r.spin -= dt; r.h += dt * 6; r.v *= 1 - dt * 1.4; }
     else {
-      if (started) { if (brake) r.v -= 34 * dt; else r.v += (r.v < vmax ? 15 + (r.boost > 0 ? 25 : 0) : -12) * dt; }
-      r.v = Math.max(0, r.v); if (!onTrack && r.v > vmax) r.v -= 20 * dt;
-      { const ix = ((r.idx % N) + N) % N, kk = Math.max(curv[ix], curv[(ix + 8) % N], curv[(ix + 16) % N]), cap = (VMAX + 1) / (1 + kk * 5.2); if (r.boost <= 0 && r.v > cap) r.v -= Math.min(r.v - cap, 16 * dt); } // gentle auto-brake before tight corners
-      const turn = 3.1 * steerIn * Math.min(1, r.v / 6) * Math.max(.35, 1.15 - r.v / 38); r.h += turn * dt; r.v -= Math.abs(steerIn) * r.v * .18 * dt;
+      if (started) { if (brake) r.v -= 26 * dt; else r.v += (r.v < vmax ? 11 + (r.boost > 0 ? 16 : 0) : -9) * dt; }
+      r.v = Math.max(0, r.v); if (!onTrack && r.v > vmax) r.v -= 14 * dt;
+      { const ix = ((r.idx % N) + N) % N, kk = Math.max(curv[ix], curv[(ix + 8) % N], curv[(ix + 16) % N]), cap = (VMAX + 1) / (1 + kk * 5.2); if (r.boost <= 0 && r.v > cap) r.v -= Math.min(r.v - cap, 12 * dt); } // gentle auto-brake before tight corners
+      const turn = 3.1 * steerIn * Math.min(1, r.v / 6) * Math.max(.45, 1.15 - r.v / 40); r.h += turn * dt; r.v -= Math.abs(steerIn) * r.v * .18 * dt;
     }
     r.x += Math.cos(r.h) * r.v * dt; r.z += Math.sin(r.h) * r.v * dt;
   }
@@ -165,9 +165,9 @@ export function startRace(env) {
   }
   function stepBot(r, dt) {
     const i = Math.round(r.prog), k = Math.max(curv[((i % N) + N) % N], curv[(((i + 6) % N) + N) % N]);
-    let vt = VMAX * r.skill / (1 + k * 7.5); const diff = r.prog - me.prog; vt *= diff > N * .06 ? .93 : diff < -N * .05 ? 1.07 : 1; if (r.boost > 0) vt += 12;
-    if (r.spin > 0) { r.spin -= dt; r.v *= 1 - dt * 1.4; r.h += dt * 6; } else r.v += Math.max(-24 * dt, Math.min(14 * dt, vt - r.v));
-    if (!started) r.v = 0; r.prog += r.v / path.ds * dt * (r.spin > 0 ? 0 : 1); r.lt += (Math.sin(raceT * .4 + r.skill * 9) * 1.6 - r.lt) * dt * .8; r.lat += (r.lt - r.lat) * Math.min(1, dt * 2);
+    let vt = VMAX * r.skill / (1 + k * 7.5); const diff = r.prog - me.prog; vt *= diff > N * .06 ? .93 : diff < -N * .05 ? 1.07 : 1; if (r.boost > 0) vt += 8;
+    if (r.spin > 0) { r.spin -= dt; r.v *= 1 - dt * 1.4; r.h += dt * 6; } else r.v += Math.max(-18 * dt, Math.min(10 * dt, vt - r.v));
+    if (!started) r.v = 0; r.prog += r.v / path.ds * dt * (r.spin > 0 ? 0 : 1); r.lt += (Math.sin(raceT * .4 + r.skill * 9) * 2.4 - r.lt) * dt * .8; r.lat += (r.lt - r.lat) * Math.min(1, dt * 2);
     const a = at(r.prog, r.lat); r.x = a.x; r.z = a.z; if (r.spin <= 0) r.h = a.h; r.idx = ((Math.round(r.prog) % N) + N) % N; r.lap = Math.floor(r.prog / N);
     r.itemT -= dt; if (r.itemT <= 0) { r.itemT = 8 + Math.random() * 8; if (!r.item) giveItem(r); else { const it = r.item; if (it !== 'boost' || Math.random() < .8) useItem(r); } }
   }
@@ -197,7 +197,7 @@ export function startRace(env) {
     clook.set(me.x + cf.x * 6, 1.4, me.z + cf.z * 6); cam.lookAt(clook); fovT = me.boost > 0 ? 74 : 58 + me.v * .12; cam.fov += (fovT - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
     env.onFrame && env.onFrame(me);
     // hud
-    const rk = rankOf(me); $('rPos').textContent = rk + '/' + racers.length; $('rLap').textContent = 'Pusingan ' + Math.min(LAPS, Math.max(1, me.lap + 1)) + '/' + LAPS; $('rTime').textContent = formatTime(me.finished ? me.finT : raceT); $('rSp').style.width = Math.min(100, me.v / (VMAX + 14) * 100) + '%'; $('rSp').style.background = me.boost > 0 ? '#FF7AD9' : '#FFC93C';
+    const rk = rankOf(me); $('rPos').textContent = rk + '/' + racers.length; $('rLap').textContent = 'Pusingan ' + Math.min(LAPS, Math.max(1, me.lap + 1)) + '/' + LAPS; $('rTime').textContent = formatTime(me.finished ? me.finT : raceT); $('rSp').style.width = Math.min(100, me.v / (VMAX + 9) * 100) + '%'; $('rSp').style.background = me.boost > 0 ? '#FF7AD9' : '#FFC93C';
     sfx.engineSet(me.v, me.boost > 0);
     // wrong way
     const tt = tan[me.idx || 0]; const dotp = Math.cos(me.h) * tt.x + Math.sin(me.h) * tt.z; if (started && dotp < -.3 && me.v > 4) { wrongT += dt; if (wrongT > 1.2) say('ARAH SALAH! Pusing balik', 600); if (wrongT > 1.8) { const ta = Math.atan2(tt.z, tt.x); me.h += wrap(ta - me.h) * Math.min(1, dt * 2.5); } } else wrongT = 0;
