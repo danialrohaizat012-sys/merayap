@@ -784,9 +784,9 @@ const kartAdBays = [[135, 14], [147, 12], [105, 66], [158, 66]];
       { say: 'Oh, aku risau lambat. Apa yang patut aku bawa?', opts: ['Kad pengenalan, surat tawaran dan alat tulis', 'Main game je cukup', 'Tak payah bawa apa-apa'], bad: 'Hmm, takut kena tolak nanti. Fikir lagi.' }],
       done: 'Terima kasih banyak! Ambil topi graduasi ni, simpan dulu sampai kamu graduat betul-betul, hehe.' }, at: [x, -51.2] });
 })();
-// HRPZ: Hospital Raja Perempuan Zainab II on the west bank. Generic building, no official logo or red cross.
+// HRPZ: Hospital Raja Perempuan Zainab II in central Kota Bharu (east bank, reachable from town). Generic building, no official logo or red cross.
 (function () {
-  const x = -81, z = 20; ex(-95, -66, 6, 36);
+  const x = -10, z = 15; ex(-26, 6, 3, 29);
   box(24, 9, 10, '#EEF3F2', x, 4.5, z); box(24.3, 1, 10.3, '#1FA5A0', x, 2.2, z, { cast: false }); box(24.3, 1, 10.3, '#1FA5A0', x, 7.2, z, { cast: false });
   box(8, 15, 8, '#E4ECEB', x, 7.5, z - 1); box(8.5, 1, 8.5, '#1FA5A0', x, 15.5, z - 1);
   for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) if (c !== 2 && c !== 3) box(1.5, 1.4, .1, '#BFE7EE', x - 9.2 + c * 3.7, 3.8 + r * 3.1, z + 5.1, { cast: false });
