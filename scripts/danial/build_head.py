@@ -10,7 +10,7 @@ FACE_PNG = os.path.join(os.path.dirname(OUT), 'face.png'); face.make(FACE_PNG)
 def mat(name, rgb, rough=.85):
     m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = (*[c/255 for c in rgb], 1); b.inputs['Roughness'].default_value = rough; return m
-SKIN = mat('skin', (219, 163, 112)); HAIR = mat('hair', (10, 10, 14), .55); SKIN_D = mat('skin_d', (214, 152, 108))
+SKIN = mat('skin', (219, 163, 112)); HAIR = mat('hair', (8, 8, 11), .5); SKIN_D = mat('skin_d', (214, 152, 108))
 FACE = bpy.data.materials.new('face'); FACE.use_nodes = True
 nt = FACE.node_tree; tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(FACE_PNG); tex.interpolation = 'Linear'
 nt.links.new(tex.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color']); nt.nodes['Principled BSDF'].inputs['Roughness'].default_value = .85
@@ -27,14 +27,14 @@ def rounded_box(name, size, loc, bevel, seg=2):
     bpy.ops.object.modifier_apply(modifier='bv'); return o
 
 # ---- head: wide rounded block. front = -Y (glTF +Z after export)
-HW, HH, HD = .66, .50, .52
-head = rounded_box('Head', (HW, HD, HH), (0, 0, 0), .19, 4)
+HW, HH, HD = .64, .56, .54
+head = rounded_box('Head', (HW, HD, HH), (0, 0, 0), .2, 4)
 # slightly narrower jaw: pull the bottom vertices in
 bm = bmesh.new(); bm.from_mesh(head.data)
 for v in bm.verts:
     t = (v.co.z + HH/2) / HH            # 0 bottom .. 1 top
-    k = .86 + .14 * t                    # jaw 10% narrower than the brow
-    v.co.x *= k; v.co.y *= (.94 + .06 * t)
+    k = (.93 + .07 * min(1, t / .5)) * (1 + .03 * math.sin(min(1, t / .8) * math.pi))   # broad jaw, slightly narrower chin
+    v.co.x *= k; v.co.y *= (.95 + .05 * t)
 bm.to_mesh(head.data); bm.free()
 # planar front UVs; front faces get the face texture, everything else skin
 bm = bmesh.new(); bm.from_mesh(head.data); bm.normal_update(); uv = bm.loops.layers.uv.verify()
@@ -52,24 +52,33 @@ def ico(name, r, loc, scale, m, sub=1):
 
 nose = ico('Nose', .04, (0, -HD/2 - .004, -.05), (1.15, .9, .85), SKIN_D, 2)
 for s in (-1, 1):
-    ico('Ear%d' % s, .07, (s * (HW/2 * .95 + .02), .0, -.03), (.55, .8, 1.1), SKIN, 1)
+    ico('Ear%d' % s, .085, (s * (HW/2 * .95 + .03), .0, -.03), (.6, .8, 1.1), SKIN, 1)
 
 # ---- hair: a cap plus swept spikes (cones with a flattened section), like the angular clumps in the reference
-def spike(name, base, rot, length, radius, flat=.55, seg=5):
-    bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=radius, radius2=radius*.08, depth=length, location=(0, 0, 0))
+def spike(name, base, direction, length, radius, flat=.45, seg=4):
+    """A flat pointed lock: tip along `direction`, blade width along world X, thin front-to-back."""
+    bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=radius, radius2=radius*.06, depth=length, location=(0, 0, 0))
     o = bpy.context.object; o.name = name
-    for v in o.data.vertices: v.co.z += length / 2; v.co.y *= flat      # base at the origin, tip along +Z
-    o.rotation_euler = [math.radians(a) for a in rot]; o.location = base
+    for v in o.data.vertices: v.co.z += length / 2; v.co.y *= flat
+    o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector(direction).normalized().to_track_quat('Z', 'Y'); o.location = base
     bpy.ops.object.transform_apply(location=True, rotation=True); return finish(o, HAIR)
-cap = rounded_box('HairCap', (.69, .5, .24), (0, .06, .185), .09, 3); finish(cap, HAIR)
-# quiff: swept up and back (rot x tilts the tip toward +Y, which is the back of the head)
-for i, (x, y, r, L, R) in enumerate([(-.22, .02, (-30, 0, 24), .15, .12), (-.07, -.0, (-36, 0, 10), .2, .13), (.09, -.0, (-38, 0, -6), .21, .13), (.23, .03, (-30, 0, -24), .15, .11), (-.0, .15, (-62, 0, 0), .17, .13)]):
-    spike('Quiff%d' % i, (x, y, .29), r, L, R, .55)
-# fringe: pointed locks from the front edge of the cap, ending above the brows
-for i, (x, z, r, L, R) in enumerate([(-.25, .255, (150, 0, 18), .12, .075), (-.12, .27, (156, 0, 8), .14, .08), (.02, .275, (158, 0, -4), .15, .085), (.15, .27, (156, 0, -12), .14, .08), (.27, .25, (150, 0, -22), .12, .075)]):
-    spike('Fringe%d' % i, (x, -.2, z), r, L, R, .5)
-for s in (-1, 1):
-    spike('Side%d' % s, (s * .31, -.04, .12), (-168, 0, s * -8), .2, .07, .9)
+cap = rounded_box('HairCap', (.7, .54, .3), (0, .06, .21), .11, 3); finish(cap, HAIR)
+# shingled clumps, layered from the sides up to a ridge: broad, short, pointed (like the facets in the reference)
+sh = lambda *a, **k: spike(*a, **k)
+# side tiers
+for sd in (-1, 1):
+    sh('SideA%d' % sd, (sd * .33, -.02, .17), (sd * .55, .1, -.75), .12, .13, .8)
+    sh('SideB%d' % sd, (sd * .3, .1, .2), (sd * .5, .35, -.6), .12, .13, .8)
+    sh('SideC%d' % sd, (sd * .27, -.1, .27), (sd * .6, -.2, -.25), .1, .12, .7)
+# mid tier around the crown
+for i, (x, y, d, L, R) in enumerate([(-.28, .05, (-.6, .2, .6), .1, .13), (-.16, .02, (.0, .15, 1), .13, .15), (.0, -.0, (.25, .2, .95), .15, .16), (.16, .02, (.45, .2, .85), .14, .15), (.29, .05, (.7, .1, .6), .1, .13), (-.14, .16, (.0, .6, .8), .13, .15), (.06, .17, (.2, .65, .75), .13, .15), (.24, .14, (.5, .55, .6), .12, .14)]):
+    sh('Crown%d' % i, (x, y, .3), d, L, R, .75)
+# top ridge: tall swept locks
+for i, (x, y, d, L, R) in enumerate([(-.1, .04, (.35, .3, .9), .17, .14), (.05, .03, (.5, .3, .8), .2, .15), (.18, .05, (.65, .3, .7), .15, .13)]):
+    sh('Ridge%d' % i, (x, y, .34), d, L, R, .7)
+# fringe: wide pointed shingles over the forehead, swept to the right, ending above the brows
+for i, (x, z, d, L, R) in enumerate([(-.27, .255, (.3, -.45, -.85), .13, .1), (-.14, .27, (.35, -.4, -.85), .16, .12), (.0, .275, (.4, -.4, -.85), .18, .13), (.14, .27, (.4, -.4, -.85), .16, .12), (.27, .255, (.3, -.45, -.85), .13, .1)]):
+    sh('Fringe%d' % i, (x, -.17, z), d, L, R, .75)
 
 # join everything into one mesh and export
 bpy.ops.object.select_all(action='SELECT')
