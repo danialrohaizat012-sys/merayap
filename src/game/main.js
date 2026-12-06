@@ -667,10 +667,23 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
   addCol(x, z, 28, 16);
   poi({ name: 'Abe Din Auto', kind: 'v', pos: new THREE.Vector3(x, 13, z), r: 15, stamp: 'Abe Din Auto', sub: 'Bengkel kereta', game: 'soon', mg: 'Pandu Uji KB', desc: 'Pandu kereta di jalan sebenar Kota Bharu dan parkir dengan kemas.', at: [x, z - 14] });
 })();
+// Muzium Negeri Kelantan: colonial-style stone building (1930s, former land office). Generic stylised version, not an exact copy.
+(function () {
+  const x = -12, z = 52; ex(x - 13, x + 13, z - 8, z + 10);
+  box(25.4, .8, 13.4, '#BDB39C', x, .4, z); box(24, 8, 12, '#F1E8D2', x, 4.8, z); box(24.6, .5, 12.6, '#D8CDB0', x, 5.1, z, { cast: false });
+  box(25.6, .6, 13.6, '#8E3B2B', x, 9.1, z); box(20, 1.4, 10, '#A24A36', x, 10, z); box(12, 1.2, 6, '#A24A36', x, 11.3, z);
+  for (let c = 0; c < 7; c++) { if (c === 3) continue; box(1.7, 2.2, .12, '#9FD3E0', x - 9.6 + c * 3.2, 7.2, z + 6.05, { cast: false }); box(1.7, 2.4, .12, '#9FD3E0', x - 9.6 + c * 3.2, 3.2, z + 6.05, { cast: false }); }
+  box(3, 3.4, .14, '#4A2E1A', x, 2.5, z + 6.06, { cast: false });
+  [-3.6, -1.2, 1.2, 3.6].forEach(dx => box(.8, 6, .8, '#FBF6E8', x + dx, 3.8, z + 7.4));
+  box(10, .6, 3.4, '#FBF6E8', x, 7.1, z + 7.2); const pd = box(9, 1.6, 3, '#F1E8D2', x, 8.2, z + 7.2); pd.scale.set(1, .8, 1);
+  sign('MUZIUM NEGERI KELANTAN', '#8E3B2B', '#FFF7E6', x, 9.1, z + 8.95, 12);
+  addCol(x, z, 24, 12);
+  poi({ name: 'Muzium Negeri Kelantan', kind: 'l', pos: new THREE.Vector3(x, 14, z), r: 14, stamp: 'Muzium Negeri', sub: 'Muzium', game: 'soon', mg: 'Mini game', wall: true, desc: 'Muzium sejarah dan budaya Kelantan. Mini game akan dibuka tidak lama lagi. Di sini ada Dinding Perintis, nama beta tester yang pertama.', at: [x, z + 10.5] });
+})();
 // Gelanggang Seni (generic, opening soon) west of the stadium, and Tambatan Diraja (generic royal landing) on the river bank
 (function () {
-  vendorShop({ x: -12, z: 52, w: 14, d: 12, h: 8, color: '#7B4FA0', sgn: 'GELANGGANG SENI', sgnBg: '#FFF7E6', sgnFg: '#5B3A7E', face: 1, awning: '#F2C14E' });
-  poi({ name: 'Gelanggang Seni', kind: 'l', pos: new THREE.Vector3(-12, 13, 52), r: 13, stamp: 'Gelanggang Seni', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Bangunan generik buat sementara. Pentas seni dan budaya Kelantan akan dibuka tidak lama lagi.', at: [-12, 52 + 9] });
+  vendorShop({ x: 66, z: 59, w: 14, d: 12, h: 8, color: '#7B4FA0', sgn: 'GELANGGANG SENI', sgnBg: '#FFF7E6', sgnFg: '#5B3A7E', face: 1, awning: '#F2C14E' });
+  poi({ name: 'Gelanggang Seni', kind: 'l', pos: new THREE.Vector3(66, 13, 59), r: 13, stamp: 'Gelanggang Seni', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Bangunan generik buat sementara. Pentas seni dan budaya Kelantan akan dibuka tidak lama lagi.', at: [66, 59 + 9] });
   const x = -38, z = 52; ex(x - 10, x + 5, z - 8, z + 8);
   box(9, .5, 12, '#A98B5E', x, .25, z); box(11, .3, 14, '#E8DFC9', x, .1, z, { cast: false });
   [[-4, -5], [4, -5], [-4, 5], [4, 5]].forEach(([dx, dz]) => box(.5, 4.4, .5, '#F2C14E', x + dx, 2.4, z + dz));
@@ -1990,12 +2003,14 @@ function openSheet(p) {
     ${p.name === 'Ikan Bakar Pok Su' && S.flags.kstDone && !S.items.includes(OLD_ROD) ? `<button class="btn line" id="kstTrade">${S.bag ? 'Ambil Joran Lama' : 'Tanya Pok Su Mat tentang joran'}</button>` : ''}
     ${p.name === 'Ikan Bakar Pok Su' && S.items.includes(OLD_ROD) ? '<button class="btn line" id="fishShop">Kedai Pancing (joran & umpan)</button>' : ''}
     ${p.name === 'Ikan Bakar Pok Su' && S.items.includes(OLD_ROD) && S.flags.fishStock?.count ? `<button class="btn line" id="kstTrade">Jual ${S.flags.fishStock.count} ekor ikan · ${S.flags.fishStock.value} Pitis</button>` : ''}
+    ${p.wall ? '<button class="btn line" id="wallBtn">Dinding Perintis</button>' : ''}
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
   if (p.name === 'KB Mall') showMall($('mallCatalog'));
   if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { giveStamp(p, true); openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'kart') { closeSheet(); runKart(); } else if (p.game === 'fishspot') { closeSheet(); startKstFishing(true); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
+  if ($('wallBtn')) $('wallBtn').onclick = () => { closeSheet(); openWall(); };
   if ($('kstTrade')) $('kstTrade').onclick = kstTrade;
   if ($('fishShop')) $('fishShop').onclick = openFishShop;
   if ($('spotFish')) $('spotFish').onclick = () => { closeSheet(); startKstFishing(true); };
@@ -2013,6 +2028,35 @@ function shopStatus(p) {
 }
 // Places in EARN need the activity done first (quest, mini game, test); other places stamp on arrival.
 const EARN = new Set(['Pasar Siti Khadijah', 'Masjid Muhammadi', 'Bazar Tok Guru', 'Wakaf Che Yeh', 'JPJ Kota Bharu', 'UMK Pengkalan Chepa', 'HRPZ', 'Stadium', 'Mos Kart', 'Tali Air Pasir Tumboh', 'Ikan Bakar Pok Su']);
+// Dinding Perintis in the museum: names are shown only if the Perintis chooses so (opt-in), and can be changed or removed any time.
+async function openWall() {
+  mode = 'ui'; document.getElementById('wallPanel')?.remove();
+  const el = document.createElement('div'); el.id = 'wallPanel';
+  el.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(14,12,34,.94);color:#FFF7E6;overflow:auto;padding:22px 18px 40px;font-family:var(--body);display:flex;flex-direction:column;gap:12px;align-items:center';
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  el.innerHTML = '<div style="font:800 28px/1.1 var(--display);text-align:center">Dinding Perintis</div><div style="max-width:420px;text-align:center;font-weight:700;opacity:.8">Terima kasih kepada beta tester pertama Merayap. Nama di sini dipilih sendiri oleh setiap Perintis.</div><div id="wallBody" style="width:100%;max-width:420px;display:flex;flex-direction:column;gap:8px">Memuatkan…</div><div id="wallMine" style="width:100%;max-width:420px"></div><button class="btn line" id="wallClose">Tutup</button>';
+  document.body.appendChild(el);
+  $('wallClose').onclick = () => { el.remove(); mode = 'city'; };
+  const body = $('wallBody');
+  const load = async () => {
+    if (!supabase) { body.textContent = 'Tiada sambungan ke server sekarang.'; return; }
+    const { data, error } = await supabase.rpc('perintis_wall_list');
+    if (error) { body.textContent = 'Tak dapat memuatkan senarai sekarang.'; return; }
+    body.innerHTML = (data && data.length) ? data.map(r => `<div class="frow"><b>${esc(fmtNo(r.player_no))}</b><span style="font-weight:800;font-size:17px">${esc(r.name)}</span>${r.title === 'Pengasas' ? '<small style="opacity:.7">Pengasas</small>' : ''}</div>`).join('') : '<div style="text-align:center;opacity:.8">Belum ada nama di dinding. Perintis boleh letak nama mereka di bawah.</div>';
+  };
+  load();
+  if (!isBeta(PLAYER) || !supabase) return;
+  const mine = ((await supabase.rpc('my_wall')).data) || {};
+  const nm = (mine.name || S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : '') || '').slice(0, 16);
+  $('wallMine').innerHTML = `<div style="background:rgba(255,247,230,.08);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px"><div style="font:800 15px var(--display)">Nama kamu di dinding</div><input id="wallName" maxlength="16" value="${esc(nm)}" style="padding:10px 12px;border-radius:12px;border:0;font:800 16px var(--body)" aria-label="Nama di Dinding Perintis"><div style="font-size:12.5px;opacity:.8">Nama ini boleh dilihat oleh semua pemain. Jangan guna nama penuh atau maklumat peribadi. Boleh tukar atau buang bila-bila.</div><div style="display:flex;gap:8px"><button class="btn red" id="wallSave" style="flex:1">${mine.shown ? 'Kemas kini' : 'Letak nama saya'}</button>${mine.shown ? '<button class="btn line" id="wallOff" style="flex:1">Buang nama</button>' : ''}</div><div id="wallMsg" style="font-weight:800;min-height:1em"></div></div>`;
+  const send = async show => {
+    const { data } = await supabase.rpc('set_wall_name', { p_name: $('wallName').value, p_show: show });
+    $('wallMsg').textContent = data?.ok ? (show ? 'Nama kamu dah ada di dinding.' : 'Nama kamu dah dibuang.') : (data?.error || 'Tak dapat simpan sekarang.');
+    if (data?.ok) { load(); setTimeout(() => { if (document.getElementById('wallPanel')) { $('wallClose').click(); toast(show ? 'Nama kamu kini di Dinding Perintis.' : 'Nama dibuang dari dinding.'); } }, 900); }
+  };
+  $('wallSave').onclick = () => send(true);
+  if ($('wallOff')) $('wallOff').onclick = () => send(false);
+}
 function giveStamp(p, earned) {
   if (S.stamps.includes(p.stamp)) return;
   if (EARN.has(p.name) && !earned) return;
@@ -2035,7 +2079,7 @@ const ICON = {
 };
 const STAMPS = { // place -> [shape, ink colour, icon, tilt]
   'Pasar': ['scallop', '#C8341F', 'basket', -6], 'Masjid': ['arch', '#0F8A7A', 'mosque', 3], 'Terminal Bas': ['tab', '#B7791F', 'bus', -4], 'Tunjong': ['hex', '#1F5FA8', 'train', 5], 'Lapangan Terbang': ['diamond', '#4B3FA6', 'plane', -3],
-  'Ikan Bakar': ['circle', '#D9541E', 'fish', 6], 'Toko Kopi Teka': ['square', '#7A5238', 'cup', -5], 'Kedua Kopi': ['circle', '#2F6F5E', 'cup', 4], 'Meney Gaming': ['oct', '#2E9D2E', 'pad', 4], 'Fix Mobile': ['shield', '#0E7490', 'phone', -4], 'Abe Din Auto': ['ticket', '#B5251E', 'car', 5], 'Gelanggang Seni': ['arch', '#7B4FA0', 'flag', -3], 'Tambatan Diraja': ['tab', '#B8860B', 'gate', 4], 'Stegoland': ['hex', '#3E8E5A', 'tent', -3], 'Nasrom': ['ticket', '#B5251E', 'car', 5],
+  'Ikan Bakar': ['circle', '#D9541E', 'fish', 6], 'Toko Kopi Teka': ['square', '#7A5238', 'cup', -5], 'Kedua Kopi': ['circle', '#2F6F5E', 'cup', 4], 'Meney Gaming': ['oct', '#2E9D2E', 'pad', 4], 'Fix Mobile': ['shield', '#0E7490', 'phone', -4], 'Abe Din Auto': ['ticket', '#B5251E', 'car', 5], 'Gelanggang Seni': ['arch', '#7B4FA0', 'flag', -3], 'Tambatan Diraja': ['tab', '#B8860B', 'gate', 4], 'Muzium Negeri': ['arch', '#8E3B2B', 'gate', -4], 'Stegoland': ['hex', '#3E8E5A', 'tent', -3], 'Nasrom': ['ticket', '#B5251E', 'car', 5],
   'Stadium': ['circle', '#1B6E3A', 'ball', -7], 'Mos Kart': ['hex', '#C2410C', 'flag', 4], 'JPJ': ['tab', '#1D4E9E', 'card', -3], 'UMK PC': ['shield', '#7C2D8E', 'cap', 5], 'HRPZ': ['square', '#C81E4D', 'cross', -4],
   'Wakaf Che Yeh': ['arch', '#B45309', 'gate', 4], 'Tali Air': ['tab', '#2F8F6B', 'fish', -4], 'Bazar Tok Guru': ['scallop', '#8A5A00', 'tent', -5],
 };
