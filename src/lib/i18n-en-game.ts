@@ -1,7 +1,16 @@
 // English strings for the game (kb). Key = exact Malay source text.
 import { tr } from './i18n';
 export const EN_GAME: Record<string, string> = {
- "Tembak-menembak 3 minit. Dahulu 15 kill menang. Pilih peta. Dua senjata: raifal dan shotgun. Sehingga 4 pemain; tempat kosong diisi robot.": "3-minute shootout. First to 15 kills wins. Pick a map. Two weapons: rifle and shotgun. Up to 4 players; empty seats are filled by bots.",
+ "Askar": "Soldier",
+ "Penyerbu": "Rusher",
+ "Penembak Tepat": "Marksman",
+ "Benteng": "Bulwark",
+ "Seimbang: raifal dan pistol.": "Balanced: rifle and pistol.",
+ "Laju tapi rapuh: SMG dan shotgun.": "Fast but fragile: SMG and shotgun.",
+ "Sniper dengan zum dan pistol. Nyawa sedikit.": "Sniper with zoom, plus a pistol. Low health.",
+ "Tahan lasak tapi perlahan: shotgun dan raifal.": "Tough but slow: shotgun and rifle.",
+ "ZUM": "ZOOM",
+ "Tembak-menembak 3 minit. Dahulu 15 kill menang. Pilih peta. Dua senjata: raifal dan shotgun. Sehingga 4 pemain; tempat kosong diisi robot.": "3-minute shootout. First to 15 kills wins. Pick a map and a class. Up to 4 players; empty seats are filled by bots.",
  "Gudang Konsol": "Console Warehouse",
  "Bumbung Pasar": "Market Rooftop",
  "Raifal": "Rifle",

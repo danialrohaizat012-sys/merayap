@@ -27,8 +27,17 @@ const MAPS = [
 let MAP = MAPS[0], BOXES = MAP.boxes, SPAWNS = MAP.spawns, HALF = MAP.half;
 const setMap = i => { MAP = MAPS[i] || MAPS[0]; BOXES = MAP.boxes; SPAWNS = MAP.spawns; HALF = MAP.half; };
 const WEAPONS = [
-  { n: 'Raifal', rate: 9, mag: 30, rel: 1.5, pel: 1, dmg: 22, hs: 45, spread: .004, range: 60 },
-  { n: 'Shotgun', rate: 1.2, mag: 6, rel: 2.2, pel: 8, dmg: 11, hs: 16, spread: .045, range: 30, fall: 24 },
+  { n: 'Raifal', rate: 9, mag: 30, rel: 1.5, pel: 1, dmg: 22, hs: 45, spread: .004, range: 60, v: [1, 1, 1], col: '#2A2D45', lime: 1 },
+  { n: 'Shotgun', rate: 1.2, mag: 6, rel: 2.2, pel: 8, dmg: 11, hs: 16, spread: .045, range: 30, fall: 24, v: [1.5, 1.3, 1.05], col: '#6B4A2B' },
+  { n: 'SMG', rate: 15, mag: 40, rel: 1.7, pel: 1, dmg: 10, hs: 18, spread: .02, range: 45, v: [1.1, 1.1, .7], col: '#2F5E66', lime: 1 },
+  { n: 'Pistol', rate: 5.5, mag: 12, rel: 1.1, pel: 1, dmg: 20, hs: 42, spread: .003, range: 60, v: [.9, .9, .45], col: '#4A3B66' },
+  { n: 'Sniper', rate: .9, mag: 5, rel: 2.4, pel: 1, dmg: 85, hs: 150, spread: .0012, hip: .03, range: 120, zoom: 1, v: [.9, .9, 1.7], col: '#1F2A33' },
+];
+const CLASSES = [
+  { n: 'Askar', d: 'Seimbang: raifal dan pistol.', hp: 100, spd: 1, w: [0, 3] },
+  { n: 'Penyerbu', d: 'Laju tapi rapuh: SMG dan shotgun.', hp: 85, spd: 1.13, w: [2, 1] },
+  { n: 'Penembak Tepat', d: 'Sniper dengan zum dan pistol. Nyawa sedikit.', hp: 75, spd: 1, w: [4, 3] },
+  { n: 'Benteng', d: 'Tahan lasak tapi perlahan: shotgun dan raifal.', hp: 140, spd: .88, w: [1, 0] },
 ];
 const LEVELS = [{ n: 'Senang', hit: .5, dmg: 7, spd: .8, cd: .5 }, { n: 'Biasa', hit: .8, dmg: 10, spd: 1, cd: .36 }, { n: 'Susah', hit: 1.15, dmg: 12, spd: 1.15, cd: .27 }];
 const BOT_NAMES = ['Awang', 'Mek Yah', 'Pak Din', 'Tok Ki', 'Che Nab'];
@@ -45,7 +54,7 @@ const CSS = `#fps{position:fixed;inset:0;z-index:62;background:#0B0C14;touch-act
 #fps .dmg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(transparent 45%,rgba(224,62,54,.75));opacity:0;transition:opacity .35s}
 #fps .msg{position:absolute;left:0;right:0;top:34%;text-align:center;font:800 28px "Baloo 2",sans-serif;text-shadow:0 3px 0 #000;pointer-events:none;white-space:pre-line}
 #fps .stick{position:absolute;left:6vw;bottom:calc(env(safe-area-inset-bottom,0px) + 56px);width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3);pointer-events:none;display:none}#fps .stick i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.45)}
-#fps .btn2{position:absolute;display:none;align-items:center;justify-content:center;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;font:800 14px "Baloo 2",sans-serif;touch-action:none}#fps .fire{right:5vw;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);width:92px;height:92px;background:rgba(224,62,54,.55);font-size:18px}#fps .jmp{right:calc(5vw + 100px);bottom:calc(env(safe-area-inset-bottom,0px) + 60px);width:62px;height:62px}#fps .rld{right:calc(5vw + 4px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px);width:56px;height:56px}#fps .swp{right:calc(5vw + 4px);bottom:calc(env(safe-area-inset-bottom,0px) + 244px);width:56px;height:56px;font-size:12px}#fps .aut{right:calc(5vw + 88px);bottom:calc(env(safe-area-inset-bottom,0px) + 132px);width:58px;height:58px;font-size:12px}#fps .aut.on{background:${LIME};color:#14151F;border-color:${LIME}}
+#fps .btn2{position:absolute;display:none;align-items:center;justify-content:center;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;font:800 14px "Baloo 2",sans-serif;touch-action:none}#fps .fire{right:5vw;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);width:92px;height:92px;background:rgba(224,62,54,.55);font-size:18px}#fps .jmp{right:calc(5vw + 100px);bottom:calc(env(safe-area-inset-bottom,0px) + 60px);width:62px;height:62px}#fps .rld{right:calc(5vw + 4px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px);width:56px;height:56px}#fps .swp{right:calc(5vw + 4px);bottom:calc(env(safe-area-inset-bottom,0px) + 244px);width:56px;height:56px;font-size:12px}#fps .zum{right:calc(5vw + 88px);bottom:calc(env(safe-area-inset-bottom,0px) + 196px);width:58px;height:58px;font-size:12px}#fps .scope{position:absolute;inset:0;display:none;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 32vmin,#000 33vmin)}#fps .scope::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.7)}#fps .scope::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:1px;background:rgba(0,0,0,.7)}#fps .aut{right:calc(5vw + 88px);bottom:calc(env(safe-area-inset-bottom,0px) + 132px);width:58px;height:58px;font-size:12px}#fps .aut.on{background:${LIME};color:#14151F;border-color:${LIME}}
 #fps.touch .stick,#fps.touch .btn2{display:flex}#fps .btn2:active{background:rgba(255,255,255,.35)}
 #fps .fpc{position:absolute;inset:0;color:#FFF7E6;background:rgba(11,12,20,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;overflow:auto}#fps .fpc h2{margin:0;font:800 34px "Baloo 2",sans-serif;color:${LIME}}#fps .fpc .btn{width:min(320px,100%)}
 #fps .sb{list-style:none;margin:0;padding:0;width:min(340px,100%);display:flex;flex-direction:column;gap:5px}#fps .sb li{display:flex;gap:8px;background:rgba(255,247,230,.1);border-radius:10px;padding:7px 12px;font:800 17px "Baloo 2",sans-serif;text-align:left}#fps .sb li.me{background:${LIME};color:#14151F}#fps .sb li span{flex:1}
@@ -93,23 +102,25 @@ function buildFighter(color, nick) {
 function openLobby(opts) { // opts: { nick, onStart(cfg), onClose }
   const el = document.createElement('div'); el.id = 'fps'; document.body.appendChild(el); injectCss();
   const me = { id: Math.random().toString(36).slice(2, 10), nick: (opts.nick || 'Pemain').slice(0, 14), at: Date.now(), host: false };
-  let room = null, code = '', list = [], started = false, msg = '', level = 1, mapI = 0;
+  let room = null, code = '', list = [], started = false, msg = '', level = 1, mapI = 0, clsI = 0;
   const close = () => { if (room && !started) room.leave(); el.remove(); if (!started) opts.onClose && opts.onClose(); };
   const lvBtns = () => `<div class="lv">${LEVELS.map((l, i) => `<button data-l="${i}" class="${i === level ? 'on' : ''}">${l.n}</button>`).join('')}</div>`;
   const mapBtns = () => `<div class="lv">${MAPS.map((m, i) => `<button data-m="${i}" class="${i === mapI ? 'on' : ''}" style="font-size:13px">${m.n}</button>`).join('')}</div>`;
-  const bindLv = () => { el.querySelectorAll('.lv button[data-l]').forEach(b => b.onclick = () => { level = +b.dataset.l; el.querySelectorAll('.lv button[data-l]').forEach(x => x.classList.toggle('on', +x.dataset.l === level)); }); el.querySelectorAll('.lv button[data-m]').forEach(b => b.onclick = () => { mapI = +b.dataset.m; el.querySelectorAll('.lv button[data-m]').forEach(x => x.classList.toggle('on', +x.dataset.m === mapI)); }); };
+  const clsBtns = () => `<div class="lv">${CLASSES.map((c, i) => `<button data-c="${i}" class="${i === clsI ? 'on' : ''}" style="font-size:12px">${c.n}</button>`).join('')}</div><div id="clsD" style="font-size:13px;opacity:.85;min-height:32px;max-width:320px">${CLASSES[clsI].d}</div>`;
+  const bindLv = () => { el.querySelectorAll('.lv button[data-c]').forEach(b => b.onclick = () => { clsI = +b.dataset.c; el.querySelectorAll('.lv button[data-c]').forEach(x => x.classList.toggle('on', +x.dataset.c === clsI)); const d = el.querySelector('#clsD'); if (d) d.textContent = CLASSES[clsI].d; }); bindLv2(); };
+  const bindLv2 = () => { el.querySelectorAll('.lv button[data-l]').forEach(b => b.onclick = () => { level = +b.dataset.l; el.querySelectorAll('.lv button[data-l]').forEach(x => x.classList.toggle('on', +x.dataset.l === level)); }); el.querySelectorAll('.lv button[data-m]').forEach(b => b.onclick = () => { mapI = +b.dataset.m; el.querySelectorAll('.lv button[data-m]').forEach(x => x.classList.toggle('on', +x.dataset.m === mapI)); }); };
   const render = () => {
     if (!room) {
-      el.innerHTML = `<div class="fpc"><div style="font:800 13px 'Baloo 2';letter-spacing:.1em;opacity:.8">MENEY GAMING</div><h2>Arena Meney FPS</h2><div style="max-width:320px;font-size:15px;line-height:1.3">Tembak-menembak 3 minit. Dahulu ${KILLS} kill menang. Pilih peta. Dua senjata: raifal dan shotgun. Sehingga 4 pemain; tempat kosong diisi robot.</div>${mapBtns()}${lvBtns()}
+      el.innerHTML = `<div class="fpc"><div style="font:800 13px 'Baloo 2';letter-spacing:.1em;opacity:.8">MENEY GAMING</div><h2>Arena Meney FPS</h2><div style="max-width:320px;font-size:15px;line-height:1.3">Tembak-menembak 3 minit. Dahulu ${KILLS} kill menang. Pilih peta dan kelas. Sehingga 4 pemain; tempat kosong diisi robot.</div>${mapBtns()}${lvBtns()}${clsBtns()}
         <button class="btn red" id="fSolo">Main sendirian (lawan robot)</button><button class="btn" id="fMake">Buat bilik online</button><div class="fprow"><input id="fCode" maxlength="4" placeholder="KOD" autocapitalize="characters" autocomplete="off"><button class="btn line" id="fJoin" style="width:auto;padding:0 18px">Sertai</button></div>
         <div style="font-size:14px;min-height:18px">${msg}</div><button class="linkbtn" id="fX" style="color:#FFF7E6">Batal</button></div>`;
-      bindLv(); el.querySelector('#fSolo').onclick = () => { started = true; el.remove(); const names = BOT_NAMES.slice().sort(() => Math.random() - .5); opts.onStart({ net: null, level, map: mapI, players: [{ id: me.id, nick: me.nick, color: COLORS[0] }, ...[1, 2, 3].map(i => ({ id: 'bot' + i, nick: names[i], color: COLORS[i], bot: true }))], me: me.id, host: true, startAt: Date.now() + 3500 }); };
+      bindLv(); el.querySelector('#fSolo').onclick = () => { started = true; el.remove(); const names = BOT_NAMES.slice().sort(() => Math.random() - .5); opts.onStart({ net: null, level, map: mapI, cls: clsI, players: [{ id: me.id, nick: me.nick, color: COLORS[0] }, ...[1, 2, 3].map(i => ({ id: 'bot' + i, nick: names[i], color: COLORS[i], bot: true }))], me: me.id, host: true, startAt: Date.now() + 3500 }); };
       el.querySelector('#fMake').onclick = () => enter(newCode(), true); el.querySelector('#fJoin').onclick = () => { const c = el.querySelector('#fCode').value.trim().toUpperCase(); if (c.length !== 4) { msg = 'Masukkan kod 4 huruf.'; render(); return; } enter(c, false); }; el.querySelector('#fX').onclick = close; return;
     }
     const host = list.find(p => p.host), share = encodeURIComponent(`Jom FPS di Merayap KB! Buka https://merayap.my/kb/ → Meney Gaming → Arena Meney → Sertai bilik → kod ${code}`);
     el.innerHTML = `<div class="fpc"><div style="font:800 13px 'Baloo 2';letter-spacing:.1em;opacity:.8">BILIK ARENA</div><div class="lbcode">${code}</div><a class="btn line" style="height:46px;font-size:15px" href="https://wa.me/?text=${share}" target="_blank" rel="noopener">Kongsi kod di WhatsApp</a>
       <ol class="sb">${list.map((p, i) => `<li class="${p.id === me.id ? 'me' : ''}"><b>${i + 1}</b><span>${(p.nick || 'Pemain').replace(/</g, '')}${p.host ? ' (tuan rumah)' : ''}</span></li>`).join('')}${Array.from({ length: Math.max(0, 4 - list.length) }, () => '<li style="opacity:.45"><b>·</b><span>Robot / tempat kosong</span></li>').join('')}</ol>
-      ${me.host ? mapBtns() + lvBtns() + `<button class="btn red" id="fGo">Mula${list.length < 2 ? ' (dengan robot)' : ''}</button>` : `<div style="font-size:15px">${host ? 'Menunggu ' + (host.nick || 'tuan rumah') + ' mula…' : 'Tuan rumah dah keluar. Bilik ditutup.'}</div>`}
+      ${clsBtns()}${me.host ? mapBtns() + lvBtns() + `<button class="btn red" id="fGo">Mula${list.length < 2 ? ' (dengan robot)' : ''}</button>` : `<div style="font-size:15px">${host ? 'Menunggu ' + (host.nick || 'tuan rumah') + ' mula…' : 'Tuan rumah dah keluar. Bilik ditutup.'}</div>`}
       <div style="font-size:14px;min-height:18px">${msg}</div><button class="linkbtn" id="fX" style="color:#FFF7E6">Keluar bilik</button></div>`;
     el.querySelector('#fX').onclick = close; bindLv(); const g = el.querySelector('#fGo'); if (g) g.onclick = start;
   };
@@ -120,7 +131,7 @@ function openLobby(opts) { // opts: { nick, onStart(cfg), onClose }
   }
   let net = null;
   function start() { const humans = list.slice(0, 4).map((p, i) => ({ id: p.id, nick: p.nick, color: COLORS[i] })), names = BOT_NAMES.slice(); const players = humans.slice(); for (let i = humans.length; i < 4; i++) players.push({ id: 'bot' + i, nick: names.shift(), color: COLORS[i], bot: true }); const cfg = { players, startAt: Date.now() + 4500, level, map: mapI }; room.send('start', cfg); go(cfg); }
-  function go(cfg) { if (started) return; started = true; el.remove(); net = { send: (e, p) => room.send(e, p), leave: () => room.leave(), handlers: {} }; opts.onStart({ net, level: cfg.level, map: cfg.map, players: cfg.players, me: me.id, host: me.host, startAt: cfg.startAt }); }
+  function go(cfg) { if (started) return; started = true; el.remove(); net = { send: (e, p) => room.send(e, p), leave: () => room.leave(), handlers: {} }; opts.onStart({ net, level: cfg.level, map: cfg.map, cls: clsI, players: cfg.players, me: me.id, host: me.host, startAt: cfg.startAt }); }
   render(); return { close };
 }
 function injectCss() { if (!document.getElementById('fpsCss')) { const s = document.createElement('style'); s.id = 'fpsCss'; s.textContent = CSS; document.head.appendChild(s); } }
@@ -128,16 +139,17 @@ function injectCss() { if (!document.getElementById('fpsCss')) { const s = docum
 // ---------------------------------------------------------------- match
 function runMatch(cfg, opts) {
   injectCss(); const root = document.createElement('div'); root.id = 'fps'; const touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window; if (touch) root.classList.add('touch');
-  root.innerHTML = `<canvas></canvas><div class="dmg"></div><div class="xh"><i></i><i></i><i></i><i></i></div><div class="hm"></div>
+  root.innerHTML = `<canvas></canvas><div class="dmg"></div><div class="scope"></div><div class="xh"><i></i><i></i><i></i><i></i></div><div class="hm"></div>
     <div class="top"><div><b id="fpK">0 / ${KILLS}</b><small id="fpS">Kau mendahului</small></div><div style="text-align:center"><b id="fpT">3:00</b></div><div style="display:flex;gap:8px;align-items:flex-start"><div style="text-align:right"><b id="fpA">30</b><small id="fpWn">Raifal</small></div><button class="x" id="fpX" aria-label="Keluar">&times;</button></div></div>
     <div class="feed" id="fpF"></div><div class="hp"><small id="fpH">100</small><div><i id="fpHi"></i></div></div><div class="msg" id="fpM"></div>
-    <div class="stick" id="fpSt"><i></i></div><div class="btn2 fire" id="fpFire">TEMBAK</div><div class="btn2 jmp" id="fpJ">LOMPAT</div><div class="btn2 rld" id="fpR">ISI</div><div class="btn2 aut on" id="fpAu">AUTO</div><div class="btn2 swp" id="fpW">TUKAR</div>
+    <div class="stick" id="fpSt"><i></i></div><div class="btn2 fire" id="fpFire">TEMBAK</div><div class="btn2 jmp" id="fpJ">LOMPAT</div><div class="btn2 rld" id="fpR">ISI</div><div class="btn2 aut on" id="fpAu">AUTO</div><div class="btn2 swp" id="fpW">TUKAR</div><div class="btn2 zum" id="fpZ" style="visibility:hidden">ZUM</div>
     <div class="rot" id="fpRot">Pusing telefon ke mod mendatar (landscape) untuk FPS yang selesa.<br><small style="font-weight:600;opacity:.75;font-size:15px">Boleh juga main menegak.</small></div>`;
   document.body.appendChild(root); const $ = id => root.querySelector('#' + id), cv = root.querySelector('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .08, 90); cam.rotation.order = 'YXZ'; scene.add(cam); setMap(cfg.map || 0); buildArena(scene);
-  let W = 1, H = 1; const size = () => { W = window.innerWidth; H = window.innerHeight; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); renderer.setSize(W, H, false); cam.aspect = W / H; cam.fov = W / H < .8 ? 84 : 72; cam.updateProjectionMatrix(); $('fpRot').style.display = 'none'; }; size(); addEventListener('resize', size);
+  const CLS = CLASSES[cfg.cls || 0] || CLASSES[0], LOAD = CLS.w.map(i => WEAPONS[i]), MAXHP = CLS.hp; let zoomed = false, baseFov = 72;
+  let W = 1, H = 1; const size = () => { W = window.innerWidth; H = window.innerHeight; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); renderer.setSize(W, H, false); cam.aspect = W / H; baseFov = W / H < .8 ? 84 : 72; if (!zoomed) cam.fov = baseFov; cam.updateProjectionMatrix(); $('fpRot').style.display = 'none'; }; size(); addEventListener('resize', size);
   // viewmodel gun + muzzle flash
-  const vm = new THREE.Group(), gm = new THREE.Mesh(new THREE.BoxGeometry(.06, .08, .42), new THREE.MeshBasicMaterial({ color: '#2A2D45' })); gm.position.set(.16, -.17, -.5); const gm2 = new THREE.Mesh(new THREE.BoxGeometry(.065, .015, .2), new THREE.MeshBasicMaterial({ color: LIME })); gm2.position.set(.16, -.125, -.45); vm.add(gm, gm2); cam.add(vm); const setWeaponLook = () => { const sg = P.w === 1; gm.scale.set(sg ? 1.5 : 1, sg ? 1.3 : 1, sg ? 1.05 : 1); gm.material.color.set(sg ? '#6B4A2B' : '#2A2D45'); gm2.visible = !sg; const wn = root.querySelector('#fpWn'); if (wn) wn.textContent = WEAPONS[P.w].n; };
+  const vm = new THREE.Group(), gm = new THREE.Mesh(new THREE.BoxGeometry(.06, .08, .42), new THREE.MeshBasicMaterial({ color: '#2A2D45' })); gm.position.set(.16, -.17, -.5); const gm2 = new THREE.Mesh(new THREE.BoxGeometry(.065, .015, .2), new THREE.MeshBasicMaterial({ color: LIME })); gm2.position.set(.16, -.125, -.45); vm.add(gm, gm2); cam.add(vm); const setWeaponLook = () => { const w = LOAD[P.w]; gm.scale.set(w.v[0], w.v[1], w.v[2]); gm.material.color.set(w.col); gm2.visible = !!w.lime; zoomed = false; vm.visible = true; const wn = root.querySelector('#fpWn'); if (wn) wn.textContent = w.n; const zb = root.querySelector('#fpZ'); if (zb) zb.style.visibility = w.zoom ? 'visible' : 'hidden'; const sc = root.querySelector('.scope'); if (sc) sc.style.display = 'none'; };
   const flash = new THREE.Mesh(new THREE.SphereGeometry(.07, 6, 4), new THREE.MeshBasicMaterial({ color: '#FFE08A', transparent: true })); flash.position.set(.16, -.16, -.78); flash.visible = false; cam.add(flash);
   // tracers
   const tr = []; for (let i = 0; i < 10; i++) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: '#FFE08A', transparent: true })); l.visible = false; l.userData.t = 0; scene.add(l); tr.push(l); } let tri = 0;
@@ -145,11 +157,11 @@ function runMatch(cfg, opts) {
 
   // ---------- state
   const lv = LEVELS[cfg.level ?? 1], ME = cfg.me, net = cfg.net, isHost = cfg.host, mi = cfg.players.findIndex(p => p.id === ME);
-  const P = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, hp: HP, k: 0, d: 0, alive: true, respT: 0, inv: 0, ammos: WEAPONS.map(w => w.mag), w: 0, rel: 0, cd: 0, lastHit: 0, kick: 0, nick: cfg.players[mi]?.nick || 'Kau' };
+  const P = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, hp: MAXHP, k: 0, d: 0, alive: true, respT: 0, inv: 0, ammos: LOAD.map(w => w.mag), w: 0, rel: 0, cd: 0, lastHit: 0, kick: 0, nick: cfg.players[mi]?.nick || 'Kau' };
   const others = new Map(); // id -> { id, nick, color, bot, x,y,z,ry,hp,k,d,a, tx,tz,ty,try, mesh, last }
   cfg.players.forEach(p => { if (p.id === ME) return; const o = { id: p.id, nick: p.nick, color: p.color, bot: !!p.bot, x: 0, y: 0, z: 0, ry: 0, hp: HP, k: 0, d: 0, a: false, tx: 0, tz: 0, ty: 0, tr: 0, last: 0, mesh: buildFighter(p.color, p.nick), ai: p.bot && isHost ? { cd: rnd(.5, 1.5), st: 0, dir: 1, tgt: null, tt: 0, resp: 0 } : null }; o.mesh.visible = false; scene.add(o.mesh); others.set(p.id, o); });
   const spawnPoint = () => { let best = SPAWNS[0], bd = -1; for (const s of SPAWNS) { let m = 99; others.forEach(o => { if (o.a) m = Math.min(m, Math.hypot(o.x - s[0], o.z - s[1])); }); m += Math.random() * 6; if (m > bd) { bd = m; best = s; } } return best; };
-  const respawn = () => { const s = spawnPoint(); P.x = s[0]; P.z = s[1]; P.y = 0; P.vy = 0; P.yaw = Math.atan2(-s[0], -s[1]) + Math.PI; P.pitch = 0; P.hp = HP; P.alive = true; P.inv = 1.8; P.ammos = WEAPONS.map(w => w.mag); P.w = 0; P.rel = 0; setWeaponLook && setWeaponLook(); };
+  const respawn = () => { const s = spawnPoint(); P.x = s[0]; P.z = s[1]; P.y = 0; P.vy = 0; P.yaw = Math.atan2(-s[0], -s[1]) + Math.PI; P.pitch = 0; P.hp = MAXHP; zoomed = false; P.alive = true; P.inv = 1.8; P.ammos = LOAD.map(w => w.mag); P.w = 0; P.rel = 0; setWeaponLook && setWeaponLook(); };
   respawn(); others.forEach(o => { if (o.ai) botSpawn(o); else if (!o.bot) { o.x = 0; o.z = 0; } });
   function botSpawn(o) { const s = spawnPoint(); o.x = s[0]; o.z = s[1]; o.y = 0; o.ry = Math.random() * 6.28; o.hp = HP; o.a = true; o.inv = 1.5; o.ai.resp = 0; }
   const startAt = cfg.startAt || (Date.now() + 3000); let t = 0, ended = false, raf = 0, last = performance.now(), sendT = 0, kfT = 0;
@@ -160,19 +172,20 @@ function runMatch(cfg, opts) {
   // ---------- input
   const keys = {}, mv = { x: 0, z: 0 }; let fireHeld = false, auto = touch, lookId = null, lookX = 0, lookY = 0, stickId = null, stX = 0, stY = 0, locked = false, assistSlow = 1;
   const stick = $('fpSt'), knob = stick.firstElementChild;
-  root.addEventListener('pointerdown', e => { if (e.target.closest('.x,.btn2')) return; if (e.pointerType === 'mouse') { if (!locked && cv.requestPointerLock) cv.requestPointerLock(); fireHeld = true; return; } if (e.clientX < W * .45 && stickId === null) { stickId = e.pointerId; stX = e.clientX; stY = e.clientY; stick.style.left = (stX - 60) + 'px'; stick.style.top = (stY - 60) + 'px'; stick.style.bottom = 'auto'; stick.dataset.cx = stX; stick.dataset.cy = stY; } else if (lookId === null) { lookId = e.pointerId; lookX = e.clientX; lookY = e.clientY; } try { root.setPointerCapture(e.pointerId); } catch (_) {}; });
+  root.addEventListener('pointerdown', e => { if (e.target.closest('.x,.btn2')) return; if (e.pointerType === 'mouse') { if (!locked && cv.requestPointerLock) cv.requestPointerLock(); if (e.button === 2) toggleZoom(); else fireHeld = true; return; } if (e.clientX < W * .45 && stickId === null) { stickId = e.pointerId; stX = e.clientX; stY = e.clientY; stick.style.left = (stX - 60) + 'px'; stick.style.top = (stY - 60) + 'px'; stick.style.bottom = 'auto'; stick.dataset.cx = stX; stick.dataset.cy = stY; } else if (lookId === null) { lookId = e.pointerId; lookX = e.clientX; lookY = e.clientY; } try { root.setPointerCapture(e.pointerId); } catch (_) {}; });
   root.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') return; if (e.pointerId === stickId) { const cx = +stick.dataset.cx, cy = +stick.dataset.cy; let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy), m = 55; if (l > m) { dx = dx / l * m; dy = dy / l * m; } mv.x = dx / m; mv.z = dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; } else if (e.pointerId === lookId) { const k = .0052 * assistSlow; P.yaw -= (e.clientX - lookX) * k; P.pitch = clamp(P.pitch - (e.clientY - lookY) * k, -1.3, 1.3); lookX = e.clientX; lookY = e.clientY; } });
   const up = e => { if (e.pointerType === 'mouse') { fireHeld = false; return; } if (e.pointerId === stickId) { stickId = null; mv.x = mv.z = 0; knob.style.transform = ''; } if (e.pointerId === lookId) lookId = null; };
   root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
   // when the stick has not been touched yet it sits at the bottom left; touch anywhere on the left half to start it
   const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); on(); try { b.setPointerCapture(e.pointerId); } catch (_) {}; }); b.addEventListener('pointerup', () => off && off()); b.addEventListener('pointercancel', () => off && off()); };
-  hold('fpFire', () => { fireHeld = true; }, () => { fireHeld = false; }); hold('fpJ', () => jump()); hold('fpR', () => reload()); hold('fpW', () => switchW()); hold('fpAu', () => { auto = !auto; $('fpAu').classList.toggle('on', auto); });
+  hold('fpFire', () => { fireHeld = true; }, () => { fireHeld = false; }); hold('fpJ', () => jump()); hold('fpR', () => reload()); hold('fpW', () => switchW()); hold('fpZ', () => toggleZoom()); hold('fpAu', () => { auto = !auto; $('fpAu').classList.toggle('on', auto); });
   $('fpAu').classList.toggle('on', auto);
   const kd = e => { keys[e.code] = true; if (e.code === 'Space') jump(); if (e.code === 'KeyR') reload(); if (e.code === 'KeyQ' || e.code === 'Digit1' || e.code === 'Digit2') { if (e.code === 'KeyQ' || (e.code === 'Digit1') === (P.w === 1) ) switchW(); } }, ku = e => { keys[e.code] = false; }, mm = e => { if (locked) { P.yaw -= e.movementX * .0023 * assistSlow; P.pitch = clamp(P.pitch - e.movementY * .0023 * assistSlow, -1.3, 1.3); } }, pl = () => { locked = document.pointerLockElement === cv; };
   addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('mousemove', mm); document.addEventListener('pointerlockchange', pl); root.addEventListener('contextmenu', e => e.preventDefault());
   const jump = () => { if (P.alive && P.y <= .01) P.vy = 6.8; };
-  const reload = () => { const w = WEAPONS[P.w]; if (P.alive && P.rel <= 0 && P.ammos[P.w] < w.mag) { P.rel = w.rel; sfx.click?.(); } };
-  const switchW = () => { if (!P.alive) return; P.w = (P.w + 1) % WEAPONS.length; P.rel = 0; P.cd = .3; setWeaponLook(); sfx.click?.(); };
+  const toggleZoom = () => { if (!P.alive || !LOAD[P.w].zoom) return; zoomed = !zoomed; vm.visible = !zoomed; root.querySelector('.scope').style.display = zoomed ? 'block' : 'none'; sfx.click?.(); };
+  const reload = () => { const w = LOAD[P.w]; if (P.alive && P.rel <= 0 && P.ammos[P.w] < w.mag) { P.rel = w.rel; sfx.click?.(); } };
+  const switchW = () => { if (!P.alive) return; P.w = (P.w + 1) % LOAD.length; P.rel = 0; P.cd = .3; setWeaponLook(); sfx.click?.(); };
 
   // ---------- combat
   const dir = new THREE.Vector3(), org = new THREE.Vector3(), tmp = new THREE.Vector3();
@@ -188,8 +201,8 @@ function runMatch(cfg, opts) {
     sh: pl2 => { tracer(new THREE.Vector3(pl2.a[0], pl2.a[1], pl2.a[2]), new THREE.Vector3(pl2.b[0], pl2.b[1], pl2.b[2])); sfx.tick?.(8); }, bye: () => {} };
   if (net) Object.assign(net.handlers, handlers);
   const fire = () => {
-    const w = WEAPONS[P.w]; if (P.cd > 0 || P.rel > 0 || !P.alive || t < 0) return; if (P.ammos[P.w] <= 0) { reload(); return; } P.ammos[P.w]--; P.cd = 1 / w.rate; P.kick = 1; sfx.tick?.(w.pel > 1 ? 26 : 14); if (w.pel > 1) buzz(25);
-    const base = w.spread + Math.hypot(mv.x, mv.z) * .012 + (P.y > .05 ? .02 : 0), o = eyePos().clone(), d0 = camDir().clone(), dm = new Map();
+    const w = LOAD[P.w]; if (P.cd > 0 || P.rel > 0 || !P.alive || t < 0) return; if (P.ammos[P.w] <= 0) { reload(); return; } P.ammos[P.w]--; P.cd = 1 / w.rate; P.kick = 1; sfx.tick?.(w.pel > 1 ? 26 : 14); if (w.pel > 1) buzz(25);
+    const base = (w.zoom && !zoomed ? w.hip : w.spread) + Math.hypot(mv.x, mv.z) * .012 + (P.y > .05 ? .02 : 0), o = eyePos().clone(), d0 = camDir().clone(), dm = new Map();
     for (let i = 0; i < w.pel; i++) {
       const d = d0.clone(); d.x += rnd(-base, base); d.y += rnd(-base, base); d.z += rnd(-base, base); d.normalize();
       let best = wallDist(o, d, w.range), target = null, hs = false;
@@ -223,11 +236,12 @@ function runMatch(cfg, opts) {
     const ready = t >= 0 && !ended;
     if (P.alive && ready) {
       let ix = mv.x, iz = mv.z; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1; if (keys.KeyW || keys.ArrowUp) iz -= 1; if (keys.KeyS || keys.ArrowDown) iz += 1; const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
-      const sp = SPEED * (P.rel > 0 ? .85 : 1), c = Math.cos(P.yaw), s = Math.sin(P.yaw); P.x += (ix * c + iz * s) * sp * dt; P.z += (-ix * s + iz * c) * sp * dt; P.vy -= 19 * dt; P.y = Math.max(0, P.y + P.vy * dt); if (P.y === 0) P.vy = 0; collide(P);
-      P.cd -= dt; P.inv = Math.max(0, P.inv - dt); P.lastHit += dt; if (P.lastHit > 4 && P.hp < HP) P.hp = Math.min(HP, P.hp + 14 * dt); if (P.rel > 0) { P.rel -= dt; if (P.rel <= 0) P.ammos[P.w] = WEAPONS[P.w].mag; }
-      const tg = aimTarget(); assistSlow = tg ? .45 : 1; root.querySelector('.xh').classList.toggle('on', !!tg); if (fireHeld || (auto && tg && (P.w === 0 || Math.hypot(tg.x - P.x, tg.z - P.z) < 14))) fire();
+      const sp = SPEED * CLS.spd * (P.rel > 0 ? .85 : 1), c = Math.cos(P.yaw), s = Math.sin(P.yaw); P.x += (ix * c + iz * s) * sp * dt; P.z += (-ix * s + iz * c) * sp * dt; P.vy -= 19 * dt; P.y = Math.max(0, P.y + P.vy * dt); if (P.y === 0) P.vy = 0; collide(P);
+      P.cd -= dt; P.inv = Math.max(0, P.inv - dt); P.lastHit += dt; if (P.lastHit > 4 && P.hp < MAXHP) P.hp = Math.min(MAXHP, P.hp + 14 * dt); if (P.rel > 0) { P.rel -= dt; if (P.rel <= 0) P.ammos[P.w] = LOAD[P.w].mag; }
+      const tg = aimTarget(); assistSlow = (tg ? .45 : 1) * (zoomed ? .3 : 1); root.querySelector('.xh').classList.toggle('on', !!tg); if (fireHeld || (auto && tg && (LOAD[P.w].pel > 1 ? Math.hypot(tg.x - P.x, tg.z - P.z) < 14 : LOAD[P.w].zoom ? zoomed : true))) fire();
     } else if (!P.alive && !ended) { P.respT -= dt; if (P.respT <= 0) { respawn(); msg('', 0); } }
-    P.kick = Math.max(0, P.kick - dt * 9); vm.position.z = P.kick * .05; vm.rotation.x = P.kick * .07; flash.visible = P.kick > .75; if (P.rel > 0) vm.rotation.x = -.5 * Math.sin(Math.min(1, (WEAPONS[P.w].rel - P.rel) / WEAPONS[P.w].rel) * Math.PI);
+    { const tf = zoomed ? 24 : baseFov; if (Math.abs(cam.fov - tf) > .1) { cam.fov += (tf - cam.fov) * Math.min(1, dt * 14); cam.updateProjectionMatrix(); } }
+    P.kick = Math.max(0, P.kick - dt * 9); vm.position.z = P.kick * .05; vm.rotation.x = P.kick * .07; flash.visible = P.kick > .75; if (P.rel > 0) vm.rotation.x = -.5 * Math.sin(Math.min(1, (LOAD[P.w].rel - P.rel) / LOAD[P.w].rel) * Math.PI);
     others.forEach(o => { if (o.ai) botThink(o, dt); else if (o.bot) {} else { o.x += (o.tx - o.x) * Math.min(1, dt * 12); o.z += (o.tz - o.z) * Math.min(1, dt * 12); o.y += ((o.ty || 0) - o.y) * Math.min(1, dt * 12); let da = o.tr - o.ry; da = Math.atan2(Math.sin(da), Math.cos(da)); o.ry += da * Math.min(1, dt * 12); if (t - o.last > 6) o.a = false; }
       if (o.bot && !o.ai) { /* bots owned by the host: follow broadcast like humans */ o.x += (o.tx - o.x) * Math.min(1, dt * 12); o.z += (o.tz - o.z) * Math.min(1, dt * 12); let da = o.tr - o.ry; da = Math.atan2(Math.sin(da), Math.cos(da)); o.ry += da * Math.min(1, dt * 12); }
       o.mesh.visible = o.a; o.mesh.position.set(o.x, o.y || 0, o.z); o.mesh.rotation.y = o.ry; });
@@ -240,7 +254,7 @@ function runMatch(cfg, opts) {
     // HUD
     const scores = [{ id: ME, k: P.k, d: P.d }, ...[...others.values()].map(o => ({ id: o.id, k: o.k, d: o.d }))].sort((a, b) => b.k - a.k);
     $('fpK').textContent = P.k + ' / ' + KILLS; $('fpS').textContent = scores[0].id === ME ? (scores[1] && scores[1].k === P.k ? 'Seri' : 'Kau mendahului') : nameOf(scores[0].id) + ' ' + scores[0].k; const mm2 = Math.floor(left / 60), ss = Math.floor(left % 60); $('fpT').textContent = t < 0 ? '3:00' : mm2 + ':' + String(ss).padStart(2, '0');
-    $('fpA').textContent = P.rel > 0 ? '…' : P.ammos[P.w]; $('fpHi').style.width = P.hp + '%'; $('fpHi').style.background = P.hp < 35 ? '#F0504A' : LIME; $('fpH').textContent = Math.ceil(P.hp);
+    $('fpA').textContent = P.rel > 0 ? '…' : P.ammos[P.w]; $('fpHi').style.width = (P.hp / MAXHP * 100) + '%'; $('fpHi').style.background = P.hp < MAXHP * .35 ? '#F0504A' : LIME; $('fpH').textContent = Math.ceil(P.hp);
     if (!ended && ready && (left <= 0 || scores[0].k >= KILLS)) finish(scores);
   }
   function finish(scores) {
