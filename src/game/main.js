@@ -1081,10 +1081,10 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 // Toko Kopi Téja and Fiora Spa: generic placeholder buildings east of the stadium, until the real designs arrive
 (function () {
   const z = 46;
-  // Toko Kopi Téja, modelled on photos: two-storey shophouse facing the road (north). Pink breeze-block upper wall, white lightbox sign, orange fascia,
+  // Toko Kopi Téja, modelled on photos: two-storey shophouse built onto the back (south side) of Stadium Sultan Muhammad IV, facing the z = 70 road. Pink breeze-block upper wall, white lightbox sign, orange fascia,
   // dark-green glazing with sheer curtains, orange lower panels, glass centre door with a neon sign, potted plants.
-  { const X = 64, W = 10, fz = z - 4.5, o = d => fz - d, GR = '#2F3F34', OR = '#E8601C';
-    box(W, 7, 9, '#F2EDE4', X, 3.5, z); box(W + .3, .4, 9.3, '#E6DCCB', X, 7.2, z);
+  { const X = 30, W = 10, D = 4, cz = 63.9, fz = cz + D / 2, o = d => fz + d, GR = '#2F3F34', OR = '#E8601C';
+    box(W, 7, D, '#F2EDE4', X, 3.5, cz); box(W + .3, .4, D + .3, '#E6DCCB', X, 7.2, cz);
     box(W - .2, 3.5, .3, '#D9628F', X, 5.55, o(.1)); // pink breeze-block wall
     { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(.52, .15, .14), new THREE.MeshStandardMaterial({ color: '#7A1F3D', roughness: .9 }), 14 * 7), m4 = new THREE.Object3D(); let k = 0;
       for (let r = 0; r < 7; r++) for (let c = 0; c < 14; c++) { m4.position.set(X - 4.55 + c * .7, 3.95 + r * .48, o(.27)); m4.updateMatrix(); im.setMatrixAt(k++, m4.matrix); } city.add(im); }
@@ -1092,16 +1092,16 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
     box(W + .2, .95, .5, OR, X, 3.2, o(.2)); // orange fascia
     box(1.5, .9, .6, '#F4F4F2', X + 3.4, 5.2, o(.5)); box(1.1, .6, .06, '#BDBDB8', X + 3.4, 5.2, o(.83), { cast: false }); // AC unit
     box(7, 1.45, .5, '#FFFFFF', X - .4, 4.9, o(.75)); box(7.3, .1, .6, '#E4E4E0', X - .4, 5.68, o(.78), { cast: false });
-    sign('TOKO KOPI TÉJA', '#FFFFFF', '#6F7F4F', X - .4, 4.95, o(1.04), 6.4, Math.PI);
+    sign('TOKO KOPI TÉJA', '#FFFFFF', '#6F7F4F', X - .4, 4.95, o(1.04), 6.4, 0);
     [-2.8, 2.2].forEach(dx => { box(.9, .16, .2, '#1A1A1A', X + dx, 2.8, o(.35), { cast: false }); }); // track lights
     // shopfront: green frames, glass, sheer curtains, orange lower panels
     [[-3.1, 3.6], [3.1, 3.6]].forEach(([dx, w]) => { const cx = X + dx; box(w, 2.05, .12, '#BFD6D2', cx, 1.9, o(.1), { cast: false }); box(w, 1.05, .35, OR, cx, .55, o(.2));
       box(w - .5, 1.9, .06, '#F3EEE3', cx, 1.95, o(.2), { cast: false }); box(.12, 2.1, .16, GR, cx - w / 2, 1.9, o(.15)); box(.12, 2.1, .16, GR, cx + w / 2, 1.9, o(.15)); box(.12, 2.1, .16, GR, cx, 1.9, o(.15)); box(w, .14, .16, GR, cx, 2.95, o(.15)); box(w, .14, .16, GR, cx, 1.1, o(.15)); });
     box(1.9, 2.7, .12, '#6F7D80', X, 1.5, o(.1), { cast: false }); box(1.9, .9, .16, '#F1F1EE', X, .5, o(.14)); box(.14, 2.9, .2, GR, X - 1, 1.5, o(.15)); box(.14, 2.9, .2, GR, X + 1, 1.5, o(.15)); box(2.1, .14, .2, GR, X, 2.95, o(.15));
-    sign('MULA SEDUH', '#1B1514', '#FF7A45', X, 1.9, o(.2), 1.5, Math.PI);
+    sign('MULA SEDUH', '#1B1514', '#FF7A45', X, 1.9, o(.2), 1.5, 0);
     [[X - 4.9, 1], [X + 4.9, 1.15]].forEach(([px, sc]) => { box(.8, .8, .8, '#F4F2EC', px, .4, o(1)); const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(.75 * sc, 0), mat('#2F7A3E')); lf.position.set(px, 1.8, o(1)); lf.scale.y = 1.7; lf.castShadow = true; city.add(lf); });
-    addCol(X, z, W, 9); ex(X - W / 2, X + W / 2, z - 4.5, z + 4.5); }
-  poi({ name: 'Toko Kopi Téja', kind: 'v', pos: new THREE.Vector3(64, 12, z), r: 11, stamp: 'Toko Kopi Téja', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [64, z - 7.5] });
+    addCol(X, cz, W, D); }
+  poi({ name: 'Toko Kopi Téja', kind: 'v', pos: new THREE.Vector3(30, 12, 63.9), r: 11, stamp: 'Toko Kopi Téja', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [30, 67.6] });
   vendorShop({ x: 80, z, w: 12, d: 11, h: 7, color: '#C98FA5', sgn: 'FIORA HOLISTIC WELLNESS SPA', sgnBg: '#FFF7E6', sgnFg: '#8A4A63', face: 1, awning: '#E8C4D2' });
   poi({ name: 'Fiora Holistic Wellness Spa', kind: 'v', pos: new THREE.Vector3(80, 13, z), r: 12, stamp: 'Fiora Spa', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [80, z + 8.5] });
 })();
