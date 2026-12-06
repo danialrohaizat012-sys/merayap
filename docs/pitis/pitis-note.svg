@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="960" height="480" role="img" aria-label="Wang kertas Pitis, Merayap KB">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE9A8"/><stop offset=".55" stop-color="#F6D77A"/><stop offset="1" stop-color="#EDBE4F"/></linearGradient>
+    <pattern id="guil" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 8Q4 0 8 8T16 8M0 16Q4 8 8 16T16 16" fill="none" stroke="#C9962B" stroke-opacity=".35" stroke-width="1"/></pattern>
+    <radialGradient id="med" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#FFF8DC"/><stop offset="1" stop-color="#F2CB66"/></radialGradient>
+  </defs>
+  <rect x="4" y="4" width="472" height="232" rx="18" fill="url(#paper)" stroke="#8A5A00" stroke-width="4"/>
+  <rect x="16" y="16" width="448" height="208" rx="10" fill="url(#guil)" stroke="#B8861B" stroke-width="2.5"/>
+  <rect x="26" y="26" width="428" height="188" rx="6" fill="none" stroke="#B8861B" stroke-width="1.2" stroke-dasharray="3 4"/>
+  <!-- corner wau-bulan rosettes -->
+  <g fill="#8A5A00">
+    <path id="rose" d="M0 -11 6 -4 14 0 6 4 0 11 -6 4 -14 0 -6 -4Z" transform="translate(48 48)"/>
+    <use href="#rose" x="384"/><use href="#rose" y="144"/><use href="#rose" x="384" y="144"/>
+  </g>
+  <!-- centre medallion -->
+  <circle cx="240" cy="120" r="64" fill="url(#med)" stroke="#8A5A00" stroke-width="4"/>
+  <circle cx="240" cy="120" r="54" fill="none" stroke="#B8861B" stroke-width="1.5" stroke-dasharray="2 5"/>
+  <text x="240" y="148" text-anchor="middle" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-weight="900" font-size="84" fill="#7A4A0E">P</text>
+  <path d="M200 120 208 108 216 120 208 132Z M264 120 272 108 280 120 272 132Z" fill="#E03E36" stroke="#7A1F2B" stroke-width="1.5"/>
+  <!-- left and right panels -->
+  <g font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-weight="800" fill="#7A4A0E">
+    <text x="116" y="108" text-anchor="middle" font-size="30" letter-spacing="2">PITIS</text>
+    <text x="116" y="134" text-anchor="middle" font-size="11" letter-spacing="1.5" fill="#8A5A00">MERAYAP KB</text>
+    <text x="364" y="108" text-anchor="middle" font-size="30" letter-spacing="2">PITIS</text>
+    <text x="364" y="134" text-anchor="middle" font-size="11" letter-spacing="1.5" fill="#8A5A00">KOTA BHARU</text>
+  </g>
+  <path d="M76 150h80M324 150h80" stroke="#8A5A00" stroke-width="2.5" stroke-linecap="round"/>
+  <g font-family="Arial,sans-serif" font-weight="700" font-size="10" fill="#8A5A00" text-anchor="middle"><text x="116" y="172">TIADA NILAI TUNAI</text><text x="364" y="172">HANYA DALAM GAME</text></g>
+  <text x="240" y="216" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="10" fill="#8A5A00" letter-spacing="2">MERAYAP · DALAM GAME SAHAJA</text>
+</svg>

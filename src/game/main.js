@@ -1807,7 +1807,7 @@ $('nKB').onclick = () => { if (mode === 'state') enterCity(); };
   nav.addEventListener('click', e => { if (e.target.closest('button') && !e.target.closest('#navToggle, #nZoom, #nSnd')) setTimeout(() => set(false), 0); });
   document.addEventListener('pointerdown', e => { if (nav.classList.contains('open') && !e.target.closest('#nav')) set(false); });
 })();
-$('nPP').onclick = openPassport; $('ppBtn').onclick = openPassport;
+$('ppBtn').onclick = openPassport;
 $('nZoom').onclick = () => {
   if (mode === 'state') {
     if (stateZooming) return;
@@ -2247,7 +2247,7 @@ function endGrill(quit) {
   $('result').innerHTML = `<div class="stars">${star(stars >= 1)}${star(stars >= 2)}${star(stars >= 3)}</div>
     <div style="font:800 56px/1 var(--display);color:var(--gold);text-shadow:0 4px 0 var(--red-d)">${stars >= 2 ? 'Mantap!' : stars === 1 ? 'Boleh la!' : 'Cuba lagi!'}</div>
     <div class="small">Panggang Kilat · ${g.served} ikan dihidang · ${g.burnt} hangus</div>
-    <div class="pill" style="font-size:24px;padding:8px 16px 8px 8px"><span class="coin">P</span>+${reward} Pitis</div>
+    <div class="pill" style="font-size:24px;padding:8px 16px 8px 8px"><svg class="note" viewBox="0 0 64 36" aria-hidden="true"><rect x="1.5" y="1.5" width="61" height="33" rx="6" fill="#F6D77A" stroke="#8A5A00" stroke-width="3"/><circle cx="32" cy="18" r="10.5" fill="#FFF3C4" stroke="#8A5A00" stroke-width="2"/><text x="32" y="23" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="15" fill="#7A4A0E">P</text></svg>+${reward} Pitis</div>
     ${stars >= 2 ? `<div style="background:var(--sand);color:var(--ink);border-radius:20px;padding:12px 16px;display:flex;gap:12px;align-items:center;max-width:360px;text-align:left"><div style="width:52px;height:52px;border-radius:14px;background:var(--red);color:var(--cream);display:flex;align-items:center;justify-content:center;font:800 15px/1 var(--display);flex:none">BAUCAR</div><div><div style="font:800 16px/1.2 var(--display)">Baucar air percuma di Ikan Bakar Pok Su</div><div style="font:700 12px/1.3 var(--body);color:#5A4E6E">Contoh baucar · tebus di kaunter sebenar</div></div></div>` : ''}
     <div class="col"><button class="btn" id="rCont">Sambung merayap</button><button class="btn ghost" id="rAgain">Main lagi</button></div>`;
   $('result').hidden = false;
@@ -2370,7 +2370,7 @@ if (import.meta.env.DEV && canPlay() && new URLSearchParams(location.search).has
 // test shortcut: merayap.my/kb/?memancing adds an "Uji memancing" button on the title screen (opens the fishing game straight away)
 if (import.meta.env.DEV && canPlay() && /[?&]lumba\b/.test(location.search)) { const b = document.createElement('button'); b.className = 'btn red'; b.textContent = 'Uji lumba kart'; b.onclick = () => { $('title').hidden = true; S.watak = S.watak || 'pelancong'; buildPlayer(); spawn(S.arrival || 'ecrl'); goCity(); runKart(); }; $('startBtn').before(b); }
 if (import.meta.env.DEV && canPlay() && /[?&]memancing\b/.test(location.search)) { const b = document.createElement('button'); b.className = 'btn red'; b.textContent = 'Uji memancing'; b.onclick = () => startFishing({ need: 0, have: 0, title: 'Ikan', onCatch: f => { S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; sfx.coin(); }, onClose: () => location.reload() }); $('startBtn').before(b); }
-$('nProf').onclick = openProfile; $('profBtn').onclick = () => { if (canPlay()) openProfile(); };
+$('pitisBtn').onclick = () => { if (mode === 'city' || mode === 'state') openProfile(); }; $('profBtn').onclick = () => { if (canPlay()) openProfile(); };
 function openBag() {
   const was = mode; mode = 'ui';
   const cells = Array.from({ length: Math.max(BAG_SLOTS, S.items.length) }, (_, i) => S.items[i] ? `<div class="bslot on"><b>${S.items[i]}</b></div>` : `<div class="bslot"></div>`).join('');
