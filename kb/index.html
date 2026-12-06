@@ -471,7 +471,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <div id="licence" class="ov res" hidden></div>
   <div id="talk" class="ov res" hidden></div>
   <div id="intro" class="ov" hidden>
-    <button class="linkbtn" id="introSkip" style="position:absolute;top:14px;right:16px;color:#fff;opacity:.8">Langkau</button>
+    <button class="linkbtn" id="introSkip" style="position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:max(16px,env(safe-area-inset-right,0px));color:#fff;opacity:.8">Langkau</button>
     <div class="in-stage"><canvas id="introCv" width="520" height="520" style="display:none"></canvas><img id="introImg" alt="" width="260" height="260"></div>
     <div class="in-box" id="introBox"><div class="eyebrow" id="introWho">Danial</div><div class="in-text" id="introText"></div><div class="in-next">Sentuh untuk sambung ▸</div></div>
   </div>

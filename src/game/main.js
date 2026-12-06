@@ -1938,7 +1938,10 @@ function npcScene({ who, text, npc, buttons, end }) { // buttons: [[label, 'line
   $('introSkip').onclick = () => { $('intro').hidden = true; $('intro').classList.remove('city'); IS.talk = false; after(); };
 }
 function npcSceneCam(dt) {
-  const s = nsc, P = player.position, G = s.npc.position, land = W > H * 1.2, d = s.d, sg = s.cb.sg, back = land ? 7 : 9, side = (land ? 12 : 15) * sg, h = land ? 6 : 8;
+  const s = nsc, P = player.position, G = s.npc.position, land = W > H * 1.2, d = s.d, sg = s.cb.sg, gap = Math.hypot(G.x - P.x, G.z - P.z);
+  // narrow portrait phones see very little sideways: pull the camera back until both characters fit in the frame
+  const hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(cityCam.fov / 2)) * Math.max(.3, W / H)), base = land ? 15 : 19, k = Math.min(1.9, Math.max(1, ((gap / 2 + 2.6) / Math.tan(hHalf)) / base));
+  const back = (land ? 7 : 9) * k, side = (land ? 12 : 15) * sg * k, h = (land ? 6 : 8) * k;
   wcV.set(P.x - d.x * back - d.z * side, P.y + h, P.z - d.z * back + d.x * side);
   cityCam.position.lerp(wcV, Math.min(1, dt * 3.2));
   wcT.set(P.x + d.x * (Math.hypot(G.x - P.x, G.z - P.z) * .5), 1.5, P.z + d.z * (Math.hypot(G.x - P.x, G.z - P.z) * .5)); s.look.lerp(wcT, Math.min(1, dt * 4)); cityCam.lookAt(s.look);
@@ -2245,7 +2248,7 @@ async function homeScene(beat) {
   S.flags.homeDone = true; save();
   const done = () => { holdCoach = false; if (homeDanial) { city.remove(homeDanial); homeDanial = null; } startCoach(); };
   if (!ok) { done(); return; }
-  g.position.set(106.2, 0, 86.5); g.rotation.y = Math.PI / 2; city.add(g); homeDanial = g;
+  g.position.set(99, 0, 88.8); g.rotation.y = Math.PI / 2; city.add(g); homeDanial = g;
   const text = (beat ? 'Alamak, kau menang! Hebat sungguh kau ni. Okey, rumah aku rumah kau. Anggap macam rumah sendiri.' : 'Haha, aku menang! Tapi takpa, aku bagi jugak kau duduk rumah aku. Kawan kan. Lain kali kita lawan lagi.') + ' Mulai sekarang, bila kau sambung merayap, kau mula kat depan rumah aku ni. Dah, pergi jumpa Pok Su kat tepi sungai, dia ada kerja untuk kau. Ikut anak panah kuning.';
   npcScene({ who: 'Danial', text, npc: g, buttons: [['Terima kasih, Danial!', '', done]], end: done });
 }
