@@ -192,7 +192,7 @@ export function openPenalties() {
   function settle(outcome) {
     snd(() => outcome === 'goal' ? sfx.fish() : outcome === 'save' ? sfx.hit() : outcome === 'post' ? sfx.beep(true) : sfx.slip());
     phase = 'result'; const ok = outcome === 'goal'; results[shot] = ok ? 1 : 0; if (ok) goals++;
-    const texts = { goal: ['GOL!', ['Tepat ke penjuru!', 'Penjaga gol tak sempat!', 'Cantik sepakan!'][(Math.random() * 3) | 0]], save: ['DISELAMATKAN!', 'Penjaga gol baca sepakan kamu'], wide: ['TERLEPAS!', 'Terlalu lebar'], over: ['TERLEPAS!', 'Terlalu tinggi'], post: ['TIANG!', 'Sikit je lagi!'] }[outcome];
+    const texts = { goal: ['GOL!', ['Tepat ke penjuru!', 'Penjaga gol tak sempat!', 'Cantik sepakan!'][(Math.random() * 3) | 0]], save: ['DISELAMATKAN!', 'Penjaga gol baca sepakan kau'], wide: ['TERLEPAS!', 'Terlalu lebar'], over: ['TERLEPAS!', 'Terlalu tinggi'], post: ['TIANG!', 'Sikit je lagi!'] }[outcome];
     say(texts[0], texts[1]); paintBalls();
     if (ok) { shake = .35; cheer = 1.4; confetti.t = 0; confetti.p.visible = true; for (let i = 0; i < confetti.n; i++) { const a = confetti.p.geometry.attributes.position; a.setXYZ(i, (Math.random() - .5) * 2, 2.4, -1); confetti.vel.set([(Math.random() - .5) * 7, 5 + Math.random() * 5, (Math.random() - .3) * 4], i * 3); a.needsUpdate = true; } buzz([30, 40, 30]); }
     else buzz(outcome === 'save' ? 60 : 25);
