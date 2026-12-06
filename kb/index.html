@@ -265,6 +265,13 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .inst-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.inst-h b{font:800 16px/1.25 var(--display);color:#FFE6A3}
 .inst-tabs{display:flex;gap:8px}.inst-tabs button{font:800 14px/1 var(--body);padding:8px 14px;border-radius:999px;border:2px solid rgba(255,247,230,.35);background:transparent;color:var(--cream)}.inst-tabs button.on{background:var(--gold);color:#1A1B3A;border-color:var(--gold)}
 .inst-s{margin:0;padding-left:20px;font:700 14px/1.45 var(--body);color:var(--cream);display:flex;flex-direction:column;gap:4px}
+#hornBtn,#viewBtn{background:#FFF7E6;color:#1A1B3A;border-color:#FFF7E6}
+#carSpd{font:800 22px var(--display);color:#FFF7E6;text-align:center;text-shadow:0 2px 0 #1A1B3A,0 0 10px rgba(26,27,58,.8);margin-bottom:6px}
+.cvcar{width:100%;max-width:360px;aspect-ratio:16/9;border-radius:18px;background:radial-gradient(ellipse at 50% 85%,#4B4F8F,#26285A 70%)}
+.ctabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.ctab{font:800 13px var(--body);color:var(--cream);background:rgba(255,247,230,.1);border:2px solid transparent;border-radius:99px;padding:7px 12px}.ctab.on{background:#FFC93C;color:#1A1B3A}
+.csws{display:flex;gap:10px;justify-content:center}.csw{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,247,230,.35)}.csw.on{border-color:#FFC93C;box-shadow:0 0 0 3px rgba(255,201,60,.35)}
+.cspec{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;align-items:center;font:700 13px var(--body);color:#C9C6E8;width:100%;max-width:300px}.bar{display:flex;gap:3px}.bar b{width:16px;height:7px;border-radius:3px;background:#FFC93C}
+.carcard{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(26,27,58,.88);color:var(--cream);text-align:center;padding:30px}
 .iostip{background:rgba(255,201,60,.14);border:2px solid rgba(255,201,60,.5);border-radius:14px;padding:8px 12px;max-width:340px}
 @media (orientation:landscape) and (max-height:520px){
   .ov{justify-content:flex-start;padding-top:14px;padding-bottom:14px}
@@ -385,7 +392,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <button id="compass" hidden aria-label="Kompas: ketik untuk hala ke utara"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#1A1B3A" stroke="#FFF7E6" stroke-width="2"/><path d="M15 4 19.5 15H10.5z" fill="#E03E36"/><path d="M15 26 10.5 15h9z" fill="#FFF7E6"/><circle cx="15" cy="15" r="2" fill="#1A1B3A"/></svg></button>
   <div id="hint" hidden>Seret di skrin (atau WASD) untuk berjalan</div>
   <div id="joy" hidden><i></i></div>
-  <div id="prompt" hidden><button class="btn red" id="enterBtn">Masuk</button><button class="btn line" id="shoreFish" hidden>Pancing</button></div>
+  <div id="prompt" hidden><div id="carSpd" hidden></div><button class="btn red" id="enterBtn">Masuk</button><button class="btn line" id="shoreFish" hidden>Pancing</button><button class="btn red" id="carBtn" hidden>Naik kereta</button><button class="btn line" id="hornBtn" hidden>Hon</button><button class="btn line" id="viewBtn" hidden>Tukar pandangan</button></div>
 
   <nav id="nav" hidden aria-label="Menu utama">
     <button id="navToggle" aria-expanded="false" aria-label="Buka menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>

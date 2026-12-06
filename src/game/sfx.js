@@ -29,7 +29,16 @@ function noise(t, dur, peak, { type = 'lowpass', f0 = 800, f1 = f0, q = .7, a = 
 }
 const N = m => 440 * Math.pow(2, (m - 69) / 12);
 
+// Car engine: two detuned saw oscillators through a low-pass filter; pitch and loudness follow speed (0..1).
+let eng = null;
+const engine = {
+  start() { const c = ac(); if (!c || eng) return; const o1 = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0; o1.connect(f); o2.connect(f); f.connect(g); g.connect(out); o1.start(); o2.start(); eng = { o1, o2, f, g }; },
+  set(sp, thr) { if (!eng || !ctx) return; const t = ctx.currentTime, hz = 38 + sp * 78 + thr * 6; eng.o1.frequency.setTargetAtTime(hz, t, .08); eng.o2.frequency.setTargetAtTime(hz * 1.005 * .5, t, .08); eng.f.frequency.setTargetAtTime(420 + sp * 900 + thr * 250, t, .1); eng.g.gain.setTargetAtTime(.05 + sp * .05 + thr * .02, t, .1); },
+  stop() { if (!eng) return; const e = eng; eng = null; try { e.g.gain.setTargetAtTime(0, ctx.currentTime, .08); setTimeout(() => { try { e.o1.stop(); e.o2.stop(); } catch (er) {} }, 400); } catch (er) {} },
+};
 export const sfx = {
+  engine,
+  horn() { if (!ac()) return; const t = now(); osc('square', 392, t, .32, .06, { cutoff: 1800, rel: .08 }); osc('square', 494, t, .32, .05, { cutoff: 1800, rel: .08 }); },
   unlock() { const c = ac(); if (c) { try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (e) {} } },
   state() { return ctx ? ctx.state : 'belum'; },
   // Animal Crossing style "gibberish" speech: a short bleep per letter. base = the speaker's voice pitch (midi), ch = the letter.
