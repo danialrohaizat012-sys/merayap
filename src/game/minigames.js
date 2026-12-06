@@ -51,6 +51,15 @@ const CSS = `
 #mgame .pz-hg{position:absolute;inset:0;z-index:5;background:rgba(10,16,48,.88);display:flex;align-items:center;justify-content:center;padding:20px}#mgame .pz-hg>div{background:#FFF8EA;color:#302539;border-radius:24px;padding:20px;width:min(92vw,360px);text-align:center}#mgame .pz-hg b{font:800 26px "Baloo 2",sans-serif}#mgame .pz-hg p{margin:4px 0 14px;font-size:15px}
 #mgame .pz-bar{position:relative;height:30px;border-radius:15px;background:#E85C4A;margin:10px 0 14px;overflow:hidden}#mgame .pz-bar i{position:absolute;top:0;bottom:0}#mgame .pz-bar .g{left:41%;width:18%;background:#3DBE6A}#mgame .pz-bar .y.l{left:28%;width:13%;background:#F2C23C}#mgame .pz-bar .y.r{left:59%;width:13%;background:#F2C23C}#mgame .pz-bar em{position:absolute;top:-2px;bottom:-2px;width:8px;margin-left:-4px;background:#302539;border-radius:4px}
 #mgame .sp-tiup{position:absolute;right:14px;top:60px;z-index:4;border:0;border-radius:999px;padding:12px 20px;background:#FFC93C;color:#302539;font:800 20px "Baloo 2",sans-serif;box-shadow:0 5px 0 rgba(0,0,0,.3);animation:mgpulse .6s infinite alternate}@keyframes mgpulse{to{transform:scale(1.08)}}
+#mgame .ls,#mgame .um{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding:8px 14px calc(env(safe-area-inset-bottom,0px) + 14px);box-sizing:border-box;overflow:auto}#mgame .ls canvas{position:absolute;inset:0;width:100%;height:100%}
+#mgame .ls-top{display:flex;justify-content:space-between;font:800 15px "Baloo 2",sans-serif;opacity:.85}#mgame .ls-sign{width:min(52vw,200px);margin:4px auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.4))}#mgame .ls-q{text-align:center;font:800 18px/1.3 "Baloo 2",sans-serif}#mgame .ls-q.big{font-size:22px;margin:14px 0 6px}
+#mgame .ls-bar{height:10px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}#mgame .ls-bar i{display:block;height:100%;width:100%;background:#FFC93C}#mgame .ls .lqo{width:100%;margin:auto 0 0}
+#mgame .ls-gate{margin:auto;background:#FFF8EA;color:#302539;border-radius:24px;padding:22px;width:min(92vw,360px);text-align:center}#mgame .ls-gate b{font:800 26px "Baloo 2",sans-serif}#mgame .ls-gate p{font-size:16px;line-height:1.35}#mgame .ls-gate .btn{width:100%}
+#mgame .ls-msg{position:absolute;left:14px;right:14px;top:44px;text-align:center;background:#E03E36;color:#fff;border-radius:14px;padding:8px;font:800 17px "Baloo 2",sans-serif;opacity:0;transition:opacity .2s;pointer-events:none}#mgame .ls-msg.on{opacity:1}#mgame .ls-msg.ok{background:#2E9D5B}
+#mgame .um-rules{background:rgba(255,255,255,.1);border-radius:14px;padding:8px 12px}#mgame .um-rules span{font:800 11px "Baloo 2",sans-serif;opacity:.7;letter-spacing:.08em}#mgame .um-rules p{margin:2px 0;font:700 14px/1.3 "Baloo 2",sans-serif}#mgame .um-rules p.new{color:#FFC93C;animation:mgpulse .5s 4 alternate}
+#mgame .um-st{font:800 17px "Baloo 2",sans-serif}#mgame .um-st .face{font-size:30px;vertical-align:middle;margin-right:6px}#mgame .um-bar{height:10px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}#mgame .um-bar i{display:block;height:100%;width:100%;background:#4ADE80}
+#mgame .um-docs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1}#mgame .doc{background:#FFF7E6;color:#302539;border-radius:12px;padding:8px 6px;font:700 11px/1.2 "Baloo 2",sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.25)}#mgame .doc b{display:block;font:800 11px "Baloo 2",sans-serif;color:#1F6E5A;border-bottom:2px solid #1F6E5A;margin-bottom:4px}#mgame .doc small{display:block;opacity:.6;font-size:9px;margin-top:4px}#mgame .doc p{margin:0;font:800 13px/1.15 "Baloo 2",sans-serif;word-break:break-word}
+#mgame .um-btns{display:flex;gap:10px}#mgame .um-btns .btn{flex:1;min-height:56px;font-size:20px;margin:0}#mgame .um-no{background:#E03E36;color:#fff}#mgame .um-yes{background:#2E9D5B;color:#fff}#mgame .um-fb{min-height:24px;text-align:center;font:800 16px "Baloo 2",sans-serif}#mgame .um-fb.good{color:#6EE7A0}#mgame .um-fb.bad{color:#FF9A94}
 #mgame .shake{animation:mgshake .3s}
 @keyframes mgshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 `;
@@ -278,14 +287,113 @@ const sortGame = cfg => ({
     next(); paint(); return { loop, stop() { dead = true; } };
   },
 });
-GAMES.umk = sortGame({ title: 'Hari Pendaftaran', intro: 'Aisyah keliru dengan kampus baharu. Ketik tempat yang betul untuk setiap keperluan sebelum kad mendarat. Susun 10 kad.', fail: 'Terlalu banyak silap. Cuba lagi!',
-  bins: [['🏠', 'Asrama'], ['📚', 'Perpustakaan'], ['🍜', 'Kafe'], ['📝', 'Pejabat']],
-  items: [['😴', 'Nak tidur', 0], ['🛏', 'Letak beg di bilik', 0], ['📖', 'Cari buku rujukan', 1], ['🤫', 'Belajar dengan senyap', 1], ['🍛', 'Nak makan tengah hari', 2], ['🥤', 'Beli air sejuk', 2], ['🧾', 'Daftar kursus', 3], ['🪪', 'Ambil kad pelajar', 3]] });
 GAMES.hrpz = sortGame({ title: 'Di Hospital', intro: 'Mak Nab tak tahu ke mana nak pergi. Ketik tempat yang betul untuk setiap keperluan sebelum kad mendarat. Bantu 10 orang.', fail: 'Terlalu banyak silap. Cuba lagi!',
   bins: [['💊', 'Farmasi'], ['🚑', 'Kecemasan'], ['🛏', 'Wad'], ['💁', 'Pertanyaan']],
   items: [['💊', 'Ambil ubat', 0], ['🧴', 'Tebus preskripsi', 0], ['🤕', 'Kemalangan jalan raya', 1], ['😮‍💨', 'Sesak nafas teruk', 1], ['👶', 'Melawat anak di wad', 2], ['🕐', 'Waktu melawat pesakit', 2], ['❓', 'Tanya arah ke klinik', 3], ['📋', 'Ambil nombor giliran', 3]] });
 
-export function playMini(kind) {
+
+// Driving-licence test in three timed stages (road signs, hazard perception, theory), after the Malaysian KPP/JPJ computer test and the UK DVSA hazard-perception test.
+const shufA = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const RED = '#D32F2F', sv = inner => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`, tx = (t, y, sz, f = '#222') => `<text x="50" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="800" fill="${f}" font-family="Baloo 2,sans-serif">${t}</text>`;
+const circ = inner => sv(`<circle cx="50" cy="50" r="45" fill="#fff" stroke="${RED}" stroke-width="9"/>${inner}`), tri = inner => sv(`<polygon points="50,8 95,88 5,88" fill="#fff" stroke="${RED}" stroke-width="8" stroke-linejoin="round"/>${inner}`);
+const SIGNS = [
+  { m: 'Berhenti sepenuhnya', svg: sv(`<polygon points="30,4 70,4 96,30 96,70 70,96 30,96 4,70 4,30" fill="${RED}" stroke="#fff" stroke-width="4"/>${tx('BERHENTI', 57, 17, '#fff')}`) },
+  { m: 'Beri laluan', svg: sv(`<polygon points="6,12 94,12 50,92" fill="#fff" stroke="${RED}" stroke-width="9" stroke-linejoin="round"/>`) },
+  { m: 'Dilarang masuk', svg: sv(`<circle cx="50" cy="50" r="46" fill="${RED}"/><rect x="18" y="42" width="64" height="16" fill="#fff"/>`) },
+  { m: 'Had laju maksimum 60 km/j', svg: circ(tx('60', 64, 40)) },
+  { m: 'Dilarang memotong', svg: circ(`<text x="30" y="62" text-anchor="middle" font-size="30">🚗</text><text x="70" y="62" text-anchor="middle" font-size="30" opacity=".85">🚙</text><rect x="47" y="30" width="6" height="40" fill="${RED}"/>`) },
+  { m: 'Dilarang pusing U', svg: circ(`${tx('↶', 70, 62)}<line x1="22" y1="78" x2="78" y2="22" stroke="${RED}" stroke-width="8"/>`) },
+  { m: 'Lintasan pejalan kaki di hadapan', svg: tri(`<text x="50" y="72" text-anchor="middle" font-size="38">🚶</text>`) },
+  { m: 'Kerja jalan di hadapan', svg: tri(`<text x="50" y="72" text-anchor="middle" font-size="38">🚧</text>`) },
+  { m: 'Jalan licin', svg: tri(`<text x="50" y="68" text-anchor="middle" font-size="30">🚗</text><text x="50" y="84" text-anchor="middle" font-size="16" fill="#1E5FD8">〰〰</text>`) },
+  { m: 'Tempat letak kereta', svg: sv(`<rect x="6" y="6" width="88" height="88" rx="10" fill="#1E5FD8" stroke="#fff" stroke-width="4"/>${tx('P', 74, 64, '#fff')}`) },
+  { m: 'Dilarang meletak kenderaan', svg: sv(`<circle cx="50" cy="50" r="45" fill="#1E5FD8" stroke="${RED}" stroke-width="9"/><line x1="20" y1="80" x2="80" y2="20" stroke="${RED}" stroke-width="9"/>`) },
+  { m: 'Kawasan sekolah, perlahankan kenderaan', svg: tri(`<text x="50" y="72" text-anchor="middle" font-size="36">🧒</text>`) },
+];
+const HZ = [['🐔', 'Ayam melintas jalan'], ['⚽', 'Bola bergolek ke jalan'], ['🛵', 'Motosikal keluar dari simpang'], ['🐄', 'Lembu masuk ke jalan'], ['🧒', 'Kanak-kanak berlari ke jalan'], ['🚗', 'Kereta mengundur dari rumah'], ['🐕', 'Anjing menyeberang jalan']];
+const DECOY = ['🌴', '🏠', '🅿️', '🚏'];
+GAMES.lesen = {
+  title: 'Ujian Lesen JPJ', intro: 'Tiga peringkat macam ujian sebenar: 1) kenal papan tanda, 2) kesan bahaya di jalan raya, 3) soalan teori. Setiap soalan ada had masa. Ini permainan, bukan ujian JPJ sebenar.', time: 0,
+  start(ctx) {
+    const { stage, hud, win, lose, opts } = ctx; let dead = false, cur = null; const root = document.createElement('div'); root.className = 'ls'; stage.append(root);
+    const gate = (title, msg, btn, fn) => { root.innerHTML = `<div class="ls-gate"><b>${title}</b><p>${msg}</p><button class="btn red">${btn}</button></div>`; root.querySelector('button').onclick = fn; };
+    const choice = (nQ, secs, label, mk, need, next, failMsg) => { // generic timed multiple-choice stage
+      let i = 0, ok = 0, t = secs, lock = false;
+      const show = () => { const q = mk(i); lock = false; t = secs; root.innerHTML = `<div class="ls-top"><b>${label}</b><span>${i + 1}/${nQ}</span></div>${q.head}<div class="ls-bar"><i></i></div><div class="lqo">${q.opts.map((o, n) => `<button class="btn line" data-r="${o.r ? 1 : 0}">${o.t}</button>`).join('')}</div>`;
+        root.querySelectorAll('.lqo button').forEach(b => b.onclick = () => ans(b)); };
+      const ans = b => { if (lock || dead) return; lock = true; const right = b && b.dataset.r === '1'; if (right) ok++; buzz(right ? 20 : [60, 40, 60]); root.querySelectorAll('.lqo button').forEach(x => { x.disabled = true; if (x.dataset.r === '1') x.style.background = '#6EE7A0'; }); if (b && !right) b.style.background = '#FF9A94'; setTimeout(() => { if (dead) return; i++; if (i < nQ) show(); else if (ok >= need) next(ok); else { dead = true; lose(failMsg(ok)); } }, 800); };
+      show(); return { loop(dt) { if (lock || dead) return; t -= dt; const bar = root.querySelector('.ls-bar i'); if (bar) { bar.style.width = (t / secs * 100) + '%'; bar.style.background = t < 4 ? '#F0504A' : '#FFC93C'; } hud.textContent = '✔ ' + ok + ' · ' + Math.max(0, Math.ceil(t)) + 's'; if (t <= 0) ans(null); }, stop() {} };
+    };
+    const stage1 = () => { const qs = shufA(SIGNS).slice(0, 6); cur = choice(6, 12, 'Peringkat 1/3 · Papan tanda', i => { const q = qs[i], o = shufA([q, ...shufA(SIGNS.filter(x => x !== q)).slice(0, 3)]); return { head: `<div class="ls-sign">${q.svg}</div><div class="ls-q">Apakah maksud papan tanda ini?</div>`, opts: o.map(x => ({ t: x.m, r: x === q })) }; }, 4, ok => gate('Peringkat 1 lulus', `Papan tanda: ${ok}/6. Seterusnya kesan bahaya. Ketik skrin SEBAIK sahaja nampak sesuatu yang berbahaya. Ketik awal-awal bila tiada bahaya akan dipotong markah.`, 'Mula memandu', stage2), ok => `Papan tanda: ${ok}/6. Perlu sekurang-kurangnya 4 betul.`); };
+    const stage2 = () => {
+      const cv = document.createElement('canvas'); root.innerHTML = ''; root.append(cv); const c = cv.getContext('2d'); const msg = document.createElement('div'); msg.className = 'ls-msg'; root.append(msg);
+      let W = 0, H = 0, t = 0, pts = 0, lives = 3, off = 0, tapCd = 0, flash = 0; const MAX = 18, spawns = [1.5, 5.5, 9.5, 13.5, 17.5, 21.5], order = shufA(HZ).slice(0, 6), items = []; let si = 0, end = 0;
+      const fit = () => { W = cv.width = root.clientWidth; H = cv.height = root.clientHeight; }; fit(); const y0 = () => H * .36;
+      const say = (txt, ok) => { msg.textContent = txt; msg.className = 'ls-msg on' + (ok ? ' ok' : ''); clearTimeout(say.t); say.t = setTimeout(() => msg.className = 'ls-msg', 1400); };
+      const proj = (z, x) => { const u = Math.min(1.1, Math.max(0, 1 - (z - 6) / 62)), k = Math.pow(u, 1.5); return { x: W / 2 + x * (5 + k * 40), y: y0() + k * (H * .58), s: 12 + k * 100 }; };
+      const tap = () => { if (dead || tapCd > 0) return; tapCd = .35; const act = items.find(h => h.hz && !h.done && h.z < 60);
+        if (act) { const rt = t - act.t0, p = rt < 1.3 ? 3 : rt < 2.3 ? 2 : 1; pts += p; act.done = true; act.hit = 1; buzz(24); say(act.n + ' · +' + p, true); } else { pts = Math.max(0, pts - 1); buzz([40, 30, 40]); say('Tiada bahaya lagi! −1', false); } };
+      root.onpointerdown = tap;
+      const D = [1, 2, 3, 4, 5, 6].map((_, i) => ({ t: spawns[i], hz: true, e: order[i][0], n: order[i][1], dir: Math.random() < .5 ? -1 : 1 })); const DEC = [3.5, 11.5, 19.5, 23].map(tt => ({ t: tt, hz: false, e: pick(DECOY), dir: Math.random() < .5 ? -1 : 1 }));
+      const queue = [...D, ...DEC].sort((a, b) => a.t - b.t);
+      const loop = dt => {
+        if (dead) return; t += dt; tapCd -= dt; flash -= dt; fit(); off = (off + dt * 14) % 8;
+        while (si < queue.length && queue[si].t <= t) { const q = queue[si++]; items.push(Object.assign({ z: 62, x: q.dir * 9, t0: t, done: false, hit: 0, pass: 0 }, q)); }
+        for (const h of items) { h.z -= 12.5 * dt; if (h.hz && !h.done) { h.x += (-h.dir * (9 - 0) / ((62 - 9) / 12.5)) * dt * 1.0; if (h.z < 9) { h.done = true; lives--; flash = .5; buzz([80, 40, 120]); say('Berlanggar! ' + h.n, false); } } else if (!h.hz) h.x = h.dir * 6.2; if (h.done) h.pass += dt; }
+        for (let i = items.length - 1; i >= 0; i--) if (items[i].z < 2 || (items[i].done && items[i].pass > 1.2)) items.splice(i, 1);
+        if (lives <= 0) { dead = true; lose('Berlanggar tiga kali! Pandu lebih berhati-hati.'); return; }
+        if (si >= queue.length && !items.length) { end += dt; if (end > .8) { dead = true; if (pts >= 10) gateAfter(); else lose('Kesan bahaya: ' + pts + '/' + MAX + ' mata. Perlu sekurang-kurangnya 10. Ketik cepat bila nampak bahaya!'); return; } }
+        // draw
+        c.clearRect(0, 0, W, H); const g = c.createLinearGradient(0, 0, 0, y0()); g.addColorStop(0, '#7FC4F0'); g.addColorStop(1, '#DDF1FF'); c.fillStyle = g; c.fillRect(0, 0, W, y0()); c.fillStyle = '#5FA55A'; c.fillRect(0, y0(), W, H - y0());
+        c.fillStyle = '#4A4F5E'; c.beginPath(); c.moveTo(W / 2 - 14, y0()); c.lineTo(W / 2 + 14, y0()); c.lineTo(W / 2 + W * .62, H); c.lineTo(W / 2 - W * .62, H); c.fill();
+        c.fillStyle = '#F4F1E8'; for (let k = 0; k < 8; k++) { const za = 62 - ((k * 8 + off) % 64) * .97, zb = za - 3; if (zb < 6) continue; const a = proj(za, 0), b = proj(Math.max(6, zb), 0); c.beginPath(); c.moveTo(a.x - a.s * .03, a.y); c.lineTo(a.x + a.s * .03, a.y); c.lineTo(b.x + b.s * .045, b.y); c.lineTo(b.x - b.s * .045, b.y); c.fill(); }
+        c.textAlign = 'center'; c.textBaseline = 'middle'; for (const h of items.slice().sort((a, b) => b.z - a.z)) { const q = proj(h.z, h.x); c.globalAlpha = h.done && h.hz ? Math.max(0, 1 - h.pass * 1.2) : 1; c.font = q.s + 'px sans-serif'; c.fillText(h.e, q.x, q.y); if (h.hit) { c.strokeStyle = '#3DBE6A'; c.lineWidth = 5; c.beginPath(); c.arc(q.x, q.y, q.s * .7, 0, 7); c.stroke(); } c.globalAlpha = 1; }
+        c.font = '70px sans-serif'; c.fillText('🚘', W / 2, H - 50); if (flash > 0) { c.fillStyle = 'rgba(224,62,54,' + flash + ')'; c.fillRect(0, 0, W, H); }
+        c.fillStyle = '#fff'; c.font = '800 14px "Baloo 2",sans-serif'; c.textBaseline = 'alphabetic'; c.fillText('Ketik skrin bila nampak BAHAYA', W / 2, 24);
+        hud.textContent = '⭐ ' + pts + '/' + MAX + ' · ' + '❤'.repeat(Math.max(0, lives));
+      };
+      cur = { loop, stop() {} };
+      const gateAfter = () => { cur = null; gate('Peringkat 2 lulus', `Kesan bahaya: ${pts}/${MAX} mata. Peringkat akhir: soalan teori. 4 soalan, perlu 3 betul.`, 'Teruskan', stage3); };
+    };
+    const stage3 = () => { const Q = shufA(opts.quiz || []).slice(0, 4); cur = choice(Q.length, 15, 'Peringkat 3/3 · Teori', i => { const q = Q[i]; return { head: `<div class="ls-q big">${q.q}</div>`, opts: shufA(q.a.map((t, k) => ({ t, r: k === 0 }))) }; }, 3, () => { dead = true; win(0); }, ok => `Teori: ${ok}/4. Perlu sekurang-kurangnya 3 betul.`); };
+    gate('Sedia?', 'Peringkat 1: kenal papan tanda. 6 soalan, 12 saat setiap soalan, perlu 4 betul.', 'Mula', stage1);
+    return { loop: dt => cur && cur.loop(dt), stop() { dead = true; } };
+  },
+};
+
+// Registration desk in the spirit of Papers, Please: check each student's papers against the rules of the day, approve or reject before patience runs out.
+GAMES.umk = {
+  title: 'Hari Pendaftaran UMK', intro: 'Kau jaga kaunter pendaftaran. Bandingkan dokumen setiap pelajar dengan PERATURAN di atas, kemudian tekan LULUS atau TOLAK sebelum dia hilang sabar. Peraturan bertambah. Teliti ejaan dan nombor! 10 pelajar.', time: 0, lives: 3,
+  start(ctx) {
+    const { stage, hud, win, lose } = ctx; const N = 10;
+    const NAMES = ['Nurul Aina binti Hamid', 'Muhammad Faiz bin Ismail', 'Siti Hajar binti Yusof', 'Ahmad Zikri bin Rosli', 'Aisyah Humaira binti Kamal', 'Wan Amir bin Wan Daud', 'Nik Balqis binti Nik Man', 'Che Hafiz bin Che Ali', 'Farah Nabila binti Zaki', 'Mohd Irfan bin Salleh'], COURSES = ['Keusahawanan', 'Teknologi Makanan', 'Pelancongan', 'Sains Data', 'Agroteknologi', 'Perniagaan Digital'];
+    const typo = n => { const w = n.split(' '), i = (Math.random() * 2) | 0, a = w[i]; const k = 1 + ((Math.random() * (a.length - 2)) | 0); w[i] = a.slice(0, k) + (a[k] === 'a' ? 'e' : a[k] === 'i' ? 'y' : a[k] === 'u' ? 'o' : a[k] + a[k]) + a.slice(k + 1); return w.join(' ') === n ? n + 'h' : w.join(' '); };
+    const ic = () => { let s = ''; for (let i = 0; i < 12; i++) s += (Math.random() * 10) | 0; return s.slice(0, 6) + '-' + s.slice(6, 8) + '-' + s.slice(8); };
+    const swap = s => { const a = s.split(''), idx = a.map((ch, i) => /\d/.test(ch) ? i : -1).filter(i => i >= 0), i = idx[(Math.random() * idx.length) | 0]; a[i] = String((+a[i] + 1 + ((Math.random() * 8) | 0)) % 10); return a.join(''); };
+    const RULES = ['Nama mesti sama pada semua dokumen.', 'Surat tawaran mesti sesi 2026/2027.', 'Resit yuran mesti berstatus LUNAS.', 'No. KP pada kad dan resit mesti sama.'];
+    const ruleAt = i => i < 3 ? 1 : i < 5 ? 2 : i < 8 ? 3 : 4; // rules active, grows as the day goes on
+    const mkStudent = i => {
+      const nm = NAMES[(i + ((Math.random() * 3) | 0)) % NAMES.length], k = ic(), crs = pick(COURSES), d = { nm: [nm, nm, nm], ic: [k, k], ses: '2026/2027', pay: 'LUNAS', crs }; let bad = null; const act = ruleAt(i);
+      if (Math.random() < .55) { bad = (Math.random() * act) | 0; if (bad === 0) { const w = (Math.random() * 3) | 0; d.nm[w] = typo(nm); } else if (bad === 1) d.ses = pick(['2025/2026', '2024/2025', '2026/2026']); else if (bad === 2) d.pay = pick(['BAKI RM 150', 'BELUM BAYAR', 'BAKI RM 40']); else d.ic[1] = swap(k); }
+      return { d, bad, face: pick(['🧑‍🎓', '👩‍🎓', '🧕', '👨‍🎓', '👩🏻‍🎓']) };
+    };
+    let i = 0, lives = 3, ok = 0, mistakes = 0, dead = false, locked = false, pat = 0, patMax = 14, cur = null;
+    const root = document.createElement('div'); root.className = 'um'; stage.append(root);
+    root.innerHTML = '<div class="um-rules"></div><div class="um-st"></div><div class="um-bar"><i></i></div><div class="um-docs"></div><div class="um-btns"><button class="btn um-no">✖ TOLAK</button><button class="btn um-yes">✔ LULUS</button></div><div class="um-fb"></div>';
+    const $r = root.querySelector('.um-rules'), $s = root.querySelector('.um-st'), $d = root.querySelector('.um-docs'), $f = root.querySelector('.um-fb');
+    const paintRules = () => { const n = ruleAt(i); $r.innerHTML = '<span>PERATURAN HARI INI</span>' + RULES.slice(0, n).map((t, k) => `<p class="${k === n - 1 && n > ruleAt(Math.max(0, i - 1)) ? 'new' : ''}">${k + 1}. ${t}</p>`).join(''); };
+    const next = () => { if (i >= N) { dead = true; win(mistakes === 0 ? 40 : 0); return; } cur = mkStudent(i); locked = false; patMax = Math.max(7, 14 - i); pat = patMax; paintRules(); $f.textContent = ''; const d = cur.d;
+      $s.innerHTML = `<span class="face">${cur.face}</span> Pelajar ${i + 1} / ${N}`;
+      $d.innerHTML = `<div class="doc"><b>KAD PENGENALAN</b><small>Nama</small><p>${d.nm[0]}</p><small>No. KP</small><p>${d.ic[0]}</p></div><div class="doc"><b>SURAT TAWARAN</b><small>Nama</small><p>${d.nm[1]}</p><small>Kursus</small><p>${d.crs}</p><small>Sesi</small><p>${d.ses}</p></div><div class="doc"><b>RESIT YURAN</b><small>Nama</small><p>${d.nm[2]}</p><small>No. KP</small><p>${d.ic[1]}</p><small>Status</small><p>${d.pay}</p></div>`; };
+    const decide = approve => { if (dead || locked) return; locked = true; const should = cur.bad === null, right = approve === should; if (right) { ok++; buzz(24); $f.textContent = '✔ Betul'; $f.className = 'um-fb good'; } else { mistakes++; lives--; buzz([60, 40, 60]); $f.textContent = should ? '✖ Dokumen sah, patut LULUS' : '✖ Ada kesilapan: ' + RULES[cur.bad]; $f.className = 'um-fb bad'; }
+      if (lives <= 0) { dead = true; setTimeout(() => lose('Terlalu banyak silap. Pelajar kecoh di kaunter!'), 900); return; } i++; setTimeout(() => { if (!dead) next(); }, right ? 450 : 1500); };
+    root.querySelector('.um-yes').onclick = () => decide(true); root.querySelector('.um-no').onclick = () => decide(false);
+    next();
+    return { loop(dt) { if (dead) return; if (!locked) { pat -= dt; const b = root.querySelector('.um-bar i'); b.style.width = Math.max(0, pat / patMax * 100) + '%'; b.style.background = pat < patMax * .3 ? '#F0504A' : '#4ADE80'; if (pat <= 0) { locked = true; mistakes++; lives--; buzz([60, 40, 60]); $f.textContent = '⏱ Pelajar hilang sabar!'; $f.className = 'um-fb bad'; if (lives <= 0) { dead = true; setTimeout(() => lose('Terlalu banyak silap. Pelajar kecoh di kaunter!'), 900); } else { i++; setTimeout(() => { if (!dead) next(); }, 1100); } } } hud.textContent = '✔ ' + ok + ' · ' + '❤'.repeat(Math.max(0, lives)); }, stop() { dead = true; } };
+  },
+};
+
+export function playMini(kind, opts = {}) {
   const G = GAMES[kind]; if (!G) return Promise.resolve({ win: true, bonus: 0 });
   if (!document.getElementById('mgCss')) { const s = document.createElement('style'); s.id = 'mgCss'; s.textContent = CSS; document.head.append(s); }
   return new Promise(resolve => {
@@ -298,7 +406,7 @@ export function playMini(kind) {
     const card = (html, ...btns) => { const el = document.createElement('div'); el.className = 'mg-card'; el.innerHTML = `<div>${html}</div>`; btns.forEach(([txt, cls, fn]) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = () => { el.remove(); fn(); }; el.firstChild.append(b); }); stage.append(el); };
     const run = () => {
       stage.querySelectorAll(':scope > :not(.mg-card)').forEach(n => n.remove()); finished = false; last = 0;
-      const ctx = { stage, hud, win: bonus => { cancelAnimationFrame(raf); try { sfx.fish(); } catch (e) {} buzz([40, 50, 80]); card(`<h2>Siap!</h2><p>${bonus ? 'Bagus! Bonus +' + bonus + ' Pitis.' : 'Kerja siap. Lain kali cuba lebih cepat atau tanpa silap untuk bonus!'}</p>`, ['Teruskan', 'red', () => done({ win: true, bonus })]); }, lose: msg => { cancelAnimationFrame(raf); try { sfx.hit(); } catch (e) {} card(`<h2>Belum berjaya</h2><p>${msg}</p>`, ['Cuba lagi', 'red', run], ['Keluar', 'line', () => done({ win: false, bonus: 0 })]); } };
+      const ctx = { opts, stage, hud, win: bonus => { cancelAnimationFrame(raf); try { sfx.fish(); } catch (e) {} buzz([40, 50, 80]); card(`<h2>Siap!</h2><p>${bonus ? 'Bagus! Bonus +' + bonus + ' Pitis.' : 'Kerja siap. Lain kali cuba lebih cepat atau tanpa silap untuk bonus!'}</p>`, ['Teruskan', 'red', () => done({ win: true, bonus })]); }, lose: msg => { cancelAnimationFrame(raf); try { sfx.hit(); } catch (e) {} card(`<h2>Belum berjaya</h2><p>${msg}</p>`, ['Cuba lagi', 'red', run], ['Keluar', 'line', () => done({ win: false, bonus: 0 })]); } };
       game?.stop(); game = G.start(ctx);
       const tick = now => { raf = requestAnimationFrame(tick); const dt = Math.min(.05, last ? (now - last) / 1000 : 0); last = now; game.loop(dt); }; raf = requestAnimationFrame(tick);
     };

@@ -2763,29 +2763,16 @@ const QUIZ = [
 ];
 const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function startLicence() {
-  mode = 'ui'; const qs = shuf(QUIZ).slice(0, 5); let i = 0, ok = 0; const el = $('licence'); el.hidden = false;
-  const close = () => { el.hidden = true; mode = 'city'; };
-  const result = () => {
-    const pass = ok >= 4, first = pass && !S.licence;
+  mode = 'ui'; const el = $('licence'), close = () => { el.hidden = true; mode = 'city'; };
+  playMini('lesen', { quiz: QUIZ }).then(r => {
+    el.hidden = false; const pass = !!r.win, first = pass && !S.licence;
     if (pass) { const jp = POIS.find(q => q.name === 'JPJ Kota Bharu'); if (jp) giveStamp(jp, true); S.licence = true; if (S.mission === 4) completeMission(MISSIONS[4]); if (first) { S.kupang += 100; if (!S.items.includes('Lencana Lesen')) S.items.push('Lencana Lesen'); } save(); updateHUD(); }
     el.innerHTML = `<div class="eyebrow">Ujian lesen (permainan)</div><div class="tag" style="font-size:34px">${pass ? 'Tahniah, lulus!' : 'Belum lulus'}</div>
-      <div class="small">Markah: <b>${ok} / ${qs.length}</b> · lulus bila 4 betul</div>
-      ${pass ? `<div class="small">${first ? 'Lesen dalam game kau aktif · +100 Pitis · Lencana Lesen dibuka (Tukar rupa → Aksesori).' : 'Lesen kau memang dah aktif.'}</div>` : '<div class="small">Baca soalan elok-elok, cuba lagi.</div>'}
+      ${pass ? `<div class="small">${first ? 'Lesen dalam game kau aktif · +100 Pitis · Lencana Lesen dibuka (Tukar rupa → Aksesori).' : 'Lesen kau memang dah aktif.'}</div>` : '<div class="small">Cuba lagi bila kau dah sedia.</div>'}
       ${pass ? '' : '<button class="btn" id="lqAgain">Cuba lagi</button>'}<button class="btn ${pass ? '' : 'ghost'}" id="lqClose">Tutup</button>
       <div class="small" style="max-width:300px;opacity:.7">Ini permainan, bukan ujian JPJ sebenar. Lesen sebenar perlu diambil di JPJ.</div>`;
     $('lqClose').onclick = close; if ($('lqAgain')) $('lqAgain').onclick = startLicence;
-  };
-  const show = () => {
-    const q = qs[i], opts = shuf(q.a.map((t, k) => ({ t, k })));
-    el.innerHTML = `<div class="eyebrow">Soalan ${i + 1} daripada ${qs.length}</div><div class="tag" style="font-size:26px;max-width:520px">${q.q}</div>
-      <div class="lqo">${opts.map((o, n) => `<button class="btn line" data-k="${o.k}">${o.t}</button>`).join('')}</div>`;
-    el.querySelectorAll('.lqo button').forEach(b => b.onclick = () => {
-      const right = +b.dataset.k === 0; if (right) ok++;
-      b.style.background = right ? '#6EE7A0' : '#FF9A94'; el.querySelectorAll('.lqo button').forEach(x => { x.disabled = true; if (+x.dataset.k === 0) x.style.background = '#6EE7A0'; });
-      setTimeout(() => { i++; i < qs.length ? show() : result(); }, 750);
-    });
-  };
-  show();
+  });
 }
 
 /* ---------------- talk quests (UMK, HRPZ) ---------------- */
