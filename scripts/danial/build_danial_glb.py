@@ -42,6 +42,14 @@ ji=np.argsort(-W,1)[:,:4].astype(np.uint16); jw=np.take_along_axis(W,ji.astype(n
 # drop triangles that bridge a hand to the hip, they stretch into spikes when the arm moves
 ar=(W[:,2]+W[:,4]); T=I.reshape(-1,3); a=ar[T]; mixed=((a.max(1)>.02)&(a.min(1)<.98))&(P[T,1].min(1)/H<.37)
 print('dropped',int(mixed.sum())); I=T[~mixed].reshape(-1).astype(np.uint32)
+# remove tiny floating fragments left by the cut
+T=I.reshape(-1,3); _,pid=np.unique(np.round(P,4),axis=0,return_inverse=True); pid=pid.reshape(-1); par=list(range(pid.max()+1)); T=T
+def f(a):
+    while par[a]!=a: par[a]=par[par[a]]; a=par[a]
+    return a
+for a,b,c in T: a,b,c=pid[a],pid[b],pid[c]; par[f(a)]=f(b); par[f(b)]=f(c)
+root=np.array([f(pid[t[0]]) for t in T]); u,cnt=np.unique(root,return_counts=True); small=set(u[cnt<150].tolist())
+keep=np.array([r not in small for r in root]); print('fragments removed',int((~keep).sum())); I=T[keep].reshape(-1).astype(np.uint32)
 # 3) texture: basecolor from original, 1024
 src=open('/root/.claude/uploads/5ed5b00d-d458-5e8b-8325-e25bcb061b7c/85ea5012-danial_chara.glb','rb').read()
 l0=struct.unpack('<I',src[12:16])[0]; js=json.loads(src[20:20+l0]); bo=20+l0+8

@@ -1680,15 +1680,15 @@ async function introStageStart() {
       c.rig.mixer.update(dt);
       IS.tv += ((IS.talk ? 1 : 0) - IS.tv) * Math.min(1, dt * 10); const tv = IS.tv;
       head.rotation.x += Math.sin(t * 7.1) * .05 * tv; head.rotation.y += Math.sin(t * 2.3) * .14 * tv + Math.sin(t * .9) * .05; head.rotation.z += Math.sin(t * 3.1) * .04 * tv;
-      body.position.y = bodyY + Math.abs(Math.sin(t * 7)) * .018 * tv; body.rotation.z = Math.sin(t * 2.3) * .03 * tv;
+      body.position.y = bodyY + Math.abs(Math.sin(t * 7)) * .018 * tv; body.rotation.z = Math.sin(t * 2.3) * .035 * tv; body.rotation.y = Math.sin(t * 1.7) * .08 * tv; body.rotation.x = Math.sin(t * 7) * .015 * tv;
       const open = tv * (.35 + .65 * Math.abs(Math.sin(t * 15.5 + Math.sin(t * 4.1) * 2)));
       mouth.visible = tv > .08; mouth.scale.set(1.2 - open * .3, .12 + open * .85, 1);
       // hand gestures: target arm angles per gesture (r/l = out to the side, rx/lx = forward)
       const sw = Math.sin(t * 5.5), tg = { r: 0, l: 0, rx: 0, lx: 0 };
-      if (IS.gest === 'wave') { tg.r = 2.5 + sw * .35; }
-      else if (IS.gest === 'open') { tg.r = .7 + sw * .12 * tv; tg.l = .7 - sw * .12 * tv; tg.rx = -.5; tg.lx = -.5; }
-      else if (IS.gest === 'point') { tg.rx = -1.45 + sw * .06 * tv; tg.r = .1; tg.lx = -.25; }
-      else { tg.rx = -.45 + sw * .3 * tv; tg.lx = -.45 - sw * .3 * tv; tg.r = .15; tg.l = .15; }
+      if (IS.gest === 'wave') { tg.r = 1.9 + sw * .25; tg.rx = -.1; }
+      else if (IS.gest === 'open') { tg.r = .22 + sw * .04 * tv; tg.l = .22 - sw * .04 * tv; tg.rx = -.3; tg.lx = -.3; }
+      else if (IS.gest === 'point') { tg.rx = -.95 + sw * .04 * tv; tg.r = .08; tg.lx = -.12; }
+      else { tg.rx = -.22 + sw * .12 * tv; tg.lx = -.22 - sw * .12 * tv; tg.r = .06; tg.l = .06; }
       for (const key of ['r', 'l', 'rx', 'lx']) ga[key] += (tg[key] - ga[key]) * Math.min(1, dt * 8);
       aR.rotation.z = ga.r; aL.rotation.z = -ga.l; aR.rotation.x = ga.rx; aL.rotation.x = ga.lx;
       IS.r.render(sc, cam);
