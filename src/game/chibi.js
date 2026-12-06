@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { dressDanial } from './danial.js';
 import { CLOTH, TUNICS, KAIN, SKINS, HAIRC } from './chars.js';
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
@@ -167,7 +168,7 @@ function animate(root, clips) {
 export async function buildDanial() {
   const model = await load('danial');
   const root = model.scene.clone();
-  root.traverse(part => { if (part.isMesh) part.castShadow = true; });
+  dressDanial(root);
   return { root, rig: animate(root, model.animations), chibi: true };
 }
 

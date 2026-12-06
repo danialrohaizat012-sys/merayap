@@ -1673,7 +1673,7 @@ async function introStageStart() {
     const cam = new THREE.PerspectiveCamera(24, 1, .1, 100); cam.position.set(0, 4.2, 16); cam.lookAt(0, 2.9, 0);
     const P = n => c.root.getObjectByName(n), head = P('Head'), body = P('Body'), aR = P('ArmRight'), aL = P('ArmLeft');
     // a small dark mouth that opens and closes in front of the face
-    const mouth = new THREE.Mesh(new THREE.CircleGeometry(.032, 16), new THREE.MeshBasicMaterial({ color: '#3A1218' })); mouth.position.set(0, 1.015 - 1.15, .27 - .01); head.add(mouth);
+    const mouth = new THREE.Mesh(new THREE.CircleGeometry(.03, 16), new THREE.MeshBasicMaterial({ color: '#3A1218' })); mouth.position.set(0, -.112, .262); head.add(mouth);
     IS.parts = { head, body, aR, aL, mouth, root: c.root, sc, cam }; const bodyY = body.position.y; let t = 0, last = performance.now(), ga = { r: 0, l: 0, rx: 0, lx: 0 };
     const loop = now => {
       IS.raf = requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
@@ -1682,7 +1682,7 @@ async function introStageStart() {
       head.rotation.x += Math.sin(t * 7.1) * .05 * tv; head.rotation.y += Math.sin(t * 2.3) * .14 * tv + Math.sin(t * .9) * .05; head.rotation.z += Math.sin(t * 3.1) * .04 * tv;
       body.position.y = bodyY + Math.abs(Math.sin(t * 7)) * .018 * tv; body.rotation.z = Math.sin(t * 2.3) * .03 * tv;
       const open = tv * (.35 + .65 * Math.abs(Math.sin(t * 15.5 + Math.sin(t * 4.1) * 2)));
-      mouth.scale.set(1.35 - open * .3, .15 + open * 1.25, 1);
+      mouth.visible = tv > .08; mouth.scale.set(1.35 - open * .3, .15 + open * 1.25, 1);
       // hand gestures: target arm angles per gesture (r/l = out to the side, rx/lx = forward)
       const sw = Math.sin(t * 5.5), tg = { r: 0, l: 0, rx: 0, lx: 0 };
       if (IS.gest === 'wave') { tg.r = 2.5 + sw * .35; }
@@ -2410,7 +2410,7 @@ function snapLook(look, founder, px = 320) { // renders a look to a small transp
   return dressModel(g, look, founder).then(ok => {
     if (!ok) { lookScene.remove(g); return null; }
     // a throw-away renderer so the main canvas and its settings are never touched
-    let url = null; const r2 = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+    let url = null; const r2 = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     try {
       r2.setPixelRatio(1); r2.setSize(px, px); r2.setClearColor(0x000000, 0);
       const cam = new THREE.PerspectiveCamera(24, 1, .1, 100); cam.position.set(0, 4.2, 16); cam.lookAt(0, 2.9, 0); g.rotation.y = Math.PI + .35;
