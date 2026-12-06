@@ -1,0 +1,2 @@
+Barramundi Fish (glTF Sample Assets, Khronos Group): Creative Commons Zero v1.0 Universal.
+Textures downsized to JPEG for the game.
