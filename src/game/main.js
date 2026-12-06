@@ -1176,10 +1176,42 @@ function placeNear(poiName, caption, theme) {
   for (let i = 0; i < jb.length - 1; i++) { const [ax, az] = jb[i], [bx, bz] = jb[i + 1], l = Math.hypot(bx - ax, bz - az); const r = box(l + 1, .12, 5, roadM, (ax + bx) / 2, .075, (az + bz) / 2, { cast: false }); r.rotation.y = -Math.atan2(bz - az, bx - ax); }
   box(11, .5, 8.4, '#9C968A', 130, -.4, 98.5, { cast: false }); // culvert under AH18
   [[190, 98.5], [80, 134]].forEach(([x, z], i) => box(i ? 7.2 : .5, CANAL.depth, i ? .5 : 7.2, '#3E3C46', x + (i ? 0 : -.2), -CANAL.depth / 2, z + (i ? .3 : 0))); // pipe mouths at both ends
-  // Rumah Danial: raised kampung house at the NW corner (placeholder look until a photo is shared)
-  const hx = 104, hz = 80; [[-3.4, -2.6], [3.4, -2.6], [-3.4, 2.6], [3.4, 2.6]].forEach(([dx, dz]) => box(.5, 2.6, .5, '#6B4A2E', hx + dx, 1.3, hz + dz));
-  box(9, .4, 7, '#A9744F', hx, 2.8, hz); box(8.2, 3.4, 6.2, '#D9B98A', hx, 4.7, hz); box(1.8, 2.6, .3, '#4A2E1A', hx, 4.1, hz + 3.2); [-2.6, 2.6].forEach(dx => box(1.4, 1.2, .3, '#7AC8F2', hx + dx, 5.0, hz + 3.2)); box(2.2, .4, 1.6, '#A9744F', hx, 2.2, hz + 4.2);
-  [-1, 1].forEach(sd => { const r = box(10.2, .5, 4.4, '#B5251E', hx, 7.2, hz + sd * 1.9); r.rotation.x = sd * -.5; }); addCol(hx, hz, 9.6, 7.6);
+  // Rumah Danial: traditional Malay raised timber house (rumah tiang): stilts, steep gable roof with carved gable ends (tebar layar), porch with stairs and railing, kitchen annex, potted flowers and ducks
+  const hx = 104, hz = 80, WOOD = '#9A6A43', DARK = '#5A3A22', PLANK = '#B07E52', ROOFC = '#8E3B2A';
+  const prism = (w, h, len, color, cx, cy, cz) => { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(0, h); sh.lineTo(w / 2, 0); sh.closePath(); const g = new THREE.ExtrudeGeometry(sh, { depth: len, bevelEnabled: false }); const m = new THREE.Mesh(g, mat(color)); m.rotation.y = Math.PI / 2; m.position.set(cx - len / 2, cy, cz); m.castShadow = true; m.receiveShadow = true; city.add(m); return m; };
+  [[-3.6, -2.7], [0, -2.7], [3.6, -2.7], [-3.6, 2.7], [0, 2.7], [3.6, 2.7]].forEach(([dx, dz]) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(.24, .3, 2.7, 8), mat(DARK)); t.position.set(hx + dx, 1.35, hz + dz); t.castShadow = true; city.add(t); });
+  box(10, .35, 7.4, '#7C5434', hx, 2.75, hz); // floor
+  box(8.6, 3.5, 6.2, PLANK, hx, 4.7, hz); for (let i = -9; i <= 9; i++) { box(.06, 3.5, .06, DARK, hx + i * .45, 4.7, hz + 3.13, { cast: false }); }
+  box(8.8, .22, 6.4, DARK, hx, 2.98, hz, { cast: false }); box(8.8, .22, 6.4, DARK, hx, 6.45, hz, { cast: false });
+  // front: carved door, shuttered windows, carved panel with diamond motifs
+  box(1.9, 2.6, .25, '#4A2E1A', hx, 4.3, hz + 3.2); box(1.5, .35, .3, '#D9A441', hx, 5.7, hz + 3.25, { cast: false });
+  [-2.6, 2.6].forEach(dx => { box(1.5, 1.7, .22, '#3A2414', hx + dx, 4.6, hz + 3.2); for (let k = 0; k < 5; k++) box(1.3, .08, .28, '#C79A66', hx + dx, 4.0 + k * .32, hz + 3.24, { cast: false }); });
+  for (let i = -3; i <= 3; i++) { const d = box(.5, .5, .2, '#D9A441', hx + i * 1.15, 6.1, hz + 3.22, { cast: false }); d.rotation.z = Math.PI / 4; }
+  // gable roof (ridge along x), lower tier, carved gable ends, finials
+  prism(8.4, 3.4, 10.2, ROOFC, hx, 6.55, hz); prism(6.6, 2.5, 10.4, '#A04A33', hx, 6.55 + .1, hz);
+  [-1, 1].forEach(sd => { const gx = hx + sd * 5.15; for (let k = 0; k < 3; k++) { const gg = prism(5.6 - k * 1.7, 2.3 - k * .7, .12, k % 2 ? '#D9A441' : '#5A3A22', gx, 6.55 + .05 + k * .02, hz); gg.position.x = gx - .06 + sd * k * .03; } for (let k = 0; k < 2; k++) { const f = box(.12, 1.4, .12, DARK, gx + sd * .1, 10.3, hz + (k ? .12 : -.12)); f.rotation.x = k ? .45 : -.45; } });
+  // porch (serambi) with lower roof, railing and stairs
+  box(5, .3, 2.6, '#7C5434', hx, 2.75, hz + 4.9); [-2.3, 2.3].forEach(dx => { for (let k = 0; k < 2; k++) box(.25, 2.7, .25, DARK, hx + dx, 1.35, hz + 3.9 + k * 2.1); });
+  for (let i = -4; i <= 4; i++) box(.1, .8, .1, '#C79A66', hx + i * .55, 3.35, hz + 6.1, { cast: false }); box(5.1, .12, .14, DARK, hx, 3.8, hz + 6.1, { cast: false });
+  for (let i = 0; i < 4; i++) box(2, .2, .7, '#8A5E3B', hx, 2.3 - i * .55, hz + 6.6 + i * .65);
+  { const r = prism(4.4, 1.2, 5.6, ROOFC, hx, 6.2, hz + 5); r.rotation.y = 0; r.position.set(hx, 6.1, hz + 5 - 2.8); }
+  [-2.3, 2.3].forEach(dx => box(.2, 3.2, .2, DARK, hx + dx, 4.4, hz + 6.1));
+  // kitchen annex (dapur) at the back
+  box(4.2, 2.6, 3.4, '#A67550', hx - 2.4, 4.4, hz - 4.6); prism(4.2, 1.5, 4.6, '#7A3226', hx - 2.4, 5.7, hz - 4.6);
+  addCol(hx, hz + 1, 10, 11);
+  // potted flower plants around the house and a few ducks in the yard
+  const pot = (px, pz, hue, big) => { const s = big ? 1.3 : 1; const p = new THREE.Mesh(new THREE.CylinderGeometry(.42 * s, .3 * s, .6 * s, 10), mat('#B8582F')); p.position.set(px, .3 * s, pz); p.castShadow = true; city.add(p); const rim = new THREE.Mesh(new THREE.CylinderGeometry(.46 * s, .46 * s, .12, 10), mat('#C9693E')); rim.position.set(px, .62 * s, pz); city.add(rim);
+    const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(.55 * s, 0), mat('#3E8E4A')); lf.position.set(px, 1.05 * s, pz); lf.scale.y = .8; city.add(lf);
+    for (let k = 0; k < 5; k++) { const a = k * 1.26 + hue, fl = new THREE.Mesh(new THREE.IcosahedronGeometry(.17 * s, 0), mat(['#E03E6B', '#FFC93C', '#F27C2B', '#FFFFFF', '#B15BE0'][(k + Math.floor(hue * 3)) % 5])); fl.position.set(px + Math.cos(a) * .45 * s, 1.15 * s + Math.sin(a * 2) * .15, pz + Math.sin(a) * .45 * s); city.add(fl); } };
+  [[-3.2, 6.1], [3.2, 6.1], [-5.6, 4.2], [5.6, 4.2], [-5.2, 8.2], [5.2, 8.2], [-2.2, 9.8], [2.2, 9.8]].forEach(([dx, dz], i) => pot(hx + dx, hz + dz, i * .8, i % 3 === 0));
+  city.userData.ducks = [];
+  [[-4, 10.5], [-1, 12], [2.5, 11], [5.5, 12.2], [0, 9]].forEach(([dx, dz], i) => { const d = new THREE.Group(), cb = i === 3 ? '#8A6A4A' : '#F7F3E3';
+    const bd = new THREE.Mesh(new THREE.SphereGeometry(.42, 10, 8), mat(cb)); bd.scale.set(.85, .7, 1.25); bd.position.y = .5; d.add(bd);
+    const tl = new THREE.Mesh(new THREE.ConeGeometry(.16, .4, 6), mat(cb)); tl.rotation.x = -1.9; tl.position.set(0, .66, -.55); d.add(tl);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(.22, 8, 6), mat(i === 3 ? '#2F6F5E' : cb)); hd.position.set(0, .95, .42); d.add(hd);
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(.18, .07, .26), mat('#F2A33B')); bk.position.set(0, .92, .66); d.add(bk);
+    for (const sd of [-1, 1]) { const lg = new THREE.Mesh(new THREE.BoxGeometry(.07, .2, .07), mat('#F2A33B')); lg.position.set(sd * .14, .1, .05); d.add(lg); }
+    d.traverse(o => { if (o.isMesh) o.castShadow = true; }); d.position.set(hx + dx, 0, hz + dz); d.userData = { cx: hx + dx, cz: hz + dz, ph: i * 1.7, sp: .35 + i * .06, r: 1.6 + (i % 3) * .5 }; city.add(d); city.userData.ducks.push(d); });
   signPost('RUMAH DANIAL', '#FFF7E6', '#1A1B3A', hx + 11.5, 3.4, hz + 5.5, 6);
   // Sekolah Kebangsaan Long Gafar (plain building, no logos), east of AH18
   const sx = 153, sz = 117; box(24, 4.4, 7.6, '#EDE3C8', sx, 2.2, sz); box(25, .6, 8.6, '#2F6DB5', sx, 4.7, sz); for (let i = 0; i < 6; i++) box(2, 1.6, .2, '#7AC8F2', sx - 9 + i * 3.6, 2.6, sz - 3.9); box(.25, 7, .25, '#C9C2B6', sx - 14, 3.5, sz - 5); box(1.8, 1.1, .1, '#E03E36', sx - 13.1, 6.6, sz - 5); addCol(sx, sz, 25, 8.6);
@@ -2959,6 +2991,7 @@ function renderCity(dt) {
   boats.forEach((boat, i) => positionBoat(boat, i, time, riverX, -1.15));
   traffic.update(dt, player.position, bridgeHeight);
   if (kartPath) karts.forEach(k => { const u = k.userData; u.t += dt * u.sp; const q = kartPath.at(u.t); k.position.set(q.p.x, .3, q.p.z); k.rotation.y = Math.atan2(-q.d.z, q.d.x); });
+  if (city.userData.ducks) for (const d of city.userData.ducks) { const u = d.userData, t = performance.now() / 1000 * u.sp + u.ph; const nx = u.cx + Math.sin(t) * u.r, nz = u.cz + Math.cos(t * .8) * u.r * .6; d.rotation.y = Math.atan2(nx - d.position.x, nz - d.position.z); d.position.x = nx; d.position.z = nz; d.position.y = Math.abs(Math.sin(t * 9)) * .05; }
   smoke.forEach(s => { s.userData.t = (s.userData.t + dt * .35) % 1; const t = s.userData.t; s.position.set(-37.5 + Math.sin(t * 9) * .6, 2.4 + t * 7, 16 + Math.cos(t * 7) * .6); s.scale.setScalar(.5 + t * 1.4); s.material.opacity = .55 * (1 - t); });
   // POIs: proximity, stamps, labels
   let best = null, bd = 1e9;
