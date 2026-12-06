@@ -471,7 +471,7 @@ for (const z of [-12.8, -3.2]) {
   box(5, .65, .4, '#C3473E', bridgeX - 13 + 2.5, deckHeight + .55, z);
   addCol(bridgeX, z, 43.5, .4);
 }
-const clockCircle = { x: 10, z: -48, island: 6, radius: 8.3, outer: 10.6 };
+const clockCircle = { x: 10, z: -48, island: 6, radius: 7.8, outer: 9.6 };
 const clockFace = createClockFace();
 clockFace.update(myMinutes());
 // roundabout + Jam Besar clock tower
@@ -683,7 +683,7 @@ function saniBus(px, pz, dir) {
   g.position.set(px, 0, pz); g.rotation.y = dir > 0 ? 0 : Math.PI; city.add(g); return g;
 }
 (function () {
-  const x = -10, z = -60; ex(-26, 6, -68, -52);
+  const x = -10, z = -62; ex(-26, 6, -70, -53);
   const POLE = '#9AA0A8', GREENR = '#3F8F6A';
   box(31, .4, 15, '#B9B5AC', x, .2, z + .5); box(31, .25, .5, '#9E9A90', x, .45, z + 8); // concrete apron and kerb
   // steel poles, low dark canopy and the raised green corrugated roof in the middle
