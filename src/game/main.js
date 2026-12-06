@@ -786,17 +786,25 @@ async function kartVenue(st, pts, tan, W2, cx, cz, pv, L) {
     kPut(city, 'raceCarRed', { x: cx + 6.5, z: cz + 5, s: 2.6, ry: .4 }); kPut(city, 'raceCarGreen', { x: cx - 8, z: cz + 5, s: 2.6, ry: -.4 });
     for (let i = 0; i < 4; i++) kPut(city, 'pylon', { x: cx - 6 + i * 4, z: cz + 8, s: 5 });
     sign('KAUNTER LUMBA', '#1A1B3A', '#FFC93C', cx, 6.4, cz + 3.1, 8);
-    // kerb barriers on both sides of the whole circuit (skipped where another stretch of track is close)
-    const items = { barrierRed: [], barrierWhite: [] }; let n = 0;
-    for (let i = 0; i < pts.length - 1; i += 2) {
-      for (const sd of [-1, 1]) {
-        const p = pts[i], t = tan[i], bx = p.x - t.z * sd * (W2 + 1.7), bz = p.z + t.x * sd * (W2 + 1.7);
-        if (pts.some((q, j) => Math.min(Math.abs(j - i), pts.length - Math.abs(j - i)) > 40 && Math.hypot(q.x - bx, q.z - bz) < W2 + 2.6)) continue;
-        if (Math.hypot(bx - st.x, bz - st.z) < 9) continue;
-        items[(n++ >> 1) % 2 ? 'barrierRed' : 'barrierWhite'].push({ x: bx, z: bz, s: 5, ry: Math.atan2(-t.z, t.x) });
+    // tyre walls on both sides of the whole circuit, like a real kart track: stacks of two tyres, black on the straights and
+    // painted red and white on the bends (skipped where another stretch of track is close)
+    {
+      const tg = new THREE.TorusGeometry(.3, .17, 6, 10); tg.rotateX(Math.PI / 2);
+      const spots = [], ang = i => Math.atan2(tan[i].z, tan[i].x);
+      for (let i = 0; i < pts.length - 1; i += 2) {
+        let da = ang((i + 8) % pts.length) - ang(i); da = Math.atan2(Math.sin(da), Math.cos(da));
+        const bend = Math.abs(da) > .22;
+        for (const sd of [-1, 1]) {
+          const p = pts[i], t = tan[i], bx = p.x - t.z * sd * (W2 + 1.9), bz = p.z + t.x * sd * (W2 + 1.9);
+          if (pts.some((q, j) => Math.min(Math.abs(j - i), pts.length - Math.abs(j - i)) > 40 && Math.hypot(q.x - bx, q.z - bz) < W2 + 2.6)) continue;
+          if (Math.hypot(bx - st.x, bz - st.z) < 9) continue;
+          spots.push([bx, bz, bend ? ((i >> 1) % 2 ? '#E03E36' : '#F4F1E8') : '#2A2A30', i]);
+        }
       }
+      const im = new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({ roughness: .9, flatShading: true }), spots.length * 2), o = new THREE.Object3D(), c = new THREE.Color();
+      spots.forEach(([x, z, col, i], k) => { for (let h = 0; h < 2; h++) { o.position.set(x + (h ? .05 : 0), .17 + h * .3, z + (h ? .04 : 0)); o.rotation.set(0, i * 1.7 + h, 0); o.scale.set(1, 1, 1); o.updateMatrix(); im.setMatrixAt(k * 2 + h, o.matrix); im.setColorAt(k * 2 + h, c.set(col)); } });
+      im.castShadow = false; im.receiveShadow = false; city.add(im);
     }
-    kScatter(city, 'barrierRed', items.barrierRed); kScatter(city, 'barrierWhite', items.barrierWhite);
     for (let i = 0; i < pts.length; i += 60) { const p = pts[i], t = tan[i], sd = i % 120 ? 1 : -1, lx = p.x - t.z * sd * (W2 + 3.4), lz = p.z + t.x * sd * (W2 + 3.4); if (!pts.some((q, j) => Math.abs(j - i) > 30 && Math.hypot(q.x - lx, q.z - lz) < 6)) kPut(city, 'lightPostModern', { x: lx, z: lz, s: 6, ry: Math.atan2(t.x * sd, t.z * sd) }); }
   } catch (e) { console.warn('kart venue', e); }
 }
