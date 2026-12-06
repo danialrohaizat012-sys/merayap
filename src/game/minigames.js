@@ -38,78 +38,133 @@ const CSS = `
 #mgame .scard{position:absolute;left:50%;width:min(76vw,260px);margin-left:calc(min(76vw,260px)/-2);padding:12px;border-radius:20px;background:#FFC93C;color:#302539;text-align:center;font:800 22px/1.15 "Baloo 2",sans-serif;box-shadow:0 6px 0 rgba(0,0,0,.28)}
 #mgame .scard b{display:block;font-size:44px}
 #mgame .mg-hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);z-index:3;border:0;border-radius:999px;padding:10px 20px;background:#FFC93C;color:#302539;font:800 17px/1 "Baloo 2",sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.28);cursor:pointer}#mgame .mg-hint.on{background:#FFF7E6}
+#mgame .pz{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:6px 10px calc(env(safe-area-inset-bottom,0px) + 10px);box-sizing:border-box}
+#mgame .pz-list{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 10px}#mgame .pz-h{font:800 12px "Baloo 2",sans-serif;opacity:.75;width:100%}
+#mgame .pz-list b{background:#FFF7E6;color:#302539;border-radius:12px;padding:4px 10px;font:800 18px "Baloo 2",sans-serif}#mgame .pz-list b small{font-size:12px;opacity:.7}#mgame .pz-list b.ok{background:#4ADE80}#mgame .pz-list b.bad{background:#FF9A94}
+#mgame .pz-tabs{display:flex;gap:6px}#mgame .pz-tabs button{flex:1;border:0;border-radius:12px;padding:9px 4px;background:rgba(255,255,255,.12);color:#FFF7E6;font:800 13px/1.1 "Baloo 2",sans-serif;cursor:pointer}#mgame .pz-tabs button.on{background:#FFC93C;color:#302539}#mgame .pz-tabs .pz-hag{flex:0 0 auto;background:#7A4B2A}#mgame .pz-tabs .pz-hag:disabled{opacity:.55}
+#mgame .pz-shelf{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start;overflow:auto}
+#mgame .pz-card{position:relative;border:0;border-radius:16px;background:#FFF7E6;color:#302539;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25)}#mgame .pz-card .e{font-size:38px;line-height:1.1}#mgame .pz-card .n{font:700 12px/1.1 "Baloo 2",sans-serif}#mgame .pz-card .p{font:800 16px "Baloo 2",sans-serif;color:#B4361F}
+#mgame .pz-card.wilt{background:#CFC8B8;filter:saturate(.45)}#mgame .pz-card.wilt .e{opacity:.7}#mgame .pz-card i{position:absolute;top:4px;left:4px;font:800 10px "Baloo 2",sans-serif;font-style:normal;background:#6B5B45;color:#fff;border-radius:8px;padding:1px 6px}#mgame .pz-card u{position:absolute;top:-6px;right:-4px;background:#E03E36;color:#fff;border-radius:50%;width:22px;height:22px;line-height:22px;text-decoration:none;font:800 13px "Baloo 2",sans-serif}
+#mgame .pz-bot{background:rgba(0,0,0,.25);border-radius:16px;padding:8px}#mgame .pz-bk{display:flex;gap:4px;flex-wrap:wrap;min-height:40px;align-items:center}#mgame .pz-bk button{border:0;background:rgba(255,255,255,.14);border-radius:10px;font-size:24px;padding:2px 6px;cursor:pointer}#mgame .pz-bk small{opacity:.7;font-size:13px}
+#mgame .pz-row{display:flex;gap:10px;align-items:center;margin-top:6px}#mgame .pz-tot{flex:1;font:800 20px "Baloo 2",sans-serif}#mgame .pz-tot.over{color:#FF8A80}#mgame .pz-pay{width:auto!important;margin:0!important;padding:0 26px;min-height:46px}
+#mgame .pz-note{position:absolute;left:12px;right:12px;top:40%;z-index:6;background:#E03E36;color:#fff;border-radius:16px;padding:12px;text-align:center;font:800 17px "Baloo 2",sans-serif;box-shadow:0 6px 0 rgba(0,0,0,.3)}#mgame .pz-note.ok{background:#2E9D5B}
+#mgame .pz-hg{position:absolute;inset:0;z-index:5;background:rgba(10,16,48,.88);display:flex;align-items:center;justify-content:center;padding:20px}#mgame .pz-hg>div{background:#FFF8EA;color:#302539;border-radius:24px;padding:20px;width:min(92vw,360px);text-align:center}#mgame .pz-hg b{font:800 26px "Baloo 2",sans-serif}#mgame .pz-hg p{margin:4px 0 14px;font-size:15px}
+#mgame .pz-bar{position:relative;height:30px;border-radius:15px;background:#E85C4A;margin:10px 0 14px;overflow:hidden}#mgame .pz-bar i{position:absolute;top:0;bottom:0}#mgame .pz-bar .g{left:41%;width:18%;background:#3DBE6A}#mgame .pz-bar .y.l{left:28%;width:13%;background:#F2C23C}#mgame .pz-bar .y.r{left:59%;width:13%;background:#F2C23C}#mgame .pz-bar em{position:absolute;top:-2px;bottom:-2px;width:8px;margin-left:-4px;background:#302539;border-radius:4px}
+#mgame .sp-tiup{position:absolute;right:14px;top:60px;z-index:4;border:0;border-radius:999px;padding:12px 20px;background:#FFC93C;color:#302539;font:800 20px "Baloo 2",sans-serif;box-shadow:0 5px 0 rgba(0,0,0,.3);animation:mgpulse .6s infinite alternate}@keyframes mgpulse{to{transform:scale(1.08)}}
 #mgame .shake{animation:mgshake .3s}
 @keyframes mgshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 `;
 
 const GAMES = {
   pasar: {
-    title: 'Pasar Siti Khadijah', intro: 'Mek Nab pesan 3 sayur dan 3 rempah. Ketik barang yang betul bila ia lalu. Jangan ketik barang yang bukan dari pasar!', time: 45, lives: 3,
+    // Shopping run, in the spirit of Cart Life / order-queue games: a list, a tight budget, three stalls, wilted bargains to avoid, haggling with a timing bar.
+    title: 'Pasar Siti Khadijah', intro: 'Mek Nab bagi senarai beli-belah dan duit terhad. Cari barang SEGAR di tiga gerai. Barang lembik murah tapi Mek Nab tak mahu. Tawar harga kalau berani, lepas tu tekan Bayar!', time: 75, lives: 3,
     start(ctx) {
       const { stage, hud, win, lose } = ctx;
-      const need = { sayur: 3, rempah: 3 }, got = { sayur: 0, rempah: 0 }, pool = { sayur: ['🥬', '🥒', '🥦', '🍆'], rempah: ['🌶️', '🧅', '🧄', '🫚'], decoy: ['👟', '🥫', '🧦', '🔧'] };
-      let lives = 3, left = 45, mistakes = 0, spawn = .3, dead = false;
-      const order = document.createElement('div'); order.className = 'mg-order'; stage.append(order);
-      const paint = () => { order.innerHTML = `<b class="${got.sayur >= 3 ? 'ok' : ''}">🥬 ${got.sayur}/3</b><b class="${got.rempah >= 3 ? 'ok' : ''}">🌶️ ${got.rempah}/3</b>`; hud.textContent = '❤'.repeat(lives) + ' · ' + Math.ceil(left) + 's'; };
-      const H = () => stage.clientHeight, lanes = [0, 1, 2].map(i => { const l = document.createElement('div'); l.className = 'lane'; stage.append(l); return l; });
-      const lay = () => lanes.forEach((l, i) => l.style.top = (H() * (.2 + i * .25)) + 'px'); lay();
-      const items = [];
-      const loop = dt => {
-        if (dead) return; left -= dt; spawn -= dt;
-        if (spawn <= 0) {
-          spawn = rnd(.55, .95); const lane = (Math.random() * 3) | 0, r = Math.random(), type = r < .36 ? 'sayur' : r < .72 ? 'rempah' : 'decoy';
-          const el = document.createElement('button'); el.className = 'it'; el.textContent = pick(pool[type]); el.style.top = (H() * (.2 + lane * .25) + 7) + 'px'; el.style.left = '-70px'; stage.append(el);
-          const it = { el, type, x: -70, v: rnd(90, 150) + (45 - left) * 2 }; items.push(it);
-          el.onpointerdown = e => {
-            e.stopPropagation(); if (dead) return; el.onpointerdown = null;
-            if (type === 'decoy' || got[type] >= need[type]) { mistakes++; lives--; buzz([60, 40, 60]); el.classList.add('shake'); el.style.background = '#FF9A94'; setTimeout(() => el.remove(), 250); }
-            else { got[type]++; buzz(20); el.style.transition = 'transform .25s,opacity .25s'; el.style.transform = 'scale(1.5)'; el.style.opacity = 0; setTimeout(() => el.remove(), 250); }
-            items.splice(items.indexOf(it), 1); paint();
-            if (got.sayur >= 3 && got.rempah >= 3) { dead = true; win(mistakes ? 0 : 40); } else if (lives <= 0) { dead = true; lose('Tiga kesilapan. Cuba lagi!'); }
-          };
-        }
-        const W = stage.clientWidth;
-        for (const it of items.slice()) { it.x += it.v * dt; it.el.style.left = it.x + 'px'; if (it.x > W + 20) { it.el.remove(); items.splice(items.indexOf(it), 1); } }
-        if (left <= 0) { dead = true; lose('Masa habis. Cuba lagi!'); } paint();
+      const STALL = {
+        sayur: { n: 'Gerai Sayur', ic: '🥬', it: [['🥬', 'Bayam', 2], ['🥒', 'Timun', 3], ['🍆', 'Terung', 4], ['🥦', 'Brokoli', 5], ['🥕', 'Lobak', 3], ['🌽', 'Jagung', 4]] },
+        rempah: { n: 'Gerai Rempah', ic: '🌶️', it: [['🌶️', 'Cili', 2], ['🧅', 'Bawang', 3], ['🧄', 'Bawang putih', 3], ['🫚', 'Halia', 4], ['🍋', 'Limau', 2], ['🥥', 'Kelapa', 5]] },
+        ikan: { n: 'Gerai Ikan', ic: '🐟', it: [['🐟', 'Ikan kembung', 6], ['🦐', 'Udang', 9], ['🦑', 'Sotong', 8], ['🐠', 'Ikan selar', 5], ['🦀', 'Ketam', 10], ['🍤', 'Udang kering', 4]] },
       };
-      paint(); return { loop, stop() { dead = true; } };
+      const keys = ['sayur', 'rempah', 'ikan'], RM = v => 'RM' + (Math.round(v * 2) / 2).toString().replace(/\.0$/, '');
+      // shelves: every card has a fixed freshness; the wanted ones are always fresh somewhere
+      const shelf = {}; keys.forEach(k => { shelf[k] = STALL[k].it.map(([e, n, pr]) => ({ e, n, pr, fresh: Math.random() > .34, k })); });
+      const list = []; const picks = []; keys.forEach(k => { const c = pick(shelf[k].map((x, i) => i)); picks.push([k, c]); });
+      while (picks.length < 4) { const k = pick(keys), c = (Math.random() * 6) | 0; if (!picks.some(q => q[0] === k && q[1] === c)) picks.push([k, c]); }
+      picks.forEach(([k, c]) => { const card = shelf[k][c]; card.fresh = true; list.push({ card, qty: 1 + (Math.random() < .45 ? 1 : 0), got: 0 }); });
+      const total0 = list.reduce((a, l) => a + l.card.pr * l.qty, 0), budget = Math.ceil(total0 * 1.12) + 1;
+      const mod = { sayur: 1, rempah: 1, ikan: 1 }, hag = {}; let tab = 'sayur', basket = [], lives = 3, left = 75, dead = false, mistakes = 0, bar = null;
+      const price = c => Math.max(1, Math.round(c.pr * mod[c.k] * (c.fresh ? 1 : .6) * 2) / 2);
+      const root = document.createElement('div'); root.className = 'pz'; stage.append(root);
+      root.innerHTML = '<div class="pz-list"></div><div class="pz-tabs"></div><div class="pz-shelf"></div><div class="pz-bot"><div class="pz-bk"></div><div class="pz-row"><b class="pz-tot"></b><button class="btn red pz-pay">Bayar</button></div></div>';
+      const $l = root.querySelector('.pz-list'), $t = root.querySelector('.pz-tabs'), $s = root.querySelector('.pz-shelf'), $b = root.querySelector('.pz-bk'), $tot = root.querySelector('.pz-tot');
+      const totalNow = () => basket.reduce((a, x) => a + x.p, 0);
+      const have = (card) => basket.filter(x => x.card === card && card.fresh).length;
+      const paint = () => {
+        $l.innerHTML = '<span class="pz-h">Senarai Mek Nab</span>' + list.map(l => { const g = have(l.card); return `<b class="${g === l.qty ? 'ok' : g > l.qty ? 'bad' : ''}">${l.qty}× ${l.card.e} <small>${g}/${l.qty}</small></b>`; }).join('');
+        $t.innerHTML = keys.map(k => `<button class="${k === tab ? 'on' : ''}" data-k="${k}">${STALL[k].ic} ${STALL[k].n}</button>`).join('') + `<button class="pz-hag" ${hag[tab] ? 'disabled' : ''}>🗣 Tawar${hag[tab] ? ' · ' + hag[tab] : ''}</button>`;
+        $s.innerHTML = shelf[tab].map((c, i) => { const n = basket.filter(x => x.card === c).length; return `<button class="pz-card ${c.fresh ? '' : 'wilt'}" data-i="${i}"><span class="e">${c.e}</span><span class="n">${c.n}</span><span class="p">${RM(price(c))}</span>${c.fresh ? '' : '<i>Lembik</i>'}${n ? `<u>${n}</u>` : ''}</button>`; }).join('');
+        $b.innerHTML = basket.length ? basket.map((x, i) => `<button data-b="${i}">${x.card.e}</button>`).join('') : '<small>Bakul kosong. Ketik barang untuk beli. Ketik bakul untuk buang.</small>';
+        const over = totalNow() > budget; $tot.className = 'pz-tot' + (over ? ' over' : ''); $tot.textContent = RM(totalNow()) + ' / ' + RM(budget);
+        hud.textContent = '❤'.repeat(lives) + ' · ' + Math.ceil(Math.max(0, left)) + 's';
+      };
+      $t.onclick = e => { const b = e.target.closest('button'); if (!b || dead || bar) return; if (b.dataset.k) { tab = b.dataset.k; paint(); buzz(8); } else if (b.classList.contains('pz-hag') && !hag[tab]) startHaggle(); };
+      $s.onclick = e => { const b = e.target.closest('.pz-card'); if (!b || dead || bar) return; const c = shelf[tab][+b.dataset.i]; basket.push({ card: c, p: price(c) }); buzz(20); paint(); };
+      $b.onclick = e => { const b = e.target.closest('button'); if (!b || dead || bar) return; basket.splice(+b.dataset.b, 1); buzz(8); paint(); };
+      const note = (txt, ok) => { const n = document.createElement('div'); n.className = 'pz-note' + (ok ? ' ok' : ''); n.textContent = txt; root.append(n); setTimeout(() => n.remove(), 1800); };
+      function startHaggle() {
+        const o = document.createElement('div'); o.className = 'pz-hg'; o.innerHTML = '<div><b>Tawar harga!</b><p>Tekan Tawar! bila penanda dalam kawasan hijau.</p><div class="pz-bar"><i class="g"></i><i class="y l"></i><i class="y r"></i><em></em></div><button class="btn red">Tawar!</button></div>'; root.append(o);
+        bar = { o, t: 0, sp: 1.25 + Math.random() * .5 }; const k = tab; const em = o.querySelector('em');
+        bar.upd = dt => { bar.t += dt * bar.sp; const x = (Math.sin(bar.t * Math.PI * 1.1) + 1) / 2; bar.x = x; em.style.left = (x * 100) + '%'; };
+        o.querySelector('button').onclick = () => {
+          const d = Math.abs(bar.x - .5), res = d < .09 ? 'great' : d < .22 ? 'ok' : 'bad'; mod[k] = res === 'great' ? .7 : res === 'ok' ? .88 : 1.2; hag[k] = res === 'great' ? '−30%' : res === 'ok' ? '−12%' : '+20%';
+          buzz(res === 'bad' ? [60, 40, 60] : 24); note(res === 'great' ? 'Pak Cik: Okey, murah sikit!' : res === 'ok' ? 'Pak Cik: Boleh la, kurang sikit.' : 'Pak Cik: Mahal naik pula!', res !== 'bad'); o.remove(); bar = null; paint();
+        };
+      }
+      root.querySelector('.pz-pay').onclick = () => {
+        if (dead || bar) return; const wrong = basket.some(x => !x.card.fresh) || basket.some(x => !list.some(l => l.card === x.card)) || list.some(l => have(l.card) > l.qty), missing = list.some(l => have(l.card) < l.qty);
+        if (missing) { note('Belum cukup. Tengok senarai Mek Nab.', false); buzz([30, 30]); return; }
+        if (wrong) { mistakes++; lives--; buzz([60, 40, 60]); note(basket.some(x => !x.card.fresh) ? 'Mek Nab: Eh, ni lembik! Buang.' : 'Mek Nab: Eh, ni bukan yang aku minta!', false); if (lives <= 0) { dead = true; lose('Mek Nab marah. Cuba lagi!'); } paint(); return; }
+        if (totalNow() > budget) { note('Duit tak cukup! Tawar atau buang sesuatu.', false); buzz([30, 30]); return; }
+        dead = true; win(mistakes === 0 && budget - totalNow() >= 2 && left > 15 ? 35 : 0);
+      };
+      paint();
+      return { loop(dt) { if (dead) return; if (bar) { bar.upd(dt); return; } left -= dt; if (left <= 0) { dead = true; lose('Masa habis. Mek Nab dah menunggu!'); return; } hud.textContent = '❤'.repeat(lives) + ' · ' + Math.ceil(Math.max(0, left)) + 's'; }, stop() { dead = true; } };
     },
   },
 
   sapu: {
-    title: 'Halaman Masjid Muhammadi', intro: 'Daun bertaburan! Gosok jari untuk menyapu daun ke dalam tong. Angin akan tiup daun lagi, jadi cepat!', time: 50,
+    // Yard-clean sweep in the spirit of Yard Sweep / Leaf Cleanup Simulator: sort leaves from litter, telegraphed wind gusts, blower power-up, 3 rounds.
+    title: 'Halaman Masjid Muhammadi', intro: 'Halaman masjid kotor! Gosok jari untuk sapu DAUN ke tong hijau. SAMPAH (tin, plastik) tak boleh disapu: seret ke tong sampah. Awas angin! Sapu cepat berturut-turut untuk dapat Tiup. 3 pusingan.', time: 95,
     start(ctx) {
       const { stage, hud, win, lose } = ctx; const cv = document.createElement('canvas'); stage.append(cv); const c = cv.getContext('2d');
-      let W = 0, H = 0, dead = false, left = 50, wind = 7, collected = 0, spawned = 0; const GOAL = 30;
+      const ROUNDS = [{ lv: 20, lt: 2, gap: 8 }, { lv: 28, lt: 3, gap: 6.5 }, { lv: 36, lt: 4, gap: 5.2 }];
+      let W = 0, H = 0, dead = false, left = 95, round = 0, wind = 6, gust = 0, gustDir = 1, banner = 0, bannerTxt = '', extra = 0, meter = 0, comboT = 0, tiup = 0;
       const fit = () => { W = cv.width = stage.clientWidth; H = cv.height = stage.clientHeight; }; fit();
-      const leaves = [], cols = ['#C98A2B', '#E0A63A', '#8A5A1E', '#6FA33A', '#D8642E'];
+      const leaves = [], litter = [], cols = ['#C98A2B', '#E0A63A', '#8A5A1E', '#6FA33A', '#D8642E'], emo = ['🥫', '🛍️', '🧃', '🍾', '📦'];
       const mk = (x, y) => leaves.push({ x, y, vx: 0, vy: 0, a: rnd(0, 6.28), s: rnd(11, 17), c: pick(cols), in: false, pop: 0 });
-      for (let i = 0; i < 38; i++) { mk(rnd(30, W - 30), rnd(60, H * .68)); spawned++; }
-      const bin = () => ({ x: W / 2 - 62, y: H - 82, w: 124, h: 70 });
-      let ptr = null, pv = { x: 0, y: 0 };
+      const leafBin = () => ({ x: W - 128, y: H - 86, w: 116, h: 74 }), trashBin = () => ({ x: 12, y: H - 86, w: 100, h: 74 });
+      const startRound = () => { const R = ROUNDS[round]; extra = 0; leaves.length = 0; litter.length = 0; for (let i = 0; i < R.lv; i++) mk(rnd(30, W - 30), rnd(70, H * .66)); for (let i = 0; i < R.lt; i++) litter.push({ x: rnd(50, W - 50), y: rnd(90, H * .6), e: pick(emo), in: false, pop: 0, drag: false }); wind = R.gap; banner = 1.4; bannerTxt = 'Pusingan ' + (round + 1) + '/3'; };
+      startRound();
+      const bt = document.createElement('button'); bt.className = 'sp-tiup'; bt.hidden = true; bt.textContent = '💨 Tiup!'; stage.append(bt);
+      bt.onclick = () => { if (meter < 5 || dead) return; meter = 0; tiup = .9; buzz([20, 30, 40]); };
+      let ptr = null, pv = { x: 0, y: 0 }, grab = null;
       const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-      cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); ptr = pos(e); pv = { x: 0, y: 0 }; };
-      cv.onpointermove = e => { if (!ptr) return; const p = pos(e); pv = { x: p.x - ptr.x, y: p.y - ptr.y }; ptr = p; };
-      cv.onpointerup = cv.onpointercancel = () => { ptr = null; pv = { x: 0, y: 0 }; };
+      cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); ptr = pos(e); pv = { x: 0, y: 0 }; grab = null; for (const t of litter) if (!t.in && Math.hypot(t.x - ptr.x, t.y - ptr.y) < 40) { grab = t; t.drag = true; buzz(10); break; } };
+      cv.onpointermove = e => { if (!ptr) return; const p = pos(e); pv = { x: p.x - ptr.x, y: p.y - ptr.y }; ptr = p; if (grab) { grab.x = p.x; grab.y = p.y; } };
+      cv.onpointerup = cv.onpointercancel = () => { if (grab) { grab.drag = false; const t = trashBin(); if (grab.x > t.x && grab.x < t.x + t.w && grab.y > t.y - 10 && grab.y < t.y + t.h) { grab.in = true; buzz(20); } grab = null; } ptr = null; pv = { x: 0, y: 0 }; };
       const loop = dt => {
-        if (dead) return; left -= dt; wind -= dt; fit();
-        if (wind <= 0) { wind = rnd(6, 9); const d = rnd(-1, 1) * 160; leaves.forEach(l => { if (!l.in) { l.vx += d + rnd(-40, 40); l.vy += rnd(-60, 60); } }); for (let i = 0; i < 4; i++) { mk(rnd(20, W - 20), rnd(30, 120)); spawned++; } }
-        const b = bin();
+        if (dead) return; left -= dt; fit(); if (banner > 0) banner -= dt; comboT -= dt; if (comboT <= 0 && meter > 0) meter = Math.max(0, meter - dt * .6);
+        const lb = leafBin(), tb = trashBin(), R = ROUNDS[round];
+        wind -= dt; if (wind <= 1.4 && gust <= 0) { gust = 1.4; gustDir = Math.random() < .5 ? -1 : 1; }
+        if (gust > 0) { gust -= dt; if (gust <= 0) { wind = R.gap; leaves.forEach(l => { if (!l.in) { l.vx += gustDir * rnd(150, 230); l.vy += rnd(-70, 70); } }); if (extra < 6) { for (let i = 0; i < 2; i++) { mk(gustDir > 0 ? rnd(10, 60) : W - rnd(10, 60), rnd(80, H * .5)); extra++; } } } }
+        if (tiup > 0) { tiup -= dt; for (const l of leaves) if (!l.in) { const dx = lb.x + lb.w / 2 - l.x, dy = lb.y - l.y; const d = Math.hypot(dx, dy) || 1; l.vx += dx / d * 900 * dt; l.vy += dy / d * 900 * dt; } }
         for (const l of leaves) {
           if (l.in) { l.pop += dt; continue; }
-          if (ptr) { const dx = l.x - ptr.x, dy = l.y - ptr.y, d = Math.hypot(dx, dy); if (d < 52) { const f = (1 - d / 52); l.vx += pv.x * 14 * f + (dx / (d || 1)) * 140 * f; l.vy += pv.y * 14 * f + (dy / (d || 1)) * 140 * f; l.a += f * .3; } }
+          if (ptr && !grab) { const dx = l.x - ptr.x, dy = l.y - ptr.y, d = Math.hypot(dx, dy); if (d < 52) { const f = (1 - d / 52); l.vx += pv.x * 14 * f + (dx / (d || 1)) * 140 * f; l.vy += pv.y * 14 * f + (dy / (d || 1)) * 140 * f; l.a += f * .3; } }
           l.x += l.vx * dt; l.y += l.vy * dt; const fr = Math.pow(.04, dt); l.vx *= fr; l.vy *= fr;
           if (l.x < 8) { l.x = 8; l.vx = Math.abs(l.vx) * .5; } if (l.x > W - 8) { l.x = W - 8; l.vx = -Math.abs(l.vx) * .5; } if (l.y < 8) { l.y = 8; l.vy = Math.abs(l.vy) * .5; } if (l.y > H - 8) { l.y = H - 8; l.vy = -Math.abs(l.vy) * .5; }
-          if (l.x > b.x && l.x < b.x + b.w && l.y > b.y && l.y < b.y + b.h) { l.in = true; collected++; buzz(12); }
+          if (l.x > tb.x && l.x < tb.x + tb.w && l.y > tb.y && l.y < tb.y + tb.h) { l.y = tb.y - 6; l.vy = -Math.abs(l.vy) * .6 - 40; } // the litter bin does not take leaves
+          if (l.x > lb.x && l.x < lb.x + lb.w && l.y > lb.y && l.y < lb.y + lb.h) { l.in = true; buzz(12); if (comboT > 0) meter = Math.min(5, meter + 1); else meter = Math.max(meter, 1); comboT = 1.6; }
         }
+        for (const t of litter) if (t.in) t.pop += dt;
+        const leavesLeft = leaves.filter(l => !l.in).length, litterLeft = litter.filter(t => !t.in).length;
+        if (!leavesLeft && !litterLeft && banner <= 0) { round++; if (round >= ROUNDS.length) { dead = true; win(left > 25 ? 30 : 0); return; } startRound(); }
+        bt.hidden = meter < 5;
         // draw
         c.clearRect(0, 0, W, H); c.fillStyle = '#C9B98A'; c.fillRect(0, 0, W, H);
         c.fillStyle = 'rgba(0,0,0,.06)'; for (let y = 0; y < H; y += 46) for (let x = (y / 46 % 2) * 23; x < W; x += 46) c.fillRect(x, y, 22, 22);
-        c.fillStyle = '#4F5B74'; c.fillRect(b.x, b.y, b.w, b.h); c.fillStyle = '#7C89A6'; c.fillRect(b.x - 6, b.y - 8, b.w + 12, 14); c.fillStyle = '#FFF7E6'; c.font = '800 18px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.fillText('TONG', b.x + b.w / 2, b.y + 44);
-        for (const l of leaves) { if (l.in && l.pop > .4) continue; c.save(); c.translate(l.x, l.in ? b.y + 6 - l.pop * 30 : l.y); c.rotate(l.a); c.globalAlpha = l.in ? Math.max(0, 1 - l.pop * 2.4) : 1; c.fillStyle = l.c; c.beginPath(); c.ellipse(0, 0, l.s, l.s * .5, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.moveTo(-l.s, 0); c.lineTo(l.s, 0); c.stroke(); c.restore(); }
-        if (ptr) { c.fillStyle = 'rgba(255,247,230,.25)'; c.beginPath(); c.arc(ptr.x, ptr.y, 46, 0, 7); c.fill(); c.strokeStyle = '#8A5A1E'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(ptr.x, ptr.y); c.lineTo(ptr.x + 22, ptr.y + 38); c.stroke(); }
-        hud.textContent = '🍂 ' + collected + '/' + GOAL + ' · ' + Math.ceil(Math.max(0, left)) + 's';
-        if (collected >= GOAL) { dead = true; win(left > 20 ? 30 : 0); } else if (left <= 0) { dead = true; lose('Masa habis. Daun masih bersepah!'); }
+        c.fillStyle = '#2F7D4F'; c.fillRect(lb.x, lb.y, lb.w, lb.h); c.fillStyle = '#4FA574'; c.fillRect(lb.x - 6, lb.y - 8, lb.w + 12, 14); c.fillStyle = '#FFF7E6'; c.font = '800 17px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.fillText('TONG DAUN', lb.x + lb.w / 2, lb.y + 44);
+        c.fillStyle = '#4F5B74'; c.fillRect(tb.x, tb.y, tb.w, tb.h); c.fillStyle = '#7C89A6'; c.fillRect(tb.x - 6, tb.y - 8, tb.w + 12, 14); c.fillStyle = '#FFF7E6'; c.fillText('SAMPAH', tb.x + tb.w / 2, tb.y + 44);
+        for (const l of leaves) { if (l.in && l.pop > .4) continue; c.save(); c.translate(l.x, l.in ? lb.y + 6 - l.pop * 30 : l.y); c.rotate(l.a); c.globalAlpha = l.in ? Math.max(0, 1 - l.pop * 2.4) : 1; c.fillStyle = l.c; c.beginPath(); c.ellipse(0, 0, l.s, l.s * .5, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.moveTo(-l.s, 0); c.lineTo(l.s, 0); c.stroke(); c.restore(); }
+        c.font = '30px sans-serif'; c.textBaseline = 'middle'; for (const t of litter) { if (t.in && t.pop > .4) continue; c.globalAlpha = t.in ? Math.max(0, 1 - t.pop * 2.4) : 1; if (t.drag) { c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(t.x, t.y + 22, 16, 6, 0, 0, 7); c.fill(); } c.fillText(t.e, t.x, t.y - (t.drag ? 10 : 0)); c.globalAlpha = 1; } c.textBaseline = 'alphabetic';
+        if (ptr && !grab) { c.fillStyle = 'rgba(255,247,230,.25)'; c.beginPath(); c.arc(ptr.x, ptr.y, 46, 0, 7); c.fill(); c.strokeStyle = '#8A5A1E'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(ptr.x, ptr.y); c.lineTo(ptr.x + 22, ptr.y + 38); c.stroke(); }
+        // combo meter + wind telegraph
+        c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(12, 12, 120, 12); c.fillStyle = meter >= 5 ? '#FFC93C' : '#7AE2FF'; c.fillRect(12, 12, 120 * meter / 5, 12); c.fillStyle = '#FFF7E6'; c.font = '800 12px "Baloo 2",sans-serif'; c.textAlign = 'left'; c.fillText('TIUP', 138, 23);
+        if (gust > 0) { c.save(); c.globalAlpha = .55 + .4 * Math.sin(gust * 16); c.fillStyle = '#E03E36'; c.font = '800 28px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.fillText(gustDir > 0 ? 'ANGIN  ➡➡' : '⬅⬅  ANGIN', W / 2, 70); c.restore(); }
+        if (banner > 0) { c.save(); c.globalAlpha = Math.min(1, banner * 2); c.fillStyle = 'rgba(10,16,48,.7)'; c.fillRect(0, H * .4, W, 70); c.fillStyle = '#FFF7E6'; c.font = '800 36px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.fillText(bannerTxt, W / 2, H * .4 + 48); c.restore(); }
+        hud.textContent = '🍂 ' + (leavesLeft + litterLeft) + ' · ' + (round + 1) + '/3 · ' + Math.ceil(Math.max(0, left)) + 's';
+        if (left <= 0) { dead = true; lose('Masa habis. Halaman masih kotor!'); }
       };
       return { loop, stop() { dead = true; } };
     },
