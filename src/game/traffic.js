@@ -33,22 +33,26 @@ export function loadSedans(cars) {
 
 // Left-hand approaches connect to clockwise arcs, with return turns away from the island.
 export function roundaboutRoute({ x, z, radius }) {
-  const point = (dx, dz) => new Vector3(x + dx, 0, z + dz);
-  const arc = angles => angles.map(angle => point(radius * Math.cos(angle), radius * Math.sin(angle)));
+  // Lane centres sit 3.5 from the road axis (14 m road); the loop radius follows the island
+  const kx = radius / 7.8, lane = 3.5, bend = lane + 2.5;
+  const point = (dx, dz) => new Vector3(x + dx * kx, 0, z + dz);
+  const arc = angles => angles.map(angle => new Vector3(x + radius * Math.cos(angle), 0, z + radius * Math.sin(angle)));
   const route = new CatmullRomCurve3([
-    point(-24, -2), point(-14, -2), point(-10, -4),
+    point(-24, -lane), point(-14, -lane), point(-10, -bend),
     ...arc([-2.4, -2, -1.6, -1.2, -.8]),
-    point(10, -4), point(14, -2), point(24, -2), point(26, 0), point(24, 2),
-    point(14, 2), point(10, 4),
+    point(10, -bend), point(14, -lane), point(24, -lane), point(26, 0), point(24, lane),
+    point(14, lane), point(10, bend),
     ...arc([.74, 1.14, 1.54, 1.94, 2.34]),
-    point(-10, 4), point(-14, 2), point(-24, 2), point(-26, 0),
+    point(-10, bend), point(-14, lane), point(-24, lane), point(-26, 0),
   ], true);
   route.arcLengthDivisions = 300;
   return route;
 }
 
+// Lane limits (x for east-west roads, z for north-south roads). main.js updates them once the map is laid out.
+export const LANES = { xMin: -48, xMinBridge: -34, xMax: 92, zMin: -71, zMax: 95, bridgeLine: -8 };
 // Lanes crossing the broken bridge (z=-8) start east of its ramp, so cars never climb or get stuck on it.
-const laneMin = u => u.horiz ? (Math.abs(u.line + 8) < 6 ? -34 : -48) : -71;
+const laneMin = u => u.horiz ? (Math.abs(u.line - LANES.bridgeLine) < 6 ? LANES.xMinBridge : LANES.xMin) : LANES.zMin;
 
 function footprint(actor) {
   const { vehicle, horiz, route } = actor.userData;
@@ -78,7 +82,7 @@ export function setupTraffic(cars, walkers, blocked) {
       placed.push(actor);
       continue;
     }
-    const min = laneMin(u), max = u.horiz ? 92 : 95;
+    const min = laneMin(u), max = u.horiz ? LANES.xMax : LANES.zMax;
     const length = max - min;
     const start = Math.floor(Math.random() * length);
     for (let i = 0; i < length; i++) {
@@ -110,7 +114,7 @@ export function setupTraffic(cars, walkers, blocked) {
         }
         const step = dt * u.sp * u.dir;
         const x = actor.position.x + (u.horiz ? step : 0), z = actor.position.z + (u.horiz ? 0 : step);
-        const lo = laneMin(u), hi = u.horiz ? 92 : 95, a = u.horiz ? x : z;
+        const lo = laneMin(u), hi = u.horiz ? LANES.xMax : LANES.zMax, a = u.horiz ? x : z;
         if (u.vehicle) {
           // cars keep their lane and direction: no reversing. At the end of the road they re-enter at the other end.
           u.wait = u.wait || 0;

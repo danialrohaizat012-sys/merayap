@@ -2,7 +2,7 @@ import { createClockFace } from './clockFace.js';
 import { buildKbMall } from './kbMallModel.js';
 import { showMall } from './mall.js';
 import { flowingWater, dressBoats, positionBoat } from './river.js';
-import { setupTraffic, loadSedans, nationalCar, roundaboutRoute } from './traffic.js';
+import { setupTraffic, loadSedans, nationalCar, roundaboutRoute, LANES } from './traffic.js';
 // Heavy, rarely-needed modules load on demand so the first screen stays light on cheap phones.
 const lazy = (load, name) => (...a) => load().then(m => m[name](...a)).catch(e => { console.warn('lazy load failed', e); try { toast('Tak dapat muat permainan. Semak sambungan internet, kemudian cuba lagi.'); } catch (_) {} mode = 'city'; return { win: false }; });
 const openPenalties = lazy(() => import('./penalties.js'), 'openPenalties');
@@ -39,7 +39,7 @@ const fmt = n => n.toLocaleString('en-US');
 // Garaj Danial: carport beside Rumah Danial, open to the east so the car rolls out onto AH18. Not a passport place, only a navigation target.
 const GARAGE = { name: 'Garaj Danial', kind: 'l', x: 117.2, z: 79.5, at: [122.5, 79.5], r: 12 }; GARAGE.pos = new THREE.Vector3(GARAGE.x, 6, GARAGE.z);
 const garageRoof = [], cafeRoof = []; // roof materials, faded when the player is close
-const JT = { start: [38.5, -50], uturn: [83, -47.5], stopX: 56, bay: { x: 41.5, z: -42.4 }, zone: [46, 78], limit: 41, maxPen: 10, time: 300, lane: [-50, -46] };
+const JT = { start: [38.5, -50], uturn: [83, -47.5], stopX: 56, bay: { x: 41.5, z: -42.4 }, zone: [46, 78], limit: 41, maxPen: 10, time: 300, lane: [-50, -46], xr: [34, 90], road: -48 };
 let jt = null, jtMark = null, jtLamp = null; // roof materials, faded when the player is close so the car stays visible from the high camera
 const SAVE_KEY = 'merayapkb-v1';
 let S = { kupang: 100, stamps: [], watak: null, arrival: null, mission: 0, bag: false, items: [], wp: null, look: null, licence: false, flags: {} };
@@ -388,15 +388,16 @@ const citySea = new THREE.Mesh(cSeaGeo, seaWater.material); citySea.position.set
 const riverX = z => -58 + 4 * Math.sin(z * .045);
 // Sunken water: the ground has holes cut for the river and the Pasir Tumboh tali air, with sloped banks (tebing) down to the water.
 const canalWater = flowingWater('#4FA79A', .3);
-const CANAL = { pts: [[190, 98.5], [160, 98.5], [130, 98.5], [118, 98.8], [106, 100], [96, 104], [88, 112], [82, 122], [80, 134]], half: 3.4, depth: 1.5, slope: 1.1, waterY: -.95 }; // traced from the Jalan Binjai / Jln Belukar Machang tali air beside AH18
+const CANAL = { pts: [[190, 98.5], [160, 98.5], [130, 98.5], [118, 98.8], [106, 100], [96, 104], [88, 112], [82, 122], [80, 134]].map(([x, z]) => [x + 15, z + 15]), half: 3.4, depth: 1.5, slope: 1.1, waterY: -.95 }; // traced from the Jalan Binjai / Jln Belukar Machang tali air beside AH18
 const CH_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+let PREMAPPED = false; // true while building geometry that is already in its map-v2 position
 function ribbon(P, Q, c0, c1, material, up = false) {
   const pos = [], col = [], idx = [], a = new THREE.Color(c0), b = new THREE.Color(c1);
   P.forEach((p, i) => { pos.push(p[0], p[1], p[2], Q[i][0], Q[i][1], Q[i][2]); col.push(a.r, a.g, a.b, b.r, b.g, b.b); });
   for (let i = 0; i < P.length - 1; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
   if (up && g.attributes.normal.getY(0) < 0) { g.setIndex(idx.map((v, i) => idx[i - (i % 3) + [0, 2, 1][i % 3]])); g.computeVertexNormals(); }
-  const m = new THREE.Mesh(g, material); m.receiveShadow = true; city.add(m); return m;
+  const m = new THREE.Mesh(g, material); m.receiveShadow = true; if (PREMAPPED) m.userData.fin = true; city.add(m); return m;
 }
 function channel(o) { // o: pts [[x,z]], half, depth, slope, waterY, wall:[top,bottom], lip, bed, waterMat
   const n = o.pts.length, side = (i, h, y, sd) => { const a = o.pts[Math.max(0, i - 1)], b = o.pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; return [o.pts[i][0] + nx * h * sd, y, o.pts[i][1] + nz * h * sd]; };
@@ -410,7 +411,9 @@ function channel(o) { // o: pts [[x,z]], half, depth, slope, waterY, wall:[top,b
 }
 const riverPts = []; for (let z = -74; z <= 131; z += 5) riverPts.push([riverX(z), z]);
 const riverCh = channel({ pts: riverPts, half: 10.5, depth: 2.4, slope: 2.2, waterY: -1.35, wall: ['#8E7A58', '#4F4A3A'], lip: '#9BBE63', bed: '#4B4636', waterMat: riverWater.material });
+PREMAPPED = true;
 const canalCh = channel({ pts: CANAL.pts, half: CANAL.half, depth: CANAL.depth, slope: CANAL.slope, waterY: CANAL.waterY, wall: ['#BDB7A8', '#6F6A5E'], lip: '#D9D2BE', bed: '#5A5446', waterMat: canalWater.material });
+PREMAPPED = false;
 box(24, 2.8, 1, '#8F8B82', riverX(-74), -1.3, -74.4); box(25, .5, 1.6, '#B9B4A8', riverX(-74), .1, -74.4); // river barrage at the north end
 (function () {
   const sh = new THREE.Shape(); sh.moveTo(-130, -150); sh.lineTo(250, -150); sh.lineTo(250, 110); sh.lineTo(-130, 110); sh.lineTo(-130, -150);
@@ -461,19 +464,21 @@ function worldDetail(material, kind, size) {
 // roads
 const roadM = worldDetail(mat('#7A7688'), 'road', 6),  lineM = new THREE.MeshBasicMaterial({ color: '#FFF3DC' }), edgeM = new THREE.MeshBasicMaterial({ color: '#D9D5C8' });
 const HZ = [-48, -8, 32, 70], VX = [-30, 10, 50];
-function road(x0, z0, x1, z1, w = 8) {
+let ROAD_W = 8; // grid road width; map v2 widens it to 14 when the town is laid out
+function road(x0, z0, x1, z1, w = ROAD_W) {
   const vertical = x1 === x0, grid = vertical ? VX.includes(x0) : HZ.includes(z0);
   const len = Math.hypot(x1 - x0, z1 - z0);
   // Separate the asphalt layers at junctions, and keep the junction box free of markings.
   const y = vertical ? .08 : .07;
-  box(vertical ? w : len, .12, vertical ? len : w, roadM, (x0 + x1) / 2, y, (z0 + z1) / 2, { cast: false });
+  const slab = box(vertical ? w : len, .12, vertical ? len : w, roadM, (x0 + x1) / 2, y, (z0 + z1) / 2, { cast: false });
+  if (grid) slab.userData.gridRoad = true;
   const n = Math.floor(len / 7);
   for (let i = 0; i < n; i++) {
     const t = (i + .5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
-    if (grid && (vertical ? HZ : VX).some(cross => Math.abs((vertical ? z : x) - cross) < 5.5)) continue;
+    if (grid && (vertical ? HZ : VX).some(cross => Math.abs((vertical ? z : x) - cross) < ROAD_W / 2 + 1.5)) continue;
     const d = new THREE.Mesh(new THREE.BoxGeometry(vertical ? .35 : 3, .02, vertical ? 3 : .35), lineM);
-    d.position.set(x, y + .075, z); city.add(d);
-    for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(vertical ? .16 : 6.6, .02, vertical ? 6.6 : .16), edgeM); e.position.set(x + (vertical ? sd * (w / 2 - .45) : 0), y + .072, z + (vertical ? 0 : sd * (w / 2 - .45))); city.add(e); }
+    d.position.set(x, y + .075, z); if (grid) d.userData.gridRoad = true; city.add(d);
+    for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(vertical ? .16 : 6.6, .02, vertical ? 6.6 : .16), edgeM); e.position.set(x + (vertical ? sd * (w / 2 - .45) : 0), y + .072, z + (vertical ? 0 : sd * (w / 2 - .45))); if (grid) e.userData.gridRoad = true; city.add(e); }
   }
 }
 HZ.forEach(z => road(-48, z, 92, z)); VX.forEach(x => road(x, -72, x, x === 10 ? 74 : 96)); // x=10 stops at the south junction: the ECRL station sits across its old southern stretch
@@ -481,32 +486,32 @@ road(-92, -8, riverX(-8) - 22, -8); // west bank only up to the ramp foot: no as
 // The road surface and all moving actors share this bridge profile.
 const bridgeX = riverX(-8), deckHeight = 3.6, rampRun = 9;
 function bridgeHeight(x, z) {
-  if (Math.abs(z + 8) > 5) return 0;
+  if (Math.abs(z + 8) > 7) return 0;
   return deckHeight * THREE.MathUtils.clamp((22 - Math.abs(x - bridgeX)) / rampRun, 0, 1);
 }
 // Bridge toward Tumpat is broken on purpose (story): the middle of the deck is gone and a slab hangs into the river.
 const BRIDGE_GAP = 8; // half of the deck width removed in the middle
-box(26 / 2 - BRIDGE_GAP / 2, .55, 10, '#BEBBB1', bridgeX + (26 / 2 + BRIDGE_GAP / 2) / 2, deckHeight - .275, -8); // east stub
-box(5, .55, 10, '#A9A69C', bridgeX - 13 + 2.5, deckHeight - .275, -8); // west stub
-{ const slab = box(7, .55, 9.4, '#9C998F', bridgeX - 6.2, deckHeight - 2.6, -8); slab.rotation.z = .62; }
-for (let i = 0; i < 6; i++) box(.18, 1.4 + (i % 3) * .4, .18, '#6B5A4C', bridgeX + 4.3 + (i % 2) * .5, deckHeight - .7, -12.4 + i * 1.7).rotation.z = ((i % 3) - 1) * .35; // bent rebar
-addCol(bridgeX + 3.3, -8, BRIDGE_GAP + 7.6, 12); // nobody crosses the gap (stops at the barrier)
+box(26 / 2 - BRIDGE_GAP / 2, .55, 14, '#BEBBB1', bridgeX + (26 / 2 + BRIDGE_GAP / 2) / 2, deckHeight - .275, -8); // east stub
+box(5, .55, 14, '#A9A69C', bridgeX - 13 + 2.5, deckHeight - .275, -8); // west stub
+{ const slab = box(7, .55, 13.4, '#9C998F', bridgeX - 6.2, deckHeight - 2.6, -8); slab.rotation.z = .62; }
+for (let i = 0; i < 6; i++) box(.18, 1.4 + (i % 3) * .4, .18, '#6B5A4C', bridgeX + 4.3 + (i % 2) * .5, deckHeight - .7, -14.4 + i * 2.5).rotation.z = ((i % 3) - 1) * .35; // bent rebar
+addCol(bridgeX + 3.3, -8, BRIDGE_GAP + 7.6, 16); // nobody crosses the gap (stops at the barrier)
 for (const side of [-1, 1]) {
   const angle = -side * Math.atan2(deckHeight, rampRun);
-  const ramp = box(Math.hypot(rampRun, deckHeight), .24, 10, roadM,
+  const ramp = box(Math.hypot(rampRun, deckHeight), .24, 14, roadM,
     bridgeX + side * 17.5 + .12 * Math.sin(angle), deckHeight / 2 - .12 * Math.cos(angle), -8);
   ramp.rotation.z = angle;
-  for (const z of [-12.8, -3.2]) {
+  for (const z of [-14.8, -1.2]) {
     const rail = box(Math.hypot(rampRun, deckHeight), .5, .35, '#C3473E', bridgeX + side * 17.5, deckHeight / 2 + .65, z);
     rail.rotation.z = angle;
   }
 }
-for (const z of [-12.8, -3.2]) {
+for (const z of [-14.8, -1.2]) {
   box(26 / 2 - BRIDGE_GAP / 2, .65, .4, '#C3473E', bridgeX + (26 / 2 + BRIDGE_GAP / 2) / 2, deckHeight + .55, z);
   box(5, .65, .4, '#C3473E', bridgeX - 13 + 2.5, deckHeight + .55, z);
   addCol(bridgeX, z, 43.5, .4);
 }
-const clockCircle = { x: 10, z: -48, island: 6, radius: 7.8, outer: 9.6 };
+const clockCircle = { x: 10, z: -48, island: 6, radius: 9.5, outer: 13 };
 const clockFace = createClockFace();
 clockFace.update(myMinutes());
 // roundabout + Jam Besar clock tower
@@ -575,9 +580,9 @@ function signPost(text, bg, fg, x, y, z, w) {
 // hazard barrier, cones and signs at the broken bridge (faces the road from the east)
 {
   const bx = bridgeX + BRIDGE_GAP / 2 + 3.2, by = deckHeight;
-  for (const z of [-11, -8, -5]) { box(.5, 1.1, 2.6, '#F2F2EE', bx, by + .55, z); box(.52, .3, 2.62, '#E03E36', bx, by + .85, z); box(.52, .3, 2.62, '#E03E36', bx, by + .3, z); }
-  for (const z of [-12.2, -10, -6, -3.8]) { const c = new THREE.Mesh(new THREE.ConeGeometry(.45, 1.1, 8), mat('#FF7A1A')); c.position.set(bx + 1.2, by + .55, z); c.castShadow = true; city.add(c); }
-  box(.12, .12, 9.4, '#FFD84A', bx - .4, by + 1.35, -8); // tape
+  for (const z of [-14, -11, -8, -5, -2]) { box(.5, 1.1, 2.6, '#F2F2EE', bx, by + .55, z); box(.52, .3, 2.62, '#E03E36', bx, by + .85, z); box(.52, .3, 2.62, '#E03E36', bx, by + .3, z); }
+  for (const z of [-15.4, -12.2, -10, -6, -3.8, -.6]) { const c = new THREE.Mesh(new THREE.ConeGeometry(.45, 1.1, 8), mat('#FF7A1A')); c.position.set(bx + 1.2, by + .55, z); c.castShadow = true; city.add(c); }
+  box(.12, .12, 15.4, '#FFD84A', bx - .4, by + 1.35, -8); // tape
   // One two-row board on two posts (a single mesh: no overlapping planes, no clipped text)
   { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
     g.fillStyle = '#E03E36'; g.fillRect(0, 0, 1024, 280); g.fillStyle = '#FFD84A'; g.fillRect(0, 280, 1024, 232);
@@ -606,7 +611,7 @@ function house(x, z) { // Rumah Kelantan on posts, facing the town centre
 // trees (instanced)
 const treePts = [], palmPts = [];
 // Reserve the deck, ramps and canopy clearance on both banks.
-function nearBridge(x, z) { return Math.abs(x - bridgeX) < 27 && Math.abs(z + 8) < 11; }
+function nearBridge(x, z) { return Math.abs(x - bridgeX) < 27 && Math.abs(z + 8) < 13; }
 function tree(x, z) { if (nearBridge(x, z)) return; treePts.push([x, z]); addCol(x, z, 1.4, 1.4); }
 function palm(x, z) { if (nearBridge(x, z) || (Math.abs(x - mallX) < 8 && Math.abs(z - mallZ) < 14)) return; palmPts.push([x, z]); }
 
@@ -1436,7 +1441,7 @@ for (let i = 0; i < 4; i++) {
 let boatsDressed = false;
 // cars
 const cars = [];
-const clockRoute = roundaboutRoute(clockCircle);
+let clockRoute = roundaboutRoute(clockCircle);
 for (let i = 0; i < 10; i++) {
   const c = new THREE.Group(); const body = new THREE.Mesh(new THREE.BoxGeometry(4, 1.3, 2.1), mat(['#E03E36', '#FFFFFF', '#1A1B3A', '#1FA5A0', '#FFC93C'][i % 5])); body.position.y = .95; c.add(body);
   const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 1.9), mat('#BFE7EE')); cab.position.set(-.2, 2, 0); c.add(cab); c.traverse(o => o.castShadow = true);
@@ -2346,12 +2351,12 @@ function clearSeg(x0, z0, x1, z1) { const n = Math.max(1, Math.ceil(Math.hypot(x
 function welcomeRoute() {
   const px = player.position.x, pz = player.position.z; let best = null;
   const tryC = (cx, cz, ax) => { const dd = Math.hypot(cx - px, cz - pz); if (dd < (best ? best.dd : 1e9) && clearSeg(px, pz, cx, cz)) best = { cx, cz, ax, dd }; };
-  if (px >= -46 && px <= 90) HZ.forEach(z => tryC(px, z, 'x'));
-  if (pz >= -70 && pz <= 94) VX.forEach(x => tryC(x, pz, 'z'));
+  if (px >= -46 && px <= 105) HZ.forEach(z => tryC(px, z, 'x'));
+  if (pz >= -79 && pz <= 109) VX.forEach(x => tryC(x, pz, 'z'));
   if (!best) return null;
   let far = null;
   for (const sg of [1, -1]) {
-    let len = 34; const lim = best.ax === 'x' ? [-46, 90] : [-70, 94], c0 = best.ax === 'x' ? best.cx : best.cz;
+    let len = 34; const lim = best.ax === 'x' ? [-46, 105] : [-79, 109], c0 = best.ax === 'x' ? best.cx : best.cz;
     len = Math.min(len, sg > 0 ? lim[1] - c0 : c0 - lim[0]); while (len > 8 && !clearSeg(best.cx, best.cz, best.ax === 'x' ? best.cx + sg * len : best.cx, best.ax === 'x' ? best.cz : best.cz + sg * len)) len -= 4;
     if (len > 8 && (!far || len > far.len)) far = { len, sg };
   }
@@ -2403,14 +2408,14 @@ function welcomeLeave() {
 let holdCoach = false, homeDanial = null;
 // Route along the street grid from (sx,sz) to the Mos Kart gate: snap to the nearest road, follow it between junctions, then the z = 70 street east
 function kartWalkRoute(sx, sz) {
-  const lines = [...HZ.map(z => ({ ax: 'x', c: z, lo: -48, hi: 92 })), ...VX.map(x => ({ ax: 'z', c: x, lo: -70, hi: 94 }))];
+  const lines = [...HZ.map(z => ({ ax: 'x', c: z, lo: -48, hi: 107 })), ...VX.map(x => ({ ax: 'z', c: x, lo: -79, hi: 109 }))];
   const pt = (l, a) => l.ax === 'x' ? [a, l.c] : [l.c, a];
   let snap = null; for (const l of lines) { const a = Math.max(l.lo, Math.min(l.hi, l.ax === 'x' ? sx : sz)), p = pt(l, a), d = Math.hypot(p[0] - sx, p[1] - sz); if (!snap || d < snap.d) snap = { l, a, p, d }; }
   const key = p => p[0].toFixed(1) + ',' + p[1].toFixed(1), nodes = new Map(), edges = new Map(), add = p => { const k = key(p); if (!nodes.has(k)) { nodes.set(k, p); edges.set(k, []); } return k; };
   const link = (p, q) => { const a = add(p), b = add(q), d = Math.hypot(p[0] - q[0], p[1] - q[1]); edges.get(a).push([b, d]); edges.get(b).push([a, d]); };
-  for (const l of lines) { const along = []; for (const o of lines) if (o.ax !== l.ax) { const a = o.c; if (a >= l.lo && a <= l.hi) along.push(a); } if (snap.l === l) along.push(snap.a); if (l.ax === 'x' && l.c === 70) along.push(92); along.sort((u, v) => u - v); for (let i = 0; i + 1 < along.length; i++) if (along[i + 1] > along[i]) link(pt(l, along[i]), pt(l, along[i + 1])); }
-  link([92, 70], [94, 70]); link([94, 70], [94, 63]);
-  const from = key(snap.p), goal = key([94, 63]), dist = new Map([[from, 0]]), prev = new Map(), todo = new Set([from]);
+  for (const l of lines) { const along = []; for (const o of lines) if (o.ax !== l.ax) { const a = o.c; if (a >= l.lo && a <= l.hi) along.push(a); } if (snap.l === l) along.push(snap.a); if (l.ax === 'x' && l.c === HZ[3]) along.push(107); along.sort((u, v) => u - v); for (let i = 0; i + 1 < along.length; i++) if (along[i + 1] > along[i]) link(pt(l, along[i]), pt(l, along[i + 1])); }
+  link([107, HZ[3]], [109, HZ[3]]); link([109, HZ[3]], [109, 69]);
+  const from = key(snap.p), goal = key([109, 69]), dist = new Map([[from, 0]]), prev = new Map(), todo = new Set([from]);
   while (todo.size) { let u = null; for (const k of todo) if (u === null || dist.get(k) < dist.get(u)) u = k; todo.delete(u); if (u === goal) break; for (const [v, d] of edges.get(u)) { const nd = dist.get(u) + d; if (!dist.has(v) || nd < dist.get(v)) { dist.set(v, nd); prev.set(v, u); todo.add(v); } } }
   const route = []; for (let k = goal; k; k = prev.get(k)) route.unshift(nodes.get(k)); route.unshift([sx, sz]);
   return route.map(p => new THREE.Vector3(p[0], 0, p[1]));
@@ -2450,7 +2455,7 @@ async function homeScene(beat) {
   S.flags.homeDone = true; save();
   const done = () => { holdCoach = false; if (homeDanial) { city.remove(homeDanial); homeDanial = null; } startCoach(); };
   if (!ok) { done(); return; }
-  g.position.set(99, 0, 88.8); g.rotation.y = Math.PI / 2; city.add(g); homeDanial = g;
+  { const [hx, hz] = w2(99, 88.8); g.position.set(hx, 0, hz); } g.rotation.y = Math.PI / 2; city.add(g); homeDanial = g;
   const text = (beat ? 'Alamak, kau menang! Hebat sungguh kau ni. Okey, rumah aku rumah kau. Anggap macam rumah sendiri.' : 'Haha, aku menang! Tapi takpa, aku bagi jugak kau duduk rumah aku. Kawan kan. Lain kali kita lawan lagi.') + ' Mulai sekarang, bila kau sambung merayap, kau mula kat depan rumah aku ni. Dah, pergi jumpa Pok Su kat tepi sungai, dia ada kerja untuk kau. Ikut anak panah kuning.';
   npcScene({ who: 'Danial', text, npc: g, buttons: [['Terima kasih, Danial!', '', done]], end: done });
 }
@@ -2639,7 +2644,7 @@ $('nZoom').onclick = () => {
   } zoom = zoom > 1.2 ? .7 : zoom < .9 ? 1 : 1.5; };
 
 function spawn(id) {
-  if (S.flags.homeDone) { player.position.set(95.5, 0, 91); player.rotation.y = Math.PI; return; } // respawn in front of Danial's house
+  if (S.flags.homeDone) { const [hx, hz] = w2(95.5, 91); player.position.set(hx, 0, hz); player.rotation.y = Math.PI; return; } // respawn in front of Danial's house
   const p = POIS.find(q => q.spawn === id) || POIS.find(q => q.spawn === 'ecrl');
   const at = S.mission === 0 && S.flags.kstAsk && !S.flags.kstDone ? POIS.find(q => q.name === 'Ikan Bakar Pok Su').at : p.at;
   player.position.set(at[0], 0, at[1]); player.rotation.y = 0;
@@ -2739,7 +2744,7 @@ function fishingWater({ x, z }) {
   if (bridgeHeight(x, z) > 0) return null;
   if (z >= -72 && z <= 96 && Math.abs(x - riverX(z)) <= 23) return 'Sungai Kelantan';
   // The coast road stops inland of the rendered sea edge at z = -87.
-  if (z <= -69 && x >= -95 && x <= 95) return 'Pantai';
+  if (z <= -74 && x >= -95 && x <= 210) return 'Pantai';
   return null;
 }
 
@@ -2893,7 +2898,7 @@ function runKart(net, opts = {}) {
     onExit: res => {
       raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); player.position.set(94, 0, 63);
       if (res && res.reward) { S.kupang += res.reward; const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp, true); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
-      if (opts.danial) { player.position.set(95.5, 0, 91); player.rotation.y = Math.PI; goCity(); homeScene(!!(res && res.beat)); return; }
+      if (opts.danial) { const [hx, hz] = w2(95.5, 91); player.position.set(hx, 0, hz); player.rotation.y = Math.PI; goCity(); homeScene(!!(res && res.beat)); return; }
       if (res && res.again && !net) { mode = 'city'; runKart(); return; }
       if (/[?&]lumba\b/.test(location.search)) { location.reload(); return; }
       goCity();
@@ -3107,13 +3112,13 @@ function endGrill(quit) {
 const clock = new THREE.Clock(); let time = 0;
 const tmpV = new THREE.Vector3();
 function blockedFootprint(x, z, rx, rz) {
-  if (x - rx < -96.1 || z - rz < -73.1 || x + rx > 188 || z + rz > 134) return true;
-  if ((x + rx > 96.1 || z + rz > 97.1) && !(x - rx > 80 && z - rz > 66)) return true; // outside the city only the Pasir Tumboh spur is open
-  if (canalDist(x, z) < CANAL.half + .5 + rx * .5 && !(Math.abs(x - 130) + rx < 5.5)) return true; // tali air (AH18 culvert is walkable)
+  if (x - rx < -96.1 || z - rz < -82.1 || x + rx > 203 || z + rz > 149) return true;
+  if ((x + rx > 111.1 || z + rz > 112.1) && !(x - rx > 95 && z - rz > 81)) return true; // outside the city only the Pasir Tumboh spur is open
+  if (canalDist(x, z) < CANAL.half + .5 + rx * .5 && !(Math.abs(x - 145) + rx < 5.5)) return true; // tali air (AH18 culvert is walkable)
   const islandX = Math.max(0, Math.abs(x - clockCircle.x) - rx);
   const islandZ = Math.max(0, Math.abs(z - clockCircle.z) - rz);
   if (islandX ** 2 + islandZ ** 2 < clockCircle.island ** 2) return true;
-  const onBridge = Math.abs(z + 8) + rz < 5.6;
+  const onBridge = Math.abs(z + 8) + rz < 7.6;
   if (!onBridge && Math.abs(x - riverX(z)) < 8.4 + rx) return true;
   return colliders.some(([a, b, c, d]) => x + rx > a && x - rx < b && z + rz > c && z - rz < d);
 }
@@ -3221,7 +3226,7 @@ function carUI(dt) {
   carPrompt = show; $('carBtn').hidden = !show; if (show && $('carBtn').dataset.l !== label) { $('carBtn').dataset.l = label; $('carBtn').textContent = T_(label); }
   $('hornBtn').hidden = !drv; $('viewBtn').hidden = !drv; $('carSpd').hidden = !drv;
   if (drv && (spdT -= dt) <= 0) { spdT = .12; $('carSpd').textContent = Math.round(Math.abs(drv.v) * 3.2) + ' km/j'; }
-  { const nc = Math.hypot(player.position.x - 178, player.position.z - 121) < 14; cafeRoof.forEach(m => { m.opacity += ((nc ? .14 : 1) - m.opacity) * Math.min(1, dt * 5); }); }
+  { const nc = Math.hypot(player.position.x - 193, player.position.z - 136) < 14; cafeRoof.forEach(m => { m.opacity += ((nc ? .14 : 1) - m.opacity) * Math.min(1, dt * 5); }); }
   garageRoof.forEach(m => { const near = Math.hypot(player.position.x - GARAGE.x, player.position.z - GARAGE.z) < 16; m.opacity += ((near ? .12 : 1) - m.opacity) * Math.min(1, dt * 5); });
 }
 $('carBtn').onclick = () => { if (drv?.test) endDriveTest(false, 'Ujian dihentikan.'); else if (drv) leaveCar(); else enterCar(); };
@@ -3468,6 +3473,7 @@ function startDriveTest() {
   beginDrive({ T: CARS.axia, model, x: JT.start[0], z: JT.start[1], a: 0, test: true });
   $('jpjHud').hidden = false; jtStepText(); toast('Ujian memandu. Ikut lorong kiri, had laju 40 km/j. Ikut anak panah kuning.', 5);
 }
+const w2 = (x, z) => WORLD2.map(x, z); // old-layout coordinates -> map v2
 const JT_STEPS = ['Pandu ke hujung jalan dan pusing U', 'Balik dan berhenti di garisan henti (lampu merah)', 'Parkir selari di petak parkir'];
 function jtStepText() { if (!jt) return; $('jpjStep').textContent = T_(JT_STEPS[jt.step]) + ' (' + (jt.step + 1) + '/3)'; }
 function testPenalty(n, why) {
@@ -3476,18 +3482,18 @@ function testPenalty(n, why) {
 }
 function testTick(dt) {
   const j = jt, d = drv; if (!j || j.done) return; j.t += dt;
-  const kmh = Math.abs(d.v) * 3.2, c = Math.cos(d.a), onRoad = d.x > 34 && d.x < 90 && d.z > -52.5 && d.z < -43.5;
+  const kmh = Math.abs(d.v) * 3.2, c = Math.cos(d.a), onRoad = d.x > JT.xr[0] && d.x < JT.xr[1] && Math.abs(d.z - JT.road) < 6.5;
   // lane keeping: eastbound uses the north lane (left), westbound the south lane
-  if (onRoad && Math.abs(d.v) > 2) { const laneZ = c > 0 ? JT.lane[0] : JT.lane[1], off = Math.abs(d.z - laneZ) > 2.5; if (off) { j.offT += dt; if (j.offT > 1.6 && j.offArmed) { j.offArmed = false; testPenalty(1, 'Keluar lorong'); } } else { j.offT = 0; j.offArmed = true; } }
+  if (onRoad && Math.abs(d.v) > 2) { const laneZ = c > 0 ? JT.lane[0] : JT.lane[1], off = Math.abs(d.z - laneZ) > 3; if (off) { j.offT += dt; if (j.offT > 1.6 && j.offArmed) { j.offArmed = false; testPenalty(1, 'Keluar lorong'); } } else { j.offT = 0; j.offArmed = true; } }
   if (!j.zoneSeen && d.x > JT.zone[0] - 5 && d.x < JT.zone[1]) { j.zoneSeen = true; toast('Zon had laju 40 km/j. Perlahankan kereta.', 3.5); }
   // speed zone
-  if (d.x > JT.zone[0] && d.x < JT.zone[1] && Math.abs(d.z + 48) < 5) { if (kmh > JT.limit) { j.over += dt; if (j.over > 1.4) { j.over = -2.5; testPenalty(2, 'Melebihi had laju'); } } else if (j.over > 0) j.over = Math.max(0, j.over - dt); }
+  if (d.x > JT.zone[0] && d.x < JT.zone[1] && Math.abs(d.z - JT.road) < 8) { if (kmh > JT.limit) { j.over += dt; if (j.over > 1.4) { j.over = -2.5; testPenalty(2, 'Melebihi had laju'); } } else if (j.over > 0) j.over = Math.max(0, j.over - dt); }
   let obj = null;
   if (j.step === 0) { obj = JT.uturn; if (Math.hypot(d.x - obj[0], d.z - obj[1]) < 5) { j.step = 1; jtSetLamp('red'); jtStepText(); toast('Pusing U siap. Balik ke barat dan berhenti di garisan henti.', 4); } }
   else if (j.step === 1) {
-    obj = [59.5, -46];
-    if (c < -.3 && d.x > 57.6 && d.x < 63.5 && Math.abs(d.v) < .5) { j.stopT += dt; if (j.stopT > 1.2) { j.step = 2; jtSetLamp('green'); jtStepText(); toast('Lampu hijau. Teruskan ke petak parkir.', 3.5); } } else j.stopT = 0;
-    if (d.x < 56.6 && c < 0) { j.step = 2; jtSetLamp('green'); jtStepText(); testPenalty(4, 'Langgar lampu merah'); }
+    obj = [JT.stopX + 3.5, JT.lane[1]];
+    if (c < -.3 && d.x > JT.stopX + 1.6 && d.x < JT.stopX + 7.5 && Math.abs(d.v) < .5) { j.stopT += dt; if (j.stopT > 1.2) { j.step = 2; jtSetLamp('green'); jtStepText(); toast('Lampu hijau. Teruskan ke petak parkir.', 3.5); } } else j.stopT = 0;
+    if (d.x < JT.stopX + .6 && c < 0) { j.step = 2; jtSetLamp('green'); jtStepText(); testPenalty(4, 'Langgar lampu merah'); }
   } else {
     obj = [JT.bay.x, JT.bay.z];
     const inBay = Math.abs(d.x - JT.bay.x) < 1.9 && Math.abs(d.z - JT.bay.z) < .6, ang = Math.abs(Math.atan2(Math.sin(d.a), Math.cos(d.a))), straight = ang > Math.PI - .32 || ang < .32;
@@ -3501,7 +3507,7 @@ function testTick(dt) {
 function endDriveTest(pass, why) {
   const j = jt; if (!j || j.done) return; j.done = true;
   const d = stopDriving(); city.remove(j.model); if (jtMark) jtMark.visible = false; jtSetLamp('green'); $('jpjHud').hidden = true; jt = null;
-  player.position.set(32, 0, -50.5); cityYaw = 0; cityCam.position.set(32, 30, -26);
+  { const [jx0, jz0] = w2(32, -50.5); player.position.set(jx0, 0, jz0); cityYaw = 0; cityCam.position.set(jx0, 30, jz0 + 24); }
   if (pass) licenceResult(true, 'Ujian memandu lulus dengan ' + j.pen + ' mata penalti.'); else licenceResult(false, why);
 }
 
@@ -3542,11 +3548,11 @@ const AMB_POI = {}; const ambPoi = n => (AMB_POI[n] ||= POIS.find(q => q.name ==
 function ambTick(dt) {
   if (mode !== 'city' || !$('title').hidden || !player) { ambience.update(dt, null); return; }
   const px = player.position.x, pz = player.position.z, cl = v => Math.max(0, Math.min(1, v)), near = (n, r) => { const q = ambPoi(n); return q ? cl(1 - Math.hypot(px - q.at[0], pz - q.at[1]) / r) : 0; };
-  ambience.update(dt, { active: true, hour: myMinutes() / 60, river: cl(1 - Math.abs(px - riverX(pz)) / 28), sea: cl((-pz - 28) / 40), town: cl(1 - Math.hypot(px - 10, pz - 20) / 75), kart: cl(1 - Math.hypot(px - 175, pz + 5) / 110), market: near('Wakaf Che Yeh', 50), pasar: near('Pasar Siti Khadijah', 40) });
+  ambience.update(dt, { active: true, hour: myMinutes() / 60, river: cl(1 - Math.abs(px - riverX(pz)) / 28), sea: cl((-pz - 28) / 40), town: cl(1 - Math.hypot(px - 16, pz - 30) / 85), kart: cl(1 - Math.hypot(px - 190, pz - 4) / 110), market: near('Wakaf Che Yeh', 50), pasar: near('Pasar Siti Khadijah', 40) });
 }
 /* ---------------- minimap ---------------- */
 const mini = $('miniC'), mctx = mini.getContext('2d');
-const MB = { x0: -96, x1: 190, z0: -80, z1: 136 };
+const MB = { x0: -96, x1: 205, z0: -90, z1: 151 };
 let miniOpen = false, frameN = 0;
 try { miniOpen = localStorage.getItem('merayap_mini') === '1'; } catch (e) {}
 function setMini(open) {
@@ -3565,8 +3571,8 @@ function drawMini() {
   c.strokeStyle = '#3FA9C4'; c.lineWidth = w * .07; c.beginPath();
   for (let z = MB.z0; z <= MB.z1; z += 6) { const px = mx2(riverX(z)), pz = mz2(z); z === MB.z0 ? c.moveTo(px, pz) : c.lineTo(px, pz); } c.stroke();
   c.strokeStyle = '#E9E4F2'; c.lineWidth = w * .022;
-  HZ.forEach(z => { c.beginPath(); c.moveTo(mx2(-48), mz2(z)); c.lineTo(mx2(92), mz2(z)); c.stroke(); });
-  VX.forEach(x => { c.beginPath(); c.moveTo(mx2(x), mz2(-72)); c.lineTo(mx2(x), mz2(96)); c.stroke(); });
+  HZ.forEach(z => { c.beginPath(); c.moveTo(mx2(-48), mz2(z)); c.lineTo(mx2(107), mz2(z)); c.stroke(); });
+  VX.forEach(x => { c.beginPath(); c.moveTo(mx2(x), mz2(-81)); c.lineTo(mx2(x), mz2(111)); c.stroke(); });
   const m = curMission(), tgtName = S.wp || m.target;
   POIS.forEach(p => {
     const px = mx2(p.at[0]), pz = mz2(p.at[1]), got = S.stamps.includes(p.stamp);
@@ -3692,6 +3698,69 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
+
+// ---- Map v2: wider roads, longer straights, re-spaced blocks ----
+// Everything above was authored on the old 8 m grid. One piecewise remap now moves every object, collider, exclusion zone, POI, tree and lane
+// together: blocks keep their shape, the gaps between them (the roads) grow from 8 m to 14 m. Zones: river/bridge stay, Mos Kart and Pasir Tumboh move rigidly.
+const WORLD2 = (function () {
+  const OX = [-30, 10, 50], OZ = [-48, -8, 32, 70], SX = [-3, 3, 9, 15], SZ = [-9, -3, 3, 9, 15], HALF = 4, NEWW = 14;
+  const ramp = (v, R, S) => { for (let k = 0; k < R.length; k++) { if (v < R[k] - HALF) return S[k]; if (v < R[k] + HALF) return S[k] + (S[k + 1] - S[k]) * (v - (R[k] - HALF)) / (2 * HALF); } return S[R.length]; };
+  const fixed = (x, z) => x < -47 || (x < -33.5 && z > -18 && z < 2); // river corridor, west bank and the bridge keep their place
+  const RIGID = [[10, -48, 15]]; // the roundabout and clock tower move as one piece
+  const map = (x, z) => {
+    if (fixed(x, z)) return [x, z];
+    for (const [rx, rz, rr] of RIGID) if (Math.hypot(x - rx, z - rz) < rr) return [x + ramp(rx, OX, SX), z + ramp(rz, OZ, SZ)];
+    if (x >= 94 && z < 66) return [x + 15, z + 9];   // Mos Kart and the east strip
+    if (x >= 80 && z >= 66) return [x + 15, z + 15]; // Pasir Tumboh
+    return [x + ramp(x, OX, SX), z + ramp(z, OZ, SZ)];
+  };
+  const fx = v => v + ramp(v, OX, SX), fz = v => v + ramp(v, OZ, SZ);
+  const log = [];
+  // 1. throw away the old grid asphalt, then re-lay it wider
+  [...city.children].forEach(o => { if (o.userData.gridRoad) city.remove(o); });
+  // 2. move meshes/groups by the shift of their centre; instanced meshes move per instance
+  const bb = new THREE.Box3(), sz = new THREE.Vector3(), mtx = new THREE.Matrix4(), v3 = new THREE.Vector3();
+  [...city.children].forEach(o => {
+    if (o === player || o.userData.vehicle || o.userData.cop || o.userData.line !== undefined) return; // actors are driven by their lane data
+    if (o.isInstancedMesh) {
+      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, mtx); v3.setFromMatrixPosition(mtx); const [nx, nz] = map(v3.x, v3.z); mtx.setPosition(nx, v3.y, nz); o.setMatrixAt(i, mtx); }
+      o.instanceMatrix.needsUpdate = true; o.boundingSphere = null; o.computeBoundingSphere(); return;
+    }
+    if (o.isLight && !o.isPointLight) return;
+    if (o.userData.fin) return;
+    bb.setFromObject(o); if (bb.isEmpty() || !isFinite(bb.min.x)) { if (!o.isLight) return; }
+    let cx = o.position.x, cz = o.position.z;
+    if (!bb.isEmpty() && isFinite(bb.min.x)) { bb.getSize(sz); cx = (bb.min.x + bb.max.x) / 2; cz = (bb.min.z + bb.max.z) / 2; if ((sz.x > 64 || sz.z > 64) && !((cx >= 94 && cz < 66) || (cx >= 80 && cz >= 66))) { log.push(o.type + ' ' + [bb.min.x, bb.max.x, bb.min.z, bb.max.z].map(Math.round)); return; } }
+    const [nx, nz] = map(cx, cz); o.position.x += nx - cx; o.position.z += nz - cz;
+  });
+  // 3. data that lives in world coordinates
+  colliders.forEach(c => { const [nx, nz] = map((c[0] + c[1]) / 2, (c[2] + c[3]) / 2), hx = (c[1] - c[0]) / 2, hz = (c[3] - c[2]) / 2; c[0] = nx - hx; c[1] = nx + hx; c[2] = nz - hz; c[3] = nz + hz; });
+  excl.forEach(e => { const [nx, nz] = map((e[0] + e[1]) / 2, (e[2] + e[3]) / 2), hx = (e[1] - e[0]) / 2, hz = (e[3] - e[2]) / 2; e[0] = nx - hx; e[1] = nx + hx; e[2] = nz - hz; e[3] = nz + hz; });
+  [treePts, palmPts].forEach(a => a.forEach(p => { const [nx, nz] = map(p[0], p[1]); p[0] = nx; p[1] = nz; }));
+  POIS.concat([GARAGE]).forEach(q => {
+    if (q.pos) { const [nx, nz] = map(q.pos.x, q.pos.z); q.pos.x = nx; q.pos.z = nz; }
+    if (q.at) { const [nx, nz] = map(q.at[0], q.at[1]); q.at = [nx, nz]; }
+    if (q === GARAGE) { const [nx, nz] = map(q.x, q.z); q.x = nx; q.z = nz; }
+  });
+  { const [nx, nz] = map(clockCircle.x, clockCircle.z); clockCircle.x = nx; clockCircle.z = nz; }
+  { // JPJ driving-test course runs along the northern street
+    JT.start = map(JT.start[0], JT.start[1]); JT.uturn = map(JT.uturn[0], JT.uturn[1]); [JT.bay.x, JT.bay.z] = map(JT.bay.x, JT.bay.z);
+    JT.stopX = fx(JT.stopX); JT.zone = JT.zone.map(fx); JT.xr = JT.xr.map(fx); JT.road = fz(JT.road); JT.lane = [JT.road - 3.5, JT.road + 3.5]; JT.start[1] = JT.lane[0]; JT.uturn[1] = JT.lane[0] + 1; }
+  // approach points that ended up a hair inside a collider: nudge to the nearest free spot
+  POIS.forEach(q => { if (!q.at || !blockedFootprint(q.at[0], q.at[1], .9, .9)) return;
+    for (let r = .5; r <= 3; r += .5) for (let k = 0; k < 8; k++) { const nx = q.at[0] + Math.cos(k * Math.PI / 4) * r, nz = q.at[1] + Math.sin(k * Math.PI / 4) * r; if (!blockedFootprint(nx, nz, .9, .9)) { q.at = [nx, nz]; return; } } });
+  // 4. roads and lanes on the new grid
+  const OHX = VX.slice(), OHZ = HZ.slice();
+  ROAD_W = NEWW;
+  HZ.splice(0, HZ.length, ...OHZ.map(fz)); VX.splice(0, VX.length, ...OHX.map(fx));
+  HZ.forEach((z, i) => road(-48, z, i === 3 ? 153 : 107, z)); VX.forEach((x, i) => road(x, -81, x, i === 1 ? 89 : 111));
+  road(-92, -8, riverX(-8) - 22, -8);
+  cars.concat(npcs).forEach(a => { const u = a.userData; if (u.line === undefined) return; u.line = u.horiz ? fz(u.line) : fx(u.line); });
+  clockRoute = roundaboutRoute(clockCircle); cars.forEach(c => { if (c.userData.route) c.userData.route = clockRoute; });
+  cars.concat(npcs).forEach(a => { const u = a.userData; if (u.line === undefined) return; if (u.horiz) { a.position.x = fx(a.position.x); a.position.z = u.line; } else { a.position.z = fz(a.position.z); a.position.x = u.line; } });
+  Object.assign(LANES, { xMin: -48, xMinBridge: -34, xMax: 107, zMin: -80, zMax: 110, bridgeLine: -8 });
+  return { map, fx, fz, log };
+})();
 // instanced trees & palms (dropped when they land inside a building or on a road)
 (function () {
   const bigCols = colliders.filter(c => c[1] - c[0] > 2.6 && c[3] - c[2] > 2.6);
@@ -3699,7 +3768,7 @@ requestAnimationFrame(tick);
   city.updateMatrixWorld(true);
   const roadBoxes = []; city.traverse(m => { if (m.isMesh && m.material === roadM) { const bb = new THREE.Box3().setFromObject(m); if (bb.max.y < 1) roadBoxes.push(bb); } });
   const onRoad = ([x, z], m) => roadBoxes.some(bb => x > bb.min.x - m && x < bb.max.x + m && z > bb.min.z - m && z < bb.max.z + m);
-  const inKart = ([x, z]) => x > 94 && x < 194 && z > 2 && z < 64;
+  const inKart = ([x, z]) => x > 109 && x < 209 && z > 11 && z < 73;
   const hitCol = ([x, z]) => colliders.some(c => !(c[1] - c[0] < 1.6 && c[3] - c[2] < 1.6 && Math.abs((c[0] + c[1]) / 2 - x) < .8 && Math.abs((c[2] + c[3]) / 2 - z) < .8) && x > c[0] - .5 && x < c[1] + .5 && z > c[2] - .5 && z < c[3] + .5); // any solid object, not just the big ones (a tree's own 1.4 box excepted)
   const clash = (pt, m, rm) => { const [x, z] = pt; return bigCols.some(c => x > c[0] - m && x < c[1] + m && z > c[2] - m && z < c[3] + m) || onRoad(pt, rm) || (!inKart(pt) && isEx(x, z)) || hitCol(pt); };
   for (let i = treePts.length - 1; i >= 0; i--) if (clash(treePts[i], 4.8, 5.4)) { const [tx, tz] = treePts[i]; const ci = colliders.findIndex(c => Math.abs(c[0] - (tx - .7)) < .01 && Math.abs(c[2] - (tz - .7)) < .01); if (ci >= 0) colliders.splice(ci, 1); treePts.splice(i, 1); }
@@ -3707,8 +3776,8 @@ requestAnimationFrame(tick);
   // replant: fill open grass with fresh trees that pass the same checks (keeps the town green after the clean-up)
   { let sd = 29; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let n = 0, k = 0; n < 4000 && k < 24; n++) {
-      const pt = [-90 + rn() * 178, -68 + rn() * 160];
-      if (clash(pt, 4.8, 5.4) || blockedFootprint(pt[0], pt[1], 2.5, 2.5) || pt[0] > 84 || Math.abs(pt[0] - riverX(pt[1])) < 16 || treePts.some(q => Math.hypot(q[0] - pt[0], q[1] - pt[1]) < 9)) continue;
+      const pt = [-90 + rn() * 190, -80 + rn() * 195];
+      if (clash(pt, 4.8, 5.4) || blockedFootprint(pt[0], pt[1], 2.5, 2.5) || pt[0] > 99 || Math.abs(pt[0] - riverX(pt[1])) < 16 || treePts.some(q => Math.hypot(q[0] - pt[0], q[1] - pt[1]) < 9) || palmPts.some(q => Math.hypot(q[0] - pt[0], q[1] - pt[1]) < 3.5)) continue;
       treePts.push(pt); addCol(pt[0], pt[1], 1.4, 1.4); k++;
     } }
   // tree kinds: big rain trees, mango trees, young rain trees; each variant is one merged, vertex-coloured geometry
@@ -3721,8 +3790,8 @@ requestAnimationFrame(tick);
   // grass tufts: small clumps of blades on open grass (no collider, nothing to bump into)
   { let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, T = [];
     for (let n = 0; n < 2400 && T.length < 320; n++) {
-      const x = -90 + rn() * 178, z = -68 + rn() * 160;
-      if (isEx(x, z) || blockedFootprint(x, z, 1.4, 1.4) || x > 84 || HZ.some(h => Math.abs(z - h) < 6) || VX.some(v => Math.abs(x - v) < 6) || Math.abs(x - riverX(z)) < 14) continue;
+      const x = -90 + rn() * 190, z = -80 + rn() * 195;
+      if (isEx(x, z) || blockedFootprint(x, z, 1.4, 1.4) || x > 99 || HZ.some(h => Math.abs(z - h) < 9) || VX.some(v => Math.abs(x - v) < 9) || Math.abs(x - riverX(z)) < 14) continue;
       T.push([x, z]);
     }
     const bg = new THREE.ConeGeometry(.16, .8, 4), gi = new THREE.InstancedMesh(bg, mat('#6FB04A'), T.length * 5);
@@ -3733,4 +3802,4 @@ requestAnimationFrame(tick);
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { W2: WORLD2, bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
