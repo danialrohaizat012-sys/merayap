@@ -63,14 +63,16 @@ const BETA_KEY = 'merayap_beta_code';
 const isBeta = p => p?.title === 'Perintis' || p?.title === 'Pengasas';
 const BETA_START_AT = Date.UTC(2026, 11, 6, 16, 0); // Perintis beta starts 7 Dis 2026 00:00 Malaysia; Pengasas is never restricted
 const betaStarted = () => Date.now() >= BETA_START_AT;
-const canPlay = () => signupOpen() || PLAYER?.title === 'Pengasas' || (betaStarted() && isBeta(PLAYER));
+const EARLY_PERINTIS = [52]; // Perintis allowed to test before the beta starts (#52 Alya); the server already lets every Perintis save
+const betaOpenFor = p => betaStarted() || (p?.title === 'Perintis' && EARLY_PERINTIS.includes(p.player_no));
+const canPlay = () => signupOpen() || PLAYER?.title === 'Pengasas' || (betaOpenFor(PLAYER) && isBeta(PLAYER));
 let signedInWithGoogle = false;
 let kakiLink = ''; // WhatsApp community invite, set by admin and fetched from Supabase (public RPC)
 function updatePlayAccess() {
   const play = canPlay();
   $('lnkKaki').hidden = !(play && kakiLink);
   $('playGate').hidden = play;
-  if (!play) $('playGate').textContent = isBeta(PLAYER) && !betaStarted()
+  if (!play) $('playGate').textContent = isBeta(PLAYER) && !betaOpenFor(PLAYER)
     ? 'Nombor Perintis kau dah disimpan. Beta bermula 7 Disember 2026, jumpa nanti!'
     : signedInWithGoogle
     ? 'Akaun ini belum ada akses. Masukkan kod jemputan Perintis.'
@@ -1718,37 +1720,70 @@ function runIntro(done, lines = INTRO, flag = 'introSeen', opts = {}) {
   $('introSkip').onclick = finish; say();
 }
 /* ---------------- first arrival: Danial runs up to the player, then the greeting starts ---------------- */
-let welcome = null; const wcV = new THREE.Vector3(), wcL = new THREE.Vector3(), wcT = new THREE.Vector3();
+let welcome = null; const wcV = new THREE.Vector3(), wcL = new THREE.Vector3(), wcT = new THREE.Vector3(), WSTOP = 7.5;
 const shouldWelcome = () => !S.flags.introSeen && S.mission === 0 && !welcome;
-function clearLine(x, z, dx, dz, len) { for (let q = 3; q <= len; q += 2.5) { const px = x + dx * q, pz = z + dz * q; if (blockedFootprint(px, pz, 1.4, 1.4) || fishingWater(wcT.set(px, 0, pz))) return false; } return true; }
+function clearSeg(x0, z0, x1, z1) { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0))); for (let i = 1; i <= n; i++) { const t = i / n; if (blockedFootprint(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, .9, .9)) return false; } return true; }
+// Danial follows the streets: he starts far down the nearest road, runs along it, then cuts straight to the player over open ground
+function welcomeRoute() {
+  const px = player.position.x, pz = player.position.z; let best = null;
+  const tryC = (cx, cz, ax) => { const dd = Math.hypot(cx - px, cz - pz); if (dd < (best ? best.dd : 1e9) && clearSeg(px, pz, cx, cz)) best = { cx, cz, ax, dd }; };
+  if (px >= -46 && px <= 90) HZ.forEach(z => tryC(px, z, 'x'));
+  if (pz >= -70 && pz <= 94) VX.forEach(x => tryC(x, pz, 'z'));
+  if (!best) return null;
+  let far = null;
+  for (const sg of [1, -1]) {
+    let len = 34; const lim = best.ax === 'x' ? [-46, 90] : [-70, 94], c0 = best.ax === 'x' ? best.cx : best.cz;
+    len = Math.min(len, sg > 0 ? lim[1] - c0 : c0 - lim[0]); while (len > 8 && !clearSeg(best.cx, best.cz, best.ax === 'x' ? best.cx + sg * len : best.cx, best.ax === 'x' ? best.cz : best.cz + sg * len)) len -= 4;
+    if (len > 8 && (!far || len > far.len)) far = { len, sg };
+  }
+  if (!far) return null;
+  const sp = best.ax === 'x' ? new THREE.Vector3(best.cx + far.sg * far.len, 0, best.cz) : new THREE.Vector3(best.cx, 0, best.cz + far.sg * far.len);
+  const pts = [sp, new THREE.Vector3(best.cx, 0, best.cz)]; if (best.dd > .8) pts.push(new THREE.Vector3(px, 0, pz));
+  return pts;
+}
+function routeStopDir(pts) { // direction from the player to the point where Danial will stop, so the camera can be placed ahead of time
+  const P = player.position; for (let i = pts.length - 2; i >= 0; i--) { const a = pts[i], b = pts[i + 1], L = a.distanceTo(b); for (let q = L; q >= 0; q -= .5) { const x = a.x + (b.x - a.x) * (q / L), z = a.z + (b.z - a.z) * (q / L); if (Math.hypot(x - P.x, z - P.z) >= WSTOP) return new THREE.Vector3(x - P.x, 0, z - P.z).normalize(); } }
+  return new THREE.Vector3(pts[0].x - P.x, 0, pts[0].z - P.z).normalize();
+}
 async function startWelcome() {
   if (welcome) return;
   welcome = { loading: true }; mode = 'ui'; joy.hidden = true; joyId = null; $('app').classList.add('cut');
-  let d = null; for (const a of [0, .7, -.7, 1.4, -1.4, 2.1, -2.1, Math.PI]) { const dx = Math.sin(a), dz = -Math.cos(a); if (clearLine(player.position.x, player.position.z, dx, dz, 28) && clearLine(player.position.x, player.position.z, -dx, -dz, 10)) { d = new THREE.Vector3(dx, 0, dz); break; } }
-  if (!d) d = new THREE.Vector3(0, 0, -1);
+  // sharp picture for the close-ups (the street view may have dropped the resolution to keep frames smooth)
+  if (QUAL !== 'rendah') { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); resize(); }
+  let pts = welcomeRoute(), d;
+  if (!pts) { d = null; for (const a of [0, .7, -.7, 1.4, -1.4, 2.1, -2.1, Math.PI]) { const dx = Math.sin(a), dz = -Math.cos(a); if (clearSeg(player.position.x, player.position.z, player.position.x + dx * WSTOP, player.position.z + dz * WSTOP)) { d = new THREE.Vector3(dx, 0, dz); break; } } d = d || new THREE.Vector3(0, 0, -1); pts = [player.position.clone().addScaledVector(d, WSTOP + .1), player.position.clone()]; } else d = routeStopDir(pts);
   const g = new THREE.Group(); let ok = false; try { ok = await dressModel(g, null, true); } catch (e) {}
-  if (!ok) { welcome = null; $('app').classList.remove('cut'); mode = 'city'; S.flags.introSeen = true; save(); startCoach(); return; }
-  g.position.copy(player.position).addScaledVector(d, 28); g.rotation.y = Math.atan2(d.x, d.z); g.visible = false; city.add(g);
+  if (!ok) { welcomeEnd(); S.flags.introSeen = true; save(); startCoach(); return; }
+  g.position.copy(pts[0]); const m0 = pts[1].clone().sub(pts[0]); g.rotation.y = Math.atan2(-m0.x, -m0.z); g.visible = false; city.add(g);
   const rig = g.userData.rig, P = n => g.getObjectByName(n); rig.play('Idle', .01);
-  welcome = { g, d, phase: 'wait', wait: 1, t: 0, tt: 0, side: .6, P: { head: P('Head'), body: P('Body'), aR: P('ArmRight'), aL: P('ArmLeft'), bodyY: P('Body').position.y }, look: new THREE.Vector3().copy(player.position).addScaledVector(d, 8) };
+  welcome = { g, d, pts, seg: 1, phase: 'wait', wait: 1, t: 0, tt: 0, side: 1.5, P: { head: P('Head'), body: P('Body'), aR: P('ArmRight'), aL: P('ArmLeft'), bodyY: P('Body').position.y }, look: new THREE.Vector3().copy(player.position).addScaledVector(d, 8) };
 }
+function welcomeEnd() { welcome = null; $('app').classList.remove('cut'); mode = 'city'; dynScale = 1; renderer.setPixelRatio(basePR()); resize(); }
 function welcomeLeave() {
-  const w = welcome; if (!w) return; $('app').classList.remove('cut'); mode = 'city'; w.phase = 'leave'; w.t = 0; w.g.userData.rig.play('Run', .1); w.g.rotation.y = Math.atan2(-w.d.x, -w.d.z);
+  const w = welcome; if (!w) return; $('app').classList.remove('cut'); mode = 'city'; w.phase = 'leave'; w.t = 0; w.seg = 0; w.pts = [w.pts[1].clone(), w.pts[0].clone()]; w.g.userData.rig.play('Run', .1); dynScale = 1; renderer.setPixelRatio(basePR()); resize();
   updateHUD(); startCoach();
 }
+function stepAlong(w, dt, sp) { // move toward the current waypoint; returns false when the last one is reached
+  const g = w.g, t = w.pts[w.seg]; wcT.set(t.x - g.position.x, 0, t.z - g.position.z); const L = wcT.length();
+  if (L < .2) { if (w.seg >= w.pts.length - 1) return false; w.seg++; return true; }
+  wcT.divideScalar(L); g.position.addScaledVector(wcT, Math.min(sp * dt, L));
+  let dr = Math.atan2(-wcT.x, -wcT.z) - g.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); g.rotation.y += dr * Math.min(1, dt * 10); return true;
+}
 function updateWelcome(dt) {
-  const w = welcome; if (!w || w.loading) return; const g = w.g, rig = g.userData.rig, STOP = 7.5; w.t += dt;
+  const w = welcome; if (!w || w.loading) return; const g = w.g, rig = g.userData.rig; w.t += dt;
   rig.mixer.update(dt); g.position.y = bridgeHeight(g.position.x, g.position.z);
   if (w.phase === 'wait') { w.wait -= dt; if (w.wait <= 0) { w.phase = 'run'; g.visible = true; rig.play('Run', .05); } }
   else if (w.phase === 'run') {
-    wcT.copy(player.position).sub(g.position); wcT.y = 0; const dist = wcT.length(), sp = Math.min(17, 2.5 + Math.max(0, dist - STOP) * 3.2);
+    const dist = Math.hypot(player.position.x - g.position.x, player.position.z - g.position.z), sp = Math.min(17, 2.5 + Math.max(0, dist - WSTOP) * 3.2);
     if (rig.actions.Run) rig.actions.Run.timeScale = .5 + .9 * sp / 17;
-    g.position.addScaledVector(wcT.normalize(), Math.max(0, Math.min(sp * dt, dist - STOP)));
-    if (dist <= STOP + .2) { w.phase = 'talk'; w.tt = 0; rig.play('Idle', .25); runIntro(welcomeLeave, INTRO, 'introSeen', { city: true }); }
-  } else if (w.phase === 'talk') { w.tt += dt; driveTalker(w.P, dt); }
-  else if (w.phase === 'leave') { g.position.addScaledVector(w.d, 17 * dt); if (w.t > 2.4) { city.remove(g); CB.disposeChar(g.userData.model); welcome = null; return; } }
+    const going = dist > WSTOP + .2 && stepAlong(w, dt, sp);
+    if (!going) { w.phase = 'talk'; w.tt = 0; rig.play('Idle', .25); runIntro(welcomeLeave, INTRO, 'introSeen', { city: true }); }
+  } else if (w.phase === 'talk') {
+    w.tt += dt; driveTalker(w.P, dt);
+    let dr = Math.atan2(player.position.x - g.position.x, player.position.z - g.position.z) - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(dr), Math.cos(dr)) * Math.min(1, dt * 6) * 0; // keeps the arrival heading
+  } else if (w.phase === 'leave') { stepAlong(w, dt, 17); if (w.t > 2.6) { city.remove(g); CB.disposeChar(g.userData.model); welcome = null; return; } }
   if (w.phase === 'run' || w.phase === 'talk') { // the player turns to face Danial
-    const tr = Math.atan2(-w.d.x, -w.d.z); let dr = tr - player.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); player.rotation.y += dr * Math.min(1, dt * 5);
+    const tr = Math.atan2(g.position.x - player.position.x, g.position.z - player.position.z) + Math.PI; let dr = tr - player.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); player.rotation.y += dr * Math.min(1, dt * 5);
   }
 }
 function welcomeCam(dt) {
@@ -1819,6 +1854,7 @@ const SCENES = {
 };
 const ARR_SFX = { udara: () => sfx.plane(), bas: () => sfx.bus(), ecrl: () => sfx.train() };
 function showArrival() {
+  if (shouldWelcome()) CB.buildDanial().catch(() => {}); // warm up Danial so his run-up scene starts without a hitch
   // The arrival draw happens only once per player; later entries skip straight to the city.
   if (S.arrival) { $('arrive').hidden = true; buildPlayer(); spawn(S.arrival); fade(goCity); return; }
   $('arrive').hidden = false; const box = $('tickets'); $('arriveBtn').hidden = true; const old = $('arrive').querySelector('.scene'); if (old) old.remove();
@@ -2785,4 +2821,4 @@ requestAnimationFrame(tick);
   pti.castShadow = pfi.castShadow = true; city.add(pti, pfi);
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { IS, introStageStart, startWelcome, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
