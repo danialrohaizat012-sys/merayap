@@ -31,6 +31,9 @@ export function roundaboutRoute({ x, z, radius }) {
   return route;
 }
 
+// Lanes crossing the broken bridge (z=-8) start east of its ramp, so cars never climb or get stuck on it.
+const laneMin = u => u.horiz ? (Math.abs(u.line + 8) < 6 ? -34 : -48) : -71;
+
 function footprint(actor) {
   const { vehicle, horiz, route } = actor.userData;
   if (route) return carFootprint(actor.rotation.y);
@@ -59,7 +62,7 @@ export function setupTraffic(cars, walkers, blocked) {
       placed.push(actor);
       continue;
     }
-    const min = u.horiz ? -48 : -71, max = u.horiz ? 92 : 95;
+    const min = laneMin(u), max = u.horiz ? 92 : 95;
     const length = max - min;
     const start = Math.floor(Math.random() * length);
     for (let i = 0; i < length; i++) {
@@ -91,7 +94,7 @@ export function setupTraffic(cars, walkers, blocked) {
         }
         const step = dt * u.sp * u.dir;
         const x = actor.position.x + (u.horiz ? step : 0), z = actor.position.z + (u.horiz ? 0 : step);
-        const lo = u.horiz ? -48 : -71, hi = u.horiz ? 92 : 95, a = u.horiz ? x : z;
+        const lo = laneMin(u), hi = u.horiz ? 92 : 95, a = u.horiz ? x : z;
         if (u.vehicle) {
           // cars keep their lane and direction: no reversing. At the end of the road they re-enter at the other end.
           u.wait = u.wait || 0;

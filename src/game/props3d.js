@@ -143,3 +143,103 @@ export function mangoGeo(rnd) {
   [[0, 3.8, 0, 2.0], [1.2, 3.3, .6, 1.4], [-1.1, 3.4, -.5, 1.5], [.1, 4.9, .2, 1.3]].forEach(([x, y, z, s], i) => b.add(ico, lerpC('#2E6E34', '#68A845', (i + rnd()) / 5), x, y, z, 0, rnd() * 6, 0, s, s * .86, s));
   return b.done();
 }
+
+// ---------- Airport (Pengkalan Chepa): glazed terminal with canopy + boarding bridge, control tower, regional airliner,
+// and apron ground equipment. Each is one merged geometry (one draw call).
+const WHITE = '#F4F2EA', TEAL = '#1FA5A0', GLASS = '#3F6A80';
+function wingShape(pts, sgn, thick) { // pts = [x along fuselage, span]; extruded, laid flat (span -> z)
+  const sh = new THREE.Shape(); pts.forEach(([x, s], i) => (i ? sh.lineTo(x, s * sgn) : sh.moveTo(x, s * sgn))); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: thick, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, thick / 2, 0); return g;
+}
+function finShape(pts, thick) { // pts = [x, y]; extruded across z
+  const sh = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y))); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: thick, bevelEnabled: false }); g.translate(0, 0, -thick / 2); return g;
+}
+// Narrow-body airliner, nose toward +x, fuselage axis at the origin (ground is y = -3.3), port side = -z. ~20 m long.
+export function airlinerGeo() {
+  const b = new B();
+  b.add(cyl(1.5, 1.5, 15, 16), WHITE, -.5, 0, 0, 0, 0, Math.PI / 2);                       // fuselage
+  b.add(new THREE.SphereGeometry(1.5, 16, 10), WHITE, 7, 0, 0, 0, 0, 0, 1.7, 1, 1);          // nose
+  b.add(cyl(.45, 1.5, 5.6, 16), WHITE, -10.75, .33, 0, 0, 0, Math.PI / 2 - .12);              // tail cone
+  b.add(new THREE.BoxGeometry(15, .16, 3.08), TEAL, -.5, -.4, 0);                             // cheat line
+  b.add(new THREE.BoxGeometry(15, .08, 3.1), '#FFC93C', -.5, -.6, 0);
+  b.add(new THREE.BoxGeometry(11.5, .3, 2.9), '#CFCBC0', -.3, -1.3, 0);                       // belly fairing
+  for (let x = -6.4; x <= 4.4; x += .6) b.add(new THREE.BoxGeometry(.3, .34, 3.06), GLASS, x, .45, 0); // cabin windows
+  b.add(new THREE.BoxGeometry(.5, .5, .9), '#22303F', 8.35, .65, .6, 0, -.55, 0);            // cockpit windscreen
+  b.add(new THREE.BoxGeometry(.5, .5, .9), '#22303F', 8.35, .65, -.6, 0, .55, 0);
+  b.add(new THREE.BoxGeometry(1.0, 2.0, .1), '#8A8F96', 5.5, .1, -1.52);                      // forward port door (boarding bridge)
+  b.add(new THREE.BoxGeometry(.8, 1.8, .12), '#5C6168', 5.5, .1, -1.53);
+  b.add(new THREE.BoxGeometry(.8, 1.7, .1), '#8A8F96', -5.5, .1, -1.52);                      // rear port door
+  const W = [[1.6, 1.3], [-1.8, 1.3], [-3.7, 8.2], [-2.8, 8.2]];                              // swept wing (half)
+  for (const s of [-1, 1]) {
+    b.add(wingShape(W, s, .22), '#E7E4DA', 0, -.95, 0);
+    b.add(new THREE.BoxGeometry(1.4, 1.5, .1), TEAL, -3.3, -.6 + .55, s * 8.25, 0, 0, 0);     // winglet
+    const H = [[-9.9, .6], [-12.7, 3.7], [-13.5, 3.7], [-12.3, .6]];                           // horizontal stabiliser
+    b.add(wingShape(H, s, .16), '#E7E4DA', 0, .45, 0);
+    // engine nacelle under the wing
+    const ez = s * 3.7;
+    b.add(cyl(.8, .8, 2.8, 14), '#D9D6CC', .5, -1.85, ez, 0, 0, Math.PI / 2);
+    b.add(cyl(.62, .62, .12, 14), '#2A2D33', 1.95, -1.85, ez, 0, 0, Math.PI / 2);
+    b.add(cyl(.65, .3, 1.0, 12), '#8A8F96', -1.4, -1.85, ez, 0, 0, Math.PI / 2);
+    b.add(new THREE.BoxGeometry(1.8, .7, .22), '#CFCBC0', .5, -1.35, ez);
+    // main landing gear
+    b.add(new THREE.BoxGeometry(.16, 1.3, .16), '#6A6E75', -.8, -2.1, s * 2.0);
+    for (const dz of [-.22, .22]) b.add(cyl(.55, .55, .3, 10), '#1E1F24', -.8, -2.75, s * 2.0 + dz, Math.PI / 2, 0, 0);
+  }
+  b.add(finShape([[-7.8, 1.2], [-10.6, 6.3], [-12.1, 6.3], [-11.9, 1.0]], .25), TEAL, 0, 0, 0);   // vertical fin
+  b.add(cyl(.95, .95, .29, 16), '#FFC93C', -10.2, 3.7, 0, Math.PI / 2, 0, 0);                        // tail logo disc
+  b.add(cyl(.5, .5, .31, 16), TEAL, -10.2, 3.7, 0, Math.PI / 2, 0, 0);
+  b.add(new THREE.BoxGeometry(.16, 1.3, .16), '#6A6E75', 6, -2.1, 0);                         // nose gear
+  b.add(cyl(.45, .45, .3, 10), '#1E1F24', 6, -2.85, 0, Math.PI / 2, 0, 0);
+  return b.done();
+}
+// Terminal: local origin = centre of the footprint (28 x 8), front (+z) faces the town road, boarding bridge toward -z.
+export function terminalGeo() {
+  const b = new B(), W = 28, bx = -5.5;
+  b.box(W + 1, .3, 11.6, '#D8D4CC', 0, .15, .6);                                              // plinth / forecourt
+  b.box(W, 8.2, 4.5, '#EDE9DF', 0, 4.4, -1.75);                                               // main block
+  b.box(W - 3, 6, 3.6, '#5F94A6', 0, 3.3, 2.3);                                               // glazed hall
+  for (let x = -W / 2 + 2; x <= W / 2 - 2; x += 2) b.box(.18, 6, .2, WHITE, x, 3.3, 4.15);    // mullions
+  b.box(W - 3, .2, .22, WHITE, 0, 3.3, 4.15); b.box(W - 3, .25, .3, WHITE, 0, 6.2, 4.15);
+  b.box(W + 1.6, .45, 2.6, WHITE, 0, 6.85, 3.9); b.box(W + 1.6, .3, .25, TEAL, 0, 6.8, 5.2);   // canopy + teal edge
+  for (let x = -12; x <= 12; x += 4) b.add(cyl(.22, .22, 6.6, 8), WHITE, x, 3.45, 4.85);
+  b.box(W - 2, 1.5, .1, GLASS, 0, 7.6, .55);                                                  // upper glass band
+  b.box(W + 1, .5, 5.6, WHITE, 0, 8.55, -1.5); b.box(W + 1, .22, .3, TEAL, 0, 8.3, .95);     // roof slab + teal trim
+  b.box(14, 2.6, .3, TEAL, 0, 10.1, -.4); b.box(.25, 1.5, .25, '#6A6E75', -6.5, 9.2, -.4); b.box(.25, 1.5, .25, '#6A6E75', 6.5, 9.2, -.4); // sign board
+  b.box(3, 1.1, 2.4, '#CFCBC0', 9, 9.3, -2.2); b.box(2.4, .9, 2, '#CFCBC0', -9, 9.2, -2.4); b.box(1.6, 1.3, 1.6, '#CFCBC0', 4, 9.4, -3.2); // rooftop plant
+  b.add(cyl(.08, .08, 5, 6), '#9A9AA2', -13, 11, -2.5);                                      // flagpole
+  b.box(1.5, .9, .05, '#E03E36', -12.2, 12.9, -2.5);
+  b.box(3.4, .1, 2, '#2A2D33', 0, .34, 5.2, 0);                                               // drop-off kerb bay
+  // boarding bridge (jet bridge) running back to the aircraft door
+  b.box(3.2, 2.6, 8.6, WHITE, bx, 3.5, -8.3);
+  for (const s of [-1, 1]) b.box(.1, .9, 7.2, GLASS, bx + s * 1.62, 3.7, -8.3);
+  b.box(3.8, 2.8, 1.4, '#E8E4DA', bx, 3.5, -13.0); b.box(.6, 3.2, .6, '#6A6E75', bx, 1.6, -12.8); b.box(1.4, .3, 1.0, '#2A2D33', bx, .15, -12.8);
+  b.box(3.2, 2.4, .2, '#2A2D33', bx, 3.5, -13.7);
+  return b.done();
+}
+export function towerGeo() {
+  const b = new B();
+  b.box(5.5, 3, 5.5, WHITE, 0, 1.5, 0); b.box(5.7, .3, 5.7, TEAL, 0, 3.1, 0);
+  b.add(cyl(1.25, 1.55, 17, 12), '#EDE9DF', 0, 11.5, 0);
+  for (let y = 6; y < 19; y += 4) b.add(cyl(1.6, 1.6, .22, 12), '#E03E36', 0, y, 0);          // aviation red bands
+  b.add(cyl(3.5, 3.5, .6, 14), '#D8D4CC', 0, 20.3, 0);
+  b.add(cyl(3.9, 3.0, 2.7, 14), '#22303F', 0, 22, 0);                                         // glazed control cab
+  b.add(cyl(4.1, 4.1, .4, 14), WHITE, 0, 23.5, 0);
+  b.add(cyl(.2, 3.2, 1.0, 14), '#E8E4DA', 0, 24.2, 0);
+  b.add(cyl(.12, .12, 5, 6), '#E03E36', 0, 26.7, 0); b.add(cyl(.13, .13, 1.6, 6), WHITE, 0, 26.3, 0);
+  b.add(new THREE.SphereGeometry(.3, 8, 6), '#FF3030', 0, 29.3, 0);
+  return b.done();
+}
+// baggage tractor + two carts, fuel truck, stair truck (all small, one geometry per kind placed by the caller)
+export function groundVehicleGeo(kind) {
+  const b = new B();
+  if (kind === 'fuel') {
+    b.add(cyl(1, 1, 4.6, 12), WHITE, -.4, 1.7, 0, 0, 0, Math.PI / 2); b.add(cyl(1.02, 1.02, .5, 12), '#E03E36', -.4, 1.7, 0, 0, 0, Math.PI / 2);
+    b.box(1.6, 1.8, 2, '#E03E36', 2.6, 1.4, 0); b.box(.1, .8, 1.6, '#22303F', 3.45, 1.9, 0); b.box(5.8, .35, 1.9, '#3A3A48', .3, .65, 0);
+    for (const x of [-2, 0, 2.6]) for (const s of [-1, 1]) b.add(cyl(.5, .5, .4, 10), '#1E1F24', x, .5, s * 1.0, Math.PI / 2, 0, 0);
+  } else if (kind === 'tug') {
+    b.box(2, 1.2, 1.3, '#FFC93C', 0, 1.0, 0); b.box(.9, .9, 1.2, '#22303F', -.2, 1.9, 0); for (const s of [-1, 1]) for (const x of [-.7, .7]) b.add(cyl(.38, .38, .3, 8), '#1E1F24', x, .38, s * .7, Math.PI / 2, 0, 0);
+    for (const cx of [-2.6, -5.0]) { b.box(2, .3, 1.6, '#6A6E75', cx, .75, 0); b.box(1.8, 1.1, 1.4, '#CFCBC0', cx, 1.45, 0); for (const s of [-1, 1]) b.add(cyl(.3, .3, .2, 8), '#1E1F24', cx, .3, s * .8, Math.PI / 2, 0, 0); }
+  }
+  return b.done();
+}

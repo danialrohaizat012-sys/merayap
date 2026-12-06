@@ -5,7 +5,7 @@ import { flowingWater, dressBoats, positionBoat } from './river.js';
 import { setupTraffic, loadSedans, roundaboutRoute } from './traffic.js';
 import { openPenalties } from './penalties.js';
 import { playMini } from './minigames.js';
-import { propMat, shophouseGeo, houseGeo, palmGeo, rainTreeGeo, mangoGeo } from './props3d.js';
+import { propMat, airlinerGeo, terminalGeo, towerGeo, groundVehicleGeo, shophouseGeo, houseGeo, palmGeo, rainTreeGeo, mangoGeo } from './props3d.js';
 import { put as kPut, scatter as kScatter } from './kartprops.js';
 // @ts-nocheck
 // MerayapKB game (prototype port). Plain JS module; typed modules live in src/lib.
@@ -510,12 +510,19 @@ function sign(text, bg, fg, x, y, z, w, rotY = 0) {
   for (const z of [-11, -8, -5]) { box(.5, 1.1, 2.6, '#F2F2EE', bx, by + .55, z); box(.52, .3, 2.62, '#E03E36', bx, by + .85, z); box(.52, .3, 2.62, '#E03E36', bx, by + .3, z); }
   for (const z of [-12.2, -10, -6, -3.8]) { const c = new THREE.Mesh(new THREE.ConeGeometry(.45, 1.1, 8), mat('#FF7A1A')); c.position.set(bx + 1.2, by + .55, z); c.castShadow = true; city.add(c); }
   box(.12, .12, 9.4, '#FFD84A', bx - .4, by + 1.35, -8); // tape
-  const s1 = sign(T_('JAMBATAN ROSAK'), '#E03E36', '#FFF7E6', bx + 1.99, by + 4.45, -8, 8, Math.PI / 4);
-  const s2 = sign(T_('Ditutup · dalam pembaikan'), '#FFD84A', '#1A1B3A', bx + 1.99, by + 2.5, -8, 7, Math.PI / 4);
-  for (const z of [-11.4, -4.6]) box(.25, 5.6, .25, '#3A3A48', bx + 1.85, by + 2.8, z);
-  [s1, s2].forEach(m => { m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; m.material.polygonOffsetUnits = -2; }); // signs never fight with the backboard or each other
-  { const bb = box(.1, 4.2, 8.6, '#2A2A36', bx + 1.99 - .09, by + 3.4, -8 - .09, { cast: false }); bb.rotation.y = -Math.PI / 4; } // backboard, angled to face the camera and the road behind both signs
-  void s1; void s2;
+  // One two-row board on two posts (a single mesh: no overlapping planes, no clipped text)
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
+    g.fillStyle = '#E03E36'; g.fillRect(0, 0, 1024, 280); g.fillStyle = '#FFD84A'; g.fillRect(0, 280, 1024, 232);
+    g.lineWidth = 16; g.strokeStyle = '#1A1B3A'; g.strokeRect(8, 8, 1008, 496); g.beginPath(); g.moveTo(8, 280); g.lineTo(1016, 280); g.stroke();
+    const fit = (txt, col, y, fs0) => { let fs = fs0; g.font = '800 ' + fs + 'px "Baloo 2", sans-serif'; const mw = g.measureText(txt).width; if (mw > 840) { fs = Math.floor(fs * 840 / mw); g.font = '800 ' + fs + 'px "Baloo 2", sans-serif'; } g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 512, y); };
+    fit(T_('JAMBATAN ROSAK'), '#FFF7E6', 144, 150); fit(T_('Ditutup · dalam pembaikan'), '#1A1B3A', 396, 96);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const bw = 6, bh = 3, cx = bx + 1.9, cy = by + 3.9, ry = Math.PI / 4;
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+    board.position.set(cx, cy, -8); board.rotation.y = ry; city.add(board);
+    const dx = Math.cos(ry) * bw / 2 - .1, dz = -Math.sin(ry) * bw / 2 + .1;
+    for (const k of [-1, 1]) box(.22, 5.4, .22, '#3A3A48', cx + k * dx, by + 2.7, -8 + k * dz);
+  }
 }
 
 // shophouse row (rumah kedai)
@@ -587,17 +594,24 @@ function poi(o) { POIS.push(o); return o; }
   sign('ECRL TUNJONG', '#FFF7E6', '#1A1B3A', x, 9, z - 5.2, 14);
   poi({ name: 'Stesen ECRL Tunjong', kind: 'a', pos: new THREE.Vector3(x, 12, z), r: 14, stamp: 'Tunjong', sub: 'Ketibaan', at: [x, z - 17], spawn: 'ecrl' });
 })();
-// Airport (Pengkalan Chepa)
+// Airport (Pengkalan Chepa): terminal, control tower, airliner on the apron and ground vehicles. All inside x 54..92, z -44..-12.5 (roads stay clear).
 (function () {
-  const x = 72, z = -30; ex(54, 92, -44, -12);
-  box(24, 6, 10, '#FFFDF5', x, 3, z); box(25, .7, 11, '#1FA5A0', x, 6.3, z); box(22, 2.4, .2, '#BFE7EE', x, 3.4, z + 5.05, { cast: false });
-  const tw = box(3, 10, 3, '#FFFDF5', x + 14, 5, z - 3); box(4.4, 2.2, 4.4, '#BFE7EE', x + 14, 11, z - 3);
-  box(30, .1, 6, '#6E6A7C', x, .1, z - 11, { cast: false });
-  const pl = new THREE.Group(); const body = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 14, 10), mat('#FFFFFF')); body.rotation.z = Math.PI / 2; pl.add(body);
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(3, .25, 14), mat('#E03E36')); pl.add(wing); const tail = new THREE.Mesh(new THREE.BoxGeometry(2, 3, .3), mat('#E03E36')); tail.position.set(-6.4, 1.6, 0); pl.add(tail);
-  pl.position.set(x - 4, 2, z - 11); pl.traverse(o => { o.castShadow = true; }); city.add(pl);
-  addCol(x, z, 26, 12); addCol(x + 14, z - 3, 4, 4);
-  poi({ name: 'Lapangan Terbang', kind: 'a', pos: new THREE.Vector3(x, 12, z), r: 14, stamp: 'Lapangan Terbang', sub: 'Pengkalan Chepa', at: [x, z + 10], spawn: 'udara' });
+  const x = 72, tz = -18.5; ex(54, 92, -44, -12);
+  const place = (geo, px, py, pz, ry = 0, sc = 1) => { const m = new THREE.Mesh(geo, propMat); m.position.set(px, py, pz); m.rotation.y = ry; m.scale.setScalar(sc); m.castShadow = m.receiveShadow = true; city.add(m); return m; };
+  // apron + markings
+  box(36, .12, 21.5, '#5C5F68', 73, .06, -33.25, { cast: false });
+  box(36, .14, .25, '#FFC93C', 73, .1, -33.5, { cast: false });                  // stand centreline
+  box(.25, .14, 12, '#FFC93C', 66.5, .1, -30, { cast: false });                   // lead-in line from the door
+  [-41.5, -24.5].forEach(zz => box(36, .14, .2, '#F4F2EA', 73, .1, zz, { cast: false }));
+  for (const px of [58, 88]) for (const pz of [-27, -38]) { const c = new THREE.Mesh(new THREE.ConeGeometry(.3, .7, 8), mat('#FF7A1A')); c.position.set(px, .35, pz); city.add(c); }
+  place(terminalGeo(), x, 0, tz);
+  place(airlinerGeo(), x, 2.97, -33.5, Math.PI, .9);                              // nose west, port side (door) toward the terminal
+  place(towerGeo(), 88, 0, -27);
+  place(groundVehicleGeo('fuel'), 85, 0, -37, .15);
+  place(groundVehicleGeo('tug'), 60, 0, -37.5, Math.PI + .1);
+  sign('LAPANGAN TERBANG', '#FFF7E6', '#0F6F6B', x, 10.1, tz - .4 + .2, 13);
+  addCol(x, tz, 28, 8); addCol(66.5, -26.5, 3.2, 9); addCol(x, -33.5, 19, 3.4); addCol(88, -27, 6.4, 6.4); addCol(85, -37, 5.8, 2.2);
+  poi({ name: 'Lapangan Terbang', kind: 'a', pos: new THREE.Vector3(x, 12, tz), r: 14, stamp: 'Lapangan Terbang', sub: 'Pengkalan Chepa', at: [x, -11.5], spawn: 'udara' });
 })();
 // vendor shop helper
 function vendorShop(o) {
@@ -1577,11 +1591,7 @@ const MISSION_NPCS = [
   ['Pok Su Mat', '“Kenduri dah nak mula! Mek Nab, Pak Leh, Kak Yah, semua datang sebab kamu tolong. Mari tolong Pok Su hidang.”', 'mb', 'Hidang kenduri'],
 ];
 const meneyNpc = new THREE.Group();
-meneyNpc.position.set(24.5, 0, -6.8);
-// The store facade is solid; the service counter is at the entrance.
-box(2.1, 1.65, .65, '#101711', 24.5, .825, -8.0);
-box(2.2, .12, .78, '#A7FF1B', 24.5, 1.71, -8.0);
-addCol(24.5, -8.0, 2.1, .65);
+meneyNpc.position.set(24.6, 0, -5.1); // Danial just stands outside the shop, beside the entrance, facing the street (no counter on the road)
 city.add(meneyNpc);
 dressModel(meneyNpc, null, true);
 
