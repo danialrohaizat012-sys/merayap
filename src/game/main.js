@@ -773,17 +773,18 @@ async function kartVenue(st, pts, tan, W2, cx, cz, pv) {
   try {
     const FACE = Math.PI; // Kenney fronts look +Z; "ry" turns a prop toward the direction it should face
     // grandstand + pit garages along the south side of the start straight, facing the track (north, -z)
-    for (let i = 0; i < 4; i++) kPut(city, i % 2 ? 'grandStandAwning' : 'grandStandCovered', { x: st.x + 2 + i * 5, z: st.z + 10.5, s: 5, ry: FACE });
-    for (let i = 0; i < 4; i++) { kPut(city, 'pitsOffice', { x: st.x - 22 + i * 5.2, z: st.z + 10.5, s: 5, ry: FACE }); kPut(city, i % 2 ? 'pitsOfficeRoof' : 'pitsOffice', { x: st.x - 22 + i * 5.2, z: st.z + 10.5, s: 5, ry: FACE }); }
+    for (let i = 0; i < 4; i++) kPut(city, i % 2 ? 'grandStandAwning' : 'grandStandCovered', { x: st.x + 2 + i * 5, z: st.z + 11.2, s: 5, ry: FACE });
+    for (let i = 0; i < 4; i++) { kPut(city, 'pitsOffice', { x: st.x - 22 + i * 5.2, z: st.z + 11.2, s: 5, ry: FACE }); kPut(city, i % 2 ? 'pitsOfficeRoof' : 'pitsOffice', { x: st.x - 22 + i * 5.2, z: st.z + 11.2, s: 5, ry: FACE }); }
     kPut(city, 'overheadRoundColored', { x: st.x, z: st.z - 4.675, s: 5, ry: -Math.PI / 2 });
     [-1, 1].forEach((sd, i) => { kPut(city, 'bannerTowerRed', { x: st.x + 24, z: st.z + sd * 6, s: 5 }); kPut(city, 'flagCheckers', { x: st.x - 1.2 + i * 2.4, z: st.z - 6.2, s: 5 }); });
     ['flagRed', 'flagGreen', 'flagRed', 'flagGreen'].forEach((f, i) => kPut(city, f, { x: st.x + 6 + i * 5, z: st.z - 5.6, s: 5 }));
     // counter office at the end of the road: office + roof, awning tent, display karts, pylons, billboard
     kPut(city, 'pitsOffice', { x: cx - 3, z: cz, s: 5, ry: 0 }); kPut(city, 'pitsOfficeRoof', { x: cx - 3, z: cz, s: 5, ry: 0 });
     kPut(city, 'tentLong', { x: cx + 3.2, z: cz + 2, s: 5, ry: 0 });
-    kPut(city, 'raceCarRed', { x: cx + 8, z: cz + 4.5, s: 2.6, ry: .4 }); kPut(city, 'raceCarGreen', { x: cx - 8, z: cz + 4.5, s: 2.6, ry: -.4 });
-    for (let i = 0; i < 4; i++) kPut(city, 'pylon', { x: cx - 6 + i * 4, z: cz + 6.2, s: 5 });
+    kPut(city, 'raceCarRed', { x: cx + 6.5, z: cz + 5, s: 2.6, ry: .4 }); kPut(city, 'raceCarGreen', { x: cx - 8, z: cz + 5, s: 2.6, ry: -.4 });
+    for (let i = 0; i < 4; i++) kPut(city, 'pylon', { x: cx - 6 + i * 4, z: cz + 8, s: 5 });
     sign('KAUNTER LUMBA', '#1A1B3A', '#FFC93C', cx, 6.4, cz + 3.1, 8);
+    addCol(st.x - 9.5, st.z + 11.2, 28, 4.6); addCol(st.x + 16, st.z + 11.2, 24, 4.6);
     // kerb barriers on both sides of the whole circuit (skipped where another stretch of track is close)
     const items = { barrierRed: [], barrierWhite: [] }; let n = 0;
     for (let i = 0; i < pts.length - 1; i += 2) {
@@ -801,14 +802,15 @@ async function kartVenue(st, pts, tan, W2, cx, cz, pv) {
 const karts = []; let kartPath = null;
 // Advertising bays on the outer verges, away from the bends and the entry road.
 const KDX = 28; // the whole circuit sits this far east of the town, with a long access road
-const kartAdBays = [[118 + KDX, 5], [134 + KDX, 5], [108 + KDX, 61], [146 + KDX, 62]];
+const kartAdBays = [[102 + KDX, 5], [118 + KDX, 5], [134 + KDX, 5], [150 + KDX, 5]]; // all along the quiet north edge, clear of the paddock
 (function () {
   const S = .105, OX = 100 + KDX, OZ = 8, PX0 = 105, PY0 = 320, tw = p => new THREE.Vector3(OX + (p[0] - PX0) * S, 0, OZ + (p[1] - PY0) * S);
   const ctrl = [[322, 718], [400, 718], [470, 716], [488, 690], [488, 600], [500, 556], [520, 542], [543, 556], [555, 600], [555, 690], [562, 725], [580, 736], [598, 722], [612, 660], [624, 580], [624, 535], [608, 516], [560, 495], [470, 452], [390, 418], [348, 402], [328, 410], [322, 440], [322, 540], [312, 582], [282, 600], [250, 582], [238, 540], [236, 420], [236, 355], [222, 332], [190, 330], [150, 350], [120, 395], [114, 470], [114, 600], [120, 670], [150, 725], [200, 752], [250, 766], [282, 750], [300, 728]].map(tw);
   const curve = new THREE.CatmullRomCurve3(ctrl, true, 'catmullrom', .5), N = Math.round(curve.getLength() / .55), pts = curve.getSpacedPoints(N), tan = pts.map((_, i) => curve.getTangentAt(i / N));
   kartPath = { pts, tan, N, ds: curve.getLength() / N, W2: 2.5, len: curve.getLength(), at: u => { const t = ((u % 1) + 1) % 1; return { p: curve.getPointAt(t), d: curve.getTangentAt(t) }; } };
   ex(94, 164 + KDX, 2, 70);
-  box(62, .25, 58, '#8FBF5A', 128 + KDX, .1, 32, { cast: false }); box(64, .3, 1, '#3B2A1C', 128 + KDX, .15, 61, { cast: false }); // lawn pad, fitted to the circuit
+  box(64, .25, 63, '#8FBF5A', 128 + KDX, .1, 34.5, { cast: false }); // lawn pad, fitted to the circuit
+  box(64, .3, 7, '#A7A49C', 128 + KDX, .16, 62, { cast: false }); box(20, .3, 15, '#B9B5AA', 116, .16, 58, { cast: false }); // paddock apron (pits, grandstand) and the counter plaza, both clear of the z = 70 road
   for (let x = 98 + KDX; x <= 158 + KDX; x += 3) box(.2, .5, .2, '#E8E2D0', x, .35, 3.2, { cast: false }); // low fence post line along the back edge
   // ribbons: asphalt, blue/yellow kerbs, white edge lines
   const ribbon = (o0, o1, y, colorAt, base) => {
@@ -826,16 +828,15 @@ const kartAdBays = [[118 + KDX, 5], [134 + KDX, 5], [108 + KDX, 61], [146 + KDX,
   for (let i = 0; i < 6; i++) { box(1.8, .03, .9, '#F4F1E8', st.x - 3.2 - Math.floor(i / 2) * 3.2, .22, st.z + (i % 2 ? 1.2 : -1.2), { cast: false }); } // grid boxes behind the line
   // club pavilion (blue roof, yellow stripes) just south of the start straight
   const pv = new THREE.Vector3(st.x + 7, 0, st.z + 7);
-  addCol(pv.x + 1, pv.z + 2, 22, 7);
   // trees and palms around the track, never on it
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let n = 0, k = 0; n < 200 && k < 26; n++) { const x = 98 + KDX + rnd() * 60, z = 4 + rnd() * 56; if (kartAdBays.some(([ax, az]) => Math.abs(x - ax) < 6 && Math.abs(z - az) < 4) || pts.some(p => Math.hypot(p.x - x, p.z - z) < 5.2) || Math.hypot(x - pv.x, z - pv.z) < 11 || Math.hypot(x - st.x, z - st.z) < 8) continue; (k % 3 ? tree : palm)(x, z); k++; }
+  for (let n = 0, k = 0; n < 300 && k < 12; n++) { const x = 98 + KDX + rnd() * 60, z = 4 + rnd() * 56; if (kartAdBays.some(([ax, az]) => Math.abs(x - ax) < 6 && Math.abs(z - az) < 4) || pts.some(p => Math.hypot(p.x - x, p.z - z) < 10) || z > 54 || x > 184 || Math.hypot(x - st.x, z - st.z) < 8) continue; (k % 3 ? tree : palm)(x, z); k++; }
   // karts on the grid and a few racing the lap
   ['raceCarRed', 'raceCarGreen', 'raceCarWhite', 'raceCarOrange'].forEach((name, i) => { const k = new THREE.Group(); k.userData = { t: i * .23, sp: .02 + i * .0025 }; city.add(k); karts.push(k); kPut(k, name, { y: .25, s: 1.8, ry: Math.PI / 2 }).catch(() => {}); });
   // gate and the road from the town side
   // gate and the long road from town (the z = 70 street continues east through the Pasir Tumboh strip)
   road(90, 70, 138, 70, 8); sign('LITAR MOS KART →', '#1A1B3A', '#FFC93C', 104, 7.4, 70, 10, 0);
-  const x = 114, z = 63; addCol(x, z - 1, 9, 6);
+  const x = 116, z = 55; addCol(x - 1, z, 12, 5);
   kartVenue(st, pts, tan, W2, x, z, pv);
   poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'kart', mg: 'Lumba Kart', desc: 'Lumba 3 pusingan lawan 3 kart di litar Mos Kart. Condongkan telefon untuk pusing stereng dan kutip kuasa: Sambal Pedas, Kulit Pisang dan Wau Pemburu.', at: [x, z + 6] });
 })();
@@ -1636,7 +1637,7 @@ function speakToMissionNpc(place) {
     if (TASKS[index]) { startTask(index, place); return; }
     if (index === 4 && !S.licence) startLicence(place);
     else completeMission(mission);
-  }], ['Nanti dulu', 'line', () => {}]] });
+  }], ...(place.game === 'kart' && mission.side ? [['Terus lumba sekarang', '', () => { completeSide(mission); runKart(); }]] : []), ['Nanti dulu', 'line', () => {}]] });
 }
 function firstFishingGuide() {
   return S.mission === 0 && !S.flags.kstDone && !S.flags.kstFish && (!S.flags.tuto || S.flags.firstFishingGuide);
@@ -2821,7 +2822,7 @@ function renderCity(dt) {
   POIS.forEach(p => { const dx = player.position.x - p.at[0], dz = player.position.z - p.at[1], dd = Math.hypot(dx, dz); if (dd < p.r * .6 && dd < bd) { bd = dd; best = p; } if (dd < p.r * .6 && mode === 'city' && (p.name !== 'Ikan Bakar Pok Su' || S.flags.kstDone)) giveStamp(p); });
   const guided = firstFishingGuide();
   const atKst = best?.name === 'Ikan Bakar Pok Su';
-  nearPOI = mode === 'city' && (!guided || atKst) ? best : null;
+  nearPOI = mode === 'city' && (!guided || atKst || best?.game === 'kart') ? best : null;
   const canFish = mode === 'city' && !guided && S.bag && S.items.includes(OLD_ROD) && !!fishingWater(player.position);
   $('prompt').hidden = !nearPOI && !canFish;
   $('shoreFish').hidden = !canFish;
@@ -2859,6 +2860,7 @@ function renderCity(dt) {
     const [tx, tz] = (guided && !S.flags.kstAsk && kstRoute[0]) || tgt.at;
     const dist = Math.hypot(player.position.x - tx, player.position.z - tz); { const dx = tx - player.position.x, dz = tz - player.position.z, c = Math.cos(cityYaw), sn = Math.sin(cityYaw), sx = dx * c - dz * sn, sz = dx * sn + dz * c, rot = Math.atan2(sx, -sz); $('mD').innerHTML = `<svg width="18" height="18" viewBox="0 0 16 16" style="transform:rotate(${rot}rad);vertical-align:-3px;margin-right:5px" aria-hidden="true"><path d="M8 1l6 13-6-3-6 3z" fill="#E03E36" stroke="#1A1B3A" stroke-width="1.4" stroke-linejoin="round"/></svg>` + Math.round(dist * 4) + ' m'; }
   } else { marker.visible = false; $('mD').textContent = POIS.filter(q => S.stamps.includes(q.stamp)).length + '/' + POIS.length; }
+  if (import.meta.env.DEV && window.__cam) { cityCam.position.set(...window.__cam.p); cityCam.lookAt(...window.__cam.l); if (window.__cam.fov) { cityCam.fov = window.__cam.fov; cityCam.updateProjectionMatrix(); } }
   renderer.render(city, cityCam);
 }
 window.addEventListener('resize', resize); resize();
@@ -2872,7 +2874,7 @@ requestAnimationFrame(tick);
   city.updateMatrixWorld(true);
   const roadBoxes = []; city.traverse(m => { if (m.isMesh && m.material === roadM) { const bb = new THREE.Box3().setFromObject(m); if (bb.max.y < 1) roadBoxes.push(bb); } });
   const onRoad = ([x, z], m) => roadBoxes.some(bb => x > bb.min.x - m && x < bb.max.x + m && z > bb.min.z - m && z < bb.max.z + m);
-  const inKart = ([x, z]) => x > 94 && x < 164 && z > 2 && z < 64;
+  const inKart = ([x, z]) => x > 94 && x < 194 && z > 2 && z < 64;
   const clash = (pt, m, rm) => { const [x, z] = pt; return bigCols.some(c => x > c[0] - m && x < c[1] + m && z > c[2] - m && z < c[3] + m) || onRoad(pt, rm) || (!inKart(pt) && isEx(x, z)); };
   for (let i = treePts.length - 1; i >= 0; i--) if (clash(treePts[i], 4.8, 5.4)) { const [tx, tz] = treePts[i]; const ci = colliders.findIndex(c => Math.abs(c[0] - (tx - .7)) < .01 && Math.abs(c[2] - (tz - .7)) < .01); if (ci >= 0) colliders.splice(ci, 1); treePts.splice(i, 1); }
   for (let i = palmPts.length - 1; i >= 0; i--) if (clash(palmPts[i], 3, 2.6)) palmPts.splice(i, 1);
