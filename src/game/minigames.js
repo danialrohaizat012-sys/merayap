@@ -292,7 +292,7 @@ GAMES.hrpz = sortGame({ title: 'Di Hospital', intro: 'Mak Nab tak tahu ke mana n
   items: [['💊', 'Ambil ubat', 0], ['🧴', 'Tebus preskripsi', 0], ['🤕', 'Kemalangan jalan raya', 1], ['😮‍💨', 'Sesak nafas teruk', 1], ['👶', 'Melawat anak di wad', 2], ['🕐', 'Waktu melawat pesakit', 2], ['❓', 'Tanya arah ke klinik', 3], ['📋', 'Ambil nombor giliran', 3]] });
 
 
-// Driving-licence test in three timed stages (road signs, hazard perception, theory), after the Malaysian KPP/JPJ computer test and the UK DVSA hazard-perception test.
+// Driving-licence theory (road signs, then rules); the practical driving part runs in the 3D city (main.js startDriveTest). After the Malaysian KPP/JPJ computer test and the UK DVSA hazard-perception test.
 const shufA = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const RED = '#D32F2F', sv = inner => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`, tx = (t, y, sz, f = '#222') => `<text x="50" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="800" fill="${f}" font-family="Baloo 2,sans-serif">${t}</text>`;
 const circ = inner => sv(`<circle cx="50" cy="50" r="45" fill="#fff" stroke="${RED}" stroke-width="9"/>${inner}`), tri = inner => sv(`<polygon points="50,8 95,88 5,88" fill="#fff" stroke="${RED}" stroke-width="8" stroke-linejoin="round"/>${inner}`);
@@ -310,10 +310,8 @@ const SIGNS = [
   { m: 'Dilarang meletak kenderaan', svg: sv(`<circle cx="50" cy="50" r="45" fill="#1E5FD8" stroke="${RED}" stroke-width="9"/><line x1="20" y1="80" x2="80" y2="20" stroke="${RED}" stroke-width="9"/>`) },
   { m: 'Kawasan sekolah, perlahankan kenderaan', svg: tri(`<text x="50" y="72" text-anchor="middle" font-size="36">🧒</text>`) },
 ];
-const HZ = [['🐔', 'Ayam melintas jalan'], ['⚽', 'Bola bergolek ke jalan'], ['🛵', 'Motosikal keluar dari simpang'], ['🐄', 'Lembu masuk ke jalan'], ['🧒', 'Kanak-kanak berlari ke jalan'], ['🚗', 'Kereta mengundur dari rumah'], ['🐕', 'Anjing menyeberang jalan']];
-const DECOY = ['🌴', '🏠', '🅿️', '🚏'];
 GAMES.lesen = {
-  title: 'Ujian Lesen JPJ', intro: 'Tiga peringkat macam ujian sebenar: 1) kenal papan tanda, 2) kesan bahaya di jalan raya, 3) soalan teori. Setiap soalan ada had masa. Ini permainan, bukan ujian JPJ sebenar.', time: 0,
+  title: 'Ujian Teori JPJ', intro: 'Bahagian pertama ujian lesen: kenal papan tanda dan soalan teori. Lepas itu kau memandu di jalan raya sebenar. Setiap soalan ada had masa. Ini permainan, bukan ujian JPJ sebenar.', time: 0,
   start(ctx) {
     const { stage, hud, win, lose, opts } = ctx; let dead = false, cur = null; const root = document.createElement('div'); root.className = 'ls'; stage.append(root);
     const gate = (title, msg, btn, fn) => { root.innerHTML = `<div class="ls-gate"><b>${title}</b><p>${msg}</p><button class="btn red">${btn}</button></div>`; root.querySelector('button').onclick = fn; };
@@ -324,39 +322,9 @@ GAMES.lesen = {
       const ans = b => { if (lock || dead) return; lock = true; const right = b && b.dataset.r === '1'; if (right) ok++; buzz(right ? 20 : [60, 40, 60]); root.querySelectorAll('.lqo button').forEach(x => { x.disabled = true; if (x.dataset.r === '1') x.style.background = '#6EE7A0'; }); if (b && !right) b.style.background = '#FF9A94'; setTimeout(() => { if (dead) return; i++; if (i < nQ) show(); else if (ok >= need) next(ok); else { dead = true; lose(failMsg(ok)); } }, 800); };
       show(); return { loop(dt) { if (lock || dead) return; t -= dt; const bar = root.querySelector('.ls-bar i'); if (bar) { bar.style.width = (t / secs * 100) + '%'; bar.style.background = t < 4 ? '#F0504A' : '#FFC93C'; } hud.textContent = '✔ ' + ok + ' · ' + Math.max(0, Math.ceil(t)) + 's'; if (t <= 0) ans(null); }, stop() {} };
     };
-    const stage1 = () => { const qs = shufA(SIGNS).slice(0, 6); cur = choice(6, 12, 'Peringkat 1/3 · Papan tanda', i => { const q = qs[i], o = shufA([q, ...shufA(SIGNS.filter(x => x !== q)).slice(0, 3)]); return { head: `<div class="ls-sign">${q.svg}</div><div class="ls-q">Apakah maksud papan tanda ini?</div>`, opts: o.map(x => ({ t: x.m, r: x === q })) }; }, 4, ok => gate('Peringkat 1 lulus', `Papan tanda: ${ok}/6. Seterusnya kesan bahaya. Ketik skrin SEBAIK sahaja nampak sesuatu yang berbahaya. Ketik awal-awal bila tiada bahaya akan dipotong markah.`, 'Mula memandu', stage2), ok => `Papan tanda: ${ok}/6. Perlu sekurang-kurangnya 4 betul.`); };
-    const stage2 = () => {
-      const cv = document.createElement('canvas'); root.innerHTML = ''; root.append(cv); const c = cv.getContext('2d'); const msg = document.createElement('div'); msg.className = 'ls-msg'; root.append(msg);
-      let W = 0, H = 0, t = 0, pts = 0, lives = 3, off = 0, tapCd = 0, flash = 0; const MAX = 18, spawns = [1.5, 5.5, 9.5, 13.5, 17.5, 21.5], order = shufA(HZ).slice(0, 6), items = []; let si = 0, end = 0;
-      const fit = () => { W = cv.width = root.clientWidth; H = cv.height = root.clientHeight; }; fit(); const y0 = () => H * .36;
-      const say = (txt, ok) => { msg.textContent = txt; msg.className = 'ls-msg on' + (ok ? ' ok' : ''); clearTimeout(say.t); say.t = setTimeout(() => msg.className = 'ls-msg', 1400); };
-      const proj = (z, x) => { const u = Math.min(1.1, Math.max(0, 1 - (z - 6) / 62)), k = Math.pow(u, 1.5); return { x: W / 2 + x * (5 + k * 40), y: y0() + k * (H * .58), s: 12 + k * 100 }; };
-      const tap = () => { if (dead || tapCd > 0) return; tapCd = .35; const act = items.find(h => h.hz && !h.done && h.z < 60);
-        if (act) { const rt = t - act.t0, p = rt < 1.3 ? 3 : rt < 2.3 ? 2 : 1; pts += p; act.done = true; act.hit = 1; buzz(24); say(act.n + ' · +' + p, true); } else { pts = Math.max(0, pts - 1); buzz([40, 30, 40]); say('Tiada bahaya lagi! −1', false); } };
-      root.onpointerdown = tap;
-      const D = [1, 2, 3, 4, 5, 6].map((_, i) => ({ t: spawns[i], hz: true, e: order[i][0], n: order[i][1], dir: Math.random() < .5 ? -1 : 1 })); const DEC = [3.5, 11.5, 19.5, 23].map(tt => ({ t: tt, hz: false, e: pick(DECOY), dir: Math.random() < .5 ? -1 : 1 }));
-      const queue = [...D, ...DEC].sort((a, b) => a.t - b.t);
-      const loop = dt => {
-        if (dead) return; t += dt; tapCd -= dt; flash -= dt; fit(); off = (off + dt * 14) % 8;
-        while (si < queue.length && queue[si].t <= t) { const q = queue[si++]; items.push(Object.assign({ z: 62, x: q.dir * 9, t0: t, done: false, hit: 0, pass: 0 }, q)); }
-        for (const h of items) { h.z -= 12.5 * dt; if (h.hz && !h.done) { h.x += (-h.dir * (9 - 0) / ((62 - 9) / 12.5)) * dt * 1.0; if (h.z < 9) { h.done = true; lives--; flash = .5; buzz([80, 40, 120]); say('Berlanggar! ' + h.n, false); } } else if (!h.hz) h.x = h.dir * 6.2; if (h.done) h.pass += dt; }
-        for (let i = items.length - 1; i >= 0; i--) if (items[i].z < 2 || (items[i].done && items[i].pass > 1.2)) items.splice(i, 1);
-        if (lives <= 0) { dead = true; lose('Berlanggar tiga kali! Pandu lebih berhati-hati.'); return; }
-        if (si >= queue.length && !items.length) { end += dt; if (end > .8) { dead = true; if (pts >= 10) gateAfter(); else lose('Kesan bahaya: ' + pts + '/' + MAX + ' mata. Perlu sekurang-kurangnya 10. Ketik cepat bila nampak bahaya!'); return; } }
-        // draw
-        c.clearRect(0, 0, W, H); const g = c.createLinearGradient(0, 0, 0, y0()); g.addColorStop(0, '#7FC4F0'); g.addColorStop(1, '#DDF1FF'); c.fillStyle = g; c.fillRect(0, 0, W, y0()); c.fillStyle = '#5FA55A'; c.fillRect(0, y0(), W, H - y0());
-        c.fillStyle = '#4A4F5E'; c.beginPath(); c.moveTo(W / 2 - 14, y0()); c.lineTo(W / 2 + 14, y0()); c.lineTo(W / 2 + W * .62, H); c.lineTo(W / 2 - W * .62, H); c.fill();
-        c.fillStyle = '#F4F1E8'; for (let k = 0; k < 8; k++) { const za = 62 - ((k * 8 + off) % 64) * .97, zb = za - 3; if (zb < 6) continue; const a = proj(za, 0), b = proj(Math.max(6, zb), 0); c.beginPath(); c.moveTo(a.x - a.s * .03, a.y); c.lineTo(a.x + a.s * .03, a.y); c.lineTo(b.x + b.s * .045, b.y); c.lineTo(b.x - b.s * .045, b.y); c.fill(); }
-        c.textAlign = 'center'; c.textBaseline = 'middle'; for (const h of items.slice().sort((a, b) => b.z - a.z)) { const q = proj(h.z, h.x); c.globalAlpha = h.done && h.hz ? Math.max(0, 1 - h.pass * 1.2) : 1; c.font = q.s + 'px sans-serif'; c.fillText(h.e, q.x, q.y); if (h.hit) { c.strokeStyle = '#3DBE6A'; c.lineWidth = 5; c.beginPath(); c.arc(q.x, q.y, q.s * .7, 0, 7); c.stroke(); } c.globalAlpha = 1; }
-        c.font = '70px sans-serif'; c.fillText('🚘', W / 2, H - 50); if (flash > 0) { c.fillStyle = 'rgba(224,62,54,' + flash + ')'; c.fillRect(0, 0, W, H); }
-        c.fillStyle = '#fff'; c.font = '800 14px "Baloo 2",sans-serif'; c.textBaseline = 'alphabetic'; c.fillText('Ketik skrin bila nampak BAHAYA', W / 2, 24);
-        hud.textContent = '⭐ ' + pts + '/' + MAX + ' · ' + '❤'.repeat(Math.max(0, lives));
-      };
-      cur = { loop, stop() {} };
-      const gateAfter = () => { cur = null; gate('Peringkat 2 lulus', `Kesan bahaya: ${pts}/${MAX} mata. Peringkat akhir: soalan teori. 4 soalan, perlu 3 betul.`, 'Teruskan', stage3); };
-    };
-    const stage3 = () => { const Q = shufA(opts.quiz || []).slice(0, 4); cur = choice(Q.length, 15, 'Peringkat 3/3 · Teori', i => { const q = Q[i]; return { head: `<div class="ls-q big">${q.q}</div>`, opts: shufA(q.a.map((t, k) => ({ t, r: k === 0 }))) }; }, 3, () => { dead = true; win(0); }, ok => `Teori: ${ok}/4. Perlu sekurang-kurangnya 3 betul.`); };
-    gate('Sedia?', 'Peringkat 1: kenal papan tanda. 6 soalan, 12 saat setiap soalan, perlu 4 betul.', 'Mula', stage1);
+    const stage1 = () => { const qs = shufA(SIGNS).slice(0, 5); cur = choice(5, 14, 'Bahagian 1/2 · Papan tanda', i => { const q = qs[i], o = shufA([q, ...shufA(SIGNS.filter(x => x !== q)).slice(0, 3)]); return { head: `<div class="ls-sign">${q.svg}</div><div class="ls-q">Apakah maksud papan tanda ini?</div>`, opts: o.map(x => ({ t: x.m, r: x === q })) }; }, 4, ok => gate('Papan tanda lulus', `Papan tanda: ${ok}/5. Seterusnya soalan teori. 5 soalan, perlu 4 betul.`, 'Teruskan', stage3), ok => `Papan tanda: ${ok}/5. Perlu sekurang-kurangnya 4 betul.`); };
+    const stage3 = () => { const Q = shufA(opts.quiz || []).slice(0, 5); cur = choice(Q.length, 18, 'Bahagian 2/2 · Teori', i => { const q = Q[i]; return { head: `<div class="ls-q big">${q.q}</div>`, opts: shufA(q.a.map((t, k) => ({ t, r: k === 0 }))) }; }, 4, () => { dead = true; win(0); }, ok => `Teori: ${ok}/5. Perlu sekurang-kurangnya 4 betul.`); };
+    gate('Sedia?', 'Bahagian 1: kenal papan tanda. 5 soalan, 14 saat setiap soalan, perlu 4 betul.', 'Mula', stage1);
     return { loop: dt => cur && cur.loop(dt), stop() { dead = true; } };
   },
 };

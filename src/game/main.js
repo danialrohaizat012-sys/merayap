@@ -38,7 +38,9 @@ const fmt = n => n.toLocaleString('en-US');
 /* ---------------- save ---------------- */
 // Garaj Danial: carport beside Rumah Danial, open to the east so the car rolls out onto AH18. Not a passport place, only a navigation target.
 const GARAGE = { name: 'Garaj Danial', kind: 'l', x: 117.2, z: 79.5, at: [122.5, 79.5], r: 12 }; GARAGE.pos = new THREE.Vector3(GARAGE.x, 6, GARAGE.z);
-const garageRoof = []; // roof materials, faded when the player is close so the car stays visible from the high camera
+const garageRoof = [];
+const JT = { start: [38.5, -50], uturn: [83, -47.5], stopX: 56, bay: { x: 41.5, z: -42.4 }, zone: [46, 78], limit: 41, maxPen: 10, time: 300, lane: [-50, -46] };
+let jt = null, jtMark = null, jtLamp = null; // roof materials, faded when the player is close so the car stays visible from the high camera
 const SAVE_KEY = 'merayapkb-v1';
 let S = { kupang: 100, stamps: [], watak: null, arrival: null, mission: 0, bag: false, items: [], wp: null, look: null, licence: false, flags: {} };
 try { const raw = localStorage.getItem(SAVE_KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
@@ -1181,7 +1183,21 @@ const kartAdBays = [[150, -65], [175, -65], [200, -65], [225, -65]]; // along th
   box(.4, 2.6, .4, '#C9C2B6', x - 8, 9.8, z + 3.4, { cast: false }); box(.4, 2.6, .4, '#C9C2B6', x + 8, 9.8, z + 3.4, { cast: false });
   [[-8, 0], [-6, 0], [-4, 0], [18, 8], [20, 8], [22, 8]].forEach(([dx, dz], i) => { const c = new THREE.Mesh(new THREE.ConeGeometry(.55, 1.3, 8), mat('#F08A24')); c.position.set(x + dx - 1, .65, z + 8.5 + dz * .1 + (i > 2 ? 0 : 0)); city.add(c); });
   addCol(x, z, 26, 11);
-  poi({ name: 'JPJ Kota Bharu', kind: 'l', pos: new THREE.Vector3(x, 14, z), r: 15, stamp: 'JPJ', sub: 'Ujian lesen', game: 'licence', mg: 'Ujian Lesen', desc: 'Jawab soalan peraturan jalan raya. Lulus untuk dapat Lesen dalam game dan Lencana Lesen. Ini permainan, bukan ujian JPJ sebenar.', at: [x, z + 9.5] });
+  // driving-test course east of JPJ (see startDriveTest): 40 km/j signs, stop line + traffic light, parallel bay on the south kerb, cones at the road end
+  ex(36, 92, -53, -38);
+  { const WL = '#F4F1E8', tx = document.createElement('canvas'); tx.width = tx.height = 128; { const g = tx.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = '#D32F2F'; g.lineWidth = 13; g.beginPath(); g.arc(64, 64, 55, 0, 7); g.stroke(); g.fillStyle = '#1A1B3A'; g.font = '800 58px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('40', 64, 69); }
+    const stex = new THREE.CanvasTexture(tx); stex.colorSpace = THREE.SRGBColorSpace;
+    [47, 77].forEach(sx => { box(.14, 3.2, .14, '#6B6256', sx, 1.6, -44.4); const sg = new THREE.Mesh(new THREE.CircleGeometry(.85, 24), new THREE.MeshBasicMaterial({ map: stex, side: THREE.DoubleSide })); sg.position.set(sx, 3.4, -44.4); sg.rotation.y = Math.PI / 2; city.add(sg); });
+    box(.5, .02, 3.9, WL, 56, .14, -46, { cast: false });
+    box(.14, 4.6, .14, '#3B3F47', 57.6, 2.3, -44.3); box(.5, 1.7, .5, '#1D1F24', 57.6, 4.7, -44.3);
+    const lamp = (yy, c) => { const m = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), new THREE.MeshBasicMaterial({ color: c })); m.position.set(58, yy, -44.3); city.add(m); return m; };
+    jtLamp = { r: lamp(5.1, '#3A1512'), g: lamp(4.3, '#34D07A') };
+    box(9.2, .1, 3.6, '#8E8B86', 41.5, .05, -42.3, { cast: false }); // bay pad
+    box(8.4, .02, .12, WL, 41.5, .13, -40.7, { cast: false }); box(.12, .02, 3.1, WL, 37.3, .13, -42.3, { cast: false }); box(.12, .02, 3.1, WL, 45.7, .13, -42.3, { cast: false });
+    for (let cz = -51.5; cz <= -44.5; cz += 1.75) { const c = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.2, 8), mat('#F08A24')); c.position.set(90.2, .6, cz); city.add(c); }
+    addCol(90.6, -48, .8, 8.4);
+  }
+  poi({ name: 'JPJ Kota Bharu', kind: 'l', pos: new THREE.Vector3(x, 14, z), r: 15, stamp: 'JPJ', sub: 'Ujian lesen', game: 'licence', mg: 'Ujian Lesen', desc: 'Jawab soalan teori, kemudian pandu kereta ujian di jalan raya: pusing U, berhenti di lampu merah dan parkir selari. Lulus untuk dapat Lesen dalam game dan Lencana Lesen. Ini permainan, bukan ujian JPJ sebenar.', at: [x, z + 9.5] });
 })();
 // UMK Pengkalan Chepa campus (north-east, toward the airport). Generic buildings, no official logo.
 (function () {
@@ -3010,8 +3026,8 @@ function carBlocked(x, z, a) {
   return false;
 }
 // First-person cockpit: dashboard (the car's own bonnet shows through the windscreen), A-pillars, mirror and a steering wheel that turns, all parented to the camera.
-let cabin = null, cabinCol = null, camYaw = 0;
-function buildCabin(col) {
+let cabin = null, camYaw = 0;
+function buildCabin() {
   if (!cabin) {
     cabin = new THREE.Group(); const B = (w, h, d, c, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); cabin.add(m); return m; };
     B(3.0, .4, .8, '#26282E', 0, -.92, -1.0); B(2.8, .05, .7, '#3A3D45', 0, -.7, -1.05); // dash + top pad
@@ -3033,26 +3049,34 @@ function cockpitCam(dt) {
 }
 function setCarView(fp) {
   if (!drv) return; drv.fp = fp; try { localStorage.setItem('mk_carview', fp ? 'fp' : 'tp'); } catch (e) {}
-  if (fp) buildCabin(ownedCar().color); camYaw = drv.a; if (cabin) cabin.visible = fp;
+  if (fp) buildCabin(); camYaw = drv.a; if (cabin) cabin.visible = fp;
   if (!fp) { cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix(); }
 }
 function enterCar() {
   if (drv || mode !== 'city' || !myCar || !ownedCar()) return;
-  const T = CARS[ownedCar().type];
-  drv = { T, x: carPose.x, z: carPose.z, a: carPose.a, v: 0, thr: 0 };
+  beginDrive({ T: CARS[ownedCar().type], model: myCar, x: carPose.x, z: carPose.z, a: carPose.a });
+  if (!S.flags.carTip) { S.flags.carTip = 1; save(); toast('Seret jari ke depan untuk pandu, ke tepi untuk pusing. Tekan Turun bila dah sampai.', 5); }
+}
+function beginDrive(sp) {
+  drv = { T: sp.T, model: sp.model, test: !!sp.test, x: sp.x, z: sp.z, a: sp.a, v: 0, thr: 0 };
   player.visible = false; playerRing.visible = false; yawTween = null; $('coach').hidden = true;
   let fp = true; try { fp = localStorage.getItem('mk_carview') !== 'tp'; } catch (e) {} setCarView(fp);
   sfx.engine.start(); sfx.click();
-  if (!S.flags.carTip) { S.flags.carTip = 1; save(); toast('Seret jari ke depan untuk pandu, ke tepi untuk pusing. Tekan Turun bila dah sampai.', 5); }
+}
+// shared clean-up when a drive ends (parked car or driving test)
+function stopDriving() {
+  const d = drv; drv = null;
+  if (cabin) cabin.visible = false; cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix();
+  sfx.engine.stop(); jdx = jdy = 0; $('carSpd').hidden = true; $('hornBtn').hidden = true; $('viewBtn').hidden = true;
+  player.visible = true; playerRing.visible = true; return d;
 }
 function leaveCar() {
   if (!drv) return;
-  const d = drv, c = Math.cos(d.a), sn = Math.sin(d.a); drv = null;
+  const d = drv, c = Math.cos(d.a), sn = Math.sin(d.a); stopDriving();
   carPose.x = d.x; carPose.z = d.z; carPose.a = d.a; placeMyCar();
   let spot = null; for (const [f, sd] of [[0, -2.8], [0, 2.8], [-3.6, 0], [3.6, 0], [0, -4.4], [0, 4.4]]) { const x = d.x + c * f - sn * sd, z = d.z + sn * f + c * sd; if (!blockedFootprint(x, z, 1, 1)) { spot = [x, z]; break; } }
-  player.position.set(spot ? spot[0] : d.x, 0, spot ? spot[1] : d.z); player.visible = true; playerRing.visible = true; player.rotation.y = Math.atan2(-(-sn), -c) || 0;
-  if (cabin) cabin.visible = false; cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix(); cityYaw = Math.atan2(-c, -sn); cityCam.position.set(d.x, 30, d.z + 24);
-  sfx.engine.stop(); sfx.click(); jdx = jdy = 0; $('carSpd').hidden = true; $('hornBtn').hidden = true; $('viewBtn').hidden = true;
+  player.position.set(spot ? spot[0] : d.x, 0, spot ? spot[1] : d.z); player.rotation.y = Math.atan2(-(-sn), -c) || 0;
+  cityYaw = Math.atan2(-c, -sn); cityCam.position.set(d.x, 30, d.z + 24); sfx.click();
 }
 function driveFrame(dt) {
   const d = drv; let thr = -jdy * 1.5, st = jdx * 1.4;
@@ -3060,10 +3084,11 @@ function driveFrame(dt) {
   thr = Math.max(-1, Math.min(1, Math.abs(thr) < .18 ? 0 : thr)); st = Math.max(-1, Math.min(1, Math.abs(st) < .12 ? 0 : st));
   d.steer = (d.steer || 0) + (st - (d.steer || 0)) * Math.min(1, dt * 9); // smoothed wheel
   const imp = stepCar(d, d.T, { thr, steer: d.steer }, dt, carBlocked);
-  if (imp > 6 && carHit <= 0) { carHit = .35; sfx.click(); }
+  if (imp > 6 && carHit <= 0) { carHit = .35; sfx.click(); if (d.test) testPenalty(2, 'Melanggar!'); }
   carHit -= dt; d.thr = thr;
-  player.position.set(d.x, 0, d.z); carPose.x = d.x; carPose.z = d.z; carPose.a = d.a;
-  if (myCar) { myCar.position.set(d.x, bridgeHeight(d.x, d.z), d.z); myCar.rotation.y = -d.a; myCar.rotation.z = -(d.steer || 0) * Math.min(1, Math.abs(d.v) / d.T.max) * .05; }
+  player.position.set(d.x, 0, d.z); if (!d.test) { carPose.x = d.x; carPose.z = d.z; carPose.a = d.a; }
+  if (d.test) testTick(dt);
+  { const myCar = d.model; myCar.position.set(d.x, bridgeHeight(d.x, d.z), d.z); myCar.rotation.y = -d.a; myCar.rotation.z = -(d.steer || 0) * Math.min(1, Math.abs(d.v) / d.T.max) * .05; }
   if (!d.fp) { const want = Math.atan2(-Math.cos(d.a), -Math.sin(d.a)); let dy = want - cityYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); cityYaw += dy * Math.min(1, dt * (Math.abs(d.v) < 1 ? .6 : 2.4)); }
   sfx.engine.set(Math.min(1, Math.abs(d.v) / d.T.max), Math.max(0, thr));
 }
@@ -3071,7 +3096,7 @@ function driveFrame(dt) {
 function carUI(dt) {
   const oc = ownedCar(); let show = false, label = '';
   if (mode === 'city' && !$('hud').hidden) {
-    if (drv) { show = true; label = 'Turun kereta'; }
+    if (drv) { show = true; label = drv.test ? 'Tamat ujian' : 'Turun kereta'; }
     else if (myCar && oc && Math.hypot(player.position.x - carPose.x, player.position.z - carPose.z) < 5.5 && !nearPOI) { show = true; label = 'Naik kereta'; }
   }
   carPrompt = show; $('carBtn').hidden = !show; if (show && $('carBtn').dataset.l !== label) { $('carBtn').dataset.l = label; $('carBtn').textContent = T_(label); }
@@ -3079,10 +3104,10 @@ function carUI(dt) {
   if (drv && (spdT -= dt) <= 0) { spdT = .12; $('carSpd').textContent = Math.round(Math.abs(drv.v) * 3.2) + ' km/j'; }
   garageRoof.forEach(m => { const near = Math.hypot(player.position.x - GARAGE.x, player.position.z - GARAGE.z) < 16; m.opacity += ((near ? .12 : 1) - m.opacity) * Math.min(1, dt * 5); });
 }
-$('carBtn').onclick = () => { if (drv) leaveCar(); else enterCar(); };
+$('carBtn').onclick = () => { if (drv?.test) endDriveTest(false, 'Ujian dihentikan.'); else if (drv) leaveCar(); else enterCar(); };
 $('hornBtn').onclick = () => sfx.horn();
 $('viewBtn').onclick = () => { if (drv) setCarView(!drv.fp); };
-window.addEventListener('keydown', e => { if (mode !== 'city') return; if (e.key.toLowerCase() === 'f' || (e.key === ' ' && drv)) { if (drv) leaveCar(); else if (carPrompt) enterCar(); } if (e.key.toLowerCase() === 'h' && drv) sfx.horn(); if (e.key.toLowerCase() === 'v' && drv) setCarView(!drv.fp); });
+window.addEventListener('keydown', e => { if (mode !== 'city') return; if (e.key.toLowerCase() === 'f' || (e.key === ' ' && drv)) { if (drv?.test) return; if (drv) leaveCar(); else if (carPrompt) enterCar(); } if (e.key.toLowerCase() === 'h' && drv) sfx.horn(); if (e.key.toLowerCase() === 'v' && drv) setCarView(!drv.fp); });
 
 function openCarShop() {
   const was = mode; mode = 'ui'; closeSheet();
@@ -3292,17 +3317,72 @@ const QUIZ = [
   { q: 'Hujan lebat dan jalan licin. Kau patut?', a: ['Perlahankan kenderaan dan jarakkan dari yang di depan', 'Pandu lebih laju supaya cepat sampai', 'Rapat dengan kenderaan di depan', 'Tutup lampu'] },
 ];
 const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function licenceResult(pass, why) {
+  mode = 'ui'; const el = $('licence'), close = () => { el.hidden = true; mode = 'city'; $('app').classList.remove('jpj'); };
+  el.hidden = false; const first = pass && !S.licence;
+  if (pass) { const jp = POIS.find(q => q.name === 'JPJ Kota Bharu'); if (jp) giveStamp(jp, true); S.licence = true; if (S.mission === 4) completeMission(MISSIONS[4]); if (first) { S.kupang += 100; if (!S.items.includes('Lencana Lesen')) S.items.push('Lencana Lesen'); } save(); updateHUD(); }
+  el.innerHTML = `<div class="eyebrow">Ujian lesen (permainan)</div><div class="tag" style="font-size:34px">${pass ? 'Tahniah, lulus!' : 'Belum lulus'}</div>
+    ${why ? `<div class="small" style="max-width:320px">${why}</div>` : ''}
+    ${pass ? `<div class="small">${first ? 'Lesen dalam game kau aktif · +100 Pitis · Lencana Lesen dibuka (Tukar rupa → Aksesori).' : 'Lesen kau memang dah aktif.'}</div>` : '<div class="small">Cuba lagi bila kau dah sedia.</div>'}
+    ${pass ? '' : '<button class="btn" id="lqAgain">Cuba lagi</button>'}<button class="btn ${pass ? '' : 'ghost'}" id="lqClose">Tutup</button>
+    <div class="small" style="max-width:300px;opacity:.7">Ini permainan, bukan ujian JPJ sebenar. Lesen sebenar perlu diambil di JPJ.</div>`;
+  $('lqClose').onclick = close; if ($('lqAgain')) $('lqAgain').onclick = () => { close(); startLicence(); };
+}
+// Part 1: theory quiz (signs + rules). Part 2: a real drive in the 3D city (startDriveTest).
 function startLicence() {
-  mode = 'ui'; const el = $('licence'), close = () => { el.hidden = true; mode = 'city'; };
-  playMini('lesen', { quiz: QUIZ }).then(r => {
-    el.hidden = false; const pass = !!r.win, first = pass && !S.licence;
-    if (pass) { const jp = POIS.find(q => q.name === 'JPJ Kota Bharu'); if (jp) giveStamp(jp, true); S.licence = true; if (S.mission === 4) completeMission(MISSIONS[4]); if (first) { S.kupang += 100; if (!S.items.includes('Lencana Lesen')) S.items.push('Lencana Lesen'); } save(); updateHUD(); }
-    el.innerHTML = `<div class="eyebrow">Ujian lesen (permainan)</div><div class="tag" style="font-size:34px">${pass ? 'Tahniah, lulus!' : 'Belum lulus'}</div>
-      ${pass ? `<div class="small">${first ? 'Lesen dalam game kau aktif · +100 Pitis · Lencana Lesen dibuka (Tukar rupa → Aksesori).' : 'Lesen kau memang dah aktif.'}</div>` : '<div class="small">Cuba lagi bila kau dah sedia.</div>'}
-      ${pass ? '' : '<button class="btn" id="lqAgain">Cuba lagi</button>'}<button class="btn ${pass ? '' : 'ghost'}" id="lqClose">Tutup</button>
-      <div class="small" style="max-width:300px;opacity:.7">Ini permainan, bukan ujian JPJ sebenar. Lesen sebenar perlu diambil di JPJ.</div>`;
-    $('lqClose').onclick = close; if ($('lqAgain')) $('lqAgain').onclick = startLicence;
-  });
+  mode = 'ui';
+  playMini('lesen', { quiz: QUIZ }).then(r => { if (!r.win) { licenceResult(false, 'Bahagian teori belum lulus.'); return; } startDriveTest(); });
+}
+// Driving test route (all on the road east of JPJ, Malaysia drives on the left):
+// 1) east to the end and make a U-turn, keeping to the left lane and under 40 km/j in the zone  2) come back and stop at the red light's stop line
+// 3) park in the parallel bay on the south kerb. Penalty points: 10 or more fails.
+function jtSetLamp(state) { if (jtLamp) { jtLamp.r.material.color.set(state === 'red' ? '#FF3B30' : '#3A1512'); jtLamp.g.material.color.set(state === 'green' ? '#34D07A' : '#12301F'); } }
+function startDriveTest() {
+  closeSheet(); mode = 'city'; $('coach').hidden = true; $('app').classList.add('jpj');
+  if (drv) stopDriving();
+  const model = new THREE.Group(); model.add(buildCar('axia', '#F5F5F2')); { const L = new THREE.Mesh(new THREE.BoxGeometry(.5, .06, .34), new THREE.MeshBasicMaterial({ color: '#D8262C' })); L.position.set(-.2, 1.76, 0); model.add(L); } city.add(model);
+  jt = { step: 0, pen: 0, t: 0, over: 0, offT: 0, offArmed: true, stopT: 0, parkT: 0, model, hint: '', done: false };
+  jtSetLamp('green');
+  if (!jtMark) { jtMark = new THREE.Mesh(new THREE.ConeGeometry(.9, 1.8, 10), new THREE.MeshBasicMaterial({ color: '#FFC93C' })); jtMark.rotation.x = Math.PI; city.add(jtMark); }
+  jtMark.visible = true; player.position.set(JT.start[0], 0, JT.start[1]);
+  beginDrive({ T: CARS.axia, model, x: JT.start[0], z: JT.start[1], a: 0, test: true });
+  $('jpjHud').hidden = false; jtStepText(); toast('Ujian memandu. Ikut lorong kiri, had laju 40 km/j. Ikut anak panah kuning.', 5);
+}
+const JT_STEPS = ['Pandu ke hujung jalan dan pusing U', 'Balik dan berhenti di garisan henti (lampu merah)', 'Parkir selari di petak parkir'];
+function jtStepText() { if (!jt) return; $('jpjStep').textContent = T_(JT_STEPS[jt.step]) + ' (' + (jt.step + 1) + '/3)'; }
+function testPenalty(n, why) {
+  if (!jt || jt.done) return; jt.pen += n; sfx.click(); toast(T_(why) + ' +' + n + ' ' + T_('mata'), 2.6);
+  if (jt.pen >= JT.maxPen) endDriveTest(false, 'Mata penalti terlalu banyak (' + jt.pen + '/' + JT.maxPen + ').');
+}
+function testTick(dt) {
+  const j = jt, d = drv; if (!j || j.done) return; j.t += dt;
+  const kmh = Math.abs(d.v) * 3.2, c = Math.cos(d.a), onRoad = d.x > 34 && d.x < 90 && d.z > -52.5 && d.z < -43.5;
+  // lane keeping: eastbound uses the north lane (left), westbound the south lane
+  if (onRoad && Math.abs(d.v) > 2) { const laneZ = c > 0 ? JT.lane[0] : JT.lane[1], off = Math.abs(d.z - laneZ) > 2.5; if (off) { j.offT += dt; if (j.offT > 1.6 && j.offArmed) { j.offArmed = false; testPenalty(1, 'Keluar lorong'); } } else { j.offT = 0; j.offArmed = true; } }
+  if (!j.zoneSeen && d.x > JT.zone[0] - 5 && d.x < JT.zone[1]) { j.zoneSeen = true; toast('Zon had laju 40 km/j. Perlahankan kereta.', 3.5); }
+  // speed zone
+  if (d.x > JT.zone[0] && d.x < JT.zone[1] && Math.abs(d.z + 48) < 5) { if (kmh > JT.limit) { j.over += dt; if (j.over > 1.4) { j.over = -2.5; testPenalty(2, 'Melebihi had laju'); } } else if (j.over > 0) j.over = Math.max(0, j.over - dt); }
+  let obj = null;
+  if (j.step === 0) { obj = JT.uturn; if (Math.hypot(d.x - obj[0], d.z - obj[1]) < 5) { j.step = 1; jtSetLamp('red'); jtStepText(); toast('Pusing U siap. Balik ke barat dan berhenti di garisan henti.', 4); } }
+  else if (j.step === 1) {
+    obj = [59.5, -46];
+    if (c < -.3 && d.x > 57.6 && d.x < 63.5 && Math.abs(d.v) < .5) { j.stopT += dt; if (j.stopT > 1.2) { j.step = 2; jtSetLamp('green'); jtStepText(); toast('Lampu hijau. Teruskan ke petak parkir.', 3.5); } } else j.stopT = 0;
+    if (d.x < 56.6 && c < 0) { j.step = 2; jtSetLamp('green'); jtStepText(); testPenalty(4, 'Langgar lampu merah'); }
+  } else {
+    obj = [JT.bay.x, JT.bay.z];
+    const inBay = Math.abs(d.x - JT.bay.x) < 1.9 && Math.abs(d.z - JT.bay.z) < .6, ang = Math.abs(Math.atan2(Math.sin(d.a), Math.cos(d.a))), straight = ang > Math.PI - .32 || ang < .32;
+    j.hint = inBay ? (straight ? 'Bagus. Berhenti sepenuhnya.' : 'Luruskan kereta dengan jalan.') : '';
+    if (inBay && straight && Math.abs(d.v) < .4) { j.parkT += dt; if (j.parkT > 1.2) { endDriveTest(true); return; } } else j.parkT = 0;
+  }
+  jtMark.position.set(obj[0], 5 + Math.sin(j.t * 4) * .5, obj[1]); jtMark.rotation.y = j.t * 2;
+  $('jpjPen').textContent = j.pen + '/' + JT.maxPen; const left = Math.max(0, JT.time - j.t); $('jpjTime').textContent = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
+  if (left <= 0) endDriveTest(false, 'Masa habis.');
+}
+function endDriveTest(pass, why) {
+  const j = jt; if (!j || j.done) return; j.done = true;
+  const d = stopDriving(); city.remove(j.model); if (jtMark) jtMark.visible = false; jtSetLamp('green'); $('jpjHud').hidden = true; jt = null;
+  player.position.set(32, 0, -50.5); cityYaw = 0; cityCam.position.set(32, 30, -26);
+  if (pass) licenceResult(true, 'Ujian memandu lulus dengan ' + j.pen + ' mata penalti.'); else licenceResult(false, why);
 }
 
 /* ---------------- talk quests (UMK, HRPZ) ---------------- */
@@ -3532,4 +3612,4 @@ requestAnimationFrame(tick);
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };

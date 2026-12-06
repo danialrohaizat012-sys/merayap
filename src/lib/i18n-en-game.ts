@@ -1,6 +1,30 @@
 // English strings for the game (kb). Key = exact Malay source text.
 import { tr } from './i18n';
 export const EN_GAME: Record<string, string> = {
+ "Ujian memandu JPJ": "JPJ driving test",
+ "mata": "points",
+ "Pandu ke hujung jalan dan pusing U": "Drive to the end of the road and make a U-turn",
+ "Balik dan berhenti di garisan henti (lampu merah)": "Come back and stop at the stop line (red light)",
+ "Parkir selari di petak parkir": "Parallel park in the parking bay",
+ "Melanggar!": "Collision!",
+ "Keluar lorong": "Out of lane",
+ "Melebihi had laju": "Over the speed limit",
+ "Langgar lampu merah": "Ran the red light",
+ "Tamat ujian": "End test",
+ "Ujian memandu. Ikut lorong kiri, had laju 40 km/j. Ikut anak panah kuning.": "Driving test. Keep to the left lane, speed limit 40 km/h. Follow the yellow arrow.",
+ "Pusing U siap. Balik ke barat dan berhenti di garisan henti.": "U-turn done. Head back west and stop at the stop line.",
+ "Lampu hijau. Teruskan ke petak parkir.": "Green light. Carry on to the parking bay.",
+ "Zon had laju 40 km/j. Perlahankan kereta.": "40 km/h speed zone. Slow down.",
+ "Bahagian teori belum lulus.": "You did not pass the theory part.",
+ "Ujian dihentikan.": "Test stopped.",
+ "Masa habis.": "Time is up.",
+ "Ujian Teori JPJ": "JPJ Theory Test",
+ "Bahagian pertama ujian lesen: kenal papan tanda dan soalan teori. Lepas itu kau memandu di jalan raya sebenar. Setiap soalan ada had masa. Ini permainan, bukan ujian JPJ sebenar.": "First part of the licence test: road signs and theory questions. Then you drive on the real road. Each question has a time limit. This is a game, not a real JPJ test.",
+ "Bahagian 1/2 · Papan tanda": "Part 1/2 · Road signs",
+ "Bahagian 2/2 · Teori": "Part 2/2 · Theory",
+ "Papan tanda lulus": "Road signs passed",
+ "Bahagian 1: kenal papan tanda. 5 soalan, 14 saat setiap soalan, perlu 4 betul.": "Part 1: road signs. 5 questions, 14 seconds each, 4 correct needed.",
+ "Jawab soalan teori, kemudian pandu kereta ujian di jalan raya: pusing U, berhenti di lampu merah dan parkir selari. Lulus untuk dapat Lesen dalam game dan Lencana Lesen.": "Answer the theory questions, then drive the test car on the road: U-turn, stop at the red light and parallel park. Pass to get your in-game Licence and Licence Badge.",
  "Naik kereta": "Get in the car",
  "Turun kereta": "Get out",
  "Hon": "Horn",
@@ -985,6 +1009,12 @@ export const EN_GAME: Record<string, string> = {
 };
 
 export const PAT_GAME: [RegExp, (...m: string[]) => string][] = [
+  [new RegExp("^Mata penalti terlalu banyak \\((\\d+)/(\\d+)\\)\\.$"), (a, b) => `Too many penalty points (${a}/${b}).`],
+  [new RegExp("^Ujian memandu lulus dengan (\\d+) mata penalti\\.$"), (a) => `Driving test passed with ${a} penalty points.`],
+  [new RegExp("^Papan tanda: (\\d)/5\\. Seterusnya soalan teori\\. 5 soalan, perlu 4 betul\\.$"), (a) => `Road signs: ${a}/5. Next, theory questions. 5 questions, 4 correct needed.`],
+  [new RegExp("^Papan tanda: (\\d)/5\\. Perlu sekurang-kurangnya 4 betul\\.$"), (a) => `Road signs: ${a}/5. At least 4 correct needed.`],
+  [new RegExp("^Teori: (\\d)/5\\. Perlu sekurang-kurangnya 4 betul\\.$"), (a) => `Theory: ${a}/5. At least 4 correct needed.`],
+  [new RegExp("^(.*) \\+(\\d) mata$"), (a, b) => `${tr(a)} +${b} points`],
   [new RegExp("^(Sahkan beli|Beli) \u00b7 (\\d+) Pitis$"), (a, n) => `${a === 'Beli' ? 'Buy' : 'Confirm purchase'} \u00b7 ${n} Pitis`],
   [new RegExp("^(\\d+) km/j$"), (a) => `${a} km/h`],
   [new RegExp("^Kereta kau sekarang: (.*)\\. Tukar baru, kereta lama dapat balik (\\d+) Pitis\\.$"), (a, n) => `Your car now: ${tr(a)}. Swap for a new one and the old car returns ${n} Pitis.`],

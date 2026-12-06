@@ -265,6 +265,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .inst-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.inst-h b{font:800 16px/1.25 var(--display);color:#FFE6A3}
 .inst-tabs{display:flex;gap:8px}.inst-tabs button{font:800 14px/1 var(--body);padding:8px 14px;border-radius:999px;border:2px solid rgba(255,247,230,.35);background:transparent;color:var(--cream)}.inst-tabs button.on{background:var(--gold);color:#1A1B3A;border-color:var(--gold)}
 .inst-s{margin:0;padding-left:20px;font:700 14px/1.45 var(--body);color:var(--cream);display:flex;flex-direction:column;gap:4px}
+#app.jpj .mission:not(.jpjhud){display:none}.jpjhud[hidden]{display:none}.jpjhud .d{font:800 13px/1.25 var(--body);text-align:right;white-space:nowrap}
 #hornBtn,#viewBtn{background:#FFF7E6;color:#1A1B3A;border-color:#FFF7E6}
 #carSpd{font:800 22px var(--display);color:#FFF7E6;text-align:center;text-shadow:0 2px 0 #1A1B3A,0 0 10px rgba(26,27,58,.8);margin-bottom:6px}
 .cvcar{width:100%;max-width:360px;aspect-ratio:16/9;border-radius:18px;background:radial-gradient(ellipse at 50% 85%,#4B4F8F,#26285A 70%)}
@@ -386,6 +387,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
       <button class="pill p2 chip" id="ppBtn" style="background:var(--red);box-shadow:0 4px 0 var(--red-d)">Pasport <span id="ppN">0</span></button>
     </div>
     <div class="mission" id="mission"><div><div class="k" id="mK">Misi</div><div class="t" id="mT">—</div></div><div class="d" id="mD"></div></div>
+    <div class="mission jpjhud" id="jpjHud" hidden><div><div class="k">Ujian memandu JPJ</div><div class="t" id="jpjStep">—</div></div><div class="d"><span id="jpjPen">0/10</span> mata<br><span id="jpjTime">5:00</span></div></div>
   </div>
 
   <div id="mini" hidden><canvas id="miniC" width="240" height="225" aria-label="Peta mini Kota Bharu"></canvas><div class="mh"><span id="miniT">Ketik tempat untuk navigasi</span><button id="miniX" aria-label="Tutup peta">✕</button></div></div>
