@@ -91,10 +91,27 @@ export function setupTraffic(cars, walkers, blocked) {
         }
         const step = dt * u.sp * u.dir;
         const x = actor.position.x + (u.horiz ? step : 0), z = actor.position.z + (u.horiz ? 0 : step);
-        if (blocked(x, z, rx, rz)) u.dir *= -1;
-        else if (Math.abs(x - player.x) >= rx + 1.1 || Math.abs(z - player.z) >= rz + 1.1) {
-          if (!placed.some(other => other !== actor && overlaps(x, z, rx, rz, other))) actor.position.set(x, 0, z);
-          else if (!u.vehicle) u.dir *= -1;
+        const lo = u.horiz ? -48 : -71, hi = u.horiz ? 92 : 95, a = u.horiz ? x : z;
+        if (u.vehicle) {
+          // cars keep their lane and direction: no reversing. At the end of the road they re-enter at the other end.
+          u.wait = u.wait || 0;
+          const far = Math.hypot(actor.position.x - player.x, actor.position.z - player.z) > 45;
+          if (a < lo || a > hi) {
+            const nx = u.horiz ? (u.dir > 0 ? lo + 1 : hi - 1) : actor.position.x, nz = u.horiz ? actor.position.z : (u.dir > 0 ? lo + 1 : hi - 1);
+            if (Math.hypot(nx - player.x, nz - player.z) > 30 && !blocked(nx, nz, rx, rz) && !placed.some(o => o !== actor && overlaps(nx, nz, rx, rz, o))) actor.position.set(nx, 0, nz), actor.visible = true; else actor.visible = false;
+            continue;
+          }
+          const nearPlayer = Math.abs(x - player.x) < rx + 1.1 && Math.abs(z - player.z) < rz + 1.1;
+          const hitStatic = blocked(x, z, rx, rz);
+          const hitCar = !nearPlayer && !hitStatic && u.wait < 4 && placed.some(o => o !== actor && overlaps(x, z, rx, rz, o));
+          if (!hitStatic && !nearPlayer && !hitCar) { actor.position.set(x, 0, z); u.wait = Math.max(0, u.wait - dt); }
+          else { u.wait += dt; if (hitStatic && far && u.wait > 3) { u.wait = 0; const nx = u.horiz ? (u.dir > 0 ? lo + 1 : hi - 1) : actor.position.x, nz = u.horiz ? actor.position.z : (u.dir > 0 ? lo + 1 : hi - 1); if (!blocked(nx, nz, rx, rz) && !placed.some(o => o !== actor && overlaps(nx, nz, rx, rz, o))) actor.position.set(nx, 0, nz); } if (u.wait > 8) u.wait = 0; }
+        } else {
+          if (blocked(x, z, rx, rz)) u.dir *= -1;
+          else if (Math.abs(x - player.x) >= rx + 1.1 || Math.abs(z - player.z) >= rz + 1.1) {
+            if (!placed.some(other => other !== actor && overlaps(x, z, rx, rz, other))) actor.position.set(x, 0, z);
+            else u.dir *= -1;
+          }
         }
         actor.position.y = surfaceHeight(actor.position.x, actor.position.z);
         actor.rotation.y = u.vehicle ? (u.horiz ? (u.dir > 0 ? 0 : Math.PI) : -u.dir * Math.PI / 2)

@@ -685,7 +685,7 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 })();
 // Pustaka Awam KB: public library, generic two-storey building with a Kelantan-style tiled roof. Not an exact copy of the real one.
 (function () {
-  const x = -12, z = -1.5; ex(x - 12, x + 12, z - 6, z + 9);
+  const x = -12, z = 0; ex(x - 12, x + 12, z - 6, z + 9); // z kept clear of the lane on the z=-8 road
   box(21.4, .6, 9.8, '#BDB39C', x, .3, z); box(20, 6, 9, '#EFE9DA', x, 3.6, z); box(14, 3.4, 8, '#E6DFCB', x, 8.3, z);
   box(20.4, .4, 9.4, '#8E7A5A', x, 6.8, z, { cast: false });
   [-1, 1].forEach(sd => { const r = box(21.6, .5, 5.2, '#8E4B2F', x, 11.2, z + sd * 2.1); r.rotation.x = sd * -.5; box(21.8, .4, 10, '#6E3A24', x, 10.2, z, { cast: false }); });
@@ -961,7 +961,8 @@ for (let i = 0; i < 10; i++) {
   const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 1.9), mat('#BFE7EE')); cab.position.set(-.2, 2, 0); c.add(cab); c.traverse(o => o.castShadow = true);
   const horiz = i % 2 === 0;
   const lane = horiz ? HZ[1 + i % 3] : VX[i % 4 === 1 ? 0 : 2];
-  c.userData = { vehicle: true, horiz, line: lane + (i % 4 < 2 ? 2 : -2), sp: 8 + Math.random() * 6, dir: i % 4 < 2 ? 1 : -1 };
+  const dirv = i % 4 < 2 ? 1 : -1; // Malaysia drives on the left: eastbound uses the north lane, southbound the east lane
+  c.userData = { vehicle: true, horiz, line: lane + (horiz ? -2 : 2) * dirv, sp: 8 + Math.random() * 6, dir: dirv };
   if (i < 2) Object.assign(c.userData, { route: clockRoute, progress: i * .5, sp: 5.8 });
   city.add(c); cars.push(c);
 }
