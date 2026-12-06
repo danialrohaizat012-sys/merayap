@@ -10,6 +10,9 @@ import * as THREE from 'three';
 import KEL from '../data/kelantan.json';
 import * as CH from './chars.js';
 import * as CB from './chibi.js';
+import { initI18n, getLang, setLang, t as T_ } from '../lib/i18n';
+import { EN_GAME, PAT_GAME } from '../lib/i18n-en-game';
+initI18n(EN_GAME, PAT_GAME);
 import { sfx } from './sfx.js';
 import { startFishing } from './fishing.js';
 import { RODS, ROD_ORDER, BAITS, BAIT_ORDER, ZONES, ZONE_ORDER, SPECIES, canFish } from './fishdata.js';
@@ -177,6 +180,7 @@ function syncSnd(muted) {
 }
 music.onChange(syncSnd); syncSnd(music.muted);
 function setQual(q, persist = true) { QUAL = q; if (persist) { try { localStorage.setItem('merayap_q', q); } catch (e) {} } renderer.setPixelRatio(q === 'rendah' ? 1 : Math.min(window.devicePixelRatio || 1, 1.75)); renderer.shadowMap.enabled = q !== 'rendah'; sun.castShadow = q !== 'rendah'; [city, stateScene, lookScene].forEach(sc => sc.traverse(o => { if (o.material) [].concat(o.material).forEach(x => x.needsUpdate = true); })); if (typeof resize === 'function') resize(); $('qLine').textContent = 'Grafik: ' + (q === 'rendah' ? 'rendah (telefon ringan)' : 'biasa') + ' · ketik untuk tukar'; }
+{ const ll = $('langLine'); ll.textContent = getLang() === 'en' ? 'Language: English · tap to change' : 'Bahasa: BM · ketik untuk tukar'; ll.onclick = () => setLang(getLang() === 'en' ? 'ms' : 'en'); }
 $('qLine').onclick = () => setQual(QUAL === 'rendah' ? 'biasa' : 'rendah');
 $('nSnd').onclick = () => music.toggle(); $('sndLine').onclick = () => music.toggle();
 function wakeAudio() {
@@ -1425,6 +1429,7 @@ matchMedia('(orientation: portrait)').addEventListener('change', checkRotate);
 /* ---------------- NPC gibberish speech (Animal Crossing style) ---------------- */
 const voiceOf = name => { let h = 0; for (const c of name || '') h = (h * 31 + c.charCodeAt(0)) >>> 0; return 58 + (h % 14); };
 function typeInto(el, text, voice, done) { // types the text out, with one gibberish bleep per two letters
+  text = T_(text);
   let i = 0, stopped = false; el.textContent = '';
   const fin = () => { if (stopped) return; stopped = true; el.textContent = text; el._fin = null; done && done(); };
   el._fin = fin;
