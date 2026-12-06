@@ -598,13 +598,35 @@ function poi(o) { POIS.push(o); return o; }
   addCol(x, z, 26, 10);
   poi({ name: 'Terminal Bas', kind: 'a', pos: new THREE.Vector3(x, 10, z), r: 13, stamp: 'Terminal Bas', sub: 'Lembah Sireh', at: [x, z + 7], spawn: 'bas' });
 })();
-// Stesen ECRL Tunjong (south)
+// Stesen ECRL Tunjong (south): contemporary take on a classical Malay palace ("Rumah Meleh Melayu" concept, Bunga Ketam Guri motif)
 (function () {
-  const x = 10, z = 84; ex(-26, 46, 74, 96);
-  box(50, .8, 9, '#E9DCB7', x, .4, z); box(52, .5, 10, new THREE.MeshStandardMaterial({ color: '#E03E36', transparent: true, opacity: .38, roughness: .85, flatShading: true, depthWrite: false }), x, 6.5, z, { cast: false }); for (let i = 0; i < 6; i++) box(.6, 6, .6, '#FFF3DC', x - 24 + i * 9.6, 3.3, z - 3.5);
-  for (let i = 0; i < 3; i++) { box(13.5, 3.6, 3.4, i ? '#FFFDF5' : '#1A1B3A', x - 15 + i * 14, 2.4, z + 6.5); box(13, 1, 3.5, '#1FA5A0', x - 15 + i * 14, 3, z + 6.5, { cast: false }); }
-  addCol(x, z + 2, 52, 14);
-  sign('ECRL TUNJONG', '#FFF7E6', '#1A1B3A', x, 9, z - 5.2, 14);
+  const x = 10, z = 85; ex(-26, 46, 74, 96);
+  const CREAM = '#F3E9D0', GOLD = '#D9A441', TILE = '#9A4330', DEEP = '#4E1A20';
+  const hip = (w, d, h, color, px, py, pz) => { const g = new THREE.ConeGeometry(1, 1, 4, 1); g.rotateY(Math.PI / 4); g.scale(w / 1.4142, h, d / 1.4142); const m = new THREE.Mesh(g, mat(color)); m.position.set(px, py + h / 2, pz); m.castShadow = true; m.receiveShadow = true; city.add(m); return m; };
+  const motif = (mx, my, mz, n, step) => { for (let i = 0; i < n; i++) { const d = box(.7, .7, .3, GOLD, mx + (i - (n - 1) / 2) * step, my, mz, { cast: false }); d.rotation.z = Math.PI / 4; } };
+  // podium and front steps
+  box(46, 1, 15, '#D8CDB4', x, .5, z); box(20, .5, 2.2, '#C9BE9F', x, .25, z - 8.4); box(18, .5, 1.6, '#E3D9C0', x, .5, z - 7.6);
+  // central hall: two tiers of hip roof, gold finial
+  box(15, 6, 10, CREAM, x, 4, z); box(15.4, .8, 10.4, GOLD, x, 7.2, z, { cast: false }); box(15.4, .5, 10.4, DEEP, x, 1.35, z, { cast: false });
+  box(18.6, .35, 12.6, GOLD, x, 7.65, z, { cast: false }); hip(18, 12, 4.6, TILE, x, 7.7, z);
+  box(9, 3, 6, CREAM, x, 12.7, z); box(9.4, .6, 6.4, GOLD, x, 14.3, z, { cast: false });
+  box(11.4, .3, 8.2, GOLD, x, 14.65, z, { cast: false }); hip(11, 7.8, 4.2, TILE, x, 14.7, z);
+  const fin = new THREE.Mesh(new THREE.CylinderGeometry(.08, .22, 2.6, 6), mat(GOLD)); fin.position.set(x, 20.9, z); city.add(fin);
+  // entrance: tall teal arch frame and carved fascia
+  box(5, 5, .5, '#1FA5A0', x, 3.9, z - 5.1); box(3.6, 4.2, .6, '#13232B', x, 3.4, z - 5.15, { cast: false });
+  motif(x, 6.65, z - 5.3, 11, 1.3); motif(x, 13.1, z - 3.2, 6, 1.4);
+  // side wings with lower hip roofs
+  [-1, 1].forEach(sd => {
+    const wx = x + sd * 14.5;
+    box(13, 4.2, 8.6, CREAM, wx, 3.1, z); box(13.4, .6, 9, GOLD, wx, 5.3, z, { cast: false }); hip(14.4, 9.8, 3.4, TILE, wx, 5.7, z);
+    for (let i = 0; i < 3; i++) box(2.2, 2.4, .3, '#BFE7EE', wx + (i - 1) * 3.6, 3.2, z - 4.4, { cast: false });
+    motif(wx, 5.3, z - 4.6, 5, 2.1);
+    for (let i = 0; i < 4; i++) box(.5, 4.2, .5, '#FFF3DC', wx - 5.8 + i * 3.87, 3.1, z - 5.4);
+  });
+  // platform side: long canopy on slim columns
+  box(46, .4, 4, '#C7C1B4', x, 5.6, z + 9.6); box(46, .3, 4.4, DEEP, x, 5.95, z + 9.6, { cast: false }); for (let i = 0; i < 7; i++) box(.5, 5.4, .5, '#FFF3DC', x - 21 + i * 7, 2.7, z + 8.4);
+  addCol(x, z + 1, 46, 14);
+  sign('ECRL TUNJONG', '#FFF7E6', '#1A1B3A', x, 9.9, z - 5.6, 11);
   poi({ name: 'Stesen ECRL Tunjong', kind: 'a', pos: new THREE.Vector3(x, 12, z), r: 14, stamp: 'Tunjong', sub: 'Ketibaan', at: [x, z - 17], spawn: 'ecrl' });
 })();
 // Airport (Pengkalan Chepa): terminal, control tower, airliner on the apron and ground vehicles. All inside x 54..92, z -44..-12.5 (roads stay clear).
@@ -2921,7 +2943,7 @@ function renderCity(dt) {
   POIS.forEach(p => { const dx = player.position.x - p.at[0], dz = player.position.z - p.at[1], dd = Math.hypot(dx, dz); if (dd < p.r * .6 && dd < bd) { bd = dd; best = p; } if (dd < p.r * .6 && mode === 'city' && (p.name !== 'Ikan Bakar Pok Su' || S.flags.kstDone)) giveStamp(p); });
   const guided = firstFishingGuide();
   const atKst = best?.name === 'Ikan Bakar Pok Su';
-  nearPOI = mode === 'city' && (!guided || atKst || best?.game === 'kart') ? best : null;
+  nearPOI = mode === 'city' && (!guided || atKst || best?.game === 'kart' || best?.game === 'fps') ? best : null;
   const canFish = mode === 'city' && !guided && S.bag && S.items.includes(OLD_ROD) && !!fishingWater(player.position);
   $('prompt').hidden = !nearPOI && !canFish;
   $('shoreFish').hidden = !canFish;
@@ -2941,7 +2963,7 @@ function renderCity(dt) {
     ? 'Cakap dengan ' + (MISSION_NPCS[S.mission]?.[0] || 'dia')
     : (nearPOI.kind === 'v' ? 'Masuk ' : 'Lihat ') + nearPOI.name;
   cityLabels.forEach(l => {
-    if (guided && l.p.name !== 'Ikan Bakar Pok Su') l.el.style.display = 'none';
+    if (guided && l.p.name !== 'Ikan Bakar Pok Su' && l.p.name !== 'Meney Gaming') l.el.style.display = 'none';
     else placeLabel(l.el, l.p.pos, cityCam, LABEL_MAX);
   });
   copLabels.forEach(l => { if (guided) { l.el.style.display = 'none'; return; } tmpV.copy(l.g.position); tmpV.y = 4.3; placeLabel(l.el, tmpV, cityCam, 70); });
