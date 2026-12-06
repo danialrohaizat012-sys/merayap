@@ -618,8 +618,7 @@ poi({ name: 'KB Mall', kind: 'l', pos: new THREE.Vector3(mallX, 11, mallZ), r: 9
   addCol(x + 3.5, z, 3, 6);
   poi({ name: 'Ikan Bakar Pok Su', kind: 'v', pos: new THREE.Vector3(x, 10, z), r: 12, stamp: 'Ikan Bakar', sub: 'Kedai sebenar · konsep', game: 'grill', mg: 'Panggang Kilat', desc: 'Panggang ikan tepat pada masa, hidang sebelum hangus.', at: [x + 6, z] });
 })();
-vendorShop({ x: -16, z: 0, w: 10, d: 9, h: 7, color: '#6B4A3A', sgn: 'NASKEN COFFEE', sgnBg: '#FFF7E6', sgnFg: '#6B4A3A', face: -1, awning: '#6B4A3A' });
-poi({ name: 'Nasken Coffee', kind: 'v', pos: new THREE.Vector3(-16, 12, 0), r: 11, stamp: 'Nasken', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Barista Sibuk', desc: 'Ambil pesanan, bancuh, hidang sebelum pelanggan merajuk.', at: [-16, -7] });
+const GEN_DESC = 'Bangunan generik buat sementara. Reka bentuk dan mini game akan menyusul.';
 // Meney Gaming: first confirmed partner, real brand (lime M mark on ink), used with the owner's permission
 (function () {
   const x = 22, z = 0, w = 10, d = 9, h = 8, fz = z - d / 2; const INK = '#101711', LIME = '#A7FF1B';
@@ -657,16 +656,13 @@ poi({ name: 'Nasken Coffee', kind: 'v', pos: new THREE.Vector3(-16, 12, 0), r: 1
   ex(x - w / 2, x + w / 2, fz - 3, z + d / 2);
 })();
 poi({ name: 'Meney Gaming', kind: 'v', pos: new THREE.Vector3(22, 13, 0), r: 11, stamp: 'Meney Gaming', sub: 'Rakan rasmi', game: 'soon', mg: 'Repair Konsol Kilat', desc: 'Game, konsol, aksesori, trade-in dan repair. Buka setiap hari, 12 tengah hari hingga 9 malam. Minigame: baiki 5 konsol sebelum kedai tutup.', url: 'https://meney.my', hours: { from: 720, to: 1260 }, hoursText: 'Setiap hari, 12 tengah hari hingga 9 malam.', at: [22, -7] });
-vendorShop({ x: 38, z: 0, w: 9, d: 9, h: 7, color: '#1F6E8C', sgn: 'FIX MOBILE', sgnBg: '#FFF7E6', sgnFg: '#1F6E8C', face: -1, awning: '#1FA5A0' });
-poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, stamp: 'Fix Mobile', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Repair Telefon', desc: 'Buka skru, tukar skrin dan bateri, sebelum masa tamat.', at: [38, -7] });
-// Nasrom showroom
+// Toko Kopi Teka and Fiora Spa: generic placeholder buildings east of the stadium, until the real designs arrive
 (function () {
-  const x = 72, z = 12; ex(54, 92, -4, 28);
-  box(28, 8, 16, '#BFE7EE', x, 4, z, { roughness: .2, metalness: .2 }); box(29, .7, 17, '#1A1B3A', x, 8.3, z);
-  sign('NASROM', '#E03E36', '#FFF7E6', x, 6.6, z - 8.15, 10, Math.PI);
-  [[-7, '#E03E36'], [0, '#FFFFFF'], [7, '#1A1B3A']].forEach(([dx, c]) => { box(4.4, 1.4, 2.2, c, x + dx, 1.1, z - 12); box(2.6, 1, 2, '#BFE7EE', x + dx, 2.1, z - 12, { cast: false }); });
-  addCol(x, z, 28, 16);
-  poi({ name: 'Nasrom', kind: 'v', pos: new THREE.Vector3(x, 13, z), r: 15, stamp: 'Nasrom', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Pandu Uji KB', desc: 'Pandu kereta di jalan sebenar Kota Bharu dan parkir dengan kemas.', at: [x, z - 14] });
+  const z = 46;
+  vendorShop({ x: 64, z, w: 10, d: 9, h: 7, color: '#7A5238', sgn: 'TOKO KOPI TEKA', sgnBg: '#FFF7E6', sgnFg: '#7A5238', face: 1, awning: '#7A5238' });
+  poi({ name: 'Toko Kopi Teka', kind: 'v', pos: new THREE.Vector3(64, 12, z), r: 11, stamp: 'Toko Kopi Teka', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [64, z + 7.5] });
+  vendorShop({ x: 80, z, w: 12, d: 11, h: 7, color: '#C98FA5', sgn: 'FIORA HOLISTIC WELLNESS SPA', sgnBg: '#FFF7E6', sgnFg: '#8A4A63', face: 1, awning: '#E8C4D2' });
+  poi({ name: 'Fiora Holistic Wellness Spa', kind: 'v', pos: new THREE.Vector3(80, 13, z), r: 12, stamp: 'Fiora Spa', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [80, z + 8.5] });
 })();
 // Stadium
 (function () {
@@ -1017,6 +1013,11 @@ function placeNear(poiName, caption, theme) {
   sign('SK LONG GAFAR', '#2F6DB5', '#FFF7E6', sx, 6.1, sz - 4.4, 11, Math.PI);
   [[141, 106], [170, 104], [145, 126], [122, 112], [116, 120], [100, 112], [112, 84], [124, 82], [150, 86], [175, 88]].forEach(([x, z], i) => (i % 2 ? palm : tree)(x, z));
   [[122, 108], [122, 119]].forEach(([x, z]) => shophouse(x, z, 1));
+  // Stegoland (north of Jln Belukar Machang) and Kedua Kopi (on the tali air bank): generic placeholder buildings
+  vendorShop({ x: 160, z: 80, w: 13, d: 11, h: 8, color: '#3E8E5A', sgn: 'STEGOLAND', sgnBg: '#FFF7E6', sgnFg: '#2E6E44', face: 1, awning: '#F2A83B' });
+  poi({ name: 'Stegoland', kind: 'v', pos: new THREE.Vector3(160, 13, 80), r: 12, stamp: 'Stegoland', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [160, 89] });
+  vendorShop({ x: 178, z: 109, w: 9, d: 9, h: 7, color: '#2F6F5E', sgn: 'KEDUA KOPI', sgnBg: '#FFF7E6', sgnFg: '#2F6F5E', face: 1, awning: '#D9A441' });
+  poi({ name: 'Kedua Kopi', kind: 'v', pos: new THREE.Vector3(178, 12, 109), r: 10, stamp: 'Kedua Kopi', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [178, 116] });
   poi({ name: 'Tali Air Pasir Tumboh', kind: 'l', pos: new THREE.Vector3(146, 8, 104), r: 12, stamp: 'Tali Air', sub: 'Pancing · Joran Lama', game: 'fishspot', mg: 'Memancing di tali air', desc: 'Tali air tepi AH18, dekat SK Long Gafar. Air cetek dan dasar nampak. Sesuai untuk Joran Lama dan ikan kecil.', at: [146, 103.2] });
 })();
 // NPC walkers
@@ -1414,7 +1415,7 @@ function updateHUD() {
     $('nav').hidden = false;
     $('mini').hidden = !miniOpen;
   }
-  $('kupang').textContent = fmt(S.kupang); $('ppN').textContent = S.stamps.length + '/' + POIS.length;
+  $('kupang').textContent = fmt(S.kupang); $('ppN').textContent = POIS.filter(q => S.stamps.includes(q.stamp)).length + '/' + POIS.length;
   const m = curMission();
   const waypoint = !guided && S.wp;
   $('mK').textContent = waypoint ? 'Navigasi' : m.k;
@@ -1953,11 +1954,11 @@ const ICON = {
   train: 'M6 3h12a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 11h16M7 21l2-3M17 21l-2-3', plane: 'M2 13l8 2 3 7h2l-1-7 5-1c2 0 3-1 3-2s-1-2-3-2l-5 1-4-7H8l2 7-5 1-2-2H2l1 3z',
   fish: 'M3 12c3-5 9-6 13-2l5-3v10l-5-3c-4 4-10 3-13-2zM8 11h.01', cup: 'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3', pad: 'M6 8h12a4 4 0 0 1 4 4v3a3 3 0 0 1-5 2l-1-2H8l-1 2a3 3 0 0 1-5-2v-3a4 4 0 0 1 4-4zM8 11v3M6.5 12.5h3M16 12h.01M18 13.5h.01',
   phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', car: 'M4 16l2-7h12l2 7v3h-3v-2H7v2H4zM7 13h10', ball: 'M12 3a9 9 0 1 0 .01 0zM12 8l4 3-1.5 5h-5L8 11z', flag: 'M5 21V4M5 4h14l-3 4 3 4H5M9 4v8M13 4v8',
-  card: 'M3 6h18v12H3zM7 10h4M7 14h6M16 11a2 2 0 1 0 .01 0', cap: 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5', cross: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z', gate: 'M4 21V10a8 8 0 0 1 16 0v11M8 21v-9a4 4 0 0 1 8 0v9M12 3v-1', tent: 'M3 10l9-6 9 6M5 10v10h14V10M10 20v-5h4v5', star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z',
+  card: 'M3 6h18v12H3zM7 10h4M7 14h6M16 11a2 2 0 1 0 .01 0', cap: 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5', leaf: 'M5 19c0-8 5-14 14-14 0 9-6 14-14 14zM5 19l8-8', cross: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z', gate: 'M4 21V10a8 8 0 0 1 16 0v11M8 21v-9a4 4 0 0 1 8 0v9M12 3v-1', tent: 'M3 10l9-6 9 6M5 10v10h14V10M10 20v-5h4v5', star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z',
 };
 const STAMPS = { // place -> [shape, ink colour, icon, tilt]
   'Pasar': ['scallop', '#C8341F', 'basket', -6], 'Masjid': ['arch', '#0F8A7A', 'mosque', 3], 'Terminal Bas': ['tab', '#B7791F', 'bus', -4], 'Tunjong': ['hex', '#1F5FA8', 'train', 5], 'Lapangan Terbang': ['diamond', '#4B3FA6', 'plane', -3],
-  'Ikan Bakar': ['circle', '#D9541E', 'fish', 6], 'Nasken': ['square', '#6B3F26', 'cup', -5], 'Meney Gaming': ['oct', '#2E9D2E', 'pad', 4], 'Fix Mobile': ['shield', '#0E7490', 'phone', -4], 'Nasrom': ['ticket', '#B5251E', 'car', 5],
+  'Ikan Bakar': ['circle', '#D9541E', 'fish', 6], 'Toko Kopi Teka': ['square', '#7A5238', 'cup', -5], 'Kedua Kopi': ['circle', '#2F6F5E', 'cup', 4], 'Meney Gaming': ['oct', '#2E9D2E', 'pad', 4], 'Stegoland': ['hex', '#3E8E5A', 'tent', -3], 'Nasrom': ['ticket', '#B5251E', 'car', 5],
   'Stadium': ['circle', '#1B6E3A', 'ball', -7], 'Mos Kart': ['hex', '#C2410C', 'flag', 4], 'JPJ': ['tab', '#1D4E9E', 'card', -3], 'UMK PC': ['shield', '#7C2D8E', 'cap', 5], 'HRPZ': ['square', '#C81E4D', 'cross', -4],
   'Wakaf Che Yeh': ['arch', '#B45309', 'gate', 4], 'Tali Air': ['tab', '#2F8F6B', 'fish', -4], 'Bazar Tok Guru': ['scallop', '#8A5A00', 'tent', -5],
 };
@@ -1980,7 +1981,7 @@ function openPassport() {
    ${PLAYER ? `<div class="pbadge">${playerLabel(PLAYER)}</div>` : ''}
    <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'} · tiba melalui ${(ARR.find(a => a.id === S.arrival) || ARR[0]).n}</div>
    <div class="pp">${POIS.map(p => `<div class="st ${S.stamps.includes(p.stamp) ? '' : 'off'}">${S.stamps.includes(p.stamp) ? stampSVG(p.stamp) : '?'}</div>`).join('')}</div>
-   <div class="small">Kota Bharu ${S.stamps.length}/${POIS.length} · Jajahan lain dan negeri lain masih berkunci</div>
+   <div class="small">Kota Bharu ${POIS.filter(q => S.stamps.includes(q.stamp)).length}/${POIS.length} · Jajahan lain dan negeri lain masih berkunci</div>
    <button class="btn" id="ppClose">Tutup</button>`;
   $('pport').hidden = false; $('ppClose').onclick = () => { $('pport').hidden = true; mode = was === 'ui' ? 'city' : was; };
 }
@@ -2134,7 +2135,7 @@ function snapLook(look, founder, px = 320) { // renders a look to a small transp
 function openProfile() {
   const was = mode; if (was === 'title') mode = 'ui'; else mode = 'ui'; const back = was === 'ui' ? 'city' : was;
   const look = ensureLook(), vr = (CB.VARIANTS[look.style] || []).find(v => v[0] === look.cv), arr = (ARR.find(a => a.id === S.arrival) || null);
-  const total = POIS.length, done = S.stamps.length, rare = S.items.slice(0, 12);
+  const total = POIS.length, done = POIS.filter(q => S.stamps.includes(q.stamp)).length, rare = S.items.slice(0, 12);
   const nm = isDanial() ? 'Danial' : S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Tetamu');
   $('profile').innerHTML = `<div class="pf"><div class="eyebrow">Profil pemain</div><div class="av" id="pfAv"></div>
     <input class="nick" id="pfNick" ${isDanial() ? 'readonly' : ''} maxlength="16" value="${nm.replace(/"/g, '&quot;')}" aria-label="Nama panggilan" autocomplete="off">
@@ -2384,7 +2385,7 @@ function renderCity(dt) {
     if (guided && kstRoute.length && Math.hypot(player.position.x - kstRoute[0][0], player.position.z - kstRoute[0][1]) < 2) kstRoute.shift();
     const [tx, tz] = (guided && !S.flags.kstAsk && kstRoute[0]) || tgt.at;
     const dist = Math.hypot(player.position.x - tx, player.position.z - tz); { const dx = tx - player.position.x, dz = tz - player.position.z, c = Math.cos(cityYaw), sn = Math.sin(cityYaw), sx = dx * c - dz * sn, sz = dx * sn + dz * c, rot = Math.atan2(sx, -sz); $('mD').innerHTML = `<svg width="18" height="18" viewBox="0 0 16 16" style="transform:rotate(${rot}rad);vertical-align:-3px;margin-right:5px" aria-hidden="true"><path d="M8 1l6 13-6-3-6 3z" fill="#E03E36" stroke="#1A1B3A" stroke-width="1.4" stroke-linejoin="round"/></svg>` + Math.round(dist * 4) + ' m'; }
-  } else { marker.visible = false; $('mD').textContent = S.stamps.length + '/' + POIS.length; }
+  } else { marker.visible = false; $('mD').textContent = POIS.filter(q => S.stamps.includes(q.stamp)).length + '/' + POIS.length; }
   renderer.render(city, cityCam);
 }
 window.addEventListener('resize', resize); resize();
