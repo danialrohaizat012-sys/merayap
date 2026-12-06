@@ -2619,9 +2619,21 @@ requestAnimationFrame(tick);
 // instanced trees & palms (dropped when they land inside a building or on a road)
 (function () {
   const bigCols = colliders.filter(c => c[1] - c[0] > 2.6 && c[3] - c[2] > 2.6);
-  const clash = ([x, z], m) => bigCols.some(c => x > c[0] - m && x < c[1] + m && z > c[2] - m && z < c[3] + m);
-  for (let i = treePts.length - 1; i >= 0; i--) if (clash(treePts[i], 2.8)) { const [tx, tz] = treePts[i]; const ci = colliders.findIndex(c => Math.abs(c[0] - (tx - .7)) < .01 && Math.abs(c[2] - (tz - .7)) < .01); if (ci >= 0) colliders.splice(ci, 1); treePts.splice(i, 1); }
-  for (let i = palmPts.length - 1; i >= 0; i--) if (clash(palmPts[i], 2.2)) palmPts.splice(i, 1);
+  // asphalt footprints (any flat road mesh) so no crown lands on a road
+  city.updateMatrixWorld(true);
+  const roadBoxes = []; city.traverse(m => { if (m.isMesh && m.material === roadM) { const bb = new THREE.Box3().setFromObject(m); if (bb.max.y < 1) roadBoxes.push(bb); } });
+  const onRoad = ([x, z], m) => roadBoxes.some(bb => x > bb.min.x - m && x < bb.max.x + m && z > bb.min.z - m && z < bb.max.z + m);
+  const inKart = ([x, z]) => x > 94 && x < 164 && z > 2 && z < 64;
+  const clash = (pt, m, rm) => { const [x, z] = pt; return bigCols.some(c => x > c[0] - m && x < c[1] + m && z > c[2] - m && z < c[3] + m) || onRoad(pt, rm) || (!inKart(pt) && isEx(x, z)); };
+  for (let i = treePts.length - 1; i >= 0; i--) if (clash(treePts[i], 4.8, 5.4)) { const [tx, tz] = treePts[i]; const ci = colliders.findIndex(c => Math.abs(c[0] - (tx - .7)) < .01 && Math.abs(c[2] - (tz - .7)) < .01); if (ci >= 0) colliders.splice(ci, 1); treePts.splice(i, 1); }
+  for (let i = palmPts.length - 1; i >= 0; i--) if (clash(palmPts[i], 3, 2.6)) palmPts.splice(i, 1);
+  // replant: fill open grass with fresh trees that pass the same checks (keeps the town green after the clean-up)
+  { let sd = 29; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let n = 0, k = 0; n < 4000 && k < 24; n++) {
+      const pt = [-90 + rn() * 178, -68 + rn() * 160];
+      if (clash(pt, 4.8, 5.4) || blockedFootprint(pt[0], pt[1], 2.5, 2.5) || pt[0] > 84 || Math.abs(pt[0] - riverX(pt[1])) < 16 || treePts.some(q => Math.hypot(q[0] - pt[0], q[1] - pt[1]) < 9)) continue;
+      treePts.push(pt); addCol(pt[0], pt[1], 1.4, 1.4); k++;
+    } }
   // three kinds of tree: big shade trees (thick trunk, 3-blob crown), normal trees, young trees (slim, light green)
   const kindOf = i => (i % 10 < 3 ? 2 : i % 10 >= 7 ? 0 : 1), SC = [.62, 1, 1.5];
   const bigIdx = treePts.map((_, i) => i).filter(i => kindOf(i) === 2);
