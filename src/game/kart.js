@@ -94,8 +94,8 @@ export function startRace(env) {
     <div class="ritem" id="rItem"><b id="rItemN">Tiada item</b><small id="rItemH">Langgar kotak ?</small></div>
     <div class="rmsg" id="rMsg"></div><div class="rcount" id="rCount"></div><div class="rsp"><i id="rSp"></i></div>
     <div class="rbtns"><button id="rBrake">BREK</button><button id="rUse">GUNA</button></div>
-    <div class="rstart" id="rStart"><div class="eyebrow">Mos Kart · ${LAPS} pusingan</div><div class="tag" style="font-size:34px">Lumba lawan 3 kart</div><div class="small" id="rWait"></div><div class="small" style="max-width:420px">Pegang telefon macam stereng dan condongkan ke kiri atau kanan. Langgar kotak ? untuk dapat kuasa. Tekan GUNA atau goncang telefon untuk lepaskan.</div>
-      <button class="btn" id="rGo">Mula dengan gerakan telefon</button><button class="btn ghost" id="rTouch">Guna sentuhan (kiri / kanan skrin)</button></div>
+    <div class="rstart" id="rStart"><div class="eyebrow">Mos Kart · ${LAPS} pusingan</div><div class="tag" style="font-size:34px">Lumba lawan 3 kart</div><div class="small" id="rWait"></div><div class="small" style="max-width:420px">Sentuh sisi kiri atau kanan skrin untuk pusing. Kart pecut sendiri; tekan BREK untuk perlahan. Langgar kotak ? untuk dapat kuasa, tekan GUNA untuk lepaskan.</div>
+      <button class="btn" id="rTouch">Mula lumba</button></div>
     <div class="rres" id="rRes" hidden></div><div class="rside l" id="rL"></div><div class="rside r" id="rR"></div>`;
   document.body.appendChild(ui);
   const $ = id => ui.querySelector('#' + id);
@@ -111,7 +111,7 @@ export function startRace(env) {
   };
   const askMotion = async () => { try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) { const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') return false; } if (typeof DeviceMotionEvent === 'undefined') return false; window.addEventListener('devicemotion', onMotion); return true; } catch (e) { return false; } };
   const begin = async mot => { useMotion = mot ? await askMotion() : false; if (mot && !useMotion) say('Gerakan tak dibenarkan. Guna sentuhan.', 2500); $('rStart').hidden = true; phi0 = null; if (!net) countdown = 3.2; sfx.engineStart(); (env.onStart || (() => {}))(); if (!useMotion) { $('rL').style.display = 'block'; $('rR').style.display = 'block'; } };
-  $('rGo').onclick = () => begin(true); $('rTouch').onclick = () => begin(false);
+  $('rTouch').onclick = () => begin(false);
   const hold = (el, f) => { el.addEventListener('pointerdown', e => { e.preventDefault(); f(true); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, () => f(false))); };
   hold($('rBrake'), v => brake = v); hold($('rL'), v => touchL = v); hold($('rR'), v => touchR = v); $('rUse').onclick = () => useItem(me);
   const onKey = (e, d) => { keys[e.key.toLowerCase()] = d; if (d && (e.key === ' ' || e.key === 'Enter')) useItem(me); };

@@ -806,7 +806,7 @@ async function kartVenue(st, pts, tan, W2, cx, cz, pv, L) {
       spots.forEach(([x, z, col, i], k) => { for (let h = 0; h < 2; h++) { o.position.set(x + (h ? .05 : 0), .17 + h * .3, z + (h ? .04 : 0)); o.rotation.set(0, i * 1.7 + h, 0); o.scale.set(1, 1, 1); o.updateMatrix(); im.setMatrixAt(k * 2 + h, o.matrix); im.setColorAt(k * 2 + h, c.set(col)); } });
       im.castShadow = false; im.receiveShadow = false; city.add(im);
     }
-    for (let i = 0; i < pts.length; i += 60) { const p = pts[i], t = tan[i], sd = i % 120 ? 1 : -1, lx = p.x - t.z * sd * (W2 + 3.4), lz = p.z + t.x * sd * (W2 + 3.4); if (!pts.some((q, j) => Math.abs(j - i) > 30 && Math.hypot(q.x - lx, q.z - lz) < 6)) kPut(city, 'lightPostModern', { x: lx, z: lz, s: 6, ry: Math.atan2(t.x * sd, t.z * sd) }); }
+    for (let i = 0; i < pts.length; i += 60) { const p = pts[i], t = tan[i], sd = i % 120 ? 1 : -1, lx = p.x - t.z * sd * (W2 + 3.4), lz = p.z + t.x * sd * (W2 + 3.4); if (!pts.some((q, j) => Math.abs(j - i) > 30 && Math.hypot(q.x - lx, q.z - lz) < W2 + 4.5)) kPut(city, 'lightPostModern', { x: lx, z: lz, s: 6, ry: Math.atan2(t.x * sd, t.z * sd) }); }
   } catch (e) { console.warn('kart venue', e); }
 }
 const karts = []; let kartPath = null;
