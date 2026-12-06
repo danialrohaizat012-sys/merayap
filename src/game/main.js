@@ -183,7 +183,7 @@ $('newBtn').onclick = () => {
   el.innerHTML = `<div class="wn"><div class="eyebrow">Apa baru</div><div class="tag" style="font-size:30px">${CHANGELOG.length} kemas kini dalam ${days} hari</div>
     <div class="small">Ini yang berubah, paling baru di atas.</div>
     ${CHANGELOG.slice(0, 12).map(c => `<article><h4><small>v${c.v}</small>${c.title}</h4><time>${fmtDate(c.d)} · ${c.t}</time><ul>${c.items.map(i => `<li>${i}</li>`).join('')}</ul></article>`).join('')}
-    <a class="small" href="/#apa-baru" style="color:var(--gold)">Lihat semua di merayap.my</a><button class="btn" id="wnClose">Tutup</button></div>`;
+    <a class="small" href="/#apa-baru" style="color:var(--gold)">Lihat semua di merayap.my</a><div class="small" style="opacity:.7;margin-top:6px">Rujukan susun atur jalan: data peta <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:var(--gold)">© OpenStreetMap contributors</a>.</div><button class="btn" id="wnClose">Tutup</button></div>`;
   el.hidden = false; el.scrollTop = 0; $('wnClose').onclick = () => { el.hidden = true; };
   try { localStorage.setItem('merayap_seen_ver', VER); } catch (e) {} $('newDot').hidden = true;
 };
@@ -388,7 +388,7 @@ const citySea = new THREE.Mesh(cSeaGeo, seaWater.material); citySea.position.set
 const riverX = z => -58 + 4 * Math.sin(z * .045);
 // Sunken water: the ground has holes cut for the river and the Pasir Tumboh tali air, with sloped banks (tebing) down to the water.
 const canalWater = flowingWater('#4FA79A', .3);
-const CANAL = { pts: [[190, 98.5], [160, 98.5], [130, 98.5], [118, 98.8], [106, 100], [96, 104], [88, 112], [82, 122], [80, 134]].map(([x, z]) => [x + 15, z + 15]), half: 3.4, depth: 1.5, slope: 1.1, waterY: -.95 }; // traced from the Jalan Binjai / Jln Belukar Machang tali air beside AH18
+const CANAL = { pts: [[190, 98.5], [160, 98.5], [130, 98.5], [118, 98.8], [106, 100], [96, 104], [88, 112], [82, 122], [80, 134]].map(([x, z]) => [x + 15, z + 24]), half: 3.4, depth: 1.5, slope: 1.1, waterY: -.95 }; // traced from the Jalan Binjai / Jln Belukar Machang tali air beside AH18
 const CH_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 let PREMAPPED = false; // true while building geometry that is already in its map-v2 position
 function ribbon(P, Q, c0, c1, material, up = false) {
@@ -416,7 +416,7 @@ const canalCh = channel({ pts: CANAL.pts, half: CANAL.half, depth: CANAL.depth, 
 PREMAPPED = false;
 box(24, 2.8, 1, '#8F8B82', riverX(-74), -1.3, -74.4); box(25, .5, 1.6, '#B9B4A8', riverX(-74), .1, -74.4); // river barrage at the north end
 (function () {
-  const sh = new THREE.Shape(); sh.moveTo(-130, -150); sh.lineTo(250, -150); sh.lineTo(250, 110); sh.lineTo(-130, 110); sh.lineTo(-130, -150);
+  const sh = new THREE.Shape(); sh.moveTo(-130, -175); sh.lineTo(250, -175); sh.lineTo(250, 110); sh.lineTo(-130, 110); sh.lineTo(-130, -175);
   const seaHole = [[-125, 76], [245, 76], [245, 108], [-125, 108]]; // shape y = -z, so z from -76 down to -108
   [riverCh.hole, canalCh.hole, seaHole].forEach(h => { const pa = new THREE.Path(); h.forEach((q, i) => i ? pa.lineTo(q[0], q[1]) : pa.moveTo(q[0], q[1])); sh.holes.push(pa); });
   const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
@@ -485,8 +485,10 @@ HZ.forEach(z => road(-48, z, 92, z)); VX.forEach(x => road(x, -72, x, x === 10 ?
 road(-92, -8, riverX(-8) - 22, -8); // west bank only up to the ramp foot: no asphalt over the river
 // The road surface and all moving actors share this bridge profile.
 const bridgeX = riverX(-8), deckHeight = 3.6, rampRun = 9;
+let BZ = -8; // z of the broken bridge (moves to 1 when map v2 re-spaces the streets)
 function bridgeHeight(x, z) {
-  if (Math.abs(z + 8) > 7) return 0;
+  if (z < -76) return -1.3 * Math.min(1, (-76 - z) / 10.5); // the sand slopes down into the sea (same profile as the beach mesh)
+  if (Math.abs(z - BZ) > 7) return 0;
   return deckHeight * THREE.MathUtils.clamp((22 - Math.abs(x - bridgeX)) / rampRun, 0, 1);
 }
 // Bridge toward Tumpat is broken on purpose (story): the middle of the deck is gone and a slab hangs into the river.
@@ -611,7 +613,7 @@ function house(x, z) { // Rumah Kelantan on posts, facing the town centre
 // trees (instanced)
 const treePts = [], palmPts = [];
 // Reserve the deck, ramps and canopy clearance on both banks.
-function nearBridge(x, z) { return Math.abs(x - bridgeX) < 27 && Math.abs(z + 8) < 13; }
+function nearBridge(x, z) { return Math.abs(x - bridgeX) < 27 && Math.abs(z - BZ) < 13; }
 function tree(x, z) { if (nearBridge(x, z)) return; treePts.push([x, z]); addCol(x, z, 1.4, 1.4); }
 function palm(x, z) { if (nearBridge(x, z) || (Math.abs(x - mallX) < 8 && Math.abs(z - mallZ) < 14)) return; palmPts.push([x, z]); }
 
@@ -2352,11 +2354,11 @@ function welcomeRoute() {
   const px = player.position.x, pz = player.position.z; let best = null;
   const tryC = (cx, cz, ax) => { const dd = Math.hypot(cx - px, cz - pz); if (dd < (best ? best.dd : 1e9) && clearSeg(px, pz, cx, cz)) best = { cx, cz, ax, dd }; };
   if (px >= -46 && px <= 105) HZ.forEach(z => tryC(px, z, 'x'));
-  if (pz >= -79 && pz <= 109) VX.forEach(x => tryC(x, pz, 'z'));
+  if (pz >= -76 && pz <= 119) VX.forEach(x => tryC(x, pz, 'z'));
   if (!best) return null;
   let far = null;
   for (const sg of [1, -1]) {
-    let len = 34; const lim = best.ax === 'x' ? [-46, 105] : [-79, 109], c0 = best.ax === 'x' ? best.cx : best.cz;
+    let len = 34; const lim = best.ax === 'x' ? [-46, 105] : [-76, 119], c0 = best.ax === 'x' ? best.cx : best.cz;
     len = Math.min(len, sg > 0 ? lim[1] - c0 : c0 - lim[0]); while (len > 8 && !clearSeg(best.cx, best.cz, best.ax === 'x' ? best.cx + sg * len : best.cx, best.ax === 'x' ? best.cz : best.cz + sg * len)) len -= 4;
     if (len > 8 && (!far || len > far.len)) far = { len, sg };
   }
@@ -2408,14 +2410,14 @@ function welcomeLeave() {
 let holdCoach = false, homeDanial = null;
 // Route along the street grid from (sx,sz) to the Mos Kart gate: snap to the nearest road, follow it between junctions, then the z = 70 street east
 function kartWalkRoute(sx, sz) {
-  const lines = [...HZ.map(z => ({ ax: 'x', c: z, lo: -48, hi: 107 })), ...VX.map(x => ({ ax: 'z', c: x, lo: -79, hi: 109 }))];
+  const lines = [...HZ.map(z => ({ ax: 'x', c: z, lo: -48, hi: 107 })), ...VX.map(x => ({ ax: 'z', c: x, lo: -76, hi: 120 }))];
   const pt = (l, a) => l.ax === 'x' ? [a, l.c] : [l.c, a];
   let snap = null; for (const l of lines) { const a = Math.max(l.lo, Math.min(l.hi, l.ax === 'x' ? sx : sz)), p = pt(l, a), d = Math.hypot(p[0] - sx, p[1] - sz); if (!snap || d < snap.d) snap = { l, a, p, d }; }
   const key = p => p[0].toFixed(1) + ',' + p[1].toFixed(1), nodes = new Map(), edges = new Map(), add = p => { const k = key(p); if (!nodes.has(k)) { nodes.set(k, p); edges.set(k, []); } return k; };
   const link = (p, q) => { const a = add(p), b = add(q), d = Math.hypot(p[0] - q[0], p[1] - q[1]); edges.get(a).push([b, d]); edges.get(b).push([a, d]); };
   for (const l of lines) { const along = []; for (const o of lines) if (o.ax !== l.ax) { const a = o.c; if (a >= l.lo && a <= l.hi) along.push(a); } if (snap.l === l) along.push(snap.a); if (l.ax === 'x' && l.c === HZ[3]) along.push(107); along.sort((u, v) => u - v); for (let i = 0; i + 1 < along.length; i++) if (along[i + 1] > along[i]) link(pt(l, along[i]), pt(l, along[i + 1])); }
-  link([107, HZ[3]], [109, HZ[3]]); link([109, HZ[3]], [109, 69]);
-  const from = key(snap.p), goal = key([109, 69]), dist = new Map([[from, 0]]), prev = new Map(), todo = new Set([from]);
+  link([107, HZ[3]], [109, HZ[3]]); link([109, HZ[3]], [109, w2(94, 63)[1]]);
+  const from = key(snap.p), goal = key([109, w2(94, 63)[1]]), dist = new Map([[from, 0]]), prev = new Map(), todo = new Set([from]);
   while (todo.size) { let u = null; for (const k of todo) if (u === null || dist.get(k) < dist.get(u)) u = k; todo.delete(u); if (u === goal) break; for (const [v, d] of edges.get(u)) { const nd = dist.get(u) + d; if (!dist.has(v) || nd < dist.get(v)) { dist.set(v, nd); prev.set(v, u); todo.add(v); } } }
   const route = []; for (let k = goal; k; k = prev.get(k)) route.unshift(nodes.get(k)); route.unshift([sx, sz]);
   return route.map(p => new THREE.Vector3(p[0], 0, p[1]));
@@ -3112,13 +3114,13 @@ function endGrill(quit) {
 const clock = new THREE.Clock(); let time = 0;
 const tmpV = new THREE.Vector3();
 function blockedFootprint(x, z, rx, rz) {
-  if (x - rx < -96.1 || z - rz < -82.1 || x + rx > 203 || z + rz > 149) return true;
-  if ((x + rx > 111.1 || z + rz > 112.1) && !(x - rx > 95 && z - rz > 81)) return true; // outside the city only the Pasir Tumboh spur is open
+  if (x - rx < -96.1 || z - rz < -83.5 || x + rx > 203 || z + rz > 160) return true;
+  if ((x + rx > 111.1 || z + rz > 121.1) && !(x - rx > 95 && z - rz > 90)) return true; // outside the city only the Pasir Tumboh spur is open
   if (canalDist(x, z) < CANAL.half + .5 + rx * .5 && !(Math.abs(x - 145) + rx < 5.5)) return true; // tali air (AH18 culvert is walkable)
   const islandX = Math.max(0, Math.abs(x - clockCircle.x) - rx);
   const islandZ = Math.max(0, Math.abs(z - clockCircle.z) - rz);
   if (islandX ** 2 + islandZ ** 2 < clockCircle.island ** 2) return true;
-  const onBridge = Math.abs(z + 8) + rz < 7.6;
+  const onBridge = Math.abs(z - BZ) + rz < 7.6;
   if (!onBridge && Math.abs(x - riverX(z)) < 8.4 + rx) return true;
   return colliders.some(([a, b, c, d]) => x + rx > a && x - rx < b && z + rz > c && z - rz < d);
 }
@@ -3226,7 +3228,7 @@ function carUI(dt) {
   carPrompt = show; $('carBtn').hidden = !show; if (show && $('carBtn').dataset.l !== label) { $('carBtn').dataset.l = label; $('carBtn').textContent = T_(label); }
   $('hornBtn').hidden = !drv; $('viewBtn').hidden = !drv; $('carSpd').hidden = !drv;
   if (drv && (spdT -= dt) <= 0) { spdT = .12; $('carSpd').textContent = Math.round(Math.abs(drv.v) * 3.2) + ' km/j'; }
-  { const nc = Math.hypot(player.position.x - 193, player.position.z - 136) < 14; cafeRoof.forEach(m => { m.opacity += ((nc ? .14 : 1) - m.opacity) * Math.min(1, dt * 5); }); }
+  { const nc = Math.hypot(player.position.x - 193, player.position.z - 145) < 14; cafeRoof.forEach(m => { m.opacity += ((nc ? .14 : 1) - m.opacity) * Math.min(1, dt * 5); }); }
   garageRoof.forEach(m => { const near = Math.hypot(player.position.x - GARAGE.x, player.position.z - GARAGE.z) < 16; m.opacity += ((near ? .12 : 1) - m.opacity) * Math.min(1, dt * 5); });
 }
 $('carBtn').onclick = () => { if (drv?.test) endDriveTest(false, 'Ujian dihentikan.'); else if (drv) leaveCar(); else enterCar(); };
@@ -3552,7 +3554,7 @@ function ambTick(dt) {
 }
 /* ---------------- minimap ---------------- */
 const mini = $('miniC'), mctx = mini.getContext('2d');
-const MB = { x0: -96, x1: 205, z0: -90, z1: 151 };
+const MB = { x0: -96, x1: 205, z0: -90, z1: 162 };
 let miniOpen = false, frameN = 0;
 try { miniOpen = localStorage.getItem('merayap_mini') === '1'; } catch (e) {}
 function setMini(open) {
@@ -3572,7 +3574,7 @@ function drawMini() {
   for (let z = MB.z0; z <= MB.z1; z += 6) { const px = mx2(riverX(z)), pz = mz2(z); z === MB.z0 ? c.moveTo(px, pz) : c.lineTo(px, pz); } c.stroke();
   c.strokeStyle = '#E9E4F2'; c.lineWidth = w * .022;
   HZ.forEach(z => { c.beginPath(); c.moveTo(mx2(-48), mz2(z)); c.lineTo(mx2(107), mz2(z)); c.stroke(); });
-  VX.forEach(x => { c.beginPath(); c.moveTo(mx2(x), mz2(-81)); c.lineTo(mx2(x), mz2(111)); c.stroke(); });
+  VX.forEach(x => { c.beginPath(); c.moveTo(mx2(x), mz2(-76)); c.lineTo(mx2(x), mz2(120)); c.stroke(); });
   const m = curMission(), tgtName = S.wp || m.target;
   POIS.forEach(p => {
     const px = mx2(p.at[0]), pz = mz2(p.at[1]), got = S.stamps.includes(p.stamp);
@@ -3598,6 +3600,17 @@ mini.addEventListener('pointerdown', e => {
   drawMini();
 });
 
+// ---- footprints on the sand ----
+const PRINTS = []; { const g = new THREE.PlaneGeometry(.5, .85); g.rotateX(-Math.PI / 2); for (let i = 0; i < 48; i++) { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#8B7549', transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.visible = false; m.renderOrder = 2; city.add(m); PRINTS.push({ m, life: 0 }); } }
+let printI = 0, printSide = 1; const lastPrint = new THREE.Vector3(1e9, 0, 1e9);
+function footprints(dt) {
+  PRINTS.forEach(p => { if (p.life > 0) { p.life -= dt; p.m.material.opacity = Math.max(0, Math.min(.5, p.life / 10 * .5)); if (p.life <= 0) p.m.visible = false; } });
+  const P = player.position; if (drv || mode !== 'city' || P.z > -71.5 || P.z < -86) return;
+  if (Math.hypot(P.x - lastPrint.x, P.z - lastPrint.z) < 1.05) return;
+  lastPrint.copy(P); printSide = -printSide; const r = player.rotation.y, fx = -Math.sin(r), fz = -Math.cos(r), p = PRINTS[printI++ % PRINTS.length];
+  p.m.position.set(P.x - fz * .38 * printSide, bridgeHeight(P.x, P.z) + .05, P.z + fx * .38 * printSide); p.m.rotation.y = r; p.life = 10; p.m.visible = true; p.m.material.opacity = .5;
+  p.m.material.color.set(P.z < -79 ? '#6C5A38' : '#A8915F');
+}
 let LABEL_MAX = 150; // labels farther than this from the camera are hidden (raised only for screenshots)
 function renderCity(dt) {
   skyT -= dt; if (skyT <= 0) { skyT = 10; applySky(); wakafUpdate(); }
@@ -3619,7 +3632,7 @@ function renderCity(dt) {
     else if (player.userData.legs) { player.userData.legs[0].rotation.x *= .8; player.userData.legs[1].rotation.x *= .8; }
   }
   if (player.userData.rig) player.userData.rig.mixer.update(dt);
-  player.position.y = bridgeHeight(player.position.x, player.position.z);
+  player.position.y = bridgeHeight(player.position.x, player.position.z); footprints(dt);
   playerRing.position.set(player.position.x, player.position.y + .18, player.position.z); playerRing.material.opacity = .55 + Math.sin(time * 4) * .25;
   // camera
   // portrait: high and far so more of the street fits; landscape: lower and closer, looking ahead
@@ -3642,7 +3655,7 @@ function renderCity(dt) {
   // ambient life
   seaWater.clock.value = riverWater.clock.value = canalWater.clock.value = time;
   const sp = cSeaGeo.attributes.position.array; for (let i = 0; i < sp.length; i += 3) sp[i + 1] = cSeaBase[i + 1] + Math.sin(cSeaBase[i] * .08 + time * 1.3) * .35; cSeaGeo.attributes.position.needsUpdate = true;
-  boats.forEach((boat, i) => positionBoat(boat, i, time, riverX, -1.15));
+  boats.forEach((boat, i) => positionBoat(boat, i, time, riverX, -1.15)); anglersTick(time);
   traffic.update(dt, player.position, bridgeHeight);
   if (kartPath) karts.forEach(k => { const u = k.userData; u.t += dt * u.sp; const q = kartPath.at(u.t); k.position.set(q.p.x, .3, q.p.z); k.rotation.y = Math.atan2(-q.d.z, q.d.x); });
   if (city.userData.ducks) for (const d of city.userData.ducks) { const u = d.userData, t = performance.now() / 1000 * u.sp + u.ph; const nx = u.cx + Math.sin(t) * u.r, nz = u.cz + Math.cos(t * .8) * u.r * .6; d.rotation.y = Math.atan2(nx - d.position.x, nz - d.position.z); d.position.x = nx; d.position.z = nz; d.position.y = Math.abs(Math.sin(t * 9)) * .05; }
@@ -3703,15 +3716,17 @@ requestAnimationFrame(tick);
 // Everything above was authored on the old 8 m grid. One piecewise remap now moves every object, collider, exclusion zone, POI, tree and lane
 // together: blocks keep their shape, the gaps between them (the roads) grow from 8 m to 14 m. Zones: river/bridge stay, Mos Kart and Pasir Tumboh move rigidly.
 const WORLD2 = (function () {
-  const OX = [-30, 10, 50], OZ = [-48, -8, 32, 70], SX = [-3, 3, 9, 15], SZ = [-9, -3, 3, 9, 15], HALF = 4, NEWW = 14;
+  const OX = [-30, 10, 50], OZ = [-48, -8, 32, 70], SX = [-3, 3, 9, 15], SZ = [0, 6, 12, 18, 24], HALF = 4, NEWW = 14;
   const ramp = (v, R, S) => { for (let k = 0; k < R.length; k++) { if (v < R[k] - HALF) return S[k]; if (v < R[k] + HALF) return S[k] + (S[k + 1] - S[k]) * (v - (R[k] - HALF)) / (2 * HALF); } return S[R.length]; };
-  const fixed = (x, z) => x < -47 || (x < -33.5 && z > -18 && z < 2); // river corridor, west bank and the bridge keep their place
+  const fixed = (x, z) => x < -47; // river corridor and west bank keep their place
+  const bridgeWin = (x, z) => x < -33.5 && z > -18 && z < 2; // the bridge only slides along with its street
   const RIGID = [[10, -48, 15]]; // the roundabout and clock tower move as one piece
   const map = (x, z) => {
     if (fixed(x, z)) return [x, z];
+    if (bridgeWin(x, z)) return [x, z + 9];
     for (const [rx, rz, rr] of RIGID) if (Math.hypot(x - rx, z - rz) < rr) return [x + ramp(rx, OX, SX), z + ramp(rz, OZ, SZ)];
-    if (x >= 94 && z < 66) return [x + 15, z + 9];   // Mos Kart and the east strip
-    if (x >= 80 && z >= 66) return [x + 15, z + 15]; // Pasir Tumboh
+    if (x >= 94 && z < 66) return [x + 15, z + 18];  // Mos Kart and the east strip
+    if (x >= 80 && z >= 66) return [x + 15, z + 24]; // Pasir Tumboh
     return [x + ramp(x, OX, SX), z + ramp(z, OZ, SZ)];
   };
   const fx = v => v + ramp(v, OX, SX), fz = v => v + ramp(v, OZ, SZ);
@@ -3753,14 +3768,39 @@ const WORLD2 = (function () {
   const OHX = VX.slice(), OHZ = HZ.slice();
   ROAD_W = NEWW;
   HZ.splice(0, HZ.length, ...OHZ.map(fz)); VX.splice(0, VX.length, ...OHX.map(fx));
-  HZ.forEach((z, i) => road(-48, z, i === 3 ? 153 : 107, z)); VX.forEach((x, i) => road(x, -81, x, i === 1 ? 89 : 111));
-  road(-92, -8, riverX(-8) - 22, -8);
+  HZ.forEach((z, i) => road(-48, z, i === 3 ? 153 : 107, z)); VX.forEach((x, i) => road(x, -76, x, i === 1 ? 98 : 120));
+  BZ = fz(-8); road(-92, BZ, riverX(-8) - 22, BZ);
   cars.concat(npcs).forEach(a => { const u = a.userData; if (u.line === undefined) return; u.line = u.horiz ? fz(u.line) : fx(u.line); });
   clockRoute = roundaboutRoute(clockCircle); cars.forEach(c => { if (c.userData.route) c.userData.route = clockRoute; });
   cars.concat(npcs).forEach(a => { const u = a.userData; if (u.line === undefined) return; if (u.horiz) { a.position.x = fx(a.position.x); a.position.z = u.line; } else { a.position.z = fz(a.position.z); a.position.x = u.line; } });
-  Object.assign(LANES, { xMin: -48, xMinBridge: -34, xMax: 107, zMin: -80, zMax: 110, bridgeLine: -8 });
+  Object.assign(LANES, { xMin: -48, xMinBridge: -34, xMax: 107, zMin: -75, zMax: 119, bridgeLine: BZ });
   return { map, fx, fz, log };
 })();
+// ---- anglers: villagers fishing off the beach and the river bank ----
+const ANGLERS = [];
+function angler(x, z, yaw, look, wx, wz, wy) { // (wx,wz,wy): where the float sits, in world coordinates
+  const g = new THREE.Group(); g.position.set(x, bridgeHeight(x, z), z); g.rotation.y = yaw; city.add(g); addCol(x, z, 1.4, 1.4);
+  const L = 6.5, th = .62, hand = new THREE.Vector3(.55, 1.55, -.9);
+  const rod = new THREE.Group(); rod.position.copy(hand); rod.rotation.x = th;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .07, L, 6), mat('#6B4A2B')); pole.rotation.x = Math.PI / 2; pole.position.z = -L / 2; rod.add(pole);
+  const tip = new THREE.Vector3(0, L * Math.sin(th), -L * Math.cos(th)).add(hand);
+  const dx = wx - x, dz = wz - z, fl = new THREE.Vector3(dx * Math.cos(yaw) - dz * Math.sin(yaw), wy - g.position.y, dx * Math.sin(yaw) + dz * Math.cos(yaw)); // float position in the angler's frame
+  const bob = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), new THREE.MeshBasicMaterial({ color: '#E8433A' })); bob.position.copy(fl);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.25, .32, 20), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.copy(fl);
+  const lg = new THREE.BufferGeometry().setFromPoints([tip, fl.clone()]), line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: '#F3F0E8' }));
+  dressModel(g, look).then(ok => { if (!ok) return; if (g.userData.rig) g.userData.rig.play('Idle', .2); g.add(rod, line, bob, ring); });
+  ANGLERS.push({ g, bob, ring, fl, tip, lg, ph: Math.random() * 6 });
+}
+const anglerLook = (cv, head, hj) => ({ style: 'kk', cv, sex: 'l', head, hj, acc: 'none', skirt: null, tunic: null });
+{ const cv = CB.defaultVariant('kk', 'l');
+  angler(-22, -80.5, 0, anglerLook(cv, 'jerami', 2), -22, -91, -1.3);   // beach, west of the roundabout
+  angler(34, -80, 0, anglerLook(cv, 'none', 5), 36, -91, -1.3);          // beach, near JPJ
+  angler(76, -80.5, 0, anglerLook(cv, 'jerami', 8), 74, -91, -1.3);      // beach, east
+  angler(riverX(30) + 11.8, 30, Math.PI / 2, anglerLook(cv, 'jerami', 4), riverX(30) + 5, 30, -1.35); // river bank
+  angler(riverX(64) + 11.8, 64, Math.PI / 2, anglerLook(cv, 'none', 1), riverX(64) + 5, 64, -1.35);
+}
+function anglersTick(t) { ANGLERS.forEach(a => { const d = Math.sin(t * 1.7 + a.ph) * .05 + (Math.sin(t * .4 + a.ph) > .96 ? -.2 : 0); a.bob.position.y = a.fl.y + .05 + d; a.ring.position.y = a.fl.y + .03; const k = (t * .6 + a.ph) % 1; a.ring.scale.setScalar(.8 + k * 2.2); a.ring.material.opacity = .45 * (1 - k); const p = a.lg.attributes.position; p.setXYZ(1, a.fl.x, a.bob.position.y, a.fl.z); p.needsUpdate = true; }); }
+
 // instanced trees & palms (dropped when they land inside a building or on a road)
 (function () {
   const bigCols = colliders.filter(c => c[1] - c[0] > 2.6 && c[3] - c[2] > 2.6);
@@ -3768,7 +3808,7 @@ const WORLD2 = (function () {
   city.updateMatrixWorld(true);
   const roadBoxes = []; city.traverse(m => { if (m.isMesh && m.material === roadM) { const bb = new THREE.Box3().setFromObject(m); if (bb.max.y < 1) roadBoxes.push(bb); } });
   const onRoad = ([x, z], m) => roadBoxes.some(bb => x > bb.min.x - m && x < bb.max.x + m && z > bb.min.z - m && z < bb.max.z + m);
-  const inKart = ([x, z]) => x > 109 && x < 209 && z > 11 && z < 73;
+  const inKart = ([x, z]) => x > 109 && x < 209 && z > 20 && z < 82;
   const hitCol = ([x, z]) => colliders.some(c => !(c[1] - c[0] < 1.6 && c[3] - c[2] < 1.6 && Math.abs((c[0] + c[1]) / 2 - x) < .8 && Math.abs((c[2] + c[3]) / 2 - z) < .8) && x > c[0] - .5 && x < c[1] + .5 && z > c[2] - .5 && z < c[3] + .5); // any solid object, not just the big ones (a tree's own 1.4 box excepted)
   const clash = (pt, m, rm) => { const [x, z] = pt; return bigCols.some(c => x > c[0] - m && x < c[1] + m && z > c[2] - m && z < c[3] + m) || onRoad(pt, rm) || (!inKart(pt) && isEx(x, z)) || hitCol(pt); };
   for (let i = treePts.length - 1; i >= 0; i--) if (clash(treePts[i], 4.8, 5.4)) { const [tx, tz] = treePts[i]; const ci = colliders.findIndex(c => Math.abs(c[0] - (tx - .7)) < .01 && Math.abs(c[2] - (tz - .7)) < .01); if (ci >= 0) colliders.splice(ci, 1); treePts.splice(i, 1); }

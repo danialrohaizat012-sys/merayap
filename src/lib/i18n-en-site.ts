@@ -157,6 +157,7 @@ export const EN_SITE: Record<string, string> = {
   'Tutup': 'Close',
   'Syarat Vendor': 'Vendor Terms',
   'Develop by': 'Developed by',
+  'Rujukan susun atur jalan: data peta': 'Street layout reference: map data',
   'Visual konsep. Kedudukan kedai adalah anggaran dan nama vendor sekadar contoh.': 'Concept visuals. Shop positions are approximate and vendor names are examples only.',
   // dynamic messages (site main.ts)
   'Percubaan 30 hari percuma untuk vendor edisi pertama bersama beta tester sahaja. Tempat terhad, kami pilih sendiri. Pakej berbayar dibuka mulai 1 Januari 2027.': '30-day free trial for first-edition vendors together with beta testers only. Limited spots, hand-picked by us. Paid packages open from 1 January 2027.',
