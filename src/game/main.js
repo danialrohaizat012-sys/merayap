@@ -598,35 +598,57 @@ function poi(o) { POIS.push(o); return o; }
   addCol(x, z, 26, 10);
   poi({ name: 'Terminal Bas', kind: 'a', pos: new THREE.Vector3(x, 10, z), r: 13, stamp: 'Terminal Bas', sub: 'Lembah Sireh', at: [x, z + 7], spawn: 'bas' });
 })();
-// Stesen ECRL Tunjong (south): contemporary take on a classical Malay palace ("Rumah Meleh Melayu" concept, Bunga Ketam Guri motif)
+// Stesen ECRL Tunjong (south), modelled on the real station: long white tiled facade with gold vertical bars, three pointed glass arches, a wavy bronze roof edge,
+// a white petal-shaped porch and a grey-roofed platform with the white/blue ECRL train. Facade faces north (-z, the arrival plaza).
 (function () {
   const x = 10, z = 85; ex(-26, 46, 74, 96);
-  const CREAM = '#F3E9D0', GOLD = '#D9A441', TILE = '#9A4330', DEEP = '#4E1A20';
-  const hip = (w, d, h, color, px, py, pz) => { const g = new THREE.ConeGeometry(1, 1, 4, 1); g.rotateY(Math.PI / 4); g.scale(w / 1.4142, h, d / 1.4142); const m = new THREE.Mesh(g, mat(color)); m.position.set(px, py + h / 2, pz); m.castShadow = true; m.receiveShadow = true; city.add(m); return m; };
-  const motif = (mx, my, mz, n, step) => { for (let i = 0; i < n; i++) { const d = box(.7, .7, .3, GOLD, mx + (i - (n - 1) / 2) * step, my, mz, { cast: false }); d.rotation.z = Math.PI / 4; } };
-  // podium and front steps
-  box(46, 1, 15, '#D8CDB4', x, .5, z); box(20, .5, 2.2, '#C9BE9F', x, .25, z - 8.4); box(18, .5, 1.6, '#E3D9C0', x, .5, z - 7.6);
-  // central hall: two tiers of hip roof, gold finial
-  box(15, 6, 10, CREAM, x, 4, z); box(15.4, .8, 10.4, GOLD, x, 7.2, z, { cast: false }); box(15.4, .5, 10.4, DEEP, x, 1.35, z, { cast: false });
-  box(18.6, .35, 12.6, GOLD, x, 7.65, z, { cast: false }); hip(18, 12, 4.6, TILE, x, 7.7, z);
-  box(9, 3, 6, CREAM, x, 12.7, z); box(9.4, .6, 6.4, GOLD, x, 14.3, z, { cast: false });
-  box(11.4, .3, 8.2, GOLD, x, 14.65, z, { cast: false }); hip(11, 7.8, 4.2, TILE, x, 14.7, z);
-  const fin = new THREE.Mesh(new THREE.CylinderGeometry(.08, .22, 2.6, 6), mat(GOLD)); fin.position.set(x, 20.9, z); city.add(fin);
-  // entrance: tall teal arch frame and carved fascia
-  box(5, 5, .5, '#1FA5A0', x, 3.9, z - 5.1); box(3.6, 4.2, .6, '#13232B', x, 3.4, z - 5.15, { cast: false });
-  motif(x, 6.65, z - 5.3, 11, 1.3); motif(x, 13.1, z - 3.2, 6, 1.4);
-  // side wings with lower hip roofs
-  [-1, 1].forEach(sd => {
-    const wx = x + sd * 14.5;
-    box(13, 4.2, 8.6, CREAM, wx, 3.1, z); box(13.4, .6, 9, GOLD, wx, 5.3, z, { cast: false }); hip(14.4, 9.8, 3.4, TILE, wx, 5.7, z);
-    for (let i = 0; i < 3; i++) box(2.2, 2.4, .3, '#BFE7EE', wx + (i - 1) * 3.6, 3.2, z - 4.4, { cast: false });
-    motif(wx, 5.3, z - 4.6, 5, 2.1);
-    for (let i = 0; i < 4; i++) box(.5, 4.2, .5, '#FFF3DC', wx - 5.8 + i * 3.87, 3.1, z - 5.4);
+  const WHITE = '#F4F1EA', GOLDB = '#C9A55A', BRONZE = '#6E5535', GLASS = new THREE.MeshStandardMaterial({ color: '#3B7FA6', roughness: .25, metalness: .2, emissive: '#16405A', emissiveIntensity: .5, flatShading: true });
+  const ext = (shape, depth, color, px, py, pz) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false }), typeof color === 'string' ? mat(color) : color); m.position.set(px, py, pz); m.castShadow = true; m.receiveShadow = true; city.add(m); return m; };
+  const arch = (w, h, shoulder) => { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(-w / 2, shoulder); sh.quadraticCurveTo(-w / 2, shoulder + (h - shoulder) * .62, 0, h); sh.quadraticCurveTo(w / 2, shoulder + (h - shoulder) * .62, w / 2, shoulder); sh.lineTo(w / 2, 0); sh.lineTo(-w / 2, 0); return sh; };
+  const WH = 9.5, zf = z - 4; // wall height, front face z
+  box(48, .9, 16, '#D9D2C2', x, .45, z + 1); box(46, WH, 8, WHITE, x, .9 + WH / 2, z);
+  box(46.2, 1.3, 8.2, '#CFC8B8', x, 1.55, z, { cast: false }); // dark plinth band under the tiles
+  // gold vertical bars (taller towards the middle, as on the real facade)
+  for (let i = -21; i <= 21; i++) { const ax = i * 1.05; if (Math.abs(ax) < 8.3) continue; const hh = 2.4 + 3.2 * Math.exp(-Math.pow(ax / 16, 2)); box(.55, hh, .12, GOLDB, x + ax, 5.6 + (hh - 3) * .1, zf - .06, { cast: false }); }
+  // three pointed arches with glass (middle one tallest)
+  [[0, 5.4, 8.4, 5.4], [-6, 3.6, 6.2, 4], [6, 3.6, 6.2, 4]].forEach(([ax, w, h, sh]) => {
+    
+    ext(arch(w + 1.2, h + .8, sh + .1), .7, WHITE, x + ax, .9, zf - .65);
+    const g = new THREE.Mesh(new THREE.ShapeGeometry(arch(w, h, sh)), GLASS); g.position.set(x + ax, .9, zf - .66); g.rotation.y = Math.PI; city.add(g);
+    for (let k = -1; k <= 1; k++) box(.1, h * .8, .1, '#DDE6EA', x + ax + k * w * .25, .9 + h * .4, zf - .7, { cast: false });
   });
-  // platform side: long canopy on slim columns
-  box(46, .4, 4, '#C7C1B4', x, 5.6, z + 9.6); box(46, .3, 4.4, DEEP, x, 5.95, z + 9.6, { cast: false }); for (let i = 0; i < 7; i++) box(.5, 5.4, .5, '#FFF3DC', x - 21 + i * 7, 2.7, z + 8.4);
-  addCol(x, z + 1, 46, 14);
-  sign('ECRL TUNJONG', '#FFF7E6', '#1A1B3A', x, 9.9, z - 5.6, 11);
+  // white petal-shaped porch in front of the middle arch
+  { const o = arch(7.4, 6.6, 2.2), hole = new THREE.Path(); hole.moveTo(-2.3, 0); hole.lineTo(-2.3, 2); hole.quadraticCurveTo(-2.3, 3.6, 0, 5.2); hole.quadraticCurveTo(2.3, 3.6, 2.3, 2); hole.lineTo(2.3, 0); hole.lineTo(-2.3, 0); o.holes.push(hole); ext(o, 5, WHITE, x, .9, zf - 5.8); }
+  // wavy bronze roof edge: higher in the middle
+  { const top = [], bot = []; for (let i = 0; i <= 24; i++) { const ax = -24.5 + i * (49 / 24); const yy = WH + .9 + .25 + 2.6 * Math.exp(-Math.pow(ax / 13, 2)); top.push([ax, yy]); bot.push([ax, yy - 1]); }
+    const sh = new THREE.Shape(); sh.moveTo(top[0][0], top[0][1]); top.forEach(p => sh.lineTo(p[0], p[1])); for (let i = bot.length - 1; i >= 0; i--) sh.lineTo(bot[i][0], bot[i][1]); sh.closePath();
+    ext(sh, 11, '#7A8794', x, 0, z - 5.2);
+    const eb = new THREE.Shape(); eb.moveTo(top[0][0], top[0][1] - .6); top.forEach(p => eb.lineTo(p[0], p[1] - .55)); for (let i = bot.length - 1; i >= 0; i--) eb.lineTo(bot[i][0], bot[i][1] + .05); eb.closePath();
+    ext(eb, .5, BRONZE, x, 0, z - 5.7); }
+  sign('ECRL TUNJONG', '#FFF7E6', '#1A1B3A', x, 16.6, z - 5.3, 10, Math.PI); sign('ECRL TUNJONG', '#FFF7E6', '#1A1B3A', x, 16.6, z + 5.9, 10);
+  // platform side: grey canopy over the platform and the track
+  box(46, .5, 3, '#CFCABF', x, 1.15, z + 7); box(46, .4, 9, '#9AA3AD', x, 7.2, z + 8.6); box(46.4, .3, 9.4, '#7B848F', x, 7.45, z + 8.6, { cast: false });
+  for (let i = 0; i < 8; i++) { box(.45, 6.3, .45, '#8A929C', x - 21 + i * 6, 3.9, z + 5.6); box(.45, 6.3, .45, '#8A929C', x - 21 + i * 6, 3.9, z + 12); }
+  // track: ballast, rails, sleepers
+  box(48, .35, 3.6, '#8E8A82', x, .2, z + 9.8, { cast: false }); for (const k of [-.72, .72]) box(48, .16, .14, '#4A4F57', x, .5, z + 9.8 + k, { cast: false });
+  for (let i = 0; i < 48; i++) box(.3, .1, 2.2, '#6B6258', x - 23.5 + i, .42, z + 9.8, { cast: false });
+  // ECRL train (white body, blue wave livery, bullet nose), parked at the platform
+  { const tr = new THREE.Group(), BLUE = '#1D4FA3', NAVY = '#14306B', cars = 4, L = 9.2, W = 2.7, H = 3, y0 = 1.05;
+    const tb = (w, h, d, c, px, py, pz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(px, py, pz); m.castShadow = true; tr.add(m); return m; };
+    for (let c = 0; c < cars; c++) { const cx = (c - (cars - 1) / 2) * (L + .25);
+      tb(L, H, W, '#F6F8FB', cx, y0 + H / 2, 0); tb(L - .4, .55, W + .04, '#1B2A44', cx, y0 + 1.95, 0); // body + window band
+      tb(L, .5, W + .05, BLUE, cx, y0 + .75, 0); tb(L - 1, .35, W + .02, BLUE, cx - .5, y0 + .38, 0); tb(L, .28, W - .6, BLUE, cx, y0 + H + .1, 0); // blue waist/sill/roof
+      tb(.5, H - .6, W + .05, '#E8EEF5', cx + L / 2, y0 + H / 2, 0, 0); tb(L * .7, .9, W + .08, BLUE, cx + L * .1, y0 + 1.1, 0).scale.y = .7;
+      tb(L - .6, .7, W - .4, '#2A2F38', cx, y0 - .15, 0); // bogie skirt
+      tb(.2, 1.5, W + .1, '#0F1E3D', cx - L * .3, y0 + 1.5, 0); }
+    const front = (sd) => { const ex0 = sd * ((cars * (L + .25)) / 2 + .1), sph = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat('#F6F8FB')); sph.scale.set(3.1, H / 2 + .1, W / 2); sph.position.set(ex0 - sd * .35, y0 + H / 2, 0); sph.castShadow = true; tr.add(sph);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(1.02, 14, 8, 0, Math.PI * 2, 0, Math.PI * .42), mat(BLUE)); cap.scale.set(3.12, H / 2 + .12, W / 2 + .02); cap.position.copy(sph.position); tr.add(cap);
+      const ws = tb(.12, .8, W * .62, NAVY, ex0 + sd * 1.5, y0 + H * .72, 0); ws.rotation.z = -sd * .5; };
+    front(1); front(-1);
+    for (let c = 0; c < cars; c++) { const cx = (c - (cars - 1) / 2) * (L + .25); for (let i = -2; i <= 2; i++) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .55), new THREE.MeshBasicMaterial({ color: '#8FB7D8' })); w.position.set(cx + i * 1.5, y0 + 1.95, -W / 2 - .03); w.rotation.y = Math.PI; tr.add(w); } }
+    const lg = sign('ECRL', '#F6F8FB', '#1D4FA3', x - 1, y0 + 1.1, z + 9.8 - W / 2 - .05, 3, Math.PI); city.remove(lg); lg.position.set(-1, y0 + 1.1, -W / 2 - .05); tr.add(lg);
+    tr.position.set(x, 0, z + 9.8); city.add(tr); }
+  addCol(x, z + 3, 46, 20);
   poi({ name: 'Stesen ECRL Tunjong', kind: 'a', pos: new THREE.Vector3(x, 12, z), r: 14, stamp: 'Tunjong', sub: 'Ketibaan', at: [x, z - 17], spawn: 'ecrl' });
 })();
 // Airport (Pengkalan Chepa): terminal, control tower, airliner on the apron and ground vehicles. All inside x 54..92, z -44..-12.5 (roads stay clear).
