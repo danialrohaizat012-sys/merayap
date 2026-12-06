@@ -11,6 +11,7 @@ export function mountStats(): void {
     const { data, error } = await supabase!.rpc('game_stats');
     const d = data as Stats | null;
     if (error || !d || typeof d.total !== 'number') return;
+    if (d.total < 100) return; // hide the counters until they look healthy
     t.textContent = fmt(d.total); o.textContent = fmt(d.online); box.hidden = false;
   };
   load(); setInterval(() => { if (!document.hidden) load(); }, 30000);

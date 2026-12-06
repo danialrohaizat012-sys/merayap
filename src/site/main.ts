@@ -96,11 +96,11 @@ form?.addEventListener('submit', async (e) => {
   const days = new Set(changelog.map((c) => c.d)).size;
   const sub = document.getElementById('clSub'); if (sub) sub.textContent = `${changelog.length} kemas kini dalam ${days} hari, sejak ${fmt(changelog[changelog.length - 1].d)}. Yang terbaru di atas.`;
   const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] as string));
-  const row = (c: (typeof changelog)[number], i: number) => `<details${i < 2 ? ' open' : ''}><summary><small>v${c.v}</small>${esc(c.title)}<time>${fmt(c.d)} · ${c.t}</time></summary><ul>${c.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`;
-  box.innerHTML = changelog.slice(0, 6).map(row).join('');
-  if (changelog.length > 6) {
+  const row = (c: (typeof changelog)[number], i: number) => `<details${i < 1 ? ' open' : ''}><summary><small>v${c.v}</small>${esc(c.title)}<time>${fmt(c.d)} · ${c.t}</time></summary><ul>${c.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`;
+  box.innerHTML = changelog.slice(0, 3).map(row).join('');
+  if (changelog.length > 3) {
     const btn = document.createElement('button'); btn.className = 'btn ghost more'; btn.textContent = `Lihat semua ${changelog.length} kemas kini`;
-    btn.onclick = () => { box.insertAdjacentHTML('beforeend', changelog.slice(6).map((c, i) => row(c, i + 6)).join('')); btn.remove(); };
+    btn.onclick = () => { box.insertAdjacentHTML('beforeend', changelog.slice(3).map((c, i) => row(c, i + 3)).join('')); btn.remove(); };
     box.appendChild(btn);
   }
 })();

@@ -1,6 +1,11 @@
 // English strings for the website, privacy and vendor-terms pages. Key = exact Malay source text.
 // Brand words stay in BM: Merayap, Kaki Rayap, Perintis, Pitis, Cop, Pasport.
 export const EN_SITE: Record<string, string> = {
+ "Tengok game dalam aksi": "See the game in action",
+ "Rakaman permainan Merayap: jalan-jalan di Kota Bharu, lumba kart dan Arena FPS": "Merayap gameplay: walking around Kota Bharu, kart racing and the FPS arena",
+ "Multiplayer": "Multiplayer",
+ "Arena FPS & kart online": "FPS arena & online karts",
+ "Tembak-menembak di Meney Gaming dan lumba kart dengan kawan. Cipta bilik, kongsi kod di WhatsApp.": "Shoot it out at Meney Gaming and race karts with friends. Create a room and share the code on WhatsApp.",
  "kaki rayap dah singgah": "Kaki Rayap have dropped by",
  "tengah merayap sekarang": "roaming right now",
   'Merayap KB · Game 3D Kota Bharu dalam browser': 'Merayap KB · 3D Kota Bharu game in your browser',
