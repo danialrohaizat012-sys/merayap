@@ -2,6 +2,7 @@ import { createClockFace } from './clockFace.js';
 import { buildKbMall } from './kbMallModel.js';
 import { showMall } from './mall.js';
 import { flowingWater, dressBoats, positionBoat } from './river.js';
+import { openPlates, setCarPlate } from './plates.js';
 import { setupTraffic, loadSedans, nationalCar, roundaboutRoute, LANES } from './traffic.js';
 // Heavy, rarely-needed modules load on demand so the first screen stays light on cheap phones.
 const lazy = (load, name) => (...a) => load().then(m => m[name](...a)).catch(e => { console.warn('lazy load failed', e); try { toast('Tak dapat muat permainan. Semak sambungan internet, kemudian cuba lagi.'); } catch (_) {} mode = 'city'; return { win: false }; });
@@ -2928,6 +2929,7 @@ function openSheet(p) {
     ${p.name === 'Ikan Bakar Pok Su' && S.flags.kstDone && !S.items.includes(OLD_ROD) ? `<button class="btn line" id="kstTrade">${S.bag ? 'Ambil Joran Lama' : 'Tanya Pok Su Mat tentang joran'}</button>` : ''}
     ${p.name === 'Ikan Bakar Pok Su' && S.items.includes(OLD_ROD) ? '<button class="btn line" id="fishShop">Kedai Pancing (joran & umpan)</button>' : ''}
     ${p.name === 'Ikan Bakar Pok Su' && S.items.includes(OLD_ROD) && S.flags.fishStock?.count ? `<button class="btn line" id="kstTrade">Jual ${S.flags.fishStock.count} ekor ikan · ${S.flags.fishStock.value} Pitis</button>` : ''}
+    ${p.game === 'licence' ? '<button class="btn line" id="plateBtn">Nombor Plat (bidaan masa nyata)</button>' : ''}
     ${p.wall ? '<button class="btn line" id="wallBtn">Dinding Perintis</button>' : ''}
     ${p.shelf ? '<button class="btn line" id="shelfBtn">Rak Buku Merayap</button>' : ''}
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
@@ -2937,6 +2939,7 @@ function openSheet(p) {
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
   if ($('wallBtn')) $('wallBtn').onclick = () => { closeSheet(); openWall(); };
+  if ($('plateBtn')) $('plateBtn').onclick = () => { closeSheet(); if (!supabase) { toast('Bidaan plat perlukan sambungan dalam talian.'); return; } openPlates({ supabase, S, toast, overlay, save, updateHUD, T: T_, onPlate: pl => { setCarPlate(myCar, pl); } }); };
   if ($('shelfBtn')) $('shelfBtn').onclick = () => { closeSheet(); openShelf(); };
   if ($('kstTrade')) $('kstTrade').onclick = kstTrade;
   if ($('fishShop')) $('fishShop').onclick = openFishShop;
@@ -3139,7 +3142,7 @@ function refreshMyCar(toGarage) {
   if (myCar) { city.remove(myCar); myCar = null; }
   if (!oc) return;
   if (toGarage) { carPose.x = GARAGE.x; carPose.z = GARAGE.z; carPose.a = 0; }
-  myCar = new THREE.Group(); myCar.add(buildCar(oc.type, oc.color)); city.add(myCar); placeMyCar();
+  myCar = new THREE.Group(); myCar.add(buildCar(oc.type, oc.color)); setCarPlate(myCar, S.flags.plate); city.add(myCar); placeMyCar();
 }
 function placeMyCar() { if (!myCar) return; myCar.position.set(carPose.x, bridgeHeight(carPose.x, carPose.z), carPose.z); myCar.rotation.y = -carPose.a; }
 // car footprint: three probes along the body plus the two front corners
