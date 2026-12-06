@@ -978,8 +978,54 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 })();
 // Gelanggang Seni (generic, opening soon) west of the stadium, and Tambatan Diraja (generic royal landing) on the river bank
 (function () {
-  vendorShop({ x: 66, z: 59, w: 14, d: 12, h: 8, color: '#7B4FA0', sgn: 'GELANGGANG SENI', sgnBg: '#FFF7E6', sgnFg: '#5B3A7E', face: 1, awning: '#F2C14E' });
-  poi({ name: 'Gelanggang Seni', kind: 'l', pos: new THREE.Vector3(66, 13, 59), r: 13, stamp: 'Gelanggang Seni', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Bangunan generik buat sementara. Pentas seni dan budaya Kelantan akan dibuka tidak lama lagi.', at: [66, 59 + 9] });
+  // Gelanggang Seni, modelled on photos: a long Kelantan Malay building (red-brown walls, olive corrugated roof, terracotta cross-gable) at the back, an open
+  // stage pavilion (white base, wood lattice, scalloped red-tile hip roof) on the left, a balai with a maroon roof on the right, and wau bulan on easels between.
+  ex(55, 79, 52.5, 66);
+  { const BR = '#A5452C', DK = '#5A2E1E', OL = '#B59A3A', TC = '#B4532F';
+    const rp = (w, h, len, color, cx, cy, cz, alongX) => { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(0, h); sh.lineTo(w / 2, 0); sh.closePath(); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: len, bevelEnabled: false }), mat(color)); if (alongX) { m.rotation.y = Math.PI / 2; m.position.set(cx - len / 2, cy, cz); } else m.position.set(cx, cy, cz - len / 2); m.castShadow = m.receiveShadow = true; city.add(m); return m; };
+    box(25, .05, 13.5, '#B3A090', 66.5, .03, 59.4, { cast: false }); for (let i = 0; i < 9; i++) box(25, .01, .06, '#9C8A7A', 66.5, .06, 53.6 + i * 1.5, { cast: false }); // brick paving
+    // main building (front faces south)
+    { const cx = 67, cz = 55.3, FZ = cz + 2.6;
+      box(20.4, 3.4, 5.2, BR, cx, 1.7, cz); box(20.8, .3, 5.6, '#7A3A24', cx, 3.45, cz, { cast: false });
+      rp(6.6, 1.9, 21.2, OL, cx, 3.5, cz, true); // olive corrugated long roof
+      rp(7.2, 2.6, 6, TC, cx, 3.5, cz + 1.1, false); // terracotta cross-gable toward the front
+      { const gz = FZ + 1.9, g = rp(6.4, 2.35, .14, '#D9B77A', cx, 3.55, gz, false); box(1.1, 1.1, .08, '#C98A4A', cx, 4.6, gz + .12, { cast: false }); }
+      for (let i = 0; i < 6; i++) { const wx = cx - 8.5 + i * 3.4; if (Math.abs(wx - cx) < 2.2) continue; box(1.9, 1.5, .1, '#2E3A44', wx, 1.95, FZ + .02, { cast: false }); box(2.1, .12, .14, '#7A3A24', wx, 2.75, FZ + .06, { cast: false }); box(.08, 1.5, .12, '#7A3A24', wx, 1.95, FZ + .07, { cast: false }); box(1.9, .08, .12, '#7A3A24', wx, 1.95, FZ + .07, { cast: false }); }
+      box(1.5, 2.4, .12, '#6B3220', cx, 1.2, FZ + .03); box(2.2, .3, .6, '#7A3A24', cx, 2.6, FZ + .35, { cast: false }); // door + small hood
+      [[-7.6, 0], [-4.8, 0], [4.8, 0], [7.6, 0]].forEach(([dx]) => box(1.7, .38, .55, '#E5B73B', cx + dx, .22, FZ + .45)); // yellow ledge benches
+      [[-6.2], [6.2]].forEach(([dx]) => box(.7, .45, .4, '#EDEDEA', cx + dx, 3.0, FZ + .25, { cast: false })); // air-con units
+      sign('GELANGGANG SENI', '#4A2418', '#FFE2A8', cx, 4.35, FZ + 2.05, 5.6);
+      addCol(cx, cz, 20.4, 5.2); }
+    // stage pavilion (left)
+    { const sx = 59.6, sz = 62.2, SW = 8, SD = 5;
+      box(SW, .9, SD, '#EFEFEA', sx, .45, sz); box(SW + .2, .1, SD + .2, '#8A5A30', sx, .93, sz, { cast: false });
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([dx, dz]) => box(.3, 3.2, .3, DK, sx + dx * (SW / 2 - .35), 2.5, sz + dz * (SD / 2 - .3)));
+      box(SW, 2.3, .15, '#1B1410', sx, 2.2, sz - SD / 2 + .35); box(SW - 1.2, 1.4, .06, '#2E3A52', sx, 2.1, sz - SD / 2 + .45, { cast: false }); // dark back wall + painted banner
+      for (let i = 0; i < 16; i++) { const d = box(.32, .32, .1, '#3A2214', sx - SW / 2 + .5 + i * .5, 3.65, sz + SD / 2 - .25, { cast: false }); d.rotation.z = Math.PI / 4; } // lattice
+      box(SW + .6, .25, SD + .6, '#7A3A24', sx, 4.05, sz, { cast: false });
+      rp(SD + 1.2, 1.6, SW + 1.4, '#C06A52', sx, 4.15, sz, true);
+      for (let i = 0; i < 17; i++) { const sc = new THREE.Mesh(new THREE.SphereGeometry(.24, 8, 6), mat('#B4533A')); sc.scale.set(1, .6, .5); sc.position.set(sx - SW / 2 - .5 + i * .52, 4.0, sz + SD / 2 + .35); city.add(sc); } // scalloped eave
+      addCol(sx, sz, SW + .2, SD + .2); }
+    // balai (right): maroon roof, open sides, low table and benches
+    { const bx = 75.2, bz = 62, BW = 5.2, BD = 4.6;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([dx, dz]) => { box(.26, 3, .26, DK, bx + dx * (BW / 2 - .3), 1.5, bz + dz * (BD / 2 - .3)); addCol(bx + dx * (BW / 2 - .3), bz + dz * (BD / 2 - .3), .5, .5); });
+      box(BW + .5, .2, BD + .5, '#7A3A24', bx, 3.1, bz, { cast: false }); rp(BD + 1, 1.5, BW + 1.2, '#8E3B3B', bx, 3.2, bz, true);
+      for (let i = 0; i < 9; i++) box(.34, .34, .1, '#3A2214', bx - BW / 2 + .4 + i * .55, 2.75, bz + BD / 2 - .2, { cast: false }).rotation.z = Math.PI / 4;
+      box(3.6, .1, .9, '#8A5A30', bx, .72, bz - .2); box(3.6, .5, .08, '#5A3A22', bx, .4, bz - .2); box(3.6, .1, .4, '#8A5A30', bx, .42, bz + .6); box(3.6, .1, .4, '#8A5A30', bx, .42, bz - 1); }
+    // wau bulan on easels (procedural pattern)
+    { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 400; const g = cv.getContext('2d');
+      const body = (c1, c2) => { g.clearRect(0, 0, 512, 400); g.save(); g.beginPath(); g.moveTo(10, 130); g.bezierCurveTo(110, 20, 410, 20, 502, 130); g.bezierCurveTo(430, 215, 330, 225, 290, 250); g.lineTo(220, 250); g.bezierCurveTo(180, 225, 80, 215, 10, 130); g.closePath(); g.fillStyle = '#F4E6C8'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#D9A82E'; g.stroke(); g.clip();
+        for (let i = 0; i < 60; i++) { g.fillStyle = ['#E8527A', '#3E7FD0', '#F2A83B', '#3FB5A0', '#8E4FC0', '#FFFFFF'][i % 6]; g.globalAlpha = .55; g.beginPath(); g.arc(30 + (i * 37) % 460, 50 + (i * 53) % 170, 8 + (i % 4) * 4, 0, 7); g.fill(); } g.globalAlpha = 1;
+        g.fillStyle = c1; [[150, 130], [362, 130]].forEach(([px, py]) => { g.beginPath(); g.ellipse(px, py, 80, 46, 0, 0, 7); g.fill(); g.lineWidth = 4; g.strokeStyle = c2; g.stroke(); g.beginPath(); g.arc(px, py, 18, 0, 7); g.fillStyle = c2; g.fill(); });
+        g.restore(); g.beginPath(); g.moveTo(70, 270); g.bezierCurveTo(150, 300, 230, 300, 256, 285); g.bezierCurveTo(282, 300, 362, 300, 442, 270); g.bezierCurveTo(400, 350, 300, 355, 256, 340); g.bezierCurveTo(212, 355, 112, 350, 70, 270); g.closePath(); g.fillStyle = '#F4E6C8'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#D9A82E'; g.stroke();
+        g.beginPath(); g.arc(256, 262, 20, 0, 7); g.fillStyle = '#3E7FD0'; g.fill(); g.stroke(); for (let i = 0; i < 9; i++) { g.fillStyle = ['#E8527A', '#F2A83B', '#3E7FD0'][i % 3]; g.beginPath(); g.arc(110 + i * 36, 305 + Math.sin(i) * 6 + (i > 4 ? (i - 4) * -2 : 0), 10, 0, 7); g.fill(); } };
+      [['#F29AC0', '#8E4FC0', 65.4], ['#9ED2F2', '#3E7FD0', 68], ['#F5C46B', '#C8262C', 70.6]].forEach(([c1, c2, ex2]) => { body(c1, c2); const t = new THREE.CanvasTexture(cv.cloneNode ? (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 400; c.getContext('2d').drawImage(cv, 0, 0); return c; })() : cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+        const w = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.8), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .4, side: THREE.DoubleSide })); w.position.set(ex2, 1.75, 62.2); w.rotation.x = -.12; city.add(w);
+        [-1, 1].forEach(sd => { const lg = box(.08, 1.9, .08, '#C99A5B', ex2 + sd * .55, .95, 62.7 + .1); lg.rotation.z = sd * -.08; lg.rotation.x = .12; }); box(.08, 1.9, .08, '#C99A5B', ex2, .95, 61.6).rotation.x = -.25; box(1.3, .06, .3, '#C99A5B', ex2, .55, 62.45, { cast: false });
+        [-.85, .85].forEach((dx, k) => { const ts = new THREE.Mesh(new THREE.ConeGeometry(.12, .7, 6), mat(k ? '#8E4FC0' : '#F2A83B')); ts.rotation.x = Math.PI; ts.position.set(ex2 + dx, 1.05, 62.35); city.add(ts); }); }); }
+    [[56.2, 65.2], [78, 56.3]].forEach(([px, pz]) => { box(.62, .7, .62, '#F4F2EC', px, .35, pz); const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(.5, 0), mat('#3E8E4A')); lf.position.set(px, .95, pz); lf.scale.y = 1.2; city.add(lf); });
+  }
+  poi({ name: 'Gelanggang Seni', kind: 'l', pos: new THREE.Vector3(67, 9, 58.5), r: 13, stamp: 'Gelanggang Seni', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Pentas seni dan budaya Kelantan: wau bulan, wayang kulit dan silat. Persembahan akan dibuka tidak lama lagi.', at: [67, 65.3] });
   // Tambatan Diraja, modelled on photos: yellow-and-white gateway arches (cartouche pediment, fluted pilasters, gold lettering) at the head of a balustraded jetty
   // over the river, a smaller twin arch at the far end, plus the peach clock tower with terracotta hip roofs and a silver ribbed dome beside it. Arches face the river (west).
   const x = -39.3, z = 51; ex(x - 10.5, x + 5, z - 8, z + 17);
@@ -1164,7 +1210,7 @@ const kartAdBays = [[150, -65], [175, -65], [200, -65], [225, -65]]; // along th
   ['raceCarRed', 'raceCarGreen', 'raceCarWhite', 'raceCarOrange'].forEach((name, i) => { const k = new THREE.Group(); k.userData = { t: i * .23, sp: .02 + i * .0025 }; city.add(k); karts.push(k); kPut(k, name, { y: .25, s: 1.8, ry: Math.PI / 2 }).catch(() => {}); });
   // gate and the road from the town side
   // gate and the long road from town (the z = 70 street continues east through the Pasir Tumboh strip)
-  road(90, 70, 138, 70, 8); signPost('LITAR MOS KART →', '#1A1B3A', '#FFC93C', 122, 4.6, 77, 10);
+  road(90, 70, 138, 70, 8); signPost('LITAR MOS KART →', '#1A1B3A', '#FFC93C', 124, 4.6, 65.6, 10);
   const x = 94, z = 55; addCol(x - 1, z, 12, 5);
   kartVenue(st, pts, tan, W2, x, z, pv, { pitZ, pitX: lx0 + 12 });
   poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'kart', mg: 'Lumba Kart', desc: 'Lumba 3 pusingan lawan 3 kart di litar Mos Kart. Condongkan telefon untuk pusing stereng dan kutip kuasa: Sambal Pedas, Kulit Pisang dan Wau Pemburu.', at: [x, z + 6] });
