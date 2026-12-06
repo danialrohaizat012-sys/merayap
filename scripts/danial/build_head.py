@@ -10,7 +10,7 @@ FACE_PNG = os.path.join(os.path.dirname(OUT), 'face.png'); face.make(FACE_PNG)
 def mat(name, rgb, rough=.85):
     m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = (*[c/255 for c in rgb], 1); b.inputs['Roughness'].default_value = rough; return m
-SKIN = mat('skin', (219, 163, 112)); HAIR = mat('hair', (8, 8, 11), .5); SKIN_D = mat('skin_d', (214, 152, 108))
+SKIN = mat('skin', (219, 163, 112)); HAIR = mat('hair', (8, 8, 11), .5); SKIN_D = mat('skin_d', (212, 142, 102))
 FACE = bpy.data.materials.new('face'); FACE.use_nodes = True
 nt = FACE.node_tree; tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(FACE_PNG); tex.interpolation = 'Linear'
 nt.links.new(tex.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color']); nt.nodes['Principled BSDF'].inputs['Roughness'].default_value = .85
@@ -50,7 +50,7 @@ def ico(name, r, loc, scale, m, sub=1):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=r, location=loc); o = bpy.context.object; o.name = name; o.scale = scale
     bpy.ops.object.transform_apply(scale=True); return finish(o, m)
 
-nose = ico('Nose', .04, (0, -HD/2 - .004, -.05), (1.15, .9, .85), SKIN_D, 2)
+nose = ico('Nose', .046, (0, -HD/2 - .004, -.05), (1.2, .95, .9), SKIN_D, 2)
 for s in (-1, 1):
     ico('Ear%d' % s, .085, (s * (HW/2 * .95 + .03), .0, -.03), (.6, .8, 1.1), SKIN, 1)
 
