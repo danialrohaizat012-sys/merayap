@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 export default defineConfig({
   build: {
     rollupOptions: {
+      output: { manualChunks: { three: ['three'] } },
       input: {
         site: resolve(__dirname, 'index.html'),
         kb: resolve(__dirname, 'kb/index.html'),

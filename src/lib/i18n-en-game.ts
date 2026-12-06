@@ -1,6 +1,7 @@
 // English strings for the game (kb). Key = exact Malay source text.
 import { tr } from './i18n';
 export const EN_GAME: Record<string, string> = {
+ "Main Arena Meney": "Play Meney Arena",
  "Askar": "Soldier",
  "Penyerbu": "Rusher",
  "Penembak Tepat": "Marksman",

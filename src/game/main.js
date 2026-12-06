@@ -3,8 +3,10 @@ import { buildKbMall } from './kbMallModel.js';
 import { showMall } from './mall.js';
 import { flowingWater, dressBoats, positionBoat } from './river.js';
 import { setupTraffic, loadSedans, roundaboutRoute } from './traffic.js';
-import { openPenalties } from './penalties.js';
-import { playMini } from './minigames.js';
+// Heavy, rarely-needed modules load on demand so the first screen stays light on cheap phones.
+const lazy = (load, name) => (...a) => load().then(m => m[name](...a)).catch(e => { console.warn('lazy load failed', e); try { toast('Tak dapat muat permainan. Semak sambungan internet, kemudian cuba lagi.'); } catch (_) {} mode = 'city'; return { win: false }; });
+const openPenalties = lazy(() => import('./penalties.js'), 'openPenalties');
+const playMini = lazy(() => import('./minigames.js'), 'playMini');
 import { propMat, airlinerGeo, terminalGeo, towerGeo, groundVehicleGeo, shophouseGeo, houseGeo, palmGeo, rainTreeGeo, mangoGeo } from './props3d.js';
 import { put as kPut, scatter as kScatter } from './kartprops.js';
 // @ts-nocheck
@@ -18,11 +20,11 @@ import { initI18n, getLang, setLang, t as T_ } from '../lib/i18n';
 import { EN_GAME, PAT_GAME } from '../lib/i18n-en-game';
 initI18n(EN_GAME, PAT_GAME); mountStats(); startPresence();
 import { sfx, ambience } from './sfx.js';
-import { startFishing } from './fishing.js';
+const startFishing = lazy(() => import('./fishing.js'), 'startFishing');
 import { RODS, ROD_ORDER, BAITS, BAIT_ORDER, ZONES, ZONE_ORDER, SPECIES, canFish } from './fishdata.js';
 import { startRace } from './kart.js';
 import { openLobby } from './kartnet.js';
-import { playFps } from './fps.js';
+const playFps = lazy(() => import('./fps.js'), 'playFps');
 import CHANGELOG from '../data/changelog.json';
 import { music } from './audio.js';
 import { queueSync, loadProgress, flushNow } from '../lib/sync';
@@ -2399,7 +2401,7 @@ function openSheet(p) {
     ${p.name === 'KB Mall' ? '<div id="mallCatalog"></div>' : p.mg ? `<div class="mg"><div class="coin" style="width:46px;height:46px;font-size:18px;border-radius:14px">&#9654;</div><div><div style="font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">${p.isEvent ? 'Acara' : 'Minigame'}</div><div style="font:800 19px/1.15 var(--display)">${p.mg}</div><div style="font:700 13px/1.35 var(--body);color:var(--muted)">${p.desc}</div></div></div>` : `<div style="font:700 15px/1.45 var(--body);color:#5A4E6E">Mercu tanda Kota Bharu. Singgah untuk dapat cop dalam Pasport Merayap.</div>`}
     <div style="font:700 13.5px/1.3 var(--body);color:#5A4E6E">Cop pasport: <b style="color:var(--ink)">${has ? 'Dah dapat' : 'Belum dapat'}</b></div>
     ${p.name === 'Ikan Bakar Pok Su' && !S.flags.kstDone ? `<button class="btn red" id="fishBtn">${S.flags.kstAsk ? 'Pancing ikan (' + (S.flags.kstFish || 0) + '/' + KST_NEED + ')' : 'Pok Su Mat nak jumpa kau'}</button>` : ''}
-    ${p.mg ? `<button class="btn ${p.name === 'Ikan Bakar Pok Su' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'penalties' ? 'Buka acara stadium' : p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Lumba sekarang' : p.game === 'fishspot' ? 'Memancing di sini' : 'Main (akan datang)'}</button>` : ''}
+    ${p.mg ? `<button class="btn ${p.name === 'Ikan Bakar Pok Su' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'penalties' ? 'Buka acara stadium' : p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Lumba sekarang' : p.game === 'fps' ? 'Main Arena Meney' : p.game === 'fishspot' ? 'Memancing di sini' : 'Main (akan datang)'}</button>` : ''}
     ${p.game === 'kart' ? '<button class="btn line" id="kartNet">Lumba dengan kawan (online)</button>' : ''}
     ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
     ${p.name === 'Ikan Bakar Pok Su' && S.flags.kstDone && !S.items.includes(OLD_ROD) ? `<button class="btn line" id="kstTrade">${S.bag ? 'Ambil Joran Lama' : 'Tanya Pok Su Mat tentang joran'}</button>` : ''}
