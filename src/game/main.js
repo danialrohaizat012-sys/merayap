@@ -681,6 +681,19 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
   addCol(x, z, 24, 12);
   poi({ name: 'Muzium Negeri Kelantan', kind: 'l', pos: new THREE.Vector3(x, 14, z), r: 14, stamp: 'Muzium Negeri', sub: 'Muzium', game: 'soon', mg: 'Mini game', wall: true, desc: 'Muzium sejarah dan budaya Kelantan. Mini game akan dibuka tidak lama lagi. Di sini ada Dinding Perintis, nama beta tester yang pertama.', at: [x, z + 10.5] });
 })();
+// Pustaka Awam KB: public library, generic two-storey building with a Kelantan-style tiled roof. Not an exact copy of the real one.
+(function () {
+  const x = -12, z = -1.5; ex(x - 12, x + 12, z - 6, z + 9);
+  box(21.4, .6, 9.8, '#BDB39C', x, .3, z); box(20, 6, 9, '#EFE9DA', x, 3.6, z); box(14, 3.4, 8, '#E6DFCB', x, 8.3, z);
+  box(20.4, .4, 9.4, '#8E7A5A', x, 6.8, z, { cast: false });
+  [-1, 1].forEach(sd => { const r = box(21.6, .5, 5.2, '#8E4B2F', x, 11.2, z + sd * 2.1); r.rotation.x = sd * -.5; box(21.8, .4, 10, '#6E3A24', x, 10.2, z, { cast: false }); });
+  for (let c = 0; c < 6; c++) { box(1.6, 1.8, .12, '#9FD3E0', x - 8 + c * 3.2, 4.6, z + 4.55, { cast: false }); if (c > 0 && c < 5) box(1.6, 1.6, .12, '#9FD3E0', x - 6.4 + (c - 1) * 3.2, 8.4, z + 4.05, { cast: false }); }
+  box(3.4, 3.2, .14, '#4A2E1A', x, 2.3, z + 4.56, { cast: false });
+  [-2.6, 2.6].forEach(dx => box(.6, 4.2, .6, '#FBF6E8', x + dx, 2.6, z + 5.9)); box(7, .5, 2.6, '#FBF6E8', x, 4.9, z + 5.5);
+  sign('PUSTAKA AWAM KB', '#2F6F8F', '#FFF7E6', x, 6.2, z + 4.7, 10);
+  addCol(x, z, 20, 9);
+  poi({ name: 'Pustaka Awam KB', kind: 'l', pos: new THREE.Vector3(x, 12, z), r: 13, stamp: 'Pustaka Awam', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Mini game', desc: 'Perpustakaan awam Kota Bharu. Bangunan sementara dengan bentuk anggaran. Bahagian dalam dan mini game akan dibuka tidak lama lagi.', at: [x, z + 7.5] });
+})();
 // Gelanggang Seni (generic, opening soon) west of the stadium, and Tambatan Diraja (generic royal landing) on the river bank
 (function () {
   vendorShop({ x: 66, z: 59, w: 14, d: 12, h: 8, color: '#7B4FA0', sgn: 'GELANGGANG SENI', sgnBg: '#FFF7E6', sgnFg: '#5B3A7E', face: 1, awning: '#F2C14E' });
@@ -2146,7 +2159,7 @@ const ICON = {
 };
 const STAMPS = { // place -> [shape, ink colour, icon, tilt]
   'Pasar': ['scallop', '#C8341F', 'basket', -6], 'Masjid': ['arch', '#0F8A7A', 'mosque', 3], 'Terminal Bas': ['tab', '#B7791F', 'bus', -4], 'Tunjong': ['hex', '#1F5FA8', 'train', 5], 'Lapangan Terbang': ['diamond', '#4B3FA6', 'plane', -3],
-  'Ikan Bakar': ['circle', '#D9541E', 'fish', 6], 'Toko Kopi Teka': ['square', '#7A5238', 'cup', -5], 'Kedua Kopi': ['circle', '#2F6F5E', 'cup', 4], 'Meney Gaming': ['oct', '#2E9D2E', 'pad', 4], 'Fix Mobile': ['shield', '#0E7490', 'phone', -4], 'Abe Din Auto': ['ticket', '#B5251E', 'car', 5], 'Gelanggang Seni': ['arch', '#7B4FA0', 'flag', -3], 'Tambatan Diraja': ['tab', '#B8860B', 'gate', 4], 'Muzium Negeri': ['arch', '#8E3B2B', 'gate', -4], 'Stegoland': ['hex', '#3E8E5A', 'tent', -3], 'Nasrom': ['ticket', '#B5251E', 'car', 5],
+  'Ikan Bakar': ['circle', '#D9541E', 'fish', 6], 'Toko Kopi Teka': ['square', '#7A5238', 'cup', -5], 'Kedua Kopi': ['circle', '#2F6F5E', 'cup', 4], 'Meney Gaming': ['oct', '#2E9D2E', 'pad', 4], 'Fix Mobile': ['shield', '#0E7490', 'phone', -4], 'Abe Din Auto': ['ticket', '#B5251E', 'car', 5], 'Gelanggang Seni': ['arch', '#7B4FA0', 'flag', -3], 'Tambatan Diraja': ['tab', '#B8860B', 'gate', 4], 'Muzium Negeri': ['arch', '#8E3B2B', 'gate', -4], 'Pustaka Awam': ['tab', '#2F6F8F', 'cap', -3], 'Stegoland': ['hex', '#3E8E5A', 'tent', -3], 'Nasrom': ['ticket', '#B5251E', 'car', 5],
   'Stadium': ['circle', '#1B6E3A', 'ball', -7], 'Mos Kart': ['hex', '#C2410C', 'flag', 4], 'JPJ': ['tab', '#1D4E9E', 'card', -3], 'UMK PC': ['shield', '#7C2D8E', 'cap', 5], 'HRPZ': ['square', '#C81E4D', 'cross', -4],
   'Wakaf Che Yeh': ['arch', '#B45309', 'gate', 4], 'Tali Air': ['tab', '#2F8F6B', 'fish', -4], 'Bazar Tok Guru': ['scallop', '#8A5A00', 'tent', -5],
 };

@@ -290,6 +290,7 @@ export const EN_GAME: Record<string, string> = {
  "Lampu hiasan siap. Malam kenduri nanti mesti meriah.": "The decorative lights are up. The kenduri night will be lively.",
  "Terima 60 Pitis.": "Received 60 Pitis.",
  "Rempah ratus, tikar dan lampu hiasan, semua orang puas hati. Kenduri ni meriah sebab kamu.": "Spices, mats and decorative lights, everyone is happy. This kenduri is lively because of you.",
+ "Perpustakaan awam Kota Bharu. Bangunan sementara dengan bentuk anggaran. Bahagian dalam dan mini game akan dibuka tidak lama lagi.": "Kota Bharu public library. A temporary building with an approximate shape. The interior and mini game open soon.",
  "Rakan vendor": "Vendor partner",
  "Mini game": "Mini game",
  "Bangunan generik buat sementara. Reka bentuk dan mini game akan menyusul.": "Temporary generic building. The design and mini game are coming.",
