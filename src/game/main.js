@@ -1075,24 +1075,41 @@ const kartAdBays = [[150, -65], [175, -65], [200, -65], [225, -65]]; // along th
 })();
 // HRPZ: Hospital Raja Perempuan Zainab II in central Kota Bharu (east bank, reachable from town). Generic building, no official logo or red cross.
 (function () {
-  const x = -10, z = 15; ex(-26, 6, 3, 29);
-  box(24, 9, 10, '#EEF3F2', x, 4.5, z); box(24.3, 1, 10.3, '#1FA5A0', x, 2.2, z, { cast: false }); box(24.3, 1, 10.3, '#1FA5A0', x, 7.2, z, { cast: false });
-  box(8, 12, 7, '#E4ECEB', x, 6, z - 2); box(8.5, 1, 7.5, '#1FA5A0', x, 12.5, z - 2);
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) if (c !== 2 && c !== 3) box(1.5, 1.4, .1, '#BFE7EE', x - 9.2 + c * 3.7, 3.8 + r * 3.1, z + 5.1, { cast: false });
-  box(10, .6, 5, '#1FA5A0', x, 5.2, z + 7.4); [-4.5, 4.5].forEach(dx => box(.4, 5, .4, '#F4F1E8', x + dx, 2.5, z + 9.6, { cast: false }));
-  const hs = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: signTex('H', '#2F7DD8', '#FFFFFF', 256, 256), transparent: true })); hs.position.set(x, 11.5, z + 3.05); city.add(hs);
-  const hb = new THREE.Mesh(new THREE.PlaneGeometry(20, 3.6), new THREE.MeshBasicMaterial({ map: signTex('HOSPITAL RAJA PEREMPUAN ZAINAB II', '#1F6E5A', '#FFF7E6', 1024, 184), transparent: true }));
-  hb.position.set(x, 13.2, z + 4.8); hb.rotation.x = -.42; city.add(hb);
-  box(.4, 2.8, .4, '#C9C2B6', x - 9, 10.6, z + 4.6, { cast: false }); box(.4, 2.8, .4, '#C9C2B6', x + 9, 10.6, z + 4.6, { cast: false });
+  const x = -10, z = 15; ex(-26, 6, 8, 29);
+  // modelled on photos: white wings with tan pilasters and terracotta eaves, two tan towers with a lace-bordered arch, a big tiled porte-cochere, a yellow emergency block with scalloped awnings
+  const WH = '#F6F4EE', TAN = '#D9A878', TILE = '#A25D44', CAP = '#3F444C', GREYC = '#8E949C';
+  const arc = (w, h, sh) => { const s2 = new THREE.Shape(); s2.moveTo(-w / 2, 0); s2.lineTo(-w / 2, sh); s2.quadraticCurveTo(-w / 2, sh + (h - sh) * .6, 0, h); s2.quadraticCurveTo(w / 2, sh + (h - sh) * .6, w / 2, sh); s2.lineTo(w / 2, 0); s2.lineTo(-w / 2, 0); return s2; };
+  const flat = (shape, color, px, py, pz) => { const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), color); m.position.set(px, py, pz); city.add(m); return m; };
+  const hip = (w, d, h, color, px, py, pz) => { const g = new THREE.ConeGeometry(1, 1, 4, 1); g.rotateY(Math.PI / 4); g.scale(w / 1.4142, h, d / 1.4142); const m = new THREE.Mesh(g, mat(color)); m.position.set(px, py + h / 2, pz); m.castShadow = true; city.add(m); return m; };
+  const zf = z + 4; // main slab front face (z 11..19)
+  box(27, 11.4, 8, WH, x, 5.7, z); box(27.6, .5, 8.6, CAP, x, 11.65, z); box(27.2, .25, 8.3, '#CFCBC0', x, 11.2, z, { cast: false });
+  for (let i = 0; i <= 6; i++) box(.7, 11.2, .5, TAN, x - 13.2 + i * 4.4, 5.6, zf + .1);
+  [3.6, 7.2].forEach(yy => { const e = box(27.6, .22, 1.1, TILE, x, yy, zf + .5, { cast: false }); e.rotation.x = .28; });
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) for (const o of [-.9, .9]) { box(1.0, 1.2, .1, '#2E4350', x - 11 + c * 4.4 + o, 1.9 + r * 3.6 + (r ? .5 : 0), zf + .06, { cast: false }); box(1.15, .08, .12, '#FFFFFF', x - 11 + c * 4.4 + o, 2.55 + r * 3.6 + (r ? .5 : 0), zf + .08, { cast: false }); }
+  // two towers with a tan face, pale lace border and arched recess
+  [-9, 2].forEach((dx, k) => { const tx = x + dx, tz = z + 1.5;
+    box(6.4, 15, 7, WH, tx, 7.5, tz); box(7.6, .7, 8.2, CAP, tx, 15.3, tz); box(6.8, .5, 7.4, '#E7E2D6', tx, 14.7, tz, { cast: false });
+    box(4.8, 11.6, .3, TAN, tx, 7.7, tz + 3.6); const lace = flat(arc(4.2, 9.2, 6.2), new THREE.MeshBasicMaterial({ color: '#F0E4CF' }), tx, 1.4, tz + 3.78); void lace; flat(arc(3.4, 8.6, 5.9), new THREE.MeshBasicMaterial({ color: '#C99857' }), tx, 1.4, tz + 3.8);
+    for (let w = 0; w < 5; w++) box(.8, .8, .1, '#FFFFFF', tx + (k ? -1.7 : 1.7) * 0 + 0, 3.2 + w * 1.7, tz + 3.84, { cast: false }); });
+  // name board on the link block between the towers
+  const hb = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.43), new THREE.MeshBasicMaterial({ map: signTex('HOSPITAL RAJA PEREMPUAN ZAINAB II', '#1F6E5A', '#FFF7E6', 1024, 184), transparent: true })); hb.position.set(x - 3.5, 9.2, zf + 1.25); city.add(hb);
+  // porte-cochere: big terracotta hip roof on grey columns, steps
+  { const px = x - 4.5, pz = z + 9.6; hip(13, 9, 3.2, TILE, px, 4.6, pz); box(13.4, .45, 9.4, '#C9C2B6', px, 4.4, pz, { cast: false });
+    for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) box(.8, 4.4, .8, GREYC, px + sd * 5.8, 2.2, pz + 3.4 - i * 3.4 + (i === 1 ? 0 : 0));
+    for (let i = 0; i < 4; i++) box(8, .22, .7, '#B9B5AC', px, .12 + i * .2, pz + 4.2 - i * .6); }
+  // emergency block: yellow wall, scalloped awnings, red board
+  { const ex0 = x + 7.2, ez = z + 8.3; box(8.6, 2.4, 5, '#E7B94A', ex0, 1.4, ez); box(8.2, 2.2, 4.6, '#2E4350', ex0, 3.6, ez - .2);
+    for (let k = -1; k <= 1; k++) { const v = new THREE.Mesh(new THREE.ExtrudeGeometry(arc(2.6, 1.9, 0.05), { depth: 4.4, bevelEnabled: false }), mat('#B4B9BF')); v.position.set(ex0 + k * 2.8, 4.6, ez - 2.2); v.castShadow = true; city.add(v); }
+    sign('KECEMASAN', '#E0473B', '#FFFFFF', ex0, 3.0, ez + 2.6, 6); }
   // ambulance at the bay
-  box(4.4, 2.2, 2.1, '#FFFFFF', x + 9, 1.4, z + 8); box(4.5, .5, 2.15, '#E03E36', x + 9, 1.3, z + 8, { cast: false }); box(1.6, 1.2, 2.1, '#BFE7EE', x + 10.6, 1.9, z + 8, { cast: false }); box(.8, .3, .8, '#2F7DD8', x + 8, 2.7, z + 8, { cast: false });
-  addCol(x, z, 24, 10); addCol(x + 9, z + 8, 4.6, 2.4);
+  box(4.4, 2.2, 2.1, '#FFFFFF', x + 4, 1.4, z + 13.8); box(4.5, .5, 2.15, '#E03E36', x + 4, 1.3, z + 13.8, { cast: false }); box(1.6, 1.2, 2.1, '#BFE7EE', x + 5.6, 1.9, z + 13.8, { cast: false }); box(.8, .3, .8, '#2F7DD8', x + 3, 2.7, z + 13.8, { cast: false });
+  addCol(x, z, 27, 8); addCol(x - 7.5, z + 1.5, 15, 7); addCol(x + 7.2, z + 8.3, 8.6, 5); addCol(x + 4, z + 13.8, 4.6, 2.4);
   poi({ name: 'HRPZ', kind: 'l', pos: new THREE.Vector3(x, 17, z), r: 15, stamp: 'HRPZ', sub: 'Hospital Raja Perempuan Zainab II', game: 'talk', mg: 'Bantu pelawat hospital',
     desc: 'Hospital besar di Kota Bharu. Ada pelawat yang perlukan bantuan sebelum masuk wad.',
     talk: { mini: 'hrpz', key: 'hrpz', who: 'Mak Nab, pelawat', steps: [
       { say: 'Anak makcik ada di wad. Makcik nak tanya, nak pergi ke mana dulu ni?', opts: ['Pergi ke kaunter pertanyaan di pintu masuk, tanya wad dan waktu melawat', 'Terus masuk mana-mana wad', 'Tanya doktor yang tengah sibuk di bilik bedah'], bad: 'Eh, bahaya begitu. Fikir cara yang lebih betul.' },
       { say: 'Bila dah jumpa anak, apa yang makcik patut jaga?', opts: ['Bercakap perlahan, cuci tangan dan ikut arahan jururawat', 'Bawa ramai orang sekali gus', 'Ambil gambar pesakit lain'], bad: 'Jangan begitu. Hospital kena tenang dan jaga privasi.' }],
-      done: 'Terima kasih, nak. Ambil kot putih ni, Mak Nab pinjamkan untuk jadi sukarelawan sehari.' }, at: [x, z + 11] });
+      done: 'Terima kasih, nak. Ambil kot putih ni, Mak Nab pinjamkan untuk jadi sukarelawan sehari.' }, at: [x - 4.5, z + 15] });
 })();
 // Wakaf Che Yeh: night market with its iconic gerbang. Real Malaysia time: open 6 pm to 12 midnight,
 // with a short azan break 7 to 7.30 pm. Lights and stamp follow the opening hours.
