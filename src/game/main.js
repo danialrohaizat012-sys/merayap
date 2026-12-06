@@ -1673,13 +1673,13 @@ function driveTalker(P, dt) {
   head.rotation.x += P.nod * tv + Math.sin(t * .8) * .02; head.rotation.y += P.lookS; head.rotation.z += P.tilt * tv;
   if (tv > .01) body.position.y = P.bodyY + P.nod * .06 * tv;
   body.rotation.x += .05 * tv; body.rotation.y += Math.sin(t * 1.3) * .09 * tv; body.rotation.z += Math.sin(t * 1.9) * .03 * tv;
-  const auto = !IS.gest || IS.gest === 'auto'; if (auto) { P.gT -= dt; if (P.gT <= 0) { P.gT = 1.3 + Math.random() * 1.6; P.g = IS.talk ? ['open', 'talk', 'beat', 'talk', 'point'][Math.floor(Math.random() * 5)] : 'rest'; } }
+  const auto = !IS.gest || IS.gest === 'auto'; if (auto) { P.gT -= dt; if (P.gT <= 0) { P.gT = 1.3 + Math.random() * 1.6; P.g = IS.talk ? ['talk', 'rest', 'talk', 'beat'][Math.floor(Math.random() * 4)] : 'rest'; } }
   const gest = auto ? P.g : IS.gest, sw = Math.sin(t * 5.5), tg = { r: .04, l: .04, rx: 0, lx: 0 };
   if (gest === 'wave') { tg.r = 1.9 + sw * .25; tg.rx = -.1; }
   else if (gest === 'open') { tg.r = .22 + sw * .04 * tv; tg.l = .22 - sw * .04 * tv; tg.rx = -.3; tg.lx = -.3; }
   else if (gest === 'point') { tg.rx = -.9 + sw * .04 * tv; tg.r = .08; tg.lx = -.12; }
-  else if (gest === 'beat') { tg.rx = -.25 - P.nod * 1.6; tg.lx = -.2 - P.nod; tg.r = .1; tg.l = .1; }
-  else if (gest === 'talk') { tg.rx = -.2 + sw * .1 * tv; tg.lx = -.2 - sw * .1 * tv; tg.r = .06; tg.l = .06; }
+  else if (gest === 'beat') { tg.rx = -.12 - P.nod * .6; tg.lx = -.1 - P.nod * .4; tg.r = .1; tg.l = .1; }
+  else if (gest === 'talk') { tg.rx = -.1 + sw * .04 * tv; tg.lx = -.1 - sw * .04 * tv; tg.r = .06; tg.l = .06; }
   for (const key of ['r', 'l', 'rx', 'lx']) P.ga[key] += (tg[key] - P.ga[key]) * Math.min(1, dt * 8);
   aR.rotation.z += P.ga.r; aL.rotation.z -= P.ga.l; aR.rotation.x += P.ga.rx; aL.rotation.x += P.ga.lx;
 }
@@ -1714,7 +1714,7 @@ function runIntro(done, lines = INTRO, flag = 'introSeen', opts = {}) {
   const img = $('introImg'); if (!inCity) { if (introImg) img.src = introImg; else snapLook(null, true, 560).then(u => { if (u) { introImg = u; img.src = u; } }); introStageStart(); }
   const finish = () => { if (ended) return; ended = true; if (!inCity) introStageStop(); IS.talk = false; $('intro').hidden = true; $('intro').classList.remove('city'); S.flags[flag] = true; save(); done(); };
   const say = () => {
-    const t = $('introText'); busy = true; img.classList.add('talk'); IS.talk = true; IS.gest = i === 0 || i === lines.length - 1 ? 'wave' : i === 2 ? 'point' : 'auto';
+    const t = $('introText'); busy = true; img.classList.add('talk'); IS.talk = true; IS.gest = 'auto';
     typeInto(t, lines[i], 52, () => { busy = false; img.classList.remove('talk'); IS.talk = false; });
   };
   $('introBox').onclick = () => { sfx.unlock(); const t = $('introText'); if (busy) { t._fin && t._fin(); return; } i++; if (i >= lines.length) finish(); else say(); };
