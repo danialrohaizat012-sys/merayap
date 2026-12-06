@@ -1,4 +1,4 @@
-import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, Shape, Vector3 } from 'three';
+import { BoxGeometry, CanvasTexture, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Shape, SRGBColorSpace, Vector3 } from 'three';
 
 // Malaysian national-car look-alikes (hatchback, sedan, compact SUV) built from side-profile extrusions. Generic shapes, no badges or logos. Front of the car is +x, length 4.4.
 const PROFILES = {
@@ -24,6 +24,48 @@ export function nationalCar(type = 'myvi', color) {
   for (const sd of [-1, 1]) add(new BoxGeometry(.22, .14, .12), P.body ? m(col) : dark, .55, 1.15, sd * (P.w / 2 + .08)); // door mirrors
   if (type === 'x50') add(new BoxGeometry(3.6, .06, .14), plastic, -.1, 1.99, 0); // roof rails
   g.userData.shades = SHADES[type];
+  return g;
+}
+
+// Ambulance (van type): white box body, orange-red stripe, blue/red light bar that flashes (g.userData.lights(t) updates it). Front is +x, length 5.6. No Red Cross/Crescent emblem, only a generic green medical plus and the word AMBULANS.
+let ambTex = null;
+function ambSideTex() {
+  if (ambTex) return ambTex;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
+  x.clearRect(0, 0, 512, 128); x.fillStyle = '#1F8A4C'; x.fillRect(22, 40, 48, 16); x.fillRect(38, 24, 16, 48);
+  x.fillStyle = '#C62828'; x.font = '800 66px "Baloo 2", Arial, sans-serif'; x.textBaseline = 'middle'; x.fillText('AMBULANS', 92, 52);
+  ambTex = new CanvasTexture(c); ambTex.colorSpace = SRGBColorSpace; ambTex.anisotropy = 4; return ambTex;
+}
+export function buildAmbulance() {
+  const g = new Group(), W = 2.1;
+  const m = (c, o = {}) => new MeshStandardMaterial({ color: c, roughness: o.r ?? .55, metalness: o.m ?? .08, flatShading: true });
+  const body = [[-2.8, .45], [2.8, .45], [2.8, 1.12], [2.2, 1.3], [1.6, 1.44], [1.05, 2.3], [.78, 2.42], [.7, 2.78], [-2.72, 2.78], [-2.8, 2.6]];
+  const ext = (pts, depth, mt) => { const sh = new Shape(); pts.forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y)); sh.closePath(); const me = new Mesh(new ExtrudeGeometry(sh, { depth, bevelEnabled: false }), mt); me.position.z = -depth / 2; me.castShadow = true; g.add(me); return me; };
+  ext(body, W, m('#F7F7F4'));
+  ext([[1.55, 1.48], [1.04, 2.26], [.82, 2.36], [.82, 1.48]], W + .04, m('#2F4A5C', { r: .15, m: .3 })); // cab glass
+  const add = (geo, mt, x, y, z) => { const me = new Mesh(geo, mt); me.position.set(x, y, z); g.add(me); return me; };
+  const dark = m('#1B1D22'), stripe = m('#E4572E'), plastic = m('#2A2D33');
+  for (const sd of [-1, 1]) {
+    add(new BoxGeometry(5.6, .26, .06), stripe, 0, 1.15, sd * (W / 2 + .02)); add(new BoxGeometry(5.6, .1, .06), m('#1F8A4C'), 0, .95, sd * (W / 2 + .02)); // stripes
+    const lab = add(new PlaneGeometry(2.7, .68), new MeshBasicMaterial({ map: ambSideTex(), transparent: true }), -1.2, 1.95, sd * (W / 2 + .035)); lab.rotation.y = sd > 0 ? 0 : Math.PI;
+    add(new BoxGeometry(.9, .72, .05), m('#2F4A5C', { r: .15, m: .3 }), 1.05, 1.9, sd * (W / 2 + .02)); // cab side window
+    add(new BoxGeometry(.2, .14, .12), m('#F7F7F4'), 1.2, 1.78, sd * (W / 2 + .1)); // mirror
+    add(new BoxGeometry(.1, .2, .4), m('#FFF8DC', { r: .2 }), 2.8, .98, sd * (W / 2 - .3)); // headlamp
+    add(new BoxGeometry(.1, .2, .3), m('#D4222A', { r: .3 }), -2.8, 1.0, sd * (W / 2 - .2)); // tail lamp
+  }
+  add(new BoxGeometry(.06, 1.9, .03), m('#D9DDE0'), -2.82, 1.7, 0); add(new BoxGeometry(.04, 1.6, 1.9), m('#EDEFF0'), -2.8, 1.65, 0); // rear doors
+  add(new BoxGeometry(.12, .3, W * .7), plastic, 2.8, .78, 0); // grille
+  add(new BoxGeometry(5.7, .2, W + .08), dark, 0, .5, 0); // bumper band
+  const wh = new CylinderGeometry(.4, .4, .28, 14), hub = new CylinderGeometry(.22, .22, .3, 8);
+  for (const ax of [1.75, -1.7]) for (const sd of [-1, 1]) { const w = add(wh, dark, ax, .4, sd * (W / 2 - .06)); w.rotation.x = Math.PI / 2; const h = add(hub, m('#B8BDC4', { m: .5 }), ax, .4, sd * (W / 2 - .06)); h.rotation.x = Math.PI / 2; }
+  // roof light bar: red + blue lamps, plus small grille lamps. Lights are unlit materials so they glow at night.
+  const bar = add(new BoxGeometry(.5, .12, 1.7), dark, .5, 2.85, 0);
+  const lamps = [];
+  for (const [sd, col] of [[-1, '#2F6BFF'], [1, '#FF2B2B']]) { const l = add(new BoxGeometry(.42, .2, .78), new MeshBasicMaterial({ color: col }), .5, 2.98, sd * .42); lamps.push({ l, col }); }
+  const front = [-1, 1].map(sd => { const l = add(new BoxGeometry(.06, .12, .3), new MeshBasicMaterial({ color: '#2F6BFF' }), 2.82, 1.3, sd * .5); return l; });
+  void bar;
+  g.userData.lights = t => { const ph = Math.floor(t * 6) % 2; lamps.forEach((o, i) => o.l.material.color.set((i === ph) ? o.col : '#2A2F3A')); front.forEach((l, i) => l.material.color.set(i === ph ? '#FF2B2B' : '#2F6BFF')); };
+  g.userData.lights(0);
   return g;
 }
 const MIX = ['myvi', 'saga', 'x50', 'axia', 'myvi', 'saga', 'x50', 'myvi', 'axia', 'saga'];

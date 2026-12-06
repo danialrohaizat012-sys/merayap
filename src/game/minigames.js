@@ -350,12 +350,12 @@ GAMES.umk = {
       if (Math.random() < .55) { bad = (Math.random() * act) | 0; if (bad === 0) { const w = (Math.random() * 3) | 0; d.nm[w] = typo(nm); } else if (bad === 1) d.ses = pick(['2025/2026', '2024/2025', '2026/2026']); else if (bad === 2) d.pay = pick(['BAKI RM 150', 'BELUM BAYAR', 'BAKI RM 40']); else d.ic[1] = swap(k); }
       return { d, bad, face: pick(['🧑‍🎓', '👩‍🎓', '🧕', '👨‍🎓', '👩🏻‍🎓']) };
     };
-    let i = 0, lives = 3, ok = 0, mistakes = 0, dead = false, locked = false, pat = 0, patMax = 14, cur = null;
+    let i = 0, lives = 3, ok = 0, mistakes = 0, dead = false, locked = false, pat = 0, patMax = 30, cur = null;
     const root = document.createElement('div'); root.className = 'um'; stage.append(root);
     root.innerHTML = '<div class="um-rules"></div><div class="um-st"></div><div class="um-bar"><i></i></div><div class="um-docs"></div><div class="um-btns"><button class="btn um-no">✖ TOLAK</button><button class="btn um-yes">✔ LULUS</button></div><div class="um-fb"></div>';
     const $r = root.querySelector('.um-rules'), $s = root.querySelector('.um-st'), $d = root.querySelector('.um-docs'), $f = root.querySelector('.um-fb');
     const paintRules = () => { const n = ruleAt(i); $r.innerHTML = '<span>PERATURAN HARI INI</span>' + RULES.slice(0, n).map((t, k) => `<p class="${k === n - 1 && n > ruleAt(Math.max(0, i - 1)) ? 'new' : ''}">${k + 1}. ${t}</p>`).join(''); };
-    const next = () => { if (i >= N) { dead = true; win(mistakes === 0 ? 40 : 0); return; } cur = mkStudent(i); locked = false; patMax = Math.max(7, 14 - i); pat = patMax; paintRules(); $f.textContent = ''; const d = cur.d;
+    const next = () => { if (i >= N) { dead = true; win(mistakes === 0 ? 40 : 0); return; } cur = mkStudent(i); locked = false; patMax = Math.max(18, 30 - i * 1.5); pat = patMax; paintRules(); $f.textContent = ''; const d = cur.d;
       $s.innerHTML = `<span class="face">${cur.face}</span> Pelajar ${i + 1} / ${N}`;
       $d.innerHTML = `<div class="doc"><b>KAD PENGENALAN</b><small>Nama</small><p>${d.nm[0]}</p><small>No. KP</small><p>${d.ic[0]}</p></div><div class="doc"><b>SURAT TAWARAN</b><small>Nama</small><p>${d.nm[1]}</p><small>Kursus</small><p>${d.crs}</p><small>Sesi</small><p>${d.ses}</p></div><div class="doc"><b>RESIT YURAN</b><small>Nama</small><p>${d.nm[2]}</p><small>No. KP</small><p>${d.ic[1]}</p><small>Status</small><p>${d.pay}</p></div>`; };
     const decide = approve => { if (dead || locked) return; locked = true; const should = cur.bad === null, right = approve === should; if (right) { ok++; buzz(24); $f.textContent = '✔ Betul'; $f.className = 'um-fb good'; } else { mistakes++; lives--; buzz([60, 40, 60]); $f.textContent = should ? '✖ Dokumen sah, patut LULUS' : '✖ Ada kesilapan: ' + RULES[cur.bad]; $f.className = 'um-fb bad'; }

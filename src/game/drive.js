@@ -8,6 +8,8 @@ export const CARS = {
   saga: { n: 'Sedan Keluarga', note: 'Laju di jalan lurus, stereng lebih berat.', price: 1100, max: 33, acc: 17, turn: 1.85, colors: ['#F5F5F2', '#A8ADB4', '#1E2530', '#C8262C'] },
   x50: { n: 'SUV Kompak', note: 'Paling laju dan paling gah. Tinggi, nampak jauh.', price: 1800, max: 37, acc: 19, turn: 1.7, colors: ['#2D5FA8', '#F5F5F2', '#1E2530', '#C8262C', '#7A8791'] },
 };
+// Not for sale: the HRPZ rescue ambulance (heavier, a little slower than a hatchback, steadier)
+CARS.ambulance = { n: 'Ambulans', note: '', price: 0, max: 30, acc: 14, turn: 1.9, colors: ['#F7F7F4'] };
 export const CAR_ORDER = ['axia', 'myvi', 'saga', 'x50'];
 export const TRADE_IN = .5; // old car returns half its price in Pitis when you swap
 

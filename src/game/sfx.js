@@ -36,7 +36,20 @@ const engine = {
   set(sp, thr) { if (!eng || !ctx) return; const t = ctx.currentTime, hz = 38 + sp * 78 + thr * 6; eng.o1.frequency.setTargetAtTime(hz, t, .08); eng.o2.frequency.setTargetAtTime(hz * 1.005 * .5, t, .08); eng.f.frequency.setTargetAtTime(420 + sp * 900 + thr * 250, t, .1); eng.g.gain.setTargetAtTime(.05 + sp * .05 + thr * .02, t, .1); },
   stop() { if (!eng) return; const e = eng; eng = null; try { e.g.gain.setTargetAtTime(0, ctx.currentTime, .08); setTimeout(() => { try { e.o1.stop(); e.o2.stop(); } catch (er) {} }, 400); } catch (er) {} },
 };
+
+// Ambulance siren: a slow two-tone wail (rising and falling saw) through a bandpass, plus a quieter octave. Start/stop like the engine; level 0..1 follows distance if needed.
+const siren = {
+  s: null,
+  start() { const c = ac(); if (!c || this.s) return; const o = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    o.type = 'sawtooth'; o2.type = 'square'; f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = .9; g.gain.value = 0;
+    lfo.type = 'triangle'; lfo.frequency.value = .62; lg.gain.value = 330; // sweep +-330 Hz around 900 Hz, about one wail every 1.6 s
+    o.frequency.value = 900; o2.frequency.value = 450; lfo.connect(lg); lg.connect(o.frequency); const lg2 = c.createGain(); lg2.gain.value = 165; lfo.connect(lg2); lg2.connect(o2.frequency);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(out); o.start(); o2.start(); lfo.start(); g.gain.setTargetAtTime(.055, c.currentTime, .15); this.s = { o, o2, lfo, g }; },
+  stop() { const e = this.s; if (!e) return; this.s = null; try { e.g.gain.setTargetAtTime(0, ctx.currentTime, .1); setTimeout(() => { try { e.o.stop(); e.o2.stop(); e.lfo.stop(); } catch (er) {} }, 500); } catch (er) {} },
+  level(k) { if (this.s && ctx) this.s.g.gain.setTargetAtTime(.055 * k, ctx.currentTime, .1); },
+};
 export const sfx = {
+  siren,
   engine,
   _skidT: 0,
   skid(k = 1) { if (!ac()) return; const t = now(); if (t - this._skidT < .16) return; this._skidT = t; noise(t, .22, .05 * k, { type: 'bandpass', f0: 2300, f1: 1700, q: 5, a: .03, rel: .12 }); },

@@ -3,7 +3,7 @@ import { buildKbMall } from './kbMallModel.js';
 import { showMall } from './mall.js';
 import { flowingWater, dressBoats, positionBoat } from './river.js';
 import { openPlates, setCarPlate } from './plates.js';
-import { setupTraffic, loadSedans, nationalCar, roundaboutRoute, LANES } from './traffic.js';
+import { setupTraffic, loadSedans, nationalCar, roundaboutRoute, LANES, buildAmbulance } from './traffic.js';
 // Heavy, rarely-needed modules load on demand so the first screen stays light on cheap phones.
 const lazy = (load, name) => (...a) => load().then(m => m[name](...a)).catch(e => { console.warn('lazy load failed', e); try { toast('Tak dapat muat permainan. Semak sambungan internet, kemudian cuba lagi.'); } catch (_) {} mode = 'city'; return { win: false }; });
 const openPenalties = lazy(() => import('./penalties.js'), 'openPenalties');
@@ -1304,6 +1304,7 @@ const kartAdBays = [[150, -65], [175, -65], [200, -65], [225, -65]]; // along th
       { say: 'Oh, aku risau lambat. Apa yang patut aku bawa?', opts: ['Kad pengenalan, surat tawaran dan alat tulis', 'Main game je cukup', 'Tak payah bawa apa-apa'], bad: 'Hmm, takut kena tolak nanti. Fikir lagi.' }],
       done: 'Terima kasih banyak! Ambil topi graduasi ni, simpan dulu sampai kau graduat betul-betul, hehe.' }, at: [x, -51.2] });
 })();
+const AMB = { model: null, col: null, bay: null, run: null }; // ambulance rescue mission state (see rescue code near the car code)
 // HRPZ: Hospital Raja Perempuan Zainab II in central Kota Bharu (east bank, reachable from town). Generic building, no official logo or red cross.
 (function () {
   const x = -10, z = 15; ex(-26, 6, 8, 29);
@@ -1333,14 +1334,13 @@ const kartAdBays = [[150, -65], [175, -65], [200, -65], [225, -65]]; // along th
     for (let k = -1; k <= 1; k++) { const v = new THREE.Mesh(new THREE.ExtrudeGeometry(arc(2.6, 1.9, 0.05), { depth: 4.4, bevelEnabled: false }), mat('#B4B9BF')); v.position.set(ex0 + k * 2.8, 4.6, ez - 2.2); v.castShadow = true; city.add(v); }
     sign('KECEMASAN', '#E0473B', '#FFFFFF', ex0, 3.0, ez + 2.6, 6); }
   // ambulance at the bay
-  box(4.4, 2.2, 2.1, '#FFFFFF', x + 4, 1.4, z + 13.8); box(4.5, .5, 2.15, '#E03E36', x + 4, 1.3, z + 13.8, { cast: false }); box(1.6, 1.2, 2.1, '#BFE7EE', x + 5.6, 1.9, z + 13.8, { cast: false }); box(.8, .3, .8, '#2F7DD8', x + 3, 2.7, z + 13.8, { cast: false });
-  addCol(x, z, 27, 8); addCol(x - 7.5, z + 1.5, 15, 7); addCol(x + 7.2, z + 8.3, 8.6, 5); addCol(x + 4, z + 13.8, 4.6, 2.4);
-  poi({ name: 'HRPZ', kind: 'l', pos: new THREE.Vector3(x, 17, z), r: 15, stamp: 'HRPZ', sub: 'Hospital Raja Perempuan Zainab II', game: 'talk', mg: 'Bantu pelawat hospital',
-    desc: 'Hospital besar di Kota Bharu. Ada pelawat yang perlukan bantuan sebelum masuk wad.',
-    talk: { mini: 'hrpz', key: 'hrpz', who: 'Mak Nab, pelawat', steps: [
-      { say: 'Anak makcik ada di wad. Makcik nak tanya, nak pergi ke mana dulu ni?', opts: ['Pergi ke kaunter pertanyaan di pintu masuk, tanya wad dan waktu melawat', 'Terus masuk mana-mana wad', 'Tanya doktor yang tengah sibuk di bilik bedah'], bad: 'Eh, bahaya begitu. Fikir cara yang lebih betul.' },
-      { say: 'Bila dah jumpa anak, apa yang makcik patut jaga?', opts: ['Bercakap perlahan, cuci tangan dan ikut arahan jururawat', 'Bawa ramai orang sekali gus', 'Ambil gambar pesakit lain'], bad: 'Jangan begitu. Hospital kena tenang dan jaga privasi.' }],
-      done: 'Terima kasih, nak. Ambil kot putih ni, Mak Nab pinjamkan untuk jadi sukarelawan sehari.' }, at: [x - 4.5, z + 15] });
+  AMB.model = buildAmbulance(); AMB.model.position.set(x + 4, 0, z + 13.8); city.add(AMB.model); // the real, drivable ambulance for the HRPZ rescue mission
+  addCol(x, z, 27, 8); addCol(x - 7.5, z + 1.5, 15, 7); addCol(x + 7.2, z + 8.3, 8.6, 5); AMB.col = [x + 4 - 3.1, x + 4 + 3.1, z + 13.8 - 1.5, z + 13.8 + 1.5]; colliders.push(AMB.col);
+  poi({ name: 'HRPZ', kind: 'l', pos: new THREE.Vector3(x, 17, z), r: 15, stamp: 'HRPZ', sub: 'Hospital Raja Perempuan Zainab II', game: 'talk', mg: 'Misi ambulans',
+    desc: 'Hospital besar di Kota Bharu. Ada pesakit cedera di jalan. Pandu ambulans dan bawa dia ke hospital.',
+    talk: { amb: true, key: 'hrpz', who: 'Mak Nab, pelawat', steps: [
+      { say: 'Tolong, nak! Ada pesakit cedera di tepi jalan, tak ada siapa yang boleh bawa dia. Ambulans dah sedia di tepi hospital. Pandu ke tempat dia, angkut, dan bawa balik ke sini secepat mungkin. Pasang siren, orang akan beri laluan.' }],
+      done: 'Terima kasih, nak. Pesakit tu selamat sebab kau sampai cepat. Ambil kot putih ni, Mak Nab pinjamkan untuk jadi sukarelawan sehari.' }, at: [x - 4.5, z + 15] });
 })();
 // Wakaf Che Yeh: night market with its iconic gerbang. Real Malaysia time: open 6 pm to 12 midnight,
 // with a short azan break 7 to 7.30 pm. Lights and stamp follow the opening hours.
@@ -1953,7 +1953,7 @@ const MISSIONS = [
   { k: 'Main quest 3', t: 'Kenduri: hidupkan Bazar Tok Guru (dapat Beg Merayap)', target: 'Bazar Tok Guru', reward: { bag: true, item: 'Kain pelikat Bazar', kupang: 150 } },
   { k: 'Main quest 4', t: 'Kenduri: ambil lesen di JPJ untuk bawa van', target: 'JPJ Kota Bharu', done: () => S.licence, reward: { item: 'Lencana Lesen', kupang: 150 } },
   { k: 'Main quest 5', t: 'Kenduri: ajak sukarelawan di UMK Pengkalan Chepa', target: 'UMK Pengkalan Chepa', done: () => S.flags.umk, reward: { item: 'Topi graduasi', kupang: 150 } },
-  { k: 'Main quest 6', t: 'Kenduri: bantu pelawat di HRPZ', target: 'HRPZ', done: () => S.flags.hrpz, reward: { item: 'Kot sukarelawan', kupang: 150 } },
+  { k: 'Main quest 6', t: 'Misi ambulans di HRPZ', target: 'HRPZ', done: () => S.flags.hrpz, reward: { item: 'Kot sukarelawan', kupang: 150 } },
   { k: 'Main quest 7', t: 'Kenduri Besar di Wakaf Che Yeh (malam sahaja, buka 6 petang)', target: 'Wakaf Che Yeh', reward: { item: 'Baju Melayu Kenduri', kupang: 300 } },
   { k: 'Bebas', t: 'Merayap bebas dan kumpul cop. Jambatan ke Tumpat masih rosak, cerita bersambung nanti', target: null },
 ];
@@ -3189,7 +3189,7 @@ function enterCar() {
 }
 function beginDrive(sp) {
   $('app').classList.add('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false; padSync();
-  drv = { T: sp.T, model: sp.model, test: !!sp.test, x: sp.x, z: sp.z, a: sp.a, v: 0, thr: 0 };
+  drv = { T: sp.T, model: sp.model, test: !!sp.test, amb: !!sp.amb, x: sp.x, z: sp.z, a: sp.a, v: 0, thr: 0 };
   player.visible = false; playerRing.visible = false; yawTween = null; $('coach').hidden = true;
   let fp = true; try { fp = localStorage.getItem('mk_carview') !== 'tp'; } catch (e) {} setCarView(fp);
   sfx.engine.start(); sfx.click();
@@ -3208,6 +3208,67 @@ function leaveCar() {
   let spot = null; for (const [f, sd] of [[0, -2.8], [0, 2.8], [-3.6, 0], [3.6, 0], [0, -4.4], [0, 4.4]]) { const x = d.x + c * f - sn * sd, z = d.z + sn * f + c * sd; if (!blockedFootprint(x, z, 1, 1)) { spot = [x, z]; break; } }
   player.position.set(spot ? spot[0] : d.x, 0, spot ? spot[1] : d.z); player.rotation.y = Math.atan2(-(-sn), -c) || 0;
   cityYaw = Math.atan2(-c, -sn); cityCam.position.set(d.x, 30, d.z + 24); sfx.click();
+}
+
+// ---- HRPZ ambulance rescue: drive the ambulance to an injured person, pick them up, bring them back to the hospital bay ----
+const RESCUE_TIME = 240, RESCUE_SPOTS = [[-40, 6], [18, -26], [30, 52], [74, 14], [64, 88], [-12, 96], [96, -18]]; // roadside candidates in old-layout coordinates, mapped at run time
+function rescueBay() { if (!AMB.bay) { const q = AMB.model.position; AMB.bay = { x: q.x, z: q.z, a: 0 }; } return AMB.bay; }
+function rescuePickSpot(bay) {
+  const c = RESCUE_SPOTS.map(([x, z]) => { const m = w2(x, z); return { x: m[0], z: m[1] }; }).filter(q => Math.hypot(q.x - bay.x, q.z - bay.z) > 50);
+  for (let tries = 0; tries < 20 && c.length; tries++) {
+    const q = c.splice((Math.random() * c.length) | 0, 1)[0];
+    for (const [ox, oz] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [5, 5], [-5, -5], [5, -5], [-5, 5]]) { if (!blockedFootprint(q.x + ox, q.z + oz, 1.6, 1.6)) return { x: q.x + ox, z: q.z + oz }; }
+  }
+  return { x: bay.x + 60, z: bay.z };
+}
+function rescueMark(color) {
+  const g = new THREE.Group(), beam = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 26, 20, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide }));
+  beam.position.y = 13; const ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.9, 28), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .15;
+  g.add(beam, ring); g.userData.ring = ring; g.userData.beam = beam; return g;
+}
+function rescueStart(poi, done) {
+  if (drv || AMB.run || !AMB.model) return;
+  closeSheet(); $('coach').hidden = true;
+  const bay = rescueBay(), spot = rescuePickSpot(bay), model = AMB.model;
+  const i = colliders.indexOf(AMB.col); if (i >= 0) colliders.splice(i, 1);
+  model.position.set(bay.x, bridgeHeight(bay.x, bay.z), bay.z); model.rotation.set(0, 0, 0);
+  // the patient lies at the roadside; the model is dressed in the same way as the beach anglers
+  const pivot = new THREE.Group(), body = new THREE.Group(); pivot.add(body); pivot.position.set(spot.x, bridgeHeight(spot.x, spot.z) + .28, spot.z); pivot.rotation.y = Math.random() * 6; body.rotation.x = Math.PI / 2 * .96; body.position.y = .1; city.add(pivot);
+  { const cv = CB.defaultVariant('kk', 'l'); dressModel(body, anglerLook(cv, 'none', 3)).then(() => { if (body.userData.rig) body.userData.rig.play('Idle', .2); }); }
+  const mark = rescueMark('#FFC93C'); mark.position.set(spot.x, bridgeHeight(spot.x, spot.z), spot.z); city.add(mark);
+  AMB.run = { poi, done, stage: 'go', left: RESCUE_TIME, spot, bay, pivot, mark, done0: false, hudT: 0, t: 0 };
+  $('app').classList.add('amb'); $('ambHud').hidden = false;
+  beginDrive({ T: CARS.ambulance, model, x: bay.x, z: bay.z, a: 0, amb: true });
+  setCarView(false); sfx.siren.start();
+  toast('Ikut anak panah ke pesakit. Berhenti dekat dia untuk angkut. Siren dah dipasang.', 5);
+}
+function rescueEnd(ok, why) {
+  const r = AMB.run; if (!r) return; AMB.run = null;
+  const d = stopDriving(); sfx.siren.stop();
+  $('app').classList.remove('amb'); $('ambHud').hidden = true;
+  city.remove(r.pivot); city.remove(r.mark);
+  const model = AMB.model, bay = r.bay, c = Math.cos(d.a), sn = Math.sin(d.a);
+  let spot = null; for (const [f, sd] of [[0, -3.4], [0, 3.4], [-4, 0], [4, 0], [0, -5], [0, 5]]) { const x = d.x + c * f - sn * sd, z = d.z + sn * f + c * sd; if (!blockedFootprint(x, z, 1, 1)) { spot = [x, z]; break; } }
+  model.position.set(bay.x, bridgeHeight(bay.x, bay.z), bay.z); model.rotation.set(0, 0, 0); AMB.col && colliders.push(AMB.col);
+  player.position.set(spot ? spot[0] : d.x, 0, spot ? spot[1] : d.z); player.rotation.y = Math.atan2(sn, c) || 0; cityYaw = Math.atan2(-c, -sn); cityCam.position.set(d.x, 30, d.z + 24);
+  if (ok) { sfx.fish(); r.done(Math.max(0, Math.round(r.left / RESCUE_TIME * 40))); } else { toast(T_(why), 4); }
+}
+function rescueTick(dt) {
+  const r = AMB.run, d = drv; if (!r || !d) return;
+  r.t += dt; r.left -= dt; AMB.model.userData.lights(r.t);
+  const tgt = r.stage === 'go' ? r.spot : r.bay, dist = Math.hypot(tgt.x - d.x, tgt.z - d.z);
+  r.mark.userData.ring.scale.setScalar(1 + .12 * Math.sin(r.t * 4)); r.mark.userData.beam.material.opacity = .18 + .08 * Math.sin(r.t * 4);
+  if (r.stage === 'go') r.mark.position.set(r.spot.x, 0, r.spot.z);
+  if (dist < 8 && Math.abs(d.v) < 10) {
+    if (r.stage === 'go') { r.stage = 'back'; r.pivot.visible = false; r.mark.userData.ring.material.color.set('#4ADE80'); r.mark.userData.beam.material.color.set('#4ADE80'); r.mark.position.set(r.bay.x, bridgeHeight(r.bay.x, r.bay.z), r.bay.z); sfx.card(); toast('Pesakit dah naik! Bawa balik ke hospital cepat.', 4); }
+    else return rescueEnd(true);
+  }
+  if (r.left <= 0) return rescueEnd(false, 'Masa tamat. Pesakit dihantar oleh pasukan lain. Cuba lagi!');
+  if ((r.hudT -= dt) <= 0) {
+    r.hudT = .15; const rel = Math.atan2(tgt.z - d.z, tgt.x - d.x) - d.a, s2 = Math.max(0, Math.ceil(r.left));
+    $('ambT').innerHTML = `<span style="display:inline-block;transform:rotate(${rel}rad)">&#10148;</span> ` + T_(r.stage === 'go' ? 'Ambil pesakit' : 'Bawa ke hospital') + ' · ' + Math.round(dist) + ' m';
+    $('ambTime').textContent = Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0');
+  }
 }
 // ---- driving pads (wheel left, pedals right) and tyre marks ----
 const DP = { steer: 0, gas: false, brk: false, drift: false };
@@ -3239,10 +3300,11 @@ function driveFrame(dt) {
   thr = Math.max(-1, Math.min(1, Math.abs(thr) < .18 ? 0 : thr)); st = Math.max(-1, Math.min(1, Math.abs(st) < .12 ? 0 : st));
   d.steer = (d.steer || 0) + (st - (d.steer || 0)) * Math.min(1, dt * 9); // smoothed wheel
   const imp = stepCar(d, d.T, { thr, steer: d.steer, hb }, dt, carBlocked); skidMarks(d, dt);
-  if (imp > 6 && carHit <= 0) { carHit = .35; sfx.click(); if (d.test) testPenalty(2, 'Melanggar!'); }
+  if (imp > 6 && carHit <= 0) { carHit = .35; sfx.click(); if (d.test) testPenalty(2, 'Melanggar!'); if (d.amb && AMB.run) { AMB.run.left -= 8; toast(T_('Langgar! -8 saat'), 1.6); } }
   carHit -= dt; d.thr = thr;
   player.position.set(d.x, 0, d.z); if (!d.test) { carPose.x = d.x; carPose.z = d.z; carPose.a = d.a; }
   if (d.test) testTick(dt);
+  if (d.amb) rescueTick(dt);
   { const myCar = d.model; myCar.position.set(d.x, bridgeHeight(d.x, d.z), d.z); myCar.rotation.y = -d.a; myCar.rotation.z = -(d.steer || 0) * Math.min(1, Math.abs(d.v) / d.T.max) * .05; }
   if (!d.fp) { const want = Math.atan2(-Math.cos(d.a), -Math.sin(d.a)); let dy = want - cityYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); cityYaw += dy * Math.min(1, dt * (Math.abs(d.v) < 1 ? .6 : 2.4)); }
   sfx.engine.set(Math.min(1, Math.abs(d.v) / d.T.max), Math.max(0, thr));
@@ -3251,7 +3313,7 @@ function driveFrame(dt) {
 function carUI(dt) {
   const oc = ownedCar(); let show = false, label = '';
   if (mode === 'city' && !$('hud').hidden) {
-    if (drv) { show = true; label = drv.test ? 'Tamat ujian' : 'Turun kereta'; }
+    if (drv) { show = true; label = drv.test ? 'Tamat ujian' : drv.amb ? 'Henti misi' : 'Turun kereta'; }
     else if (myCar && oc && Math.hypot(player.position.x - carPose.x, player.position.z - carPose.z) < 5.5 && !nearPOI) { show = true; label = 'Naik kereta'; }
   }
   carPrompt = show; $('carBtn').hidden = !show; if (show && $('carBtn').dataset.l !== label) { $('carBtn').dataset.l = label; $('carBtn').textContent = T_(label); }
@@ -3260,7 +3322,7 @@ function carUI(dt) {
   { const nc = Math.hypot(player.position.x - 193, player.position.z - 145) < 14; cafeRoof.forEach(m => { m.opacity += ((nc ? .14 : 1) - m.opacity) * Math.min(1, dt * 5); }); }
   garageRoof.forEach(m => { const near = Math.hypot(player.position.x - GARAGE.x, player.position.z - GARAGE.z) < 16; m.opacity += ((near ? .12 : 1) - m.opacity) * Math.min(1, dt * 5); });
 }
-$('carBtn').onclick = () => { if (drv?.test) endDriveTest(false, 'Ujian dihentikan.'); else if (drv) leaveCar(); else enterCar(); };
+$('carBtn').onclick = () => { if (drv?.amb) rescueEnd(false, 'Misi dihentikan.'); else if (drv?.test) endDriveTest(false, 'Ujian dihentikan.'); else if (drv) leaveCar(); else enterCar(); };
 $('hornBtn').onclick = () => sfx.horn();
 $('viewBtn').onclick = () => { if (drv) setCarView(!drv.fp); };
 window.addEventListener('keydown', e => { if (mode !== 'city') return; if (e.key.toLowerCase() === 'f' || (e.key === ' ' && drv)) { if (drv?.test) return; if (drv) leaveCar(); else if (carPrompt) enterCar(); } if (e.key.toLowerCase() === 'h' && drv) sfx.horn(); if (e.key.toLowerCase() === 'v' && drv) setCarView(!drv.fp); });
@@ -3557,6 +3619,11 @@ function startTalk(p) {
   };
   const show = () => {
     if (S.flags[T.key] && i === 0 && !msg) { done(); return; }
+    if (T.amb) {
+      el.hidden = true;
+      npcScene({ who: T.who, text: T.steps[0].say, npc: missionNpc, buttons: [['Okey, aku pandu ambulans', '', () => { mode = 'city'; rescueStart(p, bonus => { if (bonus) { S.kupang += bonus; toast(T_('Bonus') + ' +' + bonus + ' Pitis'); } done(); }); }], ['Nanti dulu', 'line', close]] });
+      return;
+    }
     if (T.mini) {
       el.hidden = true;
       npcScene({ who: T.who, text: T.steps[0].say, npc: missionNpc, buttons: [['Okey, aku tolong', '', () => { mode = 'ui'; playMini(T.mini).then(r => { if (r.win) { if (r.bonus) { S.kupang += r.bonus; toast(T_('Bonus') + ' +' + r.bonus + ' Pitis'); } done(); } else close(); }); }], ['Nanti dulu', 'line', close]] });
@@ -3871,4 +3938,4 @@ function anglersTick(t) { ANGLERS.forEach(a => { const d = Math.sin(t * 1.7 + a.
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { W2: WORLD2, bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
