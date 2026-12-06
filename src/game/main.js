@@ -1225,8 +1225,21 @@ const kartAdBays = [[150, -65], [175, -65], [200, -65], [225, -65]]; // along th
   let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9; pts.forEach(q => { bx0 = Math.min(bx0, q.x); bx1 = Math.max(bx1, q.x); bz0 = Math.min(bz0, q.z); bz1 = Math.max(bz1, q.z); });
   const lx0 = bx0 - 9, lx1 = bx1 + 6, lz0 = bz0 - 12, pitZ = Math.ceil(bz1 + 12), lz1 = pitZ + 4.5;
   ex(94, lx1 + 4, lz0 - 4, 70);
-  box(lx1 - lx0, .25, lz1 - lz0, '#8FBF5A', (lx0 + lx1) / 2, .1, (lz0 + lz1) / 2, { cast: false }); // lawn pad, fitted to the circuit
-  box(lx1 - lx0, .3, 8, '#A7A49C', (lx0 + lx1) / 2, .16, pitZ + .5, { cast: false }); box(20, .3, 16, '#B9B5AA', 94, .16, 57, { cast: false }); // paddock apron (pits, grandstand) and the counter plaza, both clear of the z = 70 road
+  // lawn pad fitted to the circuit: three stacked, slightly different grass layers that start at the town's own grass colour and fade inwards, so the circuit reads as part of the landscape instead of a bright rectangle
+  [[10, .03, '#B3D67E'], [6, .06, '#ADD279'], [2.5, .09, '#A6CD72']].forEach(([m, y, c]) => { const lm = new THREE.Mesh(new THREE.BoxGeometry(lx1 - lx0 + m * 2, .1, lz1 - lz0 + m * 2), worldDetail(mat(c), 'grass', 9)); lm.position.set((lx0 + lx1) / 2, y, (lz0 + lz1) / 2); lm.receiveShadow = true; city.add(lm); });
+  // perimeter: a low timber rail on the north, east and west sides, a hedge of shrubs behind it, and trees outside
+  { const rl = (w, d, x, z) => box(w, .12, d, '#C9B58A', x, .62, z, { cast: false });
+    rl(lx1 - lx0, .14, (lx0 + lx1) / 2, lz0 - .4); rl(.14, lz1 - lz0, lx1 + .4, (lz0 + lz1) / 2); rl(.14, lz1 - lz0, lx0 - .4, (lz0 + lz1) / 2);
+    for (let z = lz0; z <= lz1; z += 4) { box(.2, .9, .2, '#B8A47A', lx1 + .4, .45, z, { cast: false }); box(.2, .9, .2, '#B8A47A', lx0 - .4, .45, z, { cast: false }); }
+    const sm = new THREE.MeshStandardMaterial({ color: '#4E8F3A', roughness: 1, flatShading: true }), sg = new THREE.IcosahedronGeometry(1, 0);
+    const bush = (x, z, r) => { const b = new THREE.Mesh(sg, sm); b.scale.set(r, r * .7, r); b.position.set(x, r * .45, z); b.castShadow = true; city.add(b); };
+    let sd2 = 19; const rn2 = () => (sd2 = (sd2 * 16807) % 2147483647) / 2147483647;
+    for (let x = lx0 - 2; x <= lx1 + 2; x += 3.2) bush(x + rn2(), lz0 - 2 - rn2() * 1.5, .9 + rn2() * .6);
+    for (let z = lz0; z <= lz1 - 6; z += 3.4) { bush(lx1 + 2.2 + rn2(), z + rn2(), .9 + rn2() * .6); if (lx0 > 100) bush(lx0 - 2.2 - rn2(), z + rn2(), .9 + rn2() * .6); }
+    for (let x = lx0; x <= lx1; x += 11 + rn2() * 5) tree(x, lz0 - 8 - rn2() * 5);
+    for (let z = lz0 + 4; z <= lz1 - 8; z += 12 + rn2() * 6) tree(lx1 + 9 + rn2() * 4, z);
+    for (let x = lx0 + 6; x <= lx1 - 8; x += 9) if (x < lx0 + 40 || x > lx1 - 40) palm(x, lz1 + 6 + rn2() * 3); }
+  box(lx1 - lx0, .3, 8, '#8F8C86', (lx0 + lx1) / 2, .16, pitZ + .5, { cast: false }); box(lx1 - lx0, .12, 1.2, '#B7B2A6', (lx0 + lx1) / 2, .18, pitZ + 4.8, { cast: false }); box(20, .3, 16, '#A29E94', 94, .16, 57, { cast: false }); // paddock apron (pits, grandstand) and the counter plaza, both clear of the z = 70 road
   for (let x = lx0; x <= lx1; x += 3) box(.2, .5, .2, '#E8E2D0', x, .35, lz0 + 1, { cast: false }); // low fence post line along the back edge
   // ribbons: asphalt, blue/yellow kerbs, white edge lines
   const ribbon = (o0, o1, y, colorAt, base) => {
