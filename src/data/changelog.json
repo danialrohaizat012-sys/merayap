@@ -1,5 +1,14 @@
 [
  {
+  "v": "0.147",
+  "d": "2026-12-06",
+  "t": "21:03",
+  "title": "Betulkan panel dialog NPC",
+  "items": [
+   "Panel jawapan dialog tak lagi jadi kotak berbingkai yang menutup watak, terutama dalam mod landskap"
+  ]
+ },
+ {
   "v": "0.146",
   "d": "2026-12-06",
   "t": "20:58",
