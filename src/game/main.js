@@ -948,13 +948,52 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 (function () {
   vendorShop({ x: 66, z: 59, w: 14, d: 12, h: 8, color: '#7B4FA0', sgn: 'GELANGGANG SENI', sgnBg: '#FFF7E6', sgnFg: '#5B3A7E', face: 1, awning: '#F2C14E' });
   poi({ name: 'Gelanggang Seni', kind: 'l', pos: new THREE.Vector3(66, 13, 59), r: 13, stamp: 'Gelanggang Seni', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Bangunan generik buat sementara. Pentas seni dan budaya Kelantan akan dibuka tidak lama lagi.', at: [66, 59 + 9] });
-  const x = -39.3, z = 52; ex(x - 10, x + 5, z - 8, z + 8);
-  box(9, .5, 12, '#A98B5E', x, .25, z); box(11, .3, 14, '#E8DFC9', x, .1, z, { cast: false });
-  [[-4, -5], [4, -5], [-4, 5], [4, 5]].forEach(([dx, dz]) => box(.5, 4.4, .5, '#F2C14E', x + dx, 2.4, z + dz));
-  box(10.4, .5, 13.4, '#F2C14E', x, 4.9, z); const rf = box(9, 1.4, 12, '#D9A21E', x, 5.9, z); rf.scale.set(1, .6, 1);
-  box(14, .4, 3.2, '#8E6B3F', x - 11, .45, z); [[-17, -1.3], [-17, 1.3], [-12, -1.3], [-12, 1.3]].forEach(([dx, dz]) => box(.3, 1.2, .3, '#5B3F22', x + dx + 5.5, .8, z + dz)); // short pier toward the river
-  sign('TAMBATAN DIRAJA', '#F2C14E', '#4A2E00', x + 4.4, 4.2, z, 11, Math.PI / 2);
-  addCol(x, z, 9, 12);
+  // Tambatan Diraja, modelled on photos: yellow-and-white gateway arches (cartouche pediment, fluted pilasters, gold lettering) at the head of a balustraded jetty
+  // over the river, a smaller twin arch at the far end, plus the peach clock tower with terracotta hip roofs and a silver ribbed dome beside it. Arches face the river (west).
+  const x = -39.3, z = 51; ex(x - 10.5, x + 5, z - 8, z + 17);
+  const YL = '#E3C44E', WT = '#F4F1E6', GOLDT = '#B8923A', DECK = '#B5A58E', PEACH = '#E9B98E', TERRA = '#C25B3A';
+  const archGate = (ax, az, w, h, sh, depth) => { // gate in the plane x = ax (axis along x), centred on z = az; width w along z
+    const pw = w * .17, ow = w - pw * 2, g = new THREE.Group(); g.position.set(ax, 0, az); city.add(g);
+    const put = (m, px, py, pz) => { m.position.set(px, py, pz); m.castShadow = true; g.add(m); return m; };
+    for (const sd of [-1, 1]) { put(new THREE.Mesh(new THREE.BoxGeometry(depth, h * .72, pw), mat(YL)), 0, h * .36, sd * (w / 2 - pw / 2)); for (let k = -1; k <= 1; k++) put(new THREE.Mesh(new THREE.BoxGeometry(depth + .1, h * .66, .06), mat(WT)), 0, h * .35, sd * (w / 2 - pw / 2) + k * pw * .25); }
+    // white wall between the pilasters, with the arched opening cut out
+    const sh2 = new THREE.Shape(); sh2.moveTo(-ow / 2, 0); sh2.lineTo(ow / 2, 0); sh2.lineTo(ow / 2, h * .72); sh2.lineTo(-ow / 2, h * .72); sh2.lineTo(-ow / 2, 0);
+    const hole = new THREE.Path(); const r = ow * .36; hole.moveTo(-r, 0); hole.lineTo(-r, sh); hole.absarc(0, sh, r, Math.PI, 0, true); hole.lineTo(r, 0); hole.lineTo(-r, 0); sh2.holes.push(hole);
+    const wall = new THREE.Mesh(new THREE.ExtrudeGeometry(sh2, { depth: depth * .7, bevelEnabled: false }), mat(WT)); wall.rotation.y = Math.PI / 2; wall.position.set(-depth * .35, 0, 0); wall.castShadow = true; g.add(wall);
+    const ring = new THREE.Shape(); ring.moveTo(-r - .35, 0); ring.lineTo(-r - .35, sh); ring.absarc(0, sh, r + .35, Math.PI, 0, true); ring.lineTo(r + .35, 0); ring.lineTo(r, 0); ring.lineTo(r, sh); ring.absarc(0, sh, r, 0, Math.PI, false); ring.lineTo(-r, 0); ring.lineTo(-r - .35, 0);
+    const rm = new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: depth * .9, bevelEnabled: false }), mat(YL)); rm.rotation.y = Math.PI / 2; rm.position.set(-depth * .45, 0, 0); g.add(rm);
+    put(new THREE.Mesh(new THREE.BoxGeometry(depth + .4, .35, w + .5), mat(YL)), 0, h * .72 + .17, 0); put(new THREE.Mesh(new THREE.BoxGeometry(depth + .2, .22, w + .3), mat(GOLDT)), 0, h * .72 + .5, 0);
+    // pediment: white panel with a curved cartouche and a gold medallion
+    const pd = new THREE.Shape(); const pw2 = w * .78; pd.moveTo(-pw2 / 2, 0); pd.lineTo(-pw2 / 2, h * .12); pd.quadraticCurveTo(-pw2 * .34, h * .14, -pw2 * .24, h * .22); pd.quadraticCurveTo(0, h * .34, pw2 * .24, h * .22); pd.quadraticCurveTo(pw2 * .34, h * .14, pw2 / 2, h * .12); pd.lineTo(pw2 / 2, 0); pd.lineTo(-pw2 / 2, 0);
+    const pm = new THREE.Mesh(new THREE.ExtrudeGeometry(pd, { depth: depth * .55, bevelEnabled: true, bevelSize: .12, bevelThickness: .08, bevelSegments: 1 }), mat(WT)); pm.rotation.y = Math.PI / 2; pm.position.set(-depth * .27, h * .72 + .62, 0); pm.castShadow = true; g.add(pm);
+    const pb = new THREE.Mesh(new THREE.ExtrudeGeometry(pd, { depth: depth * .7, bevelEnabled: false }), mat(YL)); pb.rotation.y = Math.PI / 2; pb.position.set(-depth * .35, h * .72 + .5, 0); pb.scale.set(1.06, 1.08, 1); g.add(pb);
+    for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.CircleGeometry(h * .09, 20), new THREE.MeshBasicMaterial({ color: GOLDT })); m.rotation.y = sd * Math.PI / 2; m.position.set(sd * (depth * .3), h * .72 + .62 + h * .19, 0); g.add(m); const m2 = new THREE.Mesh(new THREE.RingGeometry(h * .09, h * .115, 20), new THREE.MeshBasicMaterial({ color: YL })); m2.rotation.y = sd * Math.PI / 2; m2.position.set(sd * (depth * .31), h * .72 + .62 + h * .19, 0); g.add(m2); }
+    return g; };
+  // main gate (landward) with the name band; twin smaller gate at the far end of the jetty
+  archGate(x + 1.2, z, 9.4, 8.6, 4.2, 1.8);
+  { const nb = new THREE.Mesh(new THREE.PlaneGeometry(6.2, .75), new THREE.MeshBasicMaterial({ map: signTex("TAMBATAN D'RAJA", '#F4F1E6', '#8A6A22', 1024, 124) })); nb.position.set(x + 2.15, 6.3, z); nb.rotation.y = Math.PI / 2; city.add(nb); const nb2 = nb.clone(); nb2.position.x = x + .25; nb2.rotation.y = -Math.PI / 2; city.add(nb2); }
+  archGate(x - 10.6, z, 6.2, 5.8, 2.6, 1.3);
+  // jetty deck with balustrades (arched yellow bases, white balusters), corner posts with caps
+  box(11, .3, 6.4, DECK, x - 4.8, .12, z, { cast: false });
+  for (const sd of [-1, 1]) { const zz = z + sd * 3.05; box(11, .9, .55, YL, x - 4.8, .6, zz); box(11, .22, .8, YL, x - 4.8, 1.12, zz); for (let i = 0; i < 9; i++) box(.7, .6, .6, WT, x - 9.4 + i * 1.12, .55, zz + sd * .02, { cast: false }); }
+  for (const [px, pz] of [[x - 10.2, z - 3.3], [x - 10.2, z + 3.3], [x + .3, z - 3.3], [x + .3, z + 3.3]]) { box(.7, 2.2, .7, WT, px, 1.2, pz); box(.9, .3, .9, YL, px, 2.4, pz); box(.5, .3, .5, YL, px, 2.7, pz); }
+  [[-0, 3.05], [0, -3.05]].forEach(([dx, dz]) => void dx && void dz);
+  // flight of steps down from the gate to the lawn
+  for (let i = 0; i < 3; i++) box(5.2, .18, .6, '#CFC8B8', x + 3.2 + i * .55, .1 + (2 - i) * .1, z, { cast: false });
+  // clock tower: open pavilion with two terracotta hip roofs, peach shaft, arched belfry, silver dome
+  { const tx = x + .3, tz = z + 11.2, hipR = (w, d, h, col, py) => { const g = new THREE.ConeGeometry(1, 1, 4, 1); g.rotateY(Math.PI / 4); g.scale(w / 1.4142, h, d / 1.4142); const m = new THREE.Mesh(g, mat(col)); m.position.set(tx, py + h / 2, tz); m.castShadow = true; city.add(m); return m; };
+    box(8, .5, 8, '#D8C7A8', tx, .25, tz); for (const [px, pz] of [[-3, -3], [3, -3], [-3, 3], [3, 3], [-1, 3], [1, 3]]) box(.8, 3.2, .8, PEACH, tx + px, 2.1, tz + pz);
+    box(7.6, .5, 7.6, '#E8D9B8', tx, 3.9, tz); box(6.6, 1.5, 6.6, '#E6C9A0', tx, 4.9, tz); for (const sd of [-1, 1]) { box(6.6, .1, .1, '#6B5B4B', tx, 5.4, tz + sd * 3.35, { cast: false }); }
+    hipR(9.2, 9.2, 1.7, TERRA, 5.7); hipR(5.2, 5.2, 1.9, '#CF6A44', 7.0);
+    box(3, 8.4, 3, PEACH, tx, 11.1, tz); box(3.5, .4, 3.5, '#EFD6B0', tx, 15.4, tz); box(4.1, 1.8, 4.1, PEACH, tx, 16.3, tz); box(4.5, .3, 4.5, '#EFD6B0', tx, 17.3, tz);
+    for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2, fx = tx + Math.sin(ang) * 1.55, fz = tz + Math.cos(ang) * 1.55; for (const o of [-.6, .6]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(.55, 1.3), new THREE.MeshBasicMaterial({ color: '#4A5E6B' })); w.position.set(fx + Math.cos(ang) * o, 9.6, fz - Math.sin(ang) * o); w.rotation.y = ang; city.add(w); } }
+    for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2; const f = new THREE.Mesh(new THREE.CircleGeometry(.72, 24), new THREE.MeshBasicMaterial({ map: clockFace.texture })); f.position.set(tx + Math.sin(ang) * 2.07, 16.3, tz + Math.cos(ang) * 2.07); f.rotation.y = ang; city.add(f); }
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1.5, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#C9CED6', { roughness: .4, metalness: .35 })); dome.position.set(tx, 17.4, tz); dome.castShadow = true; city.add(dome);
+    box(.12, 1.4, .12, '#C9CED6', tx, 19.6, tz, { cast: false });
+    const fp = box(.14, 12, .14, '#B8BCC2', tx + 6, 6, tz + 1, { cast: false }); void fp; const fl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4), new THREE.MeshBasicMaterial({ color: '#C6252B', side: THREE.DoubleSide })); fl.position.set(tx + 7.2, 11, tz + 1); city.add(fl);
+    addCol(tx, tz, 8, 8);
+  }
+  addCol(x + 1.2, z - 4.15, 1.8, 1.6); addCol(x + 1.2, z + 4.15, 1.8, 1.6); addCol(x - 10.6, z - 2.5, 1.3, 1.1); addCol(x - 10.6, z + 2.5, 1.3, 1.1); addCol(x - 4.8, z - 3.05, 11, .6); addCol(x - 4.8, z + 3.05, 11, .6);
   poi({ name: 'Tambatan Diraja', kind: 'l', pos: new THREE.Vector3(x, 10, z), r: 12, stamp: 'Tambatan Diraja', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Tambatan di tepi Sungai Kelantan. Bangunan generik buat sementara. Cerita dan aktiviti akan dibuka tidak lama lagi.', at: [x + 7.5, z] });
 })();
 // Toko Kopi Teka and Fiora Spa: generic placeholder buildings east of the stadium, until the real designs arrive
