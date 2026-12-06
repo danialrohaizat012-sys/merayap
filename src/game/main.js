@@ -1654,6 +1654,10 @@ const INTRO = [
   'Misi pertama kamu: jumpa Pok Su di tepi sungai. Dia bagi joran, kita pancing dulu.',
   'Okey, jumpa lagi. Selamat merayap!',
 ];
+const INTRO_PERANTAU = INTRO.slice();
+INTRO_PERANTAU[0] = 'Hoi! Selamat pulang ke Merayap KB. Aku Danial, orang yang buat game ni.';
+INTRO_PERANTAU[1] = 'Dah sampai Kota Bharu, kampung kita. Kamu pun anak rantau, kan? Dalam ni kamu boleh merayap balik tempat lama, buat quest, tolong orang kampung dan singgah kedai betul.';
+const introLines = () => S.watak === 'perantau' ? INTRO_PERANTAU : INTRO;
 const ENDING = [
   'Alhamdulillah, kenduri jadi! Terima kasih sebab tolong satu Kota Bharu.',
   'Tapi tengok sungai tu. Jambatan ke Tumpat dah roboh, dan sampah bersepah di merata tempat. Orang kata Abe Din punya kerja.',
@@ -1796,7 +1800,7 @@ function updateWelcome(dt) {
     const dist = Math.hypot(player.position.x - g.position.x, player.position.z - g.position.z), sp = Math.min(17, 2.5 + Math.max(0, dist - WSTOP) * 3.2);
     if (rig.actions.Run) rig.actions.Run.timeScale = .5 + .9 * sp / 17;
     const going = dist > WSTOP + .2 && stepAlong(w, dt, sp);
-    if (!going) { w.phase = 'talk'; w.tt = 0; rig.play('Idle', .25); runIntro(welcomeLeave, INTRO, 'introSeen', { city: true }); }
+    if (!going) { w.phase = 'talk'; w.tt = 0; rig.play('Idle', .25); runIntro(welcomeLeave, introLines(), 'introSeen', { city: true }); }
   } else if (w.phase === 'talk') {
     w.tt += dt; driveTalker(w.P, dt);
     let dr = Math.atan2(player.position.x - g.position.x, player.position.z - g.position.z) - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(dr), Math.cos(dr)) * Math.min(1, dt * 6) * 0; // keeps the arrival heading

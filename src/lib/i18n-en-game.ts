@@ -219,6 +219,8 @@ export const EN_GAME: Record<string, string> = {
  "“Kenduri dah nak mula! Mek Nab, Pak Leh, Kak Yah, semua datang sebab kamu tolong. Mari tolong Pok Su hidang.”": "“The kenduri is about to start! Mek Nab, Pak Leh, Kak Yah, everyone came because you helped. Come help Pok Su serve.”",
  "Hidang kenduri": "Serve the kenduri",
  "Kenduri bermula bila pasar malam buka. ": "The kenduri begins when the night market opens.",
+ "Hoi! Selamat pulang ke Merayap KB. Aku Danial, orang yang buat game ni.": "Hey! Welcome home to Merayap KB. I'm Danial, the person who made this game.",
+ "Dah sampai Kota Bharu, kampung kita. Kamu pun anak rantau, kan? Dalam ni kamu boleh merayap balik tempat lama, buat quest, tolong orang kampung dan singgah kedai betul.": "You've made it to Kota Bharu, our hometown. You're a child of the diaspora too, right? In here you can roam your old haunts, do quests, help the villagers and drop by real shops.",
  "Hoi! Selamat datang ke Merayap KB. Aku Danial, orang yang buat game ni.": "Hey! Welcome to Merayap KB. I'm Danial, the person who made this game.",
  "Ni Kota Bharu, kampung halaman aku. Dalam ni kamu boleh merayap, buat quest, tolong orang kampung dan singgah kedai betul.": "This is Kota Bharu, my hometown. Here you can roam around, do quests, help the villagers and visit real shops.",
  "Nak jalan senang je. Sentuh dan seret jari di skrin. Ikut anak panah kuning, dia tunjuk misi kamu.": "Getting around is easy. Touch and drag your finger on the screen. Follow the yellow arrow, it shows your mission.",
