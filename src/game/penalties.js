@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { ensureSession, supabase } from '../lib/supabase';
+import { sfx } from './sfx.js';
+const snd = f => { try { f(); } catch (e) {} };
 
 // Penalty shootout at Stadium Kota Bharu: a small 3D scene. Swipe up from the ball to shoot (direction = where, length = height, speed = power).
 // The leaderboard (server) only accepts scores during the event; after that the game is practice only.
@@ -163,7 +165,7 @@ export function openPenalties() {
 
   // ---------- the kick
   function kick(target, speed) {
-    phase = 'fly'; t = 0; q('hint').style.opacity = 0; marker.visible = false;
+    snd(() => sfx.snap()); phase = 'fly'; t = 0; q('hint').style.opacity = 0; marker.visible = false;
     const power = clamp((speed - .3) / 1.9, 0, 1);
     const T = 1.05 - power * .5; // flight time: a harder swipe is faster
     // fast swipes are wilder
@@ -188,6 +190,7 @@ export function openPenalties() {
   }
 
   function settle(outcome) {
+    snd(() => outcome === 'goal' ? sfx.fish() : outcome === 'save' ? sfx.hit() : outcome === 'post' ? sfx.beep(true) : sfx.slip());
     phase = 'result'; const ok = outcome === 'goal'; results[shot] = ok ? 1 : 0; if (ok) goals++;
     const texts = { goal: ['GOL!', ['Tepat ke penjuru!', 'Penjaga gol tak sempat!', 'Cantik sepakan!'][(Math.random() * 3) | 0]], save: ['DISELAMATKAN!', 'Penjaga gol baca sepakan kamu'], wide: ['TERLEPAS!', 'Terlalu lebar'], over: ['TERLEPAS!', 'Terlalu tinggi'], post: ['TIANG!', 'Sikit je lagi!'] }[outcome];
     say(texts[0], texts[1]); paintBalls();

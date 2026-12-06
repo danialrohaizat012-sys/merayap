@@ -875,7 +875,7 @@ const kartAdBays = [[118 + KDX, 5], [134 + KDX, 5], [108 + KDX, 61], [146 + KDX,
   box(.3, 10, .3, '#C9C2B6', x, 5, -60); box(2.4, 1.5, .1, '#E03E36', x + 1.3, 9.2, -60);
   poi({ name: 'UMK Pengkalan Chepa', kind: 'l', pos: new THREE.Vector3(x, 15, -62), r: 16, stamp: 'UMK PC', sub: 'Main quest', game: 'talk', mg: 'Bantu pelajar baharu',
     desc: 'Kampus Universiti Malaysia Kelantan di Pengkalan Chepa. Ada pelajar baharu yang perlukan bantuan kau.',
-    talk: { key: 'umk', who: 'Aisyah, pelajar baharu', steps: [
+    talk: { mini: 'umk', key: 'umk', who: 'Aisyah, pelajar baharu', steps: [
       { say: 'Kamu, tolong sikit. Aku pelajar baru, nak pergi daftar tapi tak tahu di mana.', opts: ['Ikut papan tanda ke bangunan pentadbiran, tanya pengawal kalau ragu', 'Masuk mana-mana bilik, nanti jumpa juga', 'Tunggu je di parkir sampai ada orang panggil'], bad: 'Eh, bukan begitu. Cuba fikir cara yang lebih senang.' },
       { say: 'Oh, aku risau lambat. Apa yang patut aku bawa?', opts: ['Kad pengenalan, surat tawaran dan alat tulis', 'Main game je cukup', 'Tak payah bawa apa-apa'], bad: 'Hmm, takut kena tolak nanti. Fikir lagi.' }],
       done: 'Terima kasih banyak! Ambil topi graduasi ni, simpan dulu sampai kamu graduat betul-betul, hehe.' }, at: [x, -51.2] });
@@ -896,7 +896,7 @@ const kartAdBays = [[118 + KDX, 5], [134 + KDX, 5], [108 + KDX, 61], [146 + KDX,
   addCol(x, z, 24, 10); addCol(x + 9, z + 8, 4.6, 2.4);
   poi({ name: 'HRPZ', kind: 'l', pos: new THREE.Vector3(x, 17, z), r: 15, stamp: 'HRPZ', sub: 'Hospital Raja Perempuan Zainab II', game: 'talk', mg: 'Bantu pelawat hospital',
     desc: 'Hospital besar di Kota Bharu. Ada pelawat yang perlukan bantuan sebelum masuk wad.',
-    talk: { key: 'hrpz', who: 'Mak Nab, pelawat', steps: [
+    talk: { mini: 'hrpz', key: 'hrpz', who: 'Mak Nab, pelawat', steps: [
       { say: 'Anak makcik ada di wad. Makcik nak tanya, nak pergi ke mana dulu ni?', opts: ['Pergi ke kaunter pertanyaan di pintu masuk, tanya wad dan waktu melawat', 'Terus masuk mana-mana wad', 'Tanya doktor yang tengah sibuk di bilik bedah'], bad: 'Eh, bahaya begitu. Fikir cara yang lebih betul.' },
       { say: 'Bila dah jumpa anak, apa yang makcik patut jaga?', opts: ['Bercakap perlahan, cuci tangan dan ikut arahan jururawat', 'Bawa ramai orang sekali gus', 'Ambil gambar pesakit lain'], bad: 'Jangan begitu. Hospital kena tenang dan jaga privasi.' }],
       done: 'Terima kasih, nak. Ambil kot putih ni, Mak Nab pinjamkan untuk jadi sukarelawan sehari.' }, at: [x, z + 11] });
@@ -2697,6 +2697,12 @@ function startTalk(p) {
   };
   const show = () => {
     if (S.flags[T.key] && i === 0 && !msg) { done(); return; }
+    if (T.mini) {
+      el.innerHTML = `<div class="eyebrow">${T.who}</div><div class="tag" style="font-size:24px;max-width:520px">${T.steps[0].say}</div><div class="lqo"><button class="btn line" id="tkGo">Okey, aku tolong</button></div><button class="linkbtn" id="tkQuit">Tutup</button>`;
+      $('tkQuit').onclick = close;
+      $('tkGo').onclick = () => { el.hidden = true; playMini(T.mini).then(r => { if (r.win) { if (r.bonus) { S.kupang += r.bonus; toast(T_('Bonus') + ' +' + r.bonus + ' Pitis'); } el.hidden = false; done(); } else close(); }); };
+      return;
+    }
     const st = T.steps[i], opts = shuf(st.opts.map((t, k) => ({ t, k })));
     el.innerHTML = `<div class="eyebrow">${T.who} · ${i + 1} / ${T.steps.length}</div><div class="tag" style="font-size:24px;max-width:520px">${msg || st.say}</div>
       <div class="lqo">${opts.map(o => `<button class="btn line" data-k="${o.k}">${o.t}</button>`).join('')}</div><button class="linkbtn" id="tkQuit">Tutup</button>`;

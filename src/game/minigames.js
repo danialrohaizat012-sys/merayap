@@ -1,10 +1,11 @@
 // Story quest minigames (2D, light on phones). playMini(kind) resolves { win, bonus } when the player finishes or quits.
+import { sfx } from './sfx.js';
 //   pasar: tap the groceries Mek Nab ordered as they slide past      sapu: sweep leaves into the bin with your finger
 //   litar: rotate wire tiles so power reaches every lamp              talam: serve the right dish to each guest before they lose patience
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[(Math.random() * a.length) | 0];
-const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} };
+const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} try { Array.isArray(p) ? (p.length > 2 ? sfx.stamp() : sfx.slip()) : (p >= 20 ? sfx.coin() : sfx.tick(p)); } catch (e) {} };
 
 const CSS = `
 #mgame{position:fixed;inset:0;z-index:60;background:linear-gradient(#1B2250,#0A1030);color:#FFF7E6;font-family:"Baloo 2",system-ui,sans-serif;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
@@ -31,6 +32,11 @@ const CSS = `
 #mgame .dishes{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;padding:12px;background:rgba(0,0,0,.25)}
 #mgame .dishes button{width:72px;height:72px;border-radius:20px;border:4px solid transparent;background:#FFF7E6;font-size:40px;cursor:pointer;padding:0}
 #mgame .dishes button.sel{border-color:#FFC93C;transform:translateY(-8px)}
+#mgame .sbins{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:10px;background:rgba(0,0,0,.28)}
+#mgame .sbins button{flex:1;max-width:120px;min-height:84px;border-radius:18px;border:0;background:#FFF7E6;color:#302539;font:800 15px/1.1 "Baloo 2",sans-serif;cursor:pointer;padding:6px 4px;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+#mgame .sbins button b{display:block;font-size:34px;line-height:1.1}
+#mgame .scard{position:absolute;left:50%;width:min(76vw,260px);margin-left:calc(min(76vw,260px)/-2);padding:12px;border-radius:20px;background:#FFC93C;color:#302539;text-align:center;font:800 22px/1.15 "Baloo 2",sans-serif;box-shadow:0 6px 0 rgba(0,0,0,.28)}
+#mgame .scard b{display:block;font-size:44px}
 #mgame .shake{animation:mgshake .3s}
 @keyframes mgshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 `;
@@ -188,6 +194,37 @@ const GAMES = {
   },
 };
 
+// Generic sorting game: a card slides down, tap the right bin before it lands. Used by the UMK and HRPZ quests.
+const sortGame = cfg => ({
+  title: cfg.title, intro: cfg.intro, time: 60, lives: 3,
+  start(ctx) {
+    const { stage, hud, win, lose } = ctx; const GOAL = 10; let done = 0, lives = 3, mistakes = 0, dead = false, left = 60, card = null, y = 0, speed = 80, locked = false;
+    const bins = document.createElement('div'); bins.className = 'sbins'; stage.append(bins);
+    bins.innerHTML = cfg.bins.map((b, i) => `<button data-i="${i}"><b>${b[0]}</b>${b[1]}</button>`).join('');
+    const next = () => { if (card) card.el.remove(); const it = pick(cfg.items); const el = document.createElement('div'); el.className = 'scard'; el.innerHTML = `<b>${it[0]}</b>${it[1]}`; stage.append(el); card = { el, bin: it[2] }; y = -90; locked = false; };
+    const wrong = () => { mistakes++; lives--; buzz([60, 40, 60]); card.el.classList.add('shake'); if (lives <= 0) { dead = true; lose(cfg.fail); } else { locked = true; setTimeout(() => { if (!dead) next(); }, 350); } };
+    bins.onpointerdown = e => {
+      const b = e.target.closest('button'); if (!b || dead || locked || !card) return; locked = true;
+      if (+b.dataset.i === card.bin) { done++; buzz(24); card.el.style.transition = 'transform .25s,opacity .25s'; card.el.style.opacity = 0; card.el.style.transform += ' scale(.5)'; speed = 80 + done * 9; if (done >= GOAL) { dead = true; win(mistakes === 0 ? 40 : 0); } else setTimeout(() => { if (!dead) next(); }, 260); }
+      else { locked = false; wrong(); locked = true; }
+    };
+    const paint = () => { hud.textContent = '✔ ' + done + '/' + GOAL + ' · ' + '❤'.repeat(lives) + ' · ' + Math.ceil(Math.max(0, left)) + 's'; };
+    const loop = dt => {
+      if (dead) return; left -= dt;
+      if (card && !locked) { y += speed * dt; const lim = stage.clientHeight - 84 - 100; if (y >= lim) { locked = true; wrong(); } }
+      if (card) card.el.style.top = y + 'px';
+      if (left <= 0 && !dead) { dead = true; lose('Masa habis. Cuba lagi!'); } paint();
+    };
+    next(); paint(); return { loop, stop() { dead = true; } };
+  },
+});
+GAMES.umk = sortGame({ title: 'Hari Pendaftaran', intro: 'Aisyah keliru dengan kampus baharu. Ketik tempat yang betul untuk setiap keperluan sebelum kad mendarat. Susun 10 kad.', fail: 'Terlalu banyak silap. Cuba lagi!',
+  bins: [['🏠', 'Asrama'], ['📚', 'Perpustakaan'], ['🍜', 'Kafe'], ['📝', 'Pejabat']],
+  items: [['😴', 'Nak tidur', 0], ['🛏', 'Letak beg di bilik', 0], ['📖', 'Cari buku rujukan', 1], ['🤫', 'Belajar dengan senyap', 1], ['🍛', 'Nak makan tengah hari', 2], ['🥤', 'Beli air sejuk', 2], ['🧾', 'Daftar kursus', 3], ['🪪', 'Ambil kad pelajar', 3]] });
+GAMES.hrpz = sortGame({ title: 'Di Hospital', intro: 'Mak Nab tak tahu ke mana nak pergi. Ketik tempat yang betul untuk setiap keperluan sebelum kad mendarat. Bantu 10 orang.', fail: 'Terlalu banyak silap. Cuba lagi!',
+  bins: [['💊', 'Farmasi'], ['🚑', 'Kecemasan'], ['🛏', 'Wad'], ['💁', 'Pertanyaan']],
+  items: [['💊', 'Ambil ubat', 0], ['🧴', 'Tebus preskripsi', 0], ['🤕', 'Kemalangan jalan raya', 1], ['😮‍💨', 'Sesak nafas teruk', 1], ['👶', 'Melawat anak di wad', 2], ['🕐', 'Waktu melawat pesakit', 2], ['❓', 'Tanya arah ke klinik', 3], ['📋', 'Ambil nombor giliran', 3]] });
+
 export function playMini(kind) {
   const G = GAMES[kind]; if (!G) return Promise.resolve({ win: true, bonus: 0 });
   if (!document.getElementById('mgCss')) { const s = document.createElement('style'); s.id = 'mgCss'; s.textContent = CSS; document.head.append(s); }
@@ -201,7 +238,7 @@ export function playMini(kind) {
     const card = (html, ...btns) => { const el = document.createElement('div'); el.className = 'mg-card'; el.innerHTML = `<div>${html}</div>`; btns.forEach(([txt, cls, fn]) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = () => { el.remove(); fn(); }; el.firstChild.append(b); }); stage.append(el); };
     const run = () => {
       stage.querySelectorAll(':scope > :not(.mg-card)').forEach(n => n.remove()); finished = false; last = 0;
-      const ctx = { stage, hud, win: bonus => { cancelAnimationFrame(raf); buzz([40, 50, 80]); card(`<h2>Siap!</h2><p>${bonus ? 'Bagus! Bonus +' + bonus + ' Pitis.' : 'Kerja siap. Lain kali cuba lebih cepat atau tanpa silap untuk bonus!'}</p>`, ['Teruskan', 'red', () => done({ win: true, bonus })]); }, lose: msg => { cancelAnimationFrame(raf); card(`<h2>Belum berjaya</h2><p>${msg}</p>`, ['Cuba lagi', 'red', run], ['Keluar', 'line', () => done({ win: false, bonus: 0 })]); } };
+      const ctx = { stage, hud, win: bonus => { cancelAnimationFrame(raf); try { sfx.fish(); } catch (e) {} buzz([40, 50, 80]); card(`<h2>Siap!</h2><p>${bonus ? 'Bagus! Bonus +' + bonus + ' Pitis.' : 'Kerja siap. Lain kali cuba lebih cepat atau tanpa silap untuk bonus!'}</p>`, ['Teruskan', 'red', () => done({ win: true, bonus })]); }, lose: msg => { cancelAnimationFrame(raf); try { sfx.hit(); } catch (e) {} card(`<h2>Belum berjaya</h2><p>${msg}</p>`, ['Cuba lagi', 'red', run], ['Keluar', 'line', () => done({ win: false, bonus: 0 })]); } };
       game?.stop(); game = G.start(ctx);
       const tick = now => { raf = requestAnimationFrame(tick); const dt = Math.min(.05, last ? (now - last) / 1000 : 0); last = now; game.loop(dt); }; raf = requestAnimationFrame(tick);
     };
