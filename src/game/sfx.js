@@ -12,7 +12,7 @@ function ac() {
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     document.addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else if (!music.muted) ctx.resume(); });
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume();
   return ctx;
 }
 const now = () => ctx.currentTime;
