@@ -585,7 +585,7 @@ function poi(o) { POIS.push(o); return o; }
 // Stesen ECRL Tunjong (south)
 (function () {
   const x = 10, z = 84; ex(-26, 46, 74, 96);
-  box(50, .8, 9, '#E9DCB7', x, .4, z); box(52, .5, 10, '#E03E36', x, 6.5, z); for (let i = 0; i < 6; i++) box(.6, 6, .6, '#FFF3DC', x - 24 + i * 9.6, 3.3, z - 3.5);
+  box(50, .8, 9, '#E9DCB7', x, .4, z); box(52, .5, 10, new THREE.MeshStandardMaterial({ color: '#E03E36', transparent: true, opacity: .38, roughness: .85, flatShading: true, depthWrite: false }), x, 6.5, z, { cast: false }); for (let i = 0; i < 6; i++) box(.6, 6, .6, '#FFF3DC', x - 24 + i * 9.6, 3.3, z - 3.5);
   for (let i = 0; i < 3; i++) { box(13.5, 3.6, 3.4, i ? '#FFFDF5' : '#1A1B3A', x - 15 + i * 14, 2.4, z + 6.5); box(13, 1, 3.5, '#1FA5A0', x - 15 + i * 14, 3, z + 6.5, { cast: false }); }
   addCol(x, z + 2, 52, 14);
   sign('ECRL TUNJONG', '#FFF7E6', '#1A1B3A', x, 9, z - 5.2, 14);
@@ -1647,16 +1647,12 @@ new MutationObserver(() => {
 /* ---------------- intro: Danial teaches the basics (Prof Oak style) ---------------- */
 const INTRO = [
   'Hoi! Selamat datang ke Merayap KB. Aku Danial, orang yang buat game ni.',
-  'Ni Kota Bharu, kampung halaman aku. Dalam ni kamu boleh merayap, buat quest, tolong orang kampung dan singgah kedai betul.',
-  'Nak jalan senang je. Sentuh dan seret jari di skrin. Ikut anak panah kuning, dia tunjuk misi kamu.',
-  'Kamu akan dapat Pitis dari quest dan memancing. Pitis tak boleh tukar duit, tapi boleh beli joran, baju dan macam-macam.',
-  'Cop pasport pula kumpul di setiap tempat. Ada yang rare, tau!',
-  'Misi pertama kamu: jumpa Pok Su di tepi sungai. Dia bagi joran, kita pancing dulu.',
-  'Okey, jumpa lagi. Selamat merayap!',
+  'Ni Kota Bharu, kampung halaman aku. Kamu boleh merayap, buat quest, tolong orang kampung dan kumpul cop pasport. Pitis dari quest boleh beli joran dan baju, tapi tak boleh tukar duit.',
+  'Misi pertama: jumpa Pok Su di tepi sungai. Seret jari di skrin untuk jalan, ikut anak panah kuning. Selamat merayap!',
 ];
 const INTRO_PERANTAU = INTRO.slice();
 INTRO_PERANTAU[0] = 'Hoi! Selamat pulang ke Merayap KB. Aku Danial, orang yang buat game ni.';
-INTRO_PERANTAU[1] = 'Dah sampai Kota Bharu, kampung kita. Kamu pun anak rantau, kan? Dalam ni kamu boleh merayap balik tempat lama, buat quest, tolong orang kampung dan singgah kedai betul.';
+INTRO_PERANTAU[1] = 'Dah sampai Kota Bharu, kampung kita. Kamu pun anak rantau, kan? Merayap balik tempat lama, buat quest, tolong orang kampung dan kumpul cop pasport. Pitis dari quest boleh beli joran dan baju, tapi tak boleh tukar duit.';
 const introLines = () => S.watak === 'perantau' ? INTRO_PERANTAU : INTRO;
 const ENDING = [
   'Alhamdulillah, kenduri jadi! Terima kasih sebab tolong satu Kota Bharu.',
@@ -1940,6 +1936,7 @@ function startCoach() {
     save();
   };
   el.hidden = false;
+  setTimeout(() => { if (!el.hidden) { el.hidden = true; S.flags.firstFishingGuide = true; S.flags.tuto = true; save(); } }, 9000);
 }
 // villagers say a short line when the player walks past (Kelantan dialect)
 const CHAT = ['"Apa khabar? Kamu nak ke mana?"', '"Pasar Siti Khadijah ada di sana, mari tengok."', '"Kalau lapar, cuba ikan bakar di tepi sungai."', '"Hari ni panas juga, minumlah air kelapa."', '"Jangan lupa singgah Bazar Tok Guru."', '"Kamu dari mana ni? Baru sampai ke?"', '"Nasi kerabu sedap di sini, serius."', '"Jalan elok-elok, kereta banyak."', '"Wakaf Che Yeh buka petang nanti."', '"Saya tolong juga kalau kamu sesat."'];
@@ -2033,6 +2030,7 @@ function updateCompass() { const show = mode === 'state' || mode === 'city', y =
 let nearPOI = null;
 function interactAtPlace() {
   if (!nearPOI || mode !== 'city') return;
+  $('coach').hidden = true;
   if (curMission()?.target === nearPOI.name) speakToMissionNpc(nearPOI);
   else if (nearPOI.name === 'Meney Gaming') speakToDanial(nearPOI);
   else openSheet(nearPOI);
@@ -2610,7 +2608,7 @@ function startLicence() {
   const close = () => { el.hidden = true; mode = 'city'; };
   const result = () => {
     const pass = ok >= 4, first = pass && !S.licence;
-    if (pass) { const jp = POIS.find(q => q.name === 'JPJ Kota Bharu'); if (jp) giveStamp(jp, true); S.licence = true; if (first) { S.kupang += 100; if (!S.items.includes('Lencana Lesen')) S.items.push('Lencana Lesen'); } save(); updateHUD(); }
+    if (pass) { const jp = POIS.find(q => q.name === 'JPJ Kota Bharu'); if (jp) giveStamp(jp, true); S.licence = true; if (S.mission === 4) completeMission(MISSIONS[4]); if (first) { S.kupang += 100; if (!S.items.includes('Lencana Lesen')) S.items.push('Lencana Lesen'); } save(); updateHUD(); }
     el.innerHTML = `<div class="eyebrow">Ujian lesen (permainan)</div><div class="tag" style="font-size:34px">${pass ? 'Tahniah, lulus!' : 'Belum lulus'}</div>
       <div class="small">Markah: <b>${ok} / ${qs.length}</b> · lulus bila 4 betul</div>
       ${pass ? `<div class="small">${first ? 'Lesen dalam game kau aktif · +100 Pitis · Lencana Lesen dibuka (Tukar rupa → Aksesori).' : 'Lesen kau memang dah aktif.'}</div>` : '<div class="small">Baca soalan elok-elok, cuba lagi.</div>'}
