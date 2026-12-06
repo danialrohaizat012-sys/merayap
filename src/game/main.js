@@ -496,11 +496,11 @@ function sign(text, bg, fg, x, y, z, w, rotY = 0) {
   for (const z of [-11, -8, -5]) { box(.5, 1.1, 2.6, '#F2F2EE', bx, by + .55, z); box(.52, .3, 2.62, '#E03E36', bx, by + .85, z); box(.52, .3, 2.62, '#E03E36', bx, by + .3, z); }
   for (const z of [-12.2, -10, -6, -3.8]) { const c = new THREE.Mesh(new THREE.ConeGeometry(.45, 1.1, 8), mat('#FF7A1A')); c.position.set(bx + 1.2, by + .55, z); c.castShadow = true; city.add(c); }
   box(.12, .12, 9.4, '#FFD84A', bx - .4, by + 1.35, -8); // tape
-  const s1 = sign(T_('JAMBATAN ROSAK'), '#E03E36', '#FFF7E6', bx + 1.95, by + 4.5, -8, 8, Math.PI / 2);
-  const s2 = sign(T_('Ditutup · dalam pembaikan'), '#FFD84A', '#1A1B3A', bx + 1.95, by + 2.9, -8, 7, Math.PI / 2);
+  const s1 = sign(T_('JAMBATAN ROSAK'), '#E03E36', '#FFF7E6', bx + 1.99, by + 4.45, -8, 8, Math.PI / 4);
+  const s2 = sign(T_('Ditutup · dalam pembaikan'), '#FFD84A', '#1A1B3A', bx + 1.99, by + 2.5, -8, 7, Math.PI / 4);
   for (const z of [-11.4, -4.6]) box(.25, 5.6, .25, '#3A3A48', bx + 1.85, by + 2.8, z);
-  s1.position.x += .02; s2.position.x += .02; // clear of the post faces
-  box(.1, 3.6, 8.6, '#2A2A36', bx + 1.88, by + 3.7, -8, { cast: false }); // backboard behind both signs
+  [s1, s2].forEach(m => { m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; m.material.polygonOffsetUnits = -2; }); // signs never fight with the backboard or each other
+  { const bb = box(.1, 4.2, 8.6, '#2A2A36', bx + 1.99 - .09, by + 3.4, -8 - .09, { cast: false }); bb.rotation.y = -Math.PI / 4; } // backboard, angled to face the camera and the road behind both signs
   void s1; void s2;
 }
 
