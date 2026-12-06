@@ -960,8 +960,9 @@ for (let i = 0; i < 10; i++) {
   const c = new THREE.Group(); const body = new THREE.Mesh(new THREE.BoxGeometry(4, 1.3, 2.1), mat(['#E03E36', '#FFFFFF', '#1A1B3A', '#1FA5A0', '#FFC93C'][i % 5])); body.position.y = .95; c.add(body);
   const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 1.9), mat('#BFE7EE')); cab.position.set(-.2, 2, 0); c.add(cab); c.traverse(o => o.castShadow = true);
   const horiz = i % 2 === 0;
-  const lane = horiz ? HZ[1 + i % 3] : VX[i % 4 === 1 ? 0 : 2];
-  const dirv = i % 4 < 2 ? 1 : -1; // Malaysia drives on the left: eastbound uses the north lane, southbound the east lane
+  const HC = [[1, 1], [1, -1], [2, 1], [2, -1], [1, 1]][i >> 1]; // east-west cars only use the roads with clear edges (z=-8 and z=32), one lane each way
+  const lane = horiz ? HZ[HC[0]] : VX[i % 4 === 1 ? 0 : 2];
+  const dirv = horiz ? HC[1] : (i % 4 < 2 ? 1 : -1); // Malaysia drives on the left: eastbound uses the north lane, southbound the east lane
   c.userData = { vehicle: true, horiz, line: lane + (horiz ? -2 : 2) * dirv, sp: 8 + Math.random() * 6, dir: dirv };
   if (i < 2) Object.assign(c.userData, { route: clockRoute, progress: i * .5, sp: 5.8 });
   city.add(c); cars.push(c);
