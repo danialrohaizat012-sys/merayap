@@ -21,7 +21,7 @@ import { startRace } from './kart.js';
 import { openLobby } from './kartnet.js';
 import CHANGELOG from '../data/changelog.json';
 import { music } from './audio.js';
-import { queueSync, loadProgress } from '../lib/sync';
+import { queueSync, loadProgress, flushNow } from '../lib/sync';
 import { supabase, signInWithGoogle, accountInfo, signOut } from '../lib/supabase';
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
 
@@ -2384,12 +2384,20 @@ function openProfile() {
     <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'}${arr ? ' · tiba melalui ' + arr.n : ''}</div>
     ${rare.length ? `<div class="chips">${rare.map(i => `<i>${i}</i>`).join('')}</div>` : ''}
     <div class="row">${isDanial() ? '' : '<button class="btn ghost" id="pfLook">Tukar rupa</button>'}<button class="btn ghost" id="pfPP">Pasport</button></div><button class="btn ghost" id="pfBook">Buku Ikan</button>
-    <button class="btn" id="pfClose">Tutup</button>${PLAYER ? '' : '<div class="small">Daftar dibuka 12 Dis. Perintis (beta tester) log masuk di skrin tajuk untuk dapat nombor pemain.</div>'}</div>`;
+    <button class="btn" id="pfClose">Tutup</button>${isDanial() ? '<button class="btn ghost" id="pfReset" style="color:#E03E36">Mula semula dari awal (Pengasas)</button>' : ''}${PLAYER ? '' : '<div class="small">Daftar dibuka 12 Dis. Perintis (beta tester) log masuk di skrin tajuk untuk dapat nombor pemain.</div>'}</div>`;
   $('profile').hidden = false;
   const close = () => { save(); $('profile').hidden = true; mode = back; };
   $('pfNick').onchange = e => { S.nick = e.target.value.trim().slice(0, 16) || null; save(); };
   $('pfBook').onclick = () => { close(); openFishBook(); }; $('pfClose').onclick = close; if ($('pfLook')) $('pfLook').onclick = () => { close(); openLook(was === 'title' ? 'arrive' : 'city'); };
   $('pfPP').onclick = () => { close(); openPassport(); };
+  if ($('pfReset')) $('pfReset').onclick = async () => {
+    if (!isDanial() || !confirm('Mula semula dari awal? Pitis, cop, quest, beg dan lesen akan dipadam (rupa kekal). Tidak boleh dibatalkan.')) return;
+    const keep = { look: S.look, nick: S.nick };
+    S = { kupang: 100, stamps: [], watak: null, arrival: null, mission: 0, bag: false, items: [], wp: null, look: keep.look, licence: false, flags: {}, nick: keep.nick };
+    save(); $('pfReset').textContent = 'Menyimpan...';
+    try { await Promise.race([flushNow(), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
+    location.reload();
+  };
   snapAvatar().then(url => { const av = $('pfAv'); if (av && url) av.innerHTML = `<img src="${url}" alt="Watak kau">`; });
 }
 if (import.meta.env.DEV && canPlay() && new URLSearchParams(location.search).has('stadium')) {
@@ -2680,4 +2688,4 @@ requestAnimationFrame(tick);
   pti.castShadow = pfi.castShadow = true; city.add(pti, pfi);
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };

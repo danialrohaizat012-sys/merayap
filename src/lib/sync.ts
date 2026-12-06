@@ -39,6 +39,12 @@ export function queueSync(state: Progress): void {
   schedule(2500);
 }
 
+/** Upload the latest queued snapshot right now (used before a deliberate restart). */
+export async function flushNow(): Promise<void> {
+  if (timer) { clearTimeout(timer); timer = null; }
+  await flush();
+}
+
 function retry(job: Upload, detail: unknown) {
   console.warn('[merayap] sync failed', detail);
   if (!pending && job.attempts < 3) {
