@@ -141,6 +141,7 @@ export const EN_SITE: Record<string, string> = {
   'Percubaan 30 hari percuma untuk vendor edisi pertama bersama beta tester sahaja. Tempat terhad, kami pilih sendiri. Pakej berbayar dibuka mulai 1 Januari 2027.': '30-day free trial for first-edition vendors together with beta testers only. Limited spots, hand-picked by us. Paid packages open from 1 January 2027.',
   'Permohonan Perintis dah cukup. Terima kasih atas sambutan! Merayap dibuka kepada umum pada 12 Disember.': 'Perintis applications are full. Thank you for the response! Merayap opens to everyone on 12 December.',
   'Tulis nama dulu.': 'Please enter your name first.',
+  'Terlalu ramai mohon sekarang. Cuba lagi dalam beberapa minit.': 'Too many applications right now. Please try again in a few minutes.',
   'Nombor telefon tu macam tak lengkap.': 'That phone number looks incomplete.',
   'Emel tu macam tak betul.': 'That email does not look right.',
   'Isi jenis dan nama perniagaan.': 'Fill in the business type and name.',
