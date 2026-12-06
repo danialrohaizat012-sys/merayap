@@ -896,14 +896,37 @@ poi({ name: 'Meney Gaming', kind: 'v', pos: new THREE.Vector3(22, 13, 0), r: 11,
   addCol(x, z, w, d); ex(x - w / 2, x + w / 2, fz - 3, z + d / 2);
 })();
 poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, stamp: 'Fix Mobile', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Repair Telefon', desc: 'Buka skru, tukar skrin dan bateri, sebelum masa tamat.', at: [38, -7] });
-// Abe Din Auto showroom (was Nasrom)
+// Abe Din Auto, modelled on the shop photos: an open-front lot under a black corrugated fascia with the gold name, a white corner column and a utility pole in front,
+// strip lights over a dark shed, Perodua-style cars parked nose-out behind a black wire-mesh fence on a concrete pad. The front faces south (+z) toward the lane on z=32.
 (function () {
-  const x = 72, z = 12; ex(54, 92, -4, 28);
-  box(28, 8, 16, '#BFE7EE', x, 4, z, { roughness: .2, metalness: .2 }); box(29, .7, 17, '#1A1B3A', x, 8.3, z);
-  sign('ABE DIN AUTO', '#E03E36', '#FFF7E6', x, 6.6, z - 8.15, 10, Math.PI);
-  [[-7, 'myvi', '#C8262C'], [0, 'saga', '#F5F5F2'], [7, 'x50', '#2D5FA8']].forEach(([dx, t, c]) => { const cr = nationalCar(t, c); cr.position.set(x + dx, 0, z - 12); cr.rotation.y = Math.PI / 2; city.add(cr); addCol(x + dx, z - 12, 2.4, 4.6); });
-  addCol(x, z, 28, 16);
-  poi({ name: 'Abe Din Auto', kind: 'v', pos: new THREE.Vector3(x, 13, z), r: 15, stamp: 'Abe Din Auto', sub: 'Bengkel kereta', game: 'soon', mg: 'Pandu Uji KB', desc: 'Pandu kereta di jalan sebenar Kota Bharu dan parkir dengan kemas.', at: [x, z - 14] });
+  const x = 72, z = 8; ex(54, 92, -4, 28);
+  const INK = '#22252B', WHITEC = '#F1EFE8', fz = z + 4; // shed spans z 4..12
+  const fc = document.createElement('canvas'); fc.width = 1600; fc.height = 256; { const g = fc.getContext('2d');
+    g.fillStyle = '#26292F'; g.fillRect(0, 0, 1600, 256); for (let i = 0; i < 1600; i += 14) { g.fillStyle = i % 28 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.28)'; g.fillRect(i, 0, 7, 256); }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 178px "Nunito", "Baloo 2", Arial, sans-serif'; try { g.letterSpacing = '18px'; } catch (e) {}
+    g.fillStyle = '#7A5E12'; g.fillText('ABE DIN AUTO', 806, 116, 1380); g.fillStyle = '#E9B93A'; g.fillText('ABE DIN AUTO', 800, 110, 1380);
+    g.font = '700 26px Arial, sans-serif'; try { g.letterSpacing = '3px'; } catch (e) {} g.fillStyle = '#CFCFCF'; g.fillText('KG KENALI, KUBANG KERIAN, 16150 KOTA BHARU, KELANTAN', 800, 224, 1100); }
+  const ft = new THREE.CanvasTexture(fc); ft.colorSpace = THREE.SRGBColorSpace; ft.anisotropy = 4;
+  const mc = document.createElement('canvas'); mc.width = mc.height = 64; { const g = mc.getContext('2d'); g.strokeStyle = '#15171B'; g.lineWidth = 3; g.strokeRect(0, 0, 64, 64); g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 64); g.moveTo(64, 0); g.lineTo(0, 64); g.lineWidth = 1.5; g.stroke(); }
+  const mt = new THREE.CanvasTexture(mc); mt.wrapS = mt.wrapT = THREE.RepeatWrapping;
+  box(29, .12, 24, '#8E8B86', x, .06, z + 8, { cast: false }); // concrete pad (shed + lot)
+  box(26, 6, .35, INK, x, 3, z - 3.9); box(.35, 6, 8, INK, x - 13, 3, z); box(.35, 6, 8, INK, x + 13, 3, z); // back and side walls
+  box(26.8, .5, 9.2, '#1B1D22', x, 8.75, z + .3); // roof slab
+  const fas = new THREE.Mesh(new THREE.PlaneGeometry(26, 4.16), new THREE.MeshBasicMaterial({ map: ft })); fas.position.set(x, 6.6, fz + .36); city.add(fas); box(26.4, 4.3, .4, INK, x, 6.6, fz + .12);
+  box(26, 3.3, .2, '#17191D', x, 3.7, z - 3.2, { cast: false }); // dark interior wall
+  for (const dx of [-8, 0, 8]) box(5, .14, .35, '#FFFFFF', x + dx, 4.35, fz - .4, { cast: false, emissive: '#FFFFFF' });
+  box(.7, 4.6, .7, WHITEC, x - 12.6, 2.3, fz + .4); box(.5, 4.6, .5, '#E8E5DC', x - .4, 2.3, fz + .1); // white columns
+  { const pole = new THREE.Mesh(new THREE.CylinderGeometry(.22, .28, 11, 8), mat('#6B6256')); pole.position.set(x - 2.6, 5.5, fz + .9); pole.castShadow = true; city.add(pole); }
+  // cars: red one deep in the shed, four parked nose-out in the lot
+  [[x + 3.5, z - 0.8, 'myvi', '#C8262C', 0, 1], [x - 8.2, fz + 6.2, 'myvi', '#6FA84B', .18, 0], [x - 3.2, fz + 6.8, 'axia', '#B9BCC5', -.1, 0], [x + 2.6, fz + 6.4, 'axia', '#F2C230', .08, 0], [x + 8.2, fz + 6.9, 'axia', '#B9BCC5', -.2, 0]]
+    .forEach(([cx, cz, t, c, yaw, dark]) => { const cr = nationalCar(t, c); cr.position.set(cx, 0, cz); cr.rotation.y = -Math.PI / 2 + yaw; if (dark) cr.scale.setScalar(.95); city.add(cr); });
+  // black wire-mesh fence around the lot: posts, rails and a see-through mesh
+  const FZ = fz + 12.5, FX0 = x - 14.2, FX1 = x + 14.2;
+  const mesh = (len, cx2, cz2, ry) => { const t2 = mt.clone(); t2.needsUpdate = true; t2.repeat.set(len / 1.2, 1.4); const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.7), new THREE.MeshBasicMaterial({ map: t2, transparent: true, alphaTest: .2, side: THREE.DoubleSide })); m.position.set(cx2, .95, cz2); m.rotation.y = ry; city.add(m); box(ry ? .12 : len, .12, ry ? len : .12, '#15171B', cx2, 1.85, cz2, { cast: false }); };
+  mesh(FX1 - FX0, x, FZ, 0); mesh(FZ - fz - 1, FX0, (FZ + fz + 1) / 2, Math.PI / 2); mesh(FZ - fz - 1, FX1, (FZ + fz + 1) / 2, Math.PI / 2);
+  for (let px = FX0; px <= FX1 + .1; px += 4.73) box(.22, 2, .22, '#15171B', px, 1, FZ); for (let pz = fz + 1; pz <= FZ; pz += 3.9) { box(.22, 2, .22, '#15171B', FX0, 1, pz); box(.22, 2, .22, '#15171B', FX1, 1, pz); }
+  addCol(x, z, 26, 8); addCol(x, FZ, 28.4, .5); addCol(FX0, (FZ + fz) / 2, .5, FZ - fz); addCol(FX1, (FZ + fz) / 2, .5, FZ - fz);
+  poi({ name: 'Abe Din Auto', kind: 'v', pos: new THREE.Vector3(x, 13, z), r: 15, stamp: 'Abe Din Auto', sub: 'Bengkel kereta', game: 'soon', mg: 'Pandu Uji KB', desc: 'Pandu kereta di jalan sebenar Kota Bharu dan parkir dengan kemas.', at: [x, FZ + 1.2] });
 })();
 // Muzium Negeri Kelantan: colonial-style stone building (1930s, former land office). Generic stylised version, not an exact copy.
 (function () {
