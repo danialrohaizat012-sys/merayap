@@ -504,6 +504,12 @@ function sign(text, bg, fg, x, y, z, w, rotY = 0) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: signTex(text, bg, fg), transparent: true }));
   m.position.set(x, y, z); m.rotation.y = rotY; city.add(m); return m;
 }
+// Free-standing sign board on two posts planted in the ground (no floating boards)
+function signPost(text, bg, fg, x, y, z, w) {
+  const m = sign(text, bg, fg, x, y, z, w); const h = y + w / 8;
+  for (const k of [-1, 1]) box(.25, h, .25, '#3A3A48', x + k * (w / 2 - .4), h / 2, z - .18);
+  box(w + .2, w / 4 + .2, .12, '#1A1B3A', x, y, z - .1, { cast: false }); return m;
+}
 // hazard barrier, cones and signs at the broken bridge (faces the road from the east)
 {
   const bx = bridgeX + BRIDGE_GAP / 2 + 3.2, by = deckHeight;
@@ -733,8 +739,8 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 // Toko Kopi Teka and Fiora Spa: generic placeholder buildings east of the stadium, until the real designs arrive
 (function () {
   const z = 46;
-  vendorShop({ x: 64, z, w: 10, d: 9, h: 7, color: '#7A5238', sgn: 'TOKO KOPI TEKA', sgnBg: '#FFF7E6', sgnFg: '#7A5238', face: 1, awning: '#7A5238' });
-  poi({ name: 'Toko Kopi Teka', kind: 'v', pos: new THREE.Vector3(64, 12, z), r: 11, stamp: 'Toko Kopi Teka', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [64, z + 7.5] });
+  vendorShop({ x: 64, z, w: 10, d: 9, h: 7, color: '#7A5238', sgn: 'TOKO KOPI TEKA', sgnBg: '#FFF7E6', sgnFg: '#7A5238', face: -1, awning: '#7A5238' });
+  poi({ name: 'Toko Kopi Teka', kind: 'v', pos: new THREE.Vector3(64, 12, z), r: 11, stamp: 'Toko Kopi Teka', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [64, z - 7.5] });
   vendorShop({ x: 80, z, w: 12, d: 11, h: 7, color: '#C98FA5', sgn: 'FIORA HOLISTIC WELLNESS SPA', sgnBg: '#FFF7E6', sgnFg: '#8A4A63', face: 1, awning: '#E8C4D2' });
   poi({ name: 'Fiora Holistic Wellness Spa', kind: 'v', pos: new THREE.Vector3(80, 13, z), r: 12, stamp: 'Fiora Spa', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [80, z + 8.5] });
 })();
@@ -800,7 +806,7 @@ async function kartVenue(st, pts, tan, W2, cx, cz, pv, L) {
     kPut(city, 'tentLong', { x: cx + 3.2, z: cz + 2, s: 5, ry: 0 });
     kPut(city, 'raceCarRed', { x: cx + 6.5, z: cz + 5, s: 2.6, ry: .4 }); kPut(city, 'raceCarGreen', { x: cx - 8, z: cz + 5, s: 2.6, ry: -.4 });
     for (let i = 0; i < 4; i++) kPut(city, 'pylon', { x: cx - 6 + i * 4, z: cz + 8, s: 5 });
-    sign('KAUNTER LUMBA', '#1A1B3A', '#FFC93C', cx, 6.4, cz + 3.1, 8);
+    signPost('KAUNTER LUMBA', '#1A1B3A', '#FFC93C', cx, 4.4, cz + 10.2, 8);
     // tyre walls on both sides of the whole circuit, like a real kart track: stacks of two tyres, black on the straights and
     // painted red and white on the bends (skipped where another stretch of track is close)
     {
@@ -862,7 +868,7 @@ const kartAdBays = [[150, -65], [175, -65], [200, -65], [225, -65]]; // along th
   ['raceCarRed', 'raceCarGreen', 'raceCarWhite', 'raceCarOrange'].forEach((name, i) => { const k = new THREE.Group(); k.userData = { t: i * .23, sp: .02 + i * .0025 }; city.add(k); karts.push(k); kPut(k, name, { y: .25, s: 1.8, ry: Math.PI / 2 }).catch(() => {}); });
   // gate and the road from the town side
   // gate and the long road from town (the z = 70 street continues east through the Pasir Tumboh strip)
-  road(90, 70, 138, 70, 8); sign('LITAR MOS KART →', '#1A1B3A', '#FFC93C', 104, 7.4, 70, 10, 0);
+  road(90, 70, 138, 70, 8); signPost('LITAR MOS KART →', '#1A1B3A', '#FFC93C', 122, 4.6, 77, 10);
   const x = 94, z = 55; addCol(x - 1, z, 12, 5);
   kartVenue(st, pts, tan, W2, x, z, pv, { pitZ, pitX: lx0 + 12 });
   poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'kart', mg: 'Lumba Kart', desc: 'Lumba 3 pusingan lawan 3 kart di litar Mos Kart. Condongkan telefon untuk pusing stereng dan kutip kuasa: Sambal Pedas, Kulit Pisang dan Wau Pemburu.', at: [x, z + 6] });
@@ -1123,7 +1129,7 @@ function placeNear(poiName, caption, theme) {
   const hx = 104, hz = 80; [[-3.4, -2.6], [3.4, -2.6], [-3.4, 2.6], [3.4, 2.6]].forEach(([dx, dz]) => box(.5, 2.6, .5, '#6B4A2E', hx + dx, 1.3, hz + dz));
   box(9, .4, 7, '#A9744F', hx, 2.8, hz); box(8.2, 3.4, 6.2, '#D9B98A', hx, 4.7, hz); box(1.8, 2.6, .3, '#4A2E1A', hx, 4.1, hz + 3.2); [-2.6, 2.6].forEach(dx => box(1.4, 1.2, .3, '#7AC8F2', hx + dx, 5.0, hz + 3.2)); box(2.2, .4, 1.6, '#A9744F', hx, 2.2, hz + 4.2);
   [-1, 1].forEach(sd => { const r = box(10.2, .5, 4.4, '#B5251E', hx, 7.2, hz + sd * 1.9); r.rotation.x = sd * -.5; }); addCol(hx, hz, 9.6, 7.6);
-  sign('RUMAH DANIAL', '#FFF7E6', '#1A1B3A', hx, 9.4, hz + 3.6, 9);
+  signPost('RUMAH DANIAL', '#FFF7E6', '#1A1B3A', hx, 4.2, hz + 8, 7);
   // Sekolah Kebangsaan Long Gafar (plain building, no logos), east of AH18
   const sx = 153, sz = 117; box(24, 4.4, 7.6, '#EDE3C8', sx, 2.2, sz); box(25, .6, 8.6, '#2F6DB5', sx, 4.7, sz); for (let i = 0; i < 6; i++) box(2, 1.6, .2, '#7AC8F2', sx - 9 + i * 3.6, 2.6, sz - 3.9); box(.25, 7, .25, '#C9C2B6', sx - 14, 3.5, sz - 5); box(1.8, 1.1, .1, '#E03E36', sx - 13.1, 6.6, sz - 5); addCol(sx, sz, 25, 8.6);
   sign('SK LONG GAFAR', '#2F6DB5', '#FFF7E6', sx, 6.1, sz - 4.4, 11, Math.PI);
