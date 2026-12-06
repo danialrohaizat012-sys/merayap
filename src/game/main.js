@@ -180,7 +180,7 @@ function syncSnd(muted) {
   $('sndLine').textContent = muted ? 'Muzik: tutup (ketik untuk buka)' : 'Muzik: buka (ketik untuk senyap)';
 }
 music.onChange(syncSnd); syncSnd(music.muted);
-function setQual(q, persist = true) { QUAL = q; if (persist) { try { localStorage.setItem('merayap_q', q); } catch (e) {} } renderer.setPixelRatio(q === 'rendah' ? 1 : Math.min(window.devicePixelRatio || 1, 1.75)); renderer.shadowMap.enabled = q !== 'rendah'; sun.castShadow = q !== 'rendah'; [city, stateScene, lookScene].forEach(sc => sc.traverse(o => { if (o.material) [].concat(o.material).forEach(x => x.needsUpdate = true); })); if (typeof resize === 'function') resize(); $('qLine').textContent = 'Grafik: ' + (q === 'rendah' ? 'rendah (telefon ringan)' : 'biasa') + ' · ketik untuk tukar'; }
+function setQual(q, persist = true) { QUAL = q; if (persist) { try { localStorage.setItem('merayap_q', q); } catch (e) {} } renderer.setPixelRatio(Math.max(.75, (q === 'rendah' ? 1 : Math.min(window.devicePixelRatio || 1, 1.75)) * dynScale)); renderer.shadowMap.enabled = q !== 'rendah'; sun.castShadow = q !== 'rendah'; [city, stateScene, lookScene].forEach(sc => sc.traverse(o => { if (o.material) [].concat(o.material).forEach(x => x.needsUpdate = true); })); if (typeof resize === 'function') resize(); $('qLine').textContent = 'Grafik: ' + (q === 'rendah' ? 'rendah (telefon ringan)' : 'biasa') + ' · ketik untuk tukar'; }
 { const ll = $('langLine'); ll.textContent = getLang() === 'en' ? 'Language: English · tap to change' : 'Bahasa: BM · ketik untuk tukar'; ll.onclick = () => setLang(getLang() === 'en' ? 'ms' : 'en'); }
 $('qLine').onclick = () => setQual(QUAL === 'rendah' ? 'biasa' : 'rendah');
 $('nSnd').onclick = () => music.toggle(); $('sndLine').onclick = () => music.toggle();
@@ -199,7 +199,7 @@ setInterval(() => music.setMood(nightNow() ? 'night' : 'day'), 15000);
 const canvas = $('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 // graphics quality: 'rendah' for cheap phones (1x pixels, no shadows), 'biasa' otherwise. Chosen automatically the first time.
-let QUAL = 'biasa'; try { QUAL = localStorage.getItem('merayap_q') || ((navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ? 'rendah' : 'biasa'); } catch (e) {}
+let dynScale = 1; let QUAL = 'biasa'; try { QUAL = localStorage.getItem('merayap_q') || ((navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ? 'rendah' : 'biasa'); } catch (e) {}
 renderer.setPixelRatio(QUAL === 'rendah' ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.shadowMap.enabled = QUAL !== 'rendah';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -342,8 +342,8 @@ function applySky() {
   sun.color.copy(_c1.set(a[4])).lerp(_c2.set(b[4]), t); sun.intensity = (a[5] + (b[5] - a[5]) * t) * Math.PI;
 }
 applySky();
-sun.castShadow = QUAL !== 'rendah'; sun.shadow.mapSize.set(2048, 2048); $('qLine').textContent = 'Grafik: ' + (QUAL === 'rendah' ? 'rendah (telefon ringan)' : 'biasa') + ' · ketik untuk tukar';
-Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 220 }); sun.shadow.bias = -0.0008;
+sun.castShadow = QUAL !== 'rendah'; sun.shadow.mapSize.set(1024, 1024); $('qLine').textContent = 'Grafik: ' + (QUAL === 'rendah' ? 'rendah (telefon ringan)' : 'biasa') + ' · ketik untuk tukar';
+Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 200 }); sun.shadow.bias = -0.0008;
 city.add(sun); city.add(sun.target);
 
 const colliders = []; // [x0,x1,z0,z1]
@@ -2286,9 +2286,24 @@ function collide(x, z) {
   return blockedFootprint(x, z, 1.1, 1.1) || traffic.hitsCar(x, z);
 }
 let hudT = 0, carT = 3, qT = 0, qN = 0, qChecked = false;
+// dynamic resolution: if frames get slow the render scale drops a little, and recovers when it is smooth again
+let dynT = 0, dynN = 0, dynLow = 0, dynHigh = 0; const showFps = /[?&]fps\b/.test(location.search); let fpsEl = null, fpsAcc = 0, fpsN = 0;
+function basePR() { return QUAL === 'rendah' ? 1 : Math.min(window.devicePixelRatio || 1, 1.75); }
+function dynTick(dt) {
+  dynT += dt; dynN++;
+  if (showFps) { fpsAcc += dt; fpsN++; if (fpsAcc > .5) { if (!fpsEl) { fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99;background:rgba(0,0,0,.65);color:#9EF;font:700 11px monospace;padding:3px 6px;border-radius:6px;pointer-events:none'; document.body.appendChild(fpsEl); } const i = renderer.info; fpsEl.textContent = Math.round(fpsN / fpsAcc) + ' fps · ' + i.render.calls + ' calls · ' + Math.round(i.render.triangles / 1000) + 'k tri · x' + renderer.getPixelRatio().toFixed(2); fpsAcc = 0; fpsN = 0; } }
+  if (dynT < 2) return;
+  const fps = dynN / dynT; dynT = 0; dynN = 0;
+  if (fps < 38) { dynLow++; dynHigh = 0; } else if (fps > 56) { dynHigh++; dynLow = 0; } else { dynLow = dynHigh = 0; }
+  let next = dynScale;
+  if (dynLow >= 1 && dynScale > .6) next = Math.max(.6, dynScale - .15);
+  else if (dynHigh >= 3 && dynScale < 1) next = Math.min(1, dynScale + .1);
+  if (next !== dynScale) { dynScale = next; dynLow = dynHigh = 0; renderer.setPixelRatio(Math.max(.75, basePR() * dynScale)); resize(); }
+}
 function tick() {
   updateCompass();
   const dt = Math.min(.05, clock.getDelta()); time += dt;
+  if (mode === 'city' && $('title').hidden) dynTick(dt);
   if (mode === 'city' && QUAL === 'biasa' && !qChecked) { qT += dt; qN++; if (qT > 6) { qChecked = true; if (qN / qT < 24) { setQual('rendah', false); toast('Grafik dilaraskan ke rendah supaya lancar. Tukar di skrin tajuk.', 4); } } } // auto-lower on slow phones
   carT -= dt; if (carT <= 0) { carT = 4 + Math.random() * 8; if (mode === 'city' && $('title').hidden) sfx.car(undefined, .8); } // distant traffic now and then
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
@@ -2662,4 +2677,5 @@ requestAnimationFrame(tick);
   palmPts.forEach(([x, z], i) => { o.position.set(x, 3.5, z); o.rotation.set(.12 * Math.sin(i), 0, .12 * Math.cos(i)); o.scale.set(1, 1, 1); o.updateMatrix(); pti.setMatrixAt(i, o.matrix); o.position.set(x + Math.cos(i) * .4, 7.1, z + Math.sin(i) * .4); o.rotation.set(0, i, 0); o.updateMatrix(); pfi.setMatrixAt(i, o.matrix); });
   pti.castShadow = pfi.castShadow = true; city.add(pti, pfi);
 })();
+city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
 if (import.meta.env.DEV) window.__mk = { cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
