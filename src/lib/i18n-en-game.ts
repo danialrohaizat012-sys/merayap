@@ -1,7 +1,8 @@
 // English strings for the game (kb). Key = exact Malay source text.
 import { tr } from './i18n';
 export const EN_GAME: Record<string, string> = {
-  'Mula semula dari awal (Pengasas)': 'Restart from the beginning (Founder)',
+  'Mula semula dari awal': 'Restart from the beginning',
+  'Mula semula dari awal? Pitis, cop, quest, beg dan lesen dalam game akan dipadam (rupa kekal). Baucar dan Cop Emas sebenar tidak terjejas. Tidak boleh dibatalkan.': 'Restart from the beginning? Pitis, stamps, quests, bag and licence in the game will be erased (your look stays). Real vouchers and Gold Stamps are not affected. This cannot be undone.',
   'Menyimpan...': 'Saving...',
  "JAMBATAN ROSAK": "BRIDGE DAMAGED",
  "Ditutup · dalam pembaikan": "Closed · under repair",

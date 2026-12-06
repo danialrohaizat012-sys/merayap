@@ -2517,14 +2517,14 @@ function openProfile() {
     <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'}${arr ? ' · tiba melalui ' + arr.n : ''}</div>
     ${rare.length ? `<div class="chips">${rare.map(i => `<i>${i}</i>`).join('')}</div>` : ''}
     <div class="row">${isDanial() ? '' : '<button class="btn ghost" id="pfLook">Tukar rupa</button>'}<button class="btn ghost" id="pfPP">Pasport</button></div><button class="btn ghost" id="pfBook">Buku Ikan</button>
-    <button class="btn" id="pfClose">Tutup</button>${isDanial() ? '<button class="btn ghost" id="pfReset" style="color:#E03E36">Mula semula dari awal (Pengasas)</button>' : ''}${PLAYER ? '' : '<div class="small">Daftar dibuka 12 Dis. Perintis (beta tester) log masuk di skrin tajuk untuk dapat nombor pemain.</div>'}</div>`;
+    <button class="btn" id="pfClose">Tutup</button><button class="btn ghost" id="pfReset" style="color:#E03E36">Mula semula dari awal</button>${PLAYER ? '' : '<div class="small">Daftar dibuka 12 Dis. Perintis (beta tester) log masuk di skrin tajuk untuk dapat nombor pemain.</div>'}</div>`;
   $('profile').hidden = false;
   const close = () => { save(); $('profile').hidden = true; mode = back; };
   $('pfNick').onchange = e => { S.nick = e.target.value.trim().slice(0, 16) || null; save(); };
   $('pfBook').onclick = () => { close(); openFishBook(); }; $('pfClose').onclick = close; if ($('pfLook')) $('pfLook').onclick = () => { close(); openLook(was === 'title' ? 'arrive' : 'city'); };
   $('pfPP').onclick = () => { close(); openPassport(); };
   if ($('pfReset')) $('pfReset').onclick = async () => {
-    if (!isDanial() || !confirm('Mula semula dari awal? Pitis, cop, quest, beg dan lesen akan dipadam (rupa kekal). Tidak boleh dibatalkan.')) return;
+    if (!confirm(T_('Mula semula dari awal? Pitis, cop, quest, beg dan lesen dalam game akan dipadam (rupa kekal). Baucar dan Cop Emas sebenar tidak terjejas. Tidak boleh dibatalkan.'))) return;
     const keep = { look: S.look, nick: S.nick };
     S = { kupang: 100, stamps: [], watak: null, arrival: null, mission: 0, bag: false, items: [], wp: null, look: keep.look, licence: false, flags: {}, nick: keep.nick };
     save(); $('pfReset').textContent = 'Menyimpan...';
