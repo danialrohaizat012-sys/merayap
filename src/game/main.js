@@ -374,6 +374,8 @@ sun.castShadow = QUAL !== 'rendah'; sun.shadow.mapSize.set(1024, 1024); $('qLine
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 200 }); sun.shadow.bias = -0.0008;
 city.add(sun); city.add(sun.target);
 
+const OSM = new URLSearchParams(location.search).get('osm') === '1'; // experimental: real Kota Bharu roads from OpenStreetMap (map-osm branch)
+let osmW = null, osmSpawn = null;
 const colliders = []; // [x0,x1,z0,z1]
 const addCol = (x, z, w, d) => colliders.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]);
 function box(w, h, d, color, x, y, z, opt = {}) {
@@ -2597,6 +2599,7 @@ function goCity() {
   refreshMyCar(!myCar);
   kstRoute = firstFishingGuide() && !S.flags.kstAsk ? firstKstRoute() : [];
   if (S.flags.introSeen && !S.flags.homeDone && !welcome) { S.flags.homeDone = true; save(); } // interrupted intro: still live at Danial's
+  if (OSM && osmSpawn) { player.position.set(osmSpawn.x, 0, osmSpawn.z); cityCam.position.set(osmSpawn.x, 30, osmSpawn.z + 24); }
   mode = 'city'; yawTween = null; if (!firstFishingGuide() && !cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan, jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); if (!boatsDressed) { boatsDressed = true; dressBoats(boats); } checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
   stateLabels.forEach(l => l.el.style.display = 'none'); updateHUD();
   if (shouldWelcome()) startWelcome(); else startCoach();
@@ -3119,6 +3122,7 @@ function endGrill(quit) {
 const clock = new THREE.Clock(); let time = 0;
 const tmpV = new THREE.Vector3();
 function blockedFootprint(x, z, rx, rz) {
+  if (OSM) return x - rx < -555 || x + rx > 555 || z - rz < -555 || z + rz > 555;
   if (x - rx < -96.1 || z - rz < -83.5 || x + rx > 203 || z + rz > 160) return true;
   if ((x + rx > 111.1 || z + rz > 121.1) && !(x - rx > 95 && z - rz > 90)) return true; // outside the city only the Pasir Tumboh spur is open
   if (canalDist(x, z) < CANAL.half + .5 + rx * .5 && !(Math.abs(x - 145) + rx < 5.5)) return true; // tali air (AH18 culvert is walkable)
@@ -3783,7 +3787,7 @@ function renderCity(dt) {
   seaWater.clock.value = riverWater.clock.value = canalWater.clock.value = time;
   const sp = cSeaGeo.attributes.position.array; for (let i = 0; i < sp.length; i += 3) sp[i + 1] = cSeaBase[i + 1] + Math.sin(cSeaBase[i] * .08 + time * 1.3) * .35; cSeaGeo.attributes.position.needsUpdate = true;
   boats.forEach((boat, i) => positionBoat(boat, i, time, riverX, -1.15)); anglersTick(time);
-  traffic.update(dt, player.position, bridgeHeight);
+  if (!OSM) traffic.update(dt, player.position, bridgeHeight);
   if (kartPath) karts.forEach(k => { const u = k.userData; u.t += dt * u.sp; const q = kartPath.at(u.t); k.position.set(q.p.x, .3, q.p.z); k.rotation.y = Math.atan2(-q.d.z, q.d.x); });
   if (city.userData.ducks) for (const d of city.userData.ducks) { const u = d.userData, t = performance.now() / 1000 * u.sp + u.ph; const nx = u.cx + Math.sin(t) * u.r, nz = u.cz + Math.cos(t * .8) * u.r * .6; d.rotation.y = Math.atan2(nx - d.position.x, nz - d.position.z); d.position.x = nx; d.position.z = nz; d.position.y = Math.abs(Math.sin(t * 9)) * .05; }
   smoke.forEach(s => { s.userData.t = (s.userData.t + dt * .35) % 1; const t = s.userData.t; s.position.set(-37.5 + Math.sin(t * 9) * .6, 2.4 + t * 7, 16 + Math.cos(t * 7) * .6); s.scale.setScalar(.5 + t * 1.4); s.material.opacity = .55 * (1 - t); });
@@ -3969,4 +3973,16 @@ function anglersTick(t) { ANGLERS.forEach(a => { const d = Math.sin(t * 1.7 + a.
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
+if (OSM) Promise.all([import('./osmworld.js'), import('./osm-kb.json')]).then(([m, d]) => {
+  // hide the hand-made town, keep the player, lights and camera; the real road network replaces it
+  const keep = new Set([player, playerRing, cityCam, sun, sun.target]);
+  city.children.forEach(ch => { if (!keep.has(ch) && !ch.isLight && ch !== cityCam) ch.visible = false; });
+  POIS.length = 0; colliders.length = 0;
+  osmW = m.buildOsmWorld(d.default || d); city.add(osmW.group);
+  const r = osmW.nearestRoad(-77, 25, 200); osmSpawn = r ? { x: r.x, z: r.z } : { x: 0, z: 0 };
+  player.position.set(osmSpawn.x, 0, osmSpawn.z);
+  labelsEl.style.display = 'none';
+  { const cr = document.createElement('div'); cr.textContent = '© OpenStreetMap contributors'; cr.style.cssText = 'position:fixed;left:8px;bottom:6px;z-index:5;font:600 10px var(--body,sans-serif);color:#fff;text-shadow:0 1px 2px #000;opacity:.8;pointer-events:none'; document.body.appendChild(cr); }
+  window.__osm = osmW;
+});
 if (import.meta.env.DEV) window.__mk = { W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
