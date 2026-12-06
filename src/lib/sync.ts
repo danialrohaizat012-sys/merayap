@@ -18,6 +18,8 @@ type Upload = { progress: Progress; owner: Promise<string | null>; attempts: num
 let timer: ReturnType<typeof setTimeout> | null = null;
 let pending: Upload | null = null;
 let uploading = false;
+let lastOk = true;
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 const extrasUnavailable = (error: { code?: string } | null) =>
   error?.code === '42703' || error?.code === 'PGRST204';
@@ -40,12 +42,19 @@ export function queueSync(state: Progress): void {
 }
 
 /** Upload the latest queued snapshot right now (used before a deliberate restart). */
-export async function flushNow(): Promise<void> {
+export async function flushNow(): Promise<boolean> {
   if (timer) { clearTimeout(timer); timer = null; }
-  await flush();
+  for (let i = 0; i < 4; i++) {
+    while (uploading) await sleep(120); // an upload already in flight must finish before the newest snapshot goes out
+    if (pending) await flush();
+    if (!pending && lastOk) return true;
+    if (!pending && !lastOk) return false;
+  }
+  return false;
 }
 
 function retry(job: Upload, detail: unknown) {
+  lastOk = false;
   console.warn('[merayap] sync failed', detail);
   if (!pending && job.attempts < 3) {
     job.attempts++;
@@ -74,7 +83,7 @@ async function flush(): Promise<void> {
     const full = { ...base, bag: !!p.bag, items: p.items ?? [], look: p.look ?? null, licence: !!p.licence, flags: p.flags ?? {} };
     let { error } = await supabase.from('player_progress').upsert(full);
     if (extrasUnavailable(error)) ({ error } = await supabase.from('player_progress').upsert(base));
-    if (error) retry(job, error.message);
+    if (error) retry(job, error.message); else lastOk = true;
   } catch (error) {
     retry(job, error);
   } finally {

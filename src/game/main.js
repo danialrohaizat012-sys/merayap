@@ -116,7 +116,8 @@ if (supabase) {
         const serverIsCurrent = Number.isFinite(localTime) && Number.isFinite(serverTime)
           ? serverTime >= localTime
           : srv.stamps.length + srv.mission >= S.stamps.length + S.mission;
-        if (!S.watak || serverIsCurrent) {
+        if (S.fresh && !serverIsCurrent) queueSync(S);
+        else if (!S.watak || serverIsCurrent) {
           Object.assign(S, srv);
           storeProgress();
         } else if (S.updated_at) queueSync(S);
@@ -1829,7 +1830,7 @@ $('contBtn').onclick = () => {
   }
   buildPlayer(); spawn(S.arrival); fade(goCity);
 };
-document.querySelectorAll('#pick .card').forEach(c => c.onclick = () => { S.watak = c.dataset.w; S.look = null; save(); $('pick').hidden = true; openLook('arrive'); });
+document.querySelectorAll('#pick .card').forEach(c => c.onclick = () => { S.watak = c.dataset.w; S.look = null; delete S.fresh; save(); $('pick').hidden = true; openLook('arrive'); });
 const ARR = [
   { id: 'ecrl', m: 'ECRL', n: 'Stesen Tunjong', ic: '<path d="M6 3h12a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 11h16M7 21l2-3M17 21l-2-3"/>' },
   { id: 'bas', m: 'Bas ekspres', n: 'Terminal Bas Lembah Sireh', ic: '<path d="M5 4h14a1 1 0 0 1 1 1v12H4V5a1 1 0 0 1 1-1zM4 11h16M7 17v3M17 17v3"/>' },
@@ -2526,9 +2527,10 @@ function openProfile() {
   if ($('pfReset')) $('pfReset').onclick = async () => {
     if (!confirm(T_('Mula semula dari awal? Pitis, cop, quest, beg dan lesen dalam game akan dipadam (rupa kekal). Baucar dan Cop Emas sebenar tidak terjejas. Tidak boleh dibatalkan.'))) return;
     const keep = { look: S.look, nick: S.nick };
-    S = { kupang: 100, stamps: [], watak: null, arrival: null, mission: 0, bag: false, items: [], wp: null, look: keep.look, licence: false, flags: {}, nick: keep.nick };
+    S = { kupang: 100, stamps: [], watak: null, arrival: null, mission: 0, bag: false, items: [], wp: null, look: keep.look, licence: false, flags: {}, nick: keep.nick, fresh: true }; // fresh: a deliberate restart, so an older server copy must never bring the old game back
     save(); $('pfReset').textContent = 'Menyimpan...';
-    try { await Promise.race([flushNow(), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
+    let ok = false; try { ok = await Promise.race([flushNow(), new Promise(r => setTimeout(() => r(false), 8000))]); } catch (e) {}
+    if (!ok) toast('Simpanan ke pelayan belum siap, akan cuba lagi semasa kamu log masuk', 3);
     location.reload();
   };
   snapAvatar().then(url => { const av = $('pfAv'); if (av && url) av.innerHTML = `<img src="${url}" alt="Watak kau">`; });
