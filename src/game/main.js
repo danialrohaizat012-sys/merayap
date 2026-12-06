@@ -1129,7 +1129,7 @@ function placeNear(poiName, caption, theme) {
   const hx = 104, hz = 80; [[-3.4, -2.6], [3.4, -2.6], [-3.4, 2.6], [3.4, 2.6]].forEach(([dx, dz]) => box(.5, 2.6, .5, '#6B4A2E', hx + dx, 1.3, hz + dz));
   box(9, .4, 7, '#A9744F', hx, 2.8, hz); box(8.2, 3.4, 6.2, '#D9B98A', hx, 4.7, hz); box(1.8, 2.6, .3, '#4A2E1A', hx, 4.1, hz + 3.2); [-2.6, 2.6].forEach(dx => box(1.4, 1.2, .3, '#7AC8F2', hx + dx, 5.0, hz + 3.2)); box(2.2, .4, 1.6, '#A9744F', hx, 2.2, hz + 4.2);
   [-1, 1].forEach(sd => { const r = box(10.2, .5, 4.4, '#B5251E', hx, 7.2, hz + sd * 1.9); r.rotation.x = sd * -.5; }); addCol(hx, hz, 9.6, 7.6);
-  signPost('RUMAH DANIAL', '#FFF7E6', '#1A1B3A', hx, 4.2, hz + 8, 7);
+  signPost('RUMAH DANIAL', '#FFF7E6', '#1A1B3A', hx + 11.5, 3.4, hz + 5.5, 6);
   // Sekolah Kebangsaan Long Gafar (plain building, no logos), east of AH18
   const sx = 153, sz = 117; box(24, 4.4, 7.6, '#EDE3C8', sx, 2.2, sz); box(25, .6, 8.6, '#2F6DB5', sx, 4.7, sz); for (let i = 0; i < 6; i++) box(2, 1.6, .2, '#7AC8F2', sx - 9 + i * 3.6, 2.6, sz - 3.9); box(.25, 7, .25, '#C9C2B6', sx - 14, 3.5, sz - 5); box(1.8, 1.1, .1, '#E03E36', sx - 13.1, 6.6, sz - 5); addCol(sx, sz, 25, 8.6);
   sign('SK LONG GAFAR', '#2F6DB5', '#FFF7E6', sx, 6.1, sz - 4.4, 11, Math.PI);
@@ -1739,15 +1739,21 @@ new MutationObserver(() => {
 }).observe($('talk'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 
 /* ---------------- intro: Danial teaches the basics (Prof Oak style) ---------------- */
+// Danial is the player's friend (returning kampung friend or first-time visitor), so the first scene is a friendly chat, not a manual.
+const INTRO_MEET = {
+  ecrl: 'Woi! Sini! Aku tunggu kamu kat Stesen Tunjong dari tadi. Naik ECRL laju, kan?',
+  bas: 'Woi! Sampai pun kamu! Naik bas jauh, mesti lenguh badan. Aku tunggu kat Terminal Lembah Sireh ni dah lama.',
+  udara: 'Woi! Dah mendarat pun! Penat naik kapal terbang? Aku tunggu kat Pengkalan Chepa ni dari tadi.',
+};
 const INTRO = [
-  'Hoi! Selamat datang ke Merayap KB. Aku Danial, orang yang buat game ni.',
-  'Ni Kota Bharu, kampung halaman aku. Kamu boleh merayap, buat quest, tolong orang kampung dan kumpul cop pasport. Pitis dari quest boleh beli joran dan baju, tapi tak boleh tukar duit.',
-  'Misi pertama: jumpa Pok Su di tepi sungai. Seret jari di skrin untuk jalan, ikut anak panah kuning. Selamat merayap!',
+  'Ni kali pertama kamu datang Kota Bharu, kan? Jangan risau, aku tunjuk. Aku yang buat game ni, namanya Merayap KB.',
+  'Kamu boleh merayap satu bandar, buat quest, tolong orang kampung dan kumpul cop pasport. Pitis dari quest boleh beli joran dan baju, tapi tak boleh tukar jadi duit.',
+  'Malam ni kamu tidur rumah aku je. Lepas ni kalau kamu sambung merayap, kamu mula kat depan rumah aku.',
+  'Tapi ada syarat! Nak duduk rumah aku, kena menang lawan go kart dulu. Jom, aku bawa kamu ke Mos Kart!',
 ];
 const INTRO_PERANTAU = INTRO.slice();
-INTRO_PERANTAU[0] = 'Hoi! Selamat pulang ke Merayap KB. Aku Danial, orang yang buat game ni.';
-INTRO_PERANTAU[1] = 'Dah sampai Kota Bharu, kampung kita. Kamu pun anak rantau, kan? Merayap balik tempat lama, buat quest, tolong orang kampung dan kumpul cop pasport. Pitis dari quest boleh beli joran dan baju, tapi tak boleh tukar duit.';
-const introLines = () => S.watak === 'perantau' ? INTRO_PERANTAU : INTRO;
+INTRO_PERANTAU[0] = 'Lama kamu tak balik Kota Bharu. Banyak dah berubah! Aku buat game ni, namanya Merayap KB, kampung kita dalam bentuk game.';
+const introLines = () => [INTRO_MEET[S.arrival] || INTRO_MEET.ecrl, ...(S.watak === 'perantau' ? INTRO_PERANTAU : INTRO)];
 const ENDING = [
   'Alhamdulillah, kenduri jadi! Terima kasih sebab tolong satu Kota Bharu.',
   'Tapi tengok sungai tu. Jambatan ke Tumpat dah roboh, dan sampah bersepah di merata tempat. Orang kata Abe Din punya kerja.',
@@ -1876,6 +1882,26 @@ function welcomeLeave() {
   const w = welcome; if (!w) return; showHidden(); $('app').classList.remove('cut'); mode = 'city'; w.phase = 'leave'; w.t = 0; w.seg = 0; w.pts = [w.pts[1].clone(), w.pts[0].clone()]; w.g.userData.rig.play('Run', .1); dynScale = 1; renderer.setPixelRatio(basePR()); resize();
   updateHUD(); startCoach();
 }
+let holdCoach = false, homeDanial = null;
+// End of the intro: Danial challenges the player to a go-kart race at Mos Kart (he drives a fast rival kart)
+function welcomeToKart() {
+  const w = welcome; $('app').classList.remove('cut'); showHidden();
+  fade(() => {
+    if (w && w.g) { city.remove(w.g); try { CB.disposeChar(w.g.userData.model); } catch (e) {} }
+    welcome = null; dynScale = 1; renderer.setPixelRatio(basePR()); resize(); holdCoach = true;
+    mode = 'city'; runKart(null, { danial: true });
+  });
+}
+// After the race Danial welcomes the player at his house; from now on the player respawns here
+async function homeScene(beat) {
+  const g = new THREE.Group(); let ok = false; try { ok = await dressModel(g, null, true); } catch (e) {}
+  S.flags.homeDone = true; save();
+  const done = () => { holdCoach = false; if (homeDanial) { city.remove(homeDanial); homeDanial = null; } startCoach(); };
+  if (!ok) { done(); return; }
+  g.position.set(106.2, 0, 86.5); g.rotation.y = Math.PI / 2; city.add(g); homeDanial = g;
+  const text = (beat ? 'Alamak, kamu menang! Hebat sungguh kamu ni. Okey, rumah aku rumah kamu. Anggap macam rumah sendiri.' : 'Haha, aku menang! Tapi takpa, aku bagi jugak kamu duduk rumah aku. Kawan kan. Lain kali kita lawan lagi.') + ' Mulai sekarang, bila kamu sambung merayap, kamu mula kat depan rumah aku ni. Dah, pergi jumpa Pok Su kat tepi sungai, dia ada kerja untuk kamu. Ikut anak panah kuning.';
+  npcScene({ who: 'Danial', text, npc: g, buttons: [['Terima kasih, Danial!', '', done]], end: done });
+}
 function stepAlong(w, dt, sp) { // move toward the current waypoint; returns false when the last one is reached
   const g = w.g, t = w.pts[w.seg]; wcT.set(t.x - g.position.x, 0, t.z - g.position.z); const L = wcT.length();
   if (L < .2) { if (w.seg >= w.pts.length - 1) return false; w.seg++; return true; }
@@ -1890,7 +1916,7 @@ function updateWelcome(dt) {
     const dist = Math.hypot(player.position.x - g.position.x, player.position.z - g.position.z), sp = Math.min(17, 2.5 + Math.max(0, dist - WSTOP) * 3.2);
     if (rig.actions.Run) rig.actions.Run.timeScale = .5 + .9 * sp / 17;
     const going = dist > WSTOP + .2 && stepAlong(w, dt, sp);
-    if (!going) { w.phase = 'talk'; w.tt = 0; rig.play('Idle', .25); runIntro(welcomeLeave, introLines(), 'introSeen', { city: true }); }
+    if (!going) { w.phase = 'talk'; w.tt = 0; rig.play('Idle', .25); runIntro(welcomeToKart, introLines(), 'introSeen', { city: true }); }
   } else if (w.phase === 'talk') {
     w.tt += dt; driveTalker(w.P, dt);
     let dr = Math.atan2(player.position.x - g.position.x, player.position.z - g.position.z) - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(dr), Math.cos(dr)) * Math.min(1, dt * 6) * 0; // keeps the arrival heading
@@ -2004,13 +2030,12 @@ function goState() {
   cityLabels.forEach(l => l.el.style.display = 'none'); copLabels.forEach(l => l.el.style.display = 'none');
 }
 let kstRoute = [];
-function firstKstRoute(arrival) {
-  if (arrival === 'bas') return [[-10, -48], [-30, -48], [-30, 16]];
-  if (arrival === 'udara') return [[72, -8], [-30, -8], [-30, 16]];
-  return [[10, 32], [-30, 32], [-30, 16]];
+function firstKstRoute() { // everyone starts from Danial's house now: along the Mos Kart road, down x = 50, then west on z = 32
+  return [[50, 70], [50, 32], [-30, 32], [-30, 16]];
 }
 function goCity() {
-  kstRoute = firstFishingGuide() && !S.flags.kstAsk ? firstKstRoute(S.arrival) : [];
+  kstRoute = firstFishingGuide() && !S.flags.kstAsk ? firstKstRoute() : [];
+  if (S.flags.introSeen && !S.flags.homeDone && !welcome) { S.flags.homeDone = true; save(); } // interrupted intro: still live at Danial's
   mode = 'city'; yawTween = null; if (!firstFishingGuide() && !cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan, jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); if (!boatsDressed) { boatsDressed = true; dressBoats(boats); } checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
   stateLabels.forEach(l => l.el.style.display = 'none'); updateHUD();
   if (shouldWelcome()) startWelcome(); else startCoach();
@@ -2018,7 +2043,7 @@ function goCity() {
 }
 // Keep the first visit focused on one destination and one movement hint.
 function startCoach() {
-  if (!firstFishingGuide() || S.flags.tuto || S.flags.kstAsk) return;
+  if (holdCoach || !firstFishingGuide() || S.flags.tuto || S.flags.kstAsk) return;
   const el = $('coach');
   $('coachStep').textContent = 'Misi pertama';
   $('coachText').textContent = touch ? 'Sentuh dan seret untuk berjalan. Ikut anak panah ke kedai Pok Su.' : 'Guna WASD atau kekunci anak panah untuk berjalan. Ikut penunjuk arah ke kedai Pok Su.';
@@ -2061,6 +2086,7 @@ $('nZoom').onclick = () => {
   } zoom = zoom > 1.2 ? .7 : zoom < .9 ? 1 : 1.5; };
 
 function spawn(id) {
+  if (S.flags.homeDone) { player.position.set(101.5, 0, 86.5); player.rotation.y = Math.PI; return; } // respawn in front of Danial's house
   const p = POIS.find(q => q.spawn === id) || POIS.find(q => q.spawn === 'ecrl');
   const at = S.mission === 0 && S.flags.kstAsk && !S.flags.kstDone ? POIS.find(q => q.name === 'Ikan Bakar Pok Su').at : p.at;
   player.position.set(at[0], 0, at[1]); player.rotation.y = 0;
@@ -2299,15 +2325,16 @@ function runKartOnline() {
   if (!kartPath || raceCtl) return; mode = 'ui'; joy.hidden = true; joyId = null; const look = ensureLook();
   openLobby({ nick: S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Pemain'), look, onStart: net => { mode = 'city'; runKart(net); }, onClose: () => { mode = 'city'; } });
 }
-function runKart(net) {
+function runKart(net, opts = {}) {
   if (!kartPath || raceCtl) return; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = 'none'; } mode = 'kart'; joy.hidden = true; joyId = null; wantLandscape();
   player.visible = false; playerRing.visible = false; npcs.forEach(n => { n.visible = false; }); karts.forEach(k => { k.visible = false; });
   ['hud', 'nav', 'mini', 'compass', 'prompt', 'hint'].forEach(id => { const e = $(id); if (e) e.hidden = true; }); cityLabels.forEach(l => l.el.style.display = 'none'); copLabels.forEach(l => l.el.style.display = 'none');
-  raceCtl = startRace({ net, scene: city, path: kartPath, look: ensureLook(), botLooks: KART_BOTS, buildDriver: async (look, isPlayer) => { try { const c = await (isPlayer && isDanial() ? CB.buildDanial() : CB.buildChibi(look)); return { root: c.root, rig: c.rig }; } catch (e) { return null; } },
+  raceCtl = startRace({ net, scene: city, path: kartPath, look: ensureLook(), botLooks: KART_BOTS, rival: opts.danial ? { n: 'Danial', c: '#A7FF1B', skill: 1 } : null, noAgain: !!opts.danial, buildDriver: async (look, isPlayer, rival) => { try { const c = await ((isPlayer && isDanial()) || rival ? CB.buildDanial() : CB.buildChibi(look)); return { root: c.root, rig: c.rig }; } catch (e) { return null; } },
     onFrame: me => { sun.position.set(me.x - 40, 80, me.z + 30); sun.target.position.set(me.x, 0, me.z); },
     onExit: res => {
       raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); player.position.set(94, 0, 63);
       if (res && res.reward) { S.kupang += res.reward; const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp, true); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
+      if (opts.danial) { player.position.set(101.5, 0, 86.5); player.rotation.y = Math.PI; goCity(); homeScene(!!(res && res.beat)); return; }
       if (res && res.again && !net) { mode = 'city'; runKart(); return; }
       if (/[?&]lumba\b/.test(location.search)) { location.reload(); return; }
       goCity();
@@ -2872,7 +2899,7 @@ function renderCity(dt) {
   }
   taskTick(dt);
   if (S.mission === 7 && (hudT -= dt) <= 0) { hudT = 20; updateHUD(); }
-  meneyNpc.userData.rig?.mixer.update(dt);
+  meneyNpc.userData.rig?.mixer.update(dt); homeDanial?.userData.rig?.mixer.update(dt);
   if (nearPOI) $('enterBtn').textContent = nearPOI.name === 'Meney Gaming'
     ? 'Sembang dengan Danial'
     : nearPOI === missionPlace
@@ -2944,4 +2971,4 @@ requestAnimationFrame(tick);
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };

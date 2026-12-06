@@ -54,13 +54,13 @@ export function startRace(env) {
   const net = env.net || null, myId = net ? net.id : 'me', racers = []; let me = null;
   const mk = (spec, gridIdx, gridLat) => {
     const k = buildKart(spec.color, spec.num || 7), a = at(gridIdx, gridLat); k.position.set(a.x, 0, a.z); group.add(k);
-    const r = { id: spec.id, name: spec.name, k, isPlayer: !!spec.isPlayer, remote: !!spec.remote, skill: spec.skill || .9, x: a.x, z: a.z, h: a.h, v: 0, idx: gridIdx, lat: gridLat, prog: gridIdx - N, lap: -1, last: gridIdx, spin: 0, boost: 0, item: null, itemT: 5 + Math.random() * 8, lapT: [], finished: false, finT: 0, rig: null, wrong: 0, lt: gridLat, tx: a.x, tz: a.z, th: a.h, tv: 0, tprog: gridIdx - N, look: spec.look };
+    const r = { id: spec.id, name: spec.name, k, isPlayer: !!spec.isPlayer, remote: !!spec.remote, skill: spec.skill || .9, x: a.x, z: a.z, h: a.h, v: 0, idx: gridIdx, lat: gridLat, prog: gridIdx - N, lap: -1, last: gridIdx, spin: 0, boost: 0, item: null, itemT: 5 + Math.random() * 8, lapT: [], finished: false, finT: 0, rig: null, rival: !!spec.rival, wrong: 0, lt: gridLat, tx: a.x, tz: a.z, th: a.h, tv: 0, tprog: gridIdx - N, look: spec.look };
     racers.push(r); return r;
   };
   const gridStart = N - 7, slots = [[gridStart, -1.8], [gridStart + 5, 1.8], [gridStart - 5, -1.8], [gridStart, 1.8]];
   if (net) net.players.forEach((pl, i) => { const mine = pl.id === net.id, r = mk({ id: pl.id, name: mine ? 'Kau' : pl.nick, color: pl.color, num: 7 + i * 4, isPlayer: mine, remote: !mine && (!pl.bot || !net.isHost), skill: BOTS[i % 3].skill, look: pl.look }, slots[i][0], slots[i][1]); if (mine) me = r; });
-  else { me = mk({ id: 'me', name: 'Kau', color: '#E03E36', num: 7, isPlayer: true, look: env.look }, slots[0][0], slots[0][1]); BOTS.forEach((b, i) => mk({ id: 'bot' + (i + 1), name: b.n, color: b.c, num: 11 + i * 4, skill: b.skill, look: env.botLooks[i % env.botLooks.length] }, slots[i + 1][0], slots[i + 1][1])); }
-  Promise.all(racers.map((r, i) => env.buildDriver(r.look || env.botLooks[i % env.botLooks.length], r.isPlayer).then(d => { if (!d) return; d.root.position.set(-.3, -.1, 0); d.root.rotation.y = Math.PI / 2; d.root.scale.multiplyScalar(1.1); r.k.add(d.root); r.rig = d.rig; }).catch(() => {})));
+  else { me = mk({ id: 'me', name: 'Kau', color: '#E03E36', num: 7, isPlayer: true, look: env.look }, slots[0][0], slots[0][1]); BOTS.forEach((b0, i) => { const b = i === 0 && env.rival ? env.rival : b0; mk({ id: 'bot' + (i + 1), name: b.n, color: b.c, num: i === 0 && env.rival ? 1 : 11 + i * 4, skill: b.skill, rival: i === 0 && !!env.rival, look: env.botLooks[i % env.botLooks.length] }, slots[i + 1][0], slots[i + 1][1]); }); }
+  Promise.all(racers.map((r, i) => env.buildDriver(r.look || env.botLooks[i % env.botLooks.length], r.isPlayer, r.rival).then(d => { if (!d) return; d.root.position.set(-.3, -.1, 0); d.root.rotation.y = Math.PI / 2; d.root.scale.multiplyScalar(1.1); r.k.add(d.root); r.rig = d.rig; }).catch(() => {})));
 
   // ---- item boxes, hazards, missiles
   const boxes = []; [N * .08, N * .3, N * .55, N * .8].forEach(i0 => [-2.4, 0, 2.4].forEach(l => { const m = boxMesh(), a = at(i0, l); m.position.set(a.x, 1.2, a.z); group.add(m); boxes.push({ m, i: i0, lat: l, t: 0 }); }));
@@ -165,7 +165,7 @@ export function startRace(env) {
   }
   function stepBot(r, dt) {
     const i = Math.round(r.prog), k = Math.max(curv[((i % N) + N) % N], curv[(((i + 6) % N) + N) % N]);
-    let vt = VMAX * r.skill / (1 + k * 7.5); const diff = r.prog - me.prog; vt *= diff > N * .06 ? .93 : diff < -N * .05 ? 1.07 : 1; if (r.boost > 0) vt += 8;
+    let vt = VMAX * r.skill / (1 + k * 7.5); const diff = r.prog - me.prog; vt *= r.rival ? (diff > N * .14 ? .96 : diff < -N * .03 ? 1.1 : 1) : diff > N * .06 ? .93 : diff < -N * .05 ? 1.07 : 1; if (r.boost > 0) vt += 8;
     if (r.spin > 0) { r.spin -= dt; r.v *= 1 - dt * 1.4; r.h += dt * 6; } else r.v += Math.max(-18 * dt, Math.min(10 * dt, vt - r.v));
     if (!started) r.v = 0; r.prog += r.v / path.ds * dt * (r.spin > 0 ? 0 : 1); r.lt += (Math.sin(raceT * .4 + r.skill * 9) * 2.4 - r.lt) * dt * .8; r.lat += (r.lt - r.lat) * Math.min(1, dt * 2);
     const a = at(r.prog, r.lat); r.x = a.x; r.z = a.z; if (r.spin <= 0) r.h = a.h; r.idx = ((Math.round(r.prog) % N) + N) % N; r.lap = Math.floor(r.prog / N);
@@ -207,10 +207,10 @@ export function startRace(env) {
     if (closed) return;
     const rest = racers.filter(r => !r.finished).sort((a, b) => b.prog - a.prog);
     const finishers = [...finishOrder].sort((a, b) => a.finT - b.finT || a.id.localeCompare(b.id));
-    const order = finishers.concat(rest), place = order.indexOf(me) + 1, reward = [0, 150, 100, 60, 30][place] || 30;
+    const order = finishers.concat(rest), place = order.indexOf(me) + 1, rv = order.find(r => r.rival), beat = rv ? order.indexOf(me) < order.indexOf(rv) : place === 1, reward = [0, 150, 100, 60, 30][place] || 30;
     const el = $('rRes'); el.hidden = false;
-    el.innerHTML = `<div class="eyebrow">Keputusan</div><div class="tag" style="font-size:44px">${place === 1 ? 'Juara!' : place === 2 ? 'Tempat kedua' : place === 3 ? 'Tempat ketiga' : 'Tempat keempat'}</div><ol class="rlist">${order.map((r, i) => `<li class="${r === me ? 'me' : ''}"><b>${i + 1}</b>${r.name}<span>${r.finished ? formatTime(r.finT) : 'belum tamat'}</span></li>`).join('')}</ol><div class="pill" style="font-size:22px"><span class="coin">P</span>+${reward} pitis</div><div class="col">${net ? '' : '<button class="btn" id="rAgain">Lumba lagi</button>'}<button class="btn ghost" id="rDone">Keluar</button></div>`;
-    el.querySelector('#rDone').onclick = () => stop({ place, reward }); const ag = el.querySelector('#rAgain'); if (ag) ag.onclick = () => stop({ place, reward, again: true });
+    el.innerHTML = `<div class="eyebrow">Keputusan</div><div class="tag" style="font-size:44px">${place === 1 ? 'Juara!' : place === 2 ? 'Tempat kedua' : place === 3 ? 'Tempat ketiga' : 'Tempat keempat'}</div><ol class="rlist">${order.map((r, i) => `<li class="${r === me ? 'me' : ''}"><b>${i + 1}</b>${r.name}<span>${r.finished ? formatTime(r.finT) : 'belum tamat'}</span></li>`).join('')}</ol><div class="pill" style="font-size:22px"><span class="coin">P</span>+${reward} pitis</div><div class="col">${net || env.noAgain ? '' : '<button class="btn" id="rAgain">Lumba lagi</button>'}<button class="btn ghost" id="rDone">Keluar</button></div>`;
+    el.querySelector('#rDone').onclick = () => stop({ place, reward, beat }); const ag = el.querySelector('#rAgain'); if (ag) ag.onclick = () => stop({ place, reward, beat, again: true });
   }
   function stop(result) { if (closed) return; closed = true; if (net) { try { net.leave(); } catch (e) {} } sfx.engineStop(); window.removeEventListener('devicemotion', onMotion); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); scene.remove(group); ui.remove(); env.onExit && env.onExit(result || null); }
   $('rQuit').onclick = () => stop(null);
