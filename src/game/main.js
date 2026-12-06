@@ -38,7 +38,7 @@ const fmt = n => n.toLocaleString('en-US');
 /* ---------------- save ---------------- */
 // Garaj Danial: carport beside Rumah Danial, open to the east so the car rolls out onto AH18. Not a passport place, only a navigation target.
 const GARAGE = { name: 'Garaj Danial', kind: 'l', x: 117.2, z: 79.5, at: [122.5, 79.5], r: 12 }; GARAGE.pos = new THREE.Vector3(GARAGE.x, 6, GARAGE.z);
-const garageRoof = [];
+const garageRoof = [], cafeRoof = []; // roof materials, faded when the player is close
 const JT = { start: [38.5, -50], uturn: [83, -47.5], stopX: 56, bay: { x: 41.5, z: -42.4 }, zone: [46, 78], limit: 41, maxPen: 10, time: 300, lane: [-50, -46] };
 let jt = null, jtMark = null, jtLamp = null; // roof materials, faded when the player is close so the car stays visible from the high camera
 const SAVE_KEY = 'merayapkb-v1';
@@ -1519,8 +1519,49 @@ function placeNear(poiName, caption, theme) {
   // Stegoland (north of Jln Belukar Machang) and Kedua Kopi (on the tali air bank): generic placeholder buildings
   vendorShop({ x: 160, z: 80, w: 13, d: 11, h: 8, color: '#3E8E5A', sgn: 'STEGOLAND', sgnBg: '#FFF7E6', sgnFg: '#2E6E44', face: 1, awning: '#F2A83B' });
   poi({ name: 'Stegoland', kind: 'v', pos: new THREE.Vector3(160, 13, 80), r: 12, stamp: 'Stegoland', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [160, 89] });
-  vendorShop({ x: 178, z: 109, w: 9, d: 9, h: 7, color: '#2F6F5E', sgn: 'KEDUA KOPI', sgnBg: '#FFF7E6', sgnFg: '#2F6F5E', face: 1, awning: '#D9A441' });
-  poi({ name: 'Kedua Kopi', kind: 'v', pos: new THREE.Vector3(178, 12, 109), r: 10, stamp: 'Kedua Kopi', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [178, 116] });
+  // Kedua Kopi, modelled on the cafe photos: open steel pavilion with a grey zinc gable roof, black trusses and string bulbs over a gravel lot,
+  // camp chairs, low tables and stone benches, white planters, and a cream corrugated kiosk on wheels with a wood counter and scalloped awning.
+  { const cx = 178, cz = 121, BLK = '#1E2024', WHT = '#F4F2EC', X0 = 172.5, X1 = 183.5, ZN = cz - 4.1, ZS = cz + 4.1, EY = 3.4, RY = 5.2;
+    box(16, .05, 25, '#9D9C97', 178, .03, 119, { cast: false }); box(8, .08, 6.2, '#B9B8B2', 180.4, .04, 113.4, { cast: false }); // gravel lot + concrete pad
+    [173, 178, 183].forEach(px => { [ZN, ZS].forEach(pz => { box(.26, EY, .26, BLK, px, EY / 2, pz); addCol(px, pz, .55, .55); });
+      box(.14, .14, 8.2, BLK, px, EY - .1, cz); box(.12, 1.5, .12, BLK, px, EY + .7, cz);
+      [-1, 1].forEach(sd => { const r = box(.12, .12, 4.7, BLK, px, (EY + RY) / 2 - .12, cz + sd * 2.15); r.rotation.x = -sd * .397; }); });
+    box(11.6, .42, .2, WHT, 178, EY + .1, ZN); box(11.6, .42, .2, WHT, 178, EY + .1, ZS); box(11.4, .16, .3, '#C9CDD2', 178, RY + .04, cz);
+    prism(8.5, 1.8, .16, WHT, X0, EY, cz); prism(8.5, 1.8, .16, WHT, X1 + .16, EY, cz);
+    const zinc = c => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: .6, metalness: .35, flatShading: true, transparent: true }); cafeRoof.push(m); return m; };
+    [-1, 1].forEach(sd => { const pn = new THREE.Mesh(new THREE.BoxGeometry(11.8, .14, 4.7), zinc('#7F8B97')); pn.position.set(cx, (EY + RY) / 2 + .08, cz + sd * 2.2); pn.rotation.x = sd * .397; pn.castShadow = true; city.add(pn); });
+    // string bulbs: two sagging rows under the roof plus bigger bulbs hanging from the king posts
+    const bulb = new THREE.SphereGeometry(.12, 8, 6), bm = new THREE.MeshBasicMaterial({ color: '#FFE2A0' });
+    [cz - 2, cz + 2].forEach(zz => { for (let i = 0; i <= 12; i++) { const t = i / 12, b = new THREE.Mesh(bulb, bm); b.position.set(X0 + .3 + t * (X1 - X0 - .6), EY - .1 - Math.sin(t * Math.PI * 3) ** 2 * .25, zz); city.add(b); } });
+    [173, 178, 183].forEach(px => { const b = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), bm); b.position.set(px, EY + .1, cz); city.add(b); });
+    // furniture
+    const table = (tx, tz) => { box(.95, .06, .95, '#2B2D33', tx, .74, tz); [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]].forEach(([dx, dz]) => box(.06, .72, .06, BLK, tx + dx, .36, tz + dz, { cast: false })); };
+    const chair = (px, pz, ry) => { const g = new THREE.Group(); const part = (w, h, d, c, x, y, z, rx = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; g.add(m); };
+      part(.56, .06, .5, '#D5BE98', 0, .44, 0); part(.56, .46, .05, '#D5BE98', 0, .72, -.27, -.25); part(.05, .44, .05, BLK, -.25, .22, .2); part(.05, .44, .05, BLK, .25, .22, .2); part(.05, .44, .05, BLK, -.25, .22, -.22); part(.05, .44, .05, BLK, .25, .22, -.22);
+      g.position.set(px, 0, pz); g.rotation.y = ry; city.add(g); };
+    [[174.4, 118.8], [177.8, 123.2], [181.2, 119.2], [174.6, 123.4], [180.8, 123.4]].forEach(([tx, tz], i) => { table(tx, tz); chair(tx - .85, tz, Math.PI / 2); chair(tx + .85, tz, -Math.PI / 2); if (i % 2) chair(tx, tz - .85, 0); });
+    [[176.4, 120.6], [182.4, 121.6], [172.9, 121.2]].forEach(([bx, bz]) => box(1.6, .42, .42, '#8E8B86', bx, .21, bz)); // stone benches
+    const planter = (px, pz, k = 1) => { box(.62 * k, .7 * k, .62 * k, WHT, px, .35 * k, pz); const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(.5 * k, 0), mat('#3E8E4A')); lf.position.set(px, .95 * k, pz); lf.scale.y = 1.2; lf.castShadow = true; city.add(lf); };
+    [[172.2, 116.9], [184, 117], [172, 125.2], [184.1, 125.3], [176.2, 112.6], [184.6, 112.4]].forEach(([px, pz], i) => planter(px, pz, i > 3 ? 1.1 : 1));
+    // kiosk: cream corrugated box on wheels, wood counter + skirt, scalloped awning, sign, red-rimmed mirror, machine and cups
+    const kx = 181.2, kz = 108.6, KW = 4.6, KD = 3.2, FZ = kz + KD / 2;
+    box(KW, 3, KD, '#E3D6BC', kx, 1.9, kz); box(KW + .7, .2, KD + .7, '#CFC4A8', kx, 3.55, kz);
+    for (let i = 0; i < 13; i++) { box(.08, 2.8, .06, '#CDBFA0', kx - KW / 2 + .2 + i * .36, 1.9, FZ + .03, { cast: false }); }
+    box(2.9, 1.5, .08, '#2A1E16', kx - .2, 2.35, FZ + .08, { cast: false }); // open serving window (dark inside)
+    box(3.3, .12, .95, '#8A5A30', kx - .2, 1.42, FZ + .45); box(3.3, .95, .1, '#7A5230', kx - .2, .92, FZ + .05); // counter + wood skirt
+    box(.62, .55, .42, '#B7BCC4', kx - .9, 1.76, FZ + .35); [0, 1, 2].forEach(i => { const c = new THREE.Mesh(new THREE.CylinderGeometry(.09, .07, .22, 8), mat('#F4F2EC')); c.position.set(kx + .2 + i * .28, 1.59, FZ + .55); city.add(c); });
+    { const aw = box(3.7, .08, 1.5, '#D8CDB4', kx - .2, 3.2, FZ + .72); aw.rotation.x = .2; for (let i = 0; i < 10; i++) { const sc = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), mat('#D8CDB4')); sc.scale.set(1, .6, .6); sc.position.set(kx - 2 + i * .37, 2.95, FZ + 1.4); city.add(sc); } }
+    { const rim = new THREE.Mesh(new THREE.TorusGeometry(.3, .05, 8, 16), mat('#C8262C')); rim.position.set(kx + 1.9, 3.0, FZ + .9); city.add(rim); const mr = new THREE.Mesh(new THREE.CircleGeometry(.28, 16), new THREE.MeshStandardMaterial({ color: '#9DB4C4', metalness: .8, roughness: .2 })); mr.position.set(kx + 1.9, 3.0, FZ + .92); city.add(mr); }
+    [[-1.9, -1.2], [1.9, -1.2], [-1.9, 1.2], [1.9, 1.2]].forEach(([dx, dz]) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .14, 10), mat(BLK)); w.rotation.z = Math.PI / 2; w.position.set(kx + dx, .2, kz + dz); city.add(w); });
+    sign('KEDUA KOPI', '#3B2A1E', '#FFE9C2', kx, 4.55, FZ + .1, 3.8); box(3.9, .1, .3, '#3B2A1E', kx, 3.62, FZ + .05);
+    for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(bulb, bm); b.position.set(kx - 1.7 + i * .7, 2.7 - Math.sin(i / 5 * Math.PI) * -.1, FZ + 1.5); city.add(b); }
+    addCol(kx, kz, KW, KD);
+    // parasol, parked cars, name board
+    { const pole = box(.1, 2.6, .1, '#6B6256', 184.4, 1.3, 114.6); const top = new THREE.Mesh(new THREE.ConeGeometry(1.7, .6, 10), mat('#E2D3B0')); top.position.set(184.4, 2.8, 114.6); top.castShadow = true; city.add(top); }
+    [['myvi', '#2D5FA8', 175, 129.6, 0], ['saga', '#A8ADB4', 180.8, 129.9, .08]].forEach(([t, c, x, z, yw]) => { const cr = nationalCar(t, c); cr.position.set(x, 0, z); cr.rotation.y = Math.PI / 2 + yw; city.add(cr); addCol(x, z, 2.1, 4.8); });
+    signPost('KEDUA KOPI', '#FFF7E6', '#2F6F5E', 171.4, 3.4, 131.6, 5);
+  }
+  poi({ name: 'Kedua Kopi', kind: 'v', pos: new THREE.Vector3(178, 8, 121), r: 12, stamp: 'Kedua Kopi', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [178, 126.6] });
   poi({ name: 'Tali Air Pasir Tumboh', kind: 'l', pos: new THREE.Vector3(146, 8, 104), r: 12, stamp: 'Tali Air', sub: 'Pancing · Joran Lama', game: 'fishspot', mg: 'Memancing di tali air', desc: 'Tali air tepi AH18, dekat SK Long Gafar. Air cetek dan dasar nampak. Sesuai untuk Joran Lama dan ikan kecil.', at: [146, 103.2] });
 })();
 // NPC walkers
@@ -3102,6 +3143,7 @@ function carUI(dt) {
   carPrompt = show; $('carBtn').hidden = !show; if (show && $('carBtn').dataset.l !== label) { $('carBtn').dataset.l = label; $('carBtn').textContent = T_(label); }
   $('hornBtn').hidden = !drv; $('viewBtn').hidden = !drv; $('carSpd').hidden = !drv;
   if (drv && (spdT -= dt) <= 0) { spdT = .12; $('carSpd').textContent = Math.round(Math.abs(drv.v) * 3.2) + ' km/j'; }
+  { const nc = Math.hypot(player.position.x - 178, player.position.z - 121) < 14; cafeRoof.forEach(m => { m.opacity += ((nc ? .14 : 1) - m.opacity) * Math.min(1, dt * 5); }); }
   garageRoof.forEach(m => { const near = Math.hypot(player.position.x - GARAGE.x, player.position.z - GARAGE.z) < 16; m.opacity += ((near ? .12 : 1) - m.opacity) * Math.min(1, dt * 5); });
 }
 $('carBtn').onclick = () => { if (drv?.test) endDriveTest(false, 'Ujian dihentikan.'); else if (drv) leaveCar(); else enterCar(); };
@@ -3612,4 +3654,4 @@ requestAnimationFrame(tick);
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
