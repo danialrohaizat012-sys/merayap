@@ -616,12 +616,38 @@ function poi(o) { POIS.push(o); return o; }
   addCol(x, z, 20, 18);
   poi({ name: 'Masjid Muhammadi', kind: 'l', pos: new THREE.Vector3(x, 22, z), r: 14, stamp: 'Masjid', sub: 'Main quest', at: [x, z + 12] });
 })();
-// Terminal Bas Lembah Sireh
+// Terminal Bas (Lembah Sireh), modelled on photos of the real terminal: open steel shed with green corrugated roof, big green name board, red/blue ticket booths, concrete apron.
+// Sani Express double-decker (white/red Scania-style coach) is drawn from a photo: text only, no company logos.
+const labelTex = (text, color, w = 512, h = 96) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = color; g.font = 'italic 900 ' + Math.round(h * .78) + 'px "Baloo 2", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 3); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+function prismMesh(w, h, len, color, cx, cy, cz) { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(0, h); sh.lineTo(w / 2, 0); sh.closePath(); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: len, bevelEnabled: false }), mat(color)); m.rotation.y = Math.PI / 2; m.position.set(cx - len / 2, cy, cz); m.castShadow = true; m.receiveShadow = true; city.add(m); return m; }
+function saniBus(px, pz, dir) {
+  const g = new THREE.Group(), L = 12, W = 2.6, WHITE = '#F7F7F5', RED = '#D8262C', DARKG = '#15181D';
+  const bx = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  bx(L, 1.9, W, WHITE, 0, 1.65, 0); bx(L - .6, 1.7, W - .1, WHITE, -.2, 3.3, 0); bx(L - 1.2, .25, W - .5, WHITE, -.3, 4.25, 0);
+  bx(L - 1.6, .95, W + .06, DARKG, -.3, 3.55, 0); bx(5.4, .95, W + .06, DARKG, -.8, 1.9, 0); // upper window band, big lower side panel
+  bx(2.4, .25, W - .5, RED, 4.3, 4.3, 0); bx(.5, 1.5, W - .2, RED, L / 2 - .1, 3.7, 0); // red roof cap and front visor
+  const ws = bx(.15, 1.5, W - .5, DARKG, L / 2 + .02, 3.45, 0); ws.rotation.z = -.12; bx(.15, 1.35, W - .35, DARKG, L / 2 + .08, 1.95, 0); // windscreens
+  bx(.6, .8, W, RED, L / 2 + .1, .9, 0); bx(.1, .3, 1.1, '#FFFFFF', L / 2 + .45, 1.0, 0); // red bumper
+  [[-1, 1], [1, -1]].forEach(([sd]) => { for (let k = 0; k < 4; k++) { const sw = bx(2.7 - k * .3, .13 + (k ? 0 : .05), .06, RED, -2.8 - k * .25, .75 + k * .2, sd * (W / 2 + .03)); sw.rotation.z = .22 + k * .06; } bx(4.8, .8, .06, RED, -3.4, 1.2, sd * (W / 2 + .035)); });
+  [3.5, -2.9, -4.4].forEach(ax => [-1, 1].forEach(sd => { const w = new THREE.Mesh(new THREE.CylinderGeometry(.58, .58, .36, 14), mat('#1B1B1F')); w.rotation.x = Math.PI / 2; w.position.set(ax, .58, sd * (W / 2 - .05)); w.castShadow = true; g.add(w); const hb = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .4, 10), mat('#B8BDC4')); hb.rotation.x = Math.PI / 2; hb.position.copy(w.position); g.add(hb); }));
+  [-1, 1].forEach(sd => { const t = new THREE.Mesh(new THREE.PlaneGeometry(5, .95), new THREE.MeshBasicMaterial({ map: labelTex('SANI EXPRESS', '#C2272D'), transparent: true })); t.position.set(-1.9, 2.95, sd * (W / 2 + .05)); t.rotation.y = sd > 0 ? 0 : Math.PI; g.add(t); });
+  g.position.set(px, 0, pz); g.rotation.y = dir > 0 ? 0 : Math.PI; city.add(g); return g;
+}
 (function () {
   const x = -10, z = -60; ex(-26, 6, -68, -52);
-  box(26, .6, 10, '#C9C2B6', x, 5.5, z); for (let i = 0; i < 4; i++) box(.6, 5.2, .6, '#7A1F2B', x - 11 + i * 7.3, 2.6, z + 4);
-  [-6, 2].forEach(dx => { box(10, 3.2, 3.2, '#1FA5A0', x + dx, 1.9, z - 1); box(9.6, 1, 3.3, '#BFE7EE', x + dx, 2.7, z - 1, { cast: false }); });
-  addCol(x, z, 26, 10);
+  const POLE = '#9AA0A8', GREENR = '#3F8F6A';
+  box(31, .4, 15, '#B9B5AC', x, .2, z + .5); box(31, .25, .5, '#9E9A90', x, .45, z + 8); // concrete apron and kerb
+  // steel poles, low dark canopy and the raised green corrugated roof in the middle
+  for (let i = 0; i < 7; i++) [-65.2, -57.6].forEach(zz => box(.35, 5, .35, POLE, x - 13 + i * 4.35, 2.9, zz));
+  box(29, .3, 11.4, '#3E4C46', x, 5.5, z - 1.6); box(29.4, .25, 11.8, '#5B6D64', x, 5.7, z - 1.6, { cast: false });
+  prismMesh(10, 2.6, 22, GREENR, x, 5.8, z - 1.6); box(22, 1.1, .3, '#2F7A58', x, 6.3, z + 3.9, { cast: false }); box(22.2, .2, .4, '#2A6B4D', x, 5.9, z + 3.95, { cast: false });
+  // name board (real text on the real terminal), ticket booths (red and blue), kiosk, benches
+  sign('TERMINAL BAS KOTA BHARU', '#2E8B57', '#FFFFFF', x, 4.6, z + 3.8, 12);
+  box(4.2, 2.7, 2.6, '#C8332B', x - 1.6, 1.75, z - 2.5); box(4.3, .5, 2.7, '#F4EFE6', x - 1.6, 2.7, z - 2.5, { cast: false }); sign('SANI', '#E03E36', '#FFFFFF', x - 1.6, 3.4, z - 1.15, 3, 0);
+  box(3.4, 2.7, 2.6, '#1E3F8F', x + 2.3, 1.75, z - 2.5); box(2.6, 1.2, 1.2, '#F4EFE6', x + 2.3, 1.0, z - .6);
+  box(1.4, 2.6, 1, '#EDEDED', x - 6.2, 1.7, z - 1); box(5, .7, 1.3, '#8A5A3A', x + 8, .8, z - 3); box(5, .7, 1.3, '#8A5A3A', x - 9, .8, z - 3);
+  addCol(x, z - 1, 29, 12);
+  const b1 = saniBus(x - 10.5, z + 4.5, 1), b2 = saniBus(x + 11.5, z + 5.2, -1); addCol(x - 10.5, z + 4.5, 12.4, 3.2); addCol(x + 11.5, z + 5.2, 12.4, 3.2); void b1; void b2;
   poi({ name: 'Terminal Bas', kind: 'a', pos: new THREE.Vector3(x, 10, z), r: 13, stamp: 'Terminal Bas', sub: 'Lembah Sireh', at: [x, z + 7], spawn: 'bas' });
 })();
 // Stesen ECRL Tunjong (south), modelled on the real station: long white tiled facade with gold vertical bars, three pointed glass arches, a wavy bronze roof edge,
