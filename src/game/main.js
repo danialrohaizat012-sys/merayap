@@ -1331,6 +1331,49 @@ const MISSIONS = [
   { k: 'Main quest 7', t: 'Kenduri Besar di Wakaf Che Yeh (malam sahaja, buka 6 petang)', target: 'Wakaf Che Yeh', reward: { item: 'Baju Melayu Kenduri', kupang: 300 } },
   { k: 'Bebas', t: 'Merayap bebas dan kumpul cop. Jambatan ke Tumpat masih rosak, cerita bersambung nanti', target: null },
 ];
+// Small collect tasks that make the story quests playable: walk into the glowing markers around the place.
+const TASKS = {
+  1: { n: 4, label: 'Kutip bakul sayur dan rempah', col: '#43A047', hint: 'Kutip 4 bakul sayur dan rempah di sekitar pasar. Cari yang bersinar.' },
+  2: { n: 5, label: 'Sapu longgokan daun', col: '#C98A2B', hint: 'Sapu 5 longgokan daun di laman masjid. Berjalan ke arahnya.' },
+  3: { n: 3, label: 'Hidupkan lampu gerai', col: '#FFC93C', hint: 'Hidupkan 3 lampu gerai. Sentuh yang bersinar.' },
+  7: { n: 6, label: 'Hidang talam kenduri', col: '#E03E36', hint: 'Hidang 6 talam kenduri kepada tetamu. Ambil yang bersinar.' },
+};
+let task = null; // { index, got, objs: [{ g, x, z }] }
+const taskGeo = new THREE.BoxGeometry(.8, .8, .8), taskRing = new THREE.RingGeometry(.9, 1.2, 24);
+function clearTask() { if (task) task.objs.forEach(o => city.remove(o.g)); task = null; updateHUD(); }
+function startTask(index, place) {
+  const T = TASKS[index]; if (!T) return false;
+  if (task && task.index === index) { toast(T.hint, 4); return true; }
+  clearTask();
+  const pts = [];
+  for (let tries = 0; tries < 400 && pts.length < T.n; tries++) {
+    const a = Math.random() * Math.PI * 2, r = 3.5 + Math.random() * 7, x = place.at[0] + Math.cos(a) * r, z = place.at[1] + Math.sin(a) * r;
+    if (blockedFootprint(x, z, .9, .9) || pts.some(q => Math.hypot(q[0] - x, q[1] - z) < 3)) continue;
+    pts.push([x, z]);
+  }
+  const objs = pts.map(([x, z]) => {
+    const g = new THREE.Group(); const m = new THREE.Mesh(taskGeo, new THREE.MeshBasicMaterial({ color: T.col })); m.position.y = 1.4; g.add(m);
+    const ring = new THREE.Mesh(taskRing, new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: .7, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = .12; g.add(ring);
+    g.position.set(x, 0, z); city.add(g); return { g, m, x, z };
+  });
+  task = { index, got: 0, n: objs.length, objs };
+  toast(T.hint, 5); updateHUD(); return true;
+}
+function taskTick(dt) {
+  if (!task) return;
+  if (S.mission !== task.index) { clearTask(); return; }
+  if (mode !== 'city') return;
+  const px = player.position.x, pz = player.position.z;
+  for (const o of task.objs.slice()) {
+    o.m.rotation.y += dt * 2; o.m.position.y = 1.4 + Math.sin(time * 3 + o.x) * .25;
+    if (Math.hypot(px - o.x, pz - o.z) < 1.9) {
+      city.remove(o.g); task.objs.splice(task.objs.indexOf(o), 1); task.got++; sfx.coin();
+      const idx = task.index, T = TASKS[idx];
+      if (task.got >= task.n) { task = null; setTimeout(() => { if (S.mission === idx) completeMission(MISSIONS[idx]); }, 0); }
+      else { toast(T_(T.label) + ' ' + task.got + '/' + task.n, 2); updateHUD(); }
+    }
+  }
+}
 const MAIN_N = 8; // main quests; index 8 onwards is the free-roam entry
 const SIDE_QUESTS = [
   { side: true, id: 'stadium', k: 'Side quest', t: 'Tengok acara di Stadium', target: 'Stadium', reward: { kupang: 100 }, npc: ['Petugas Stadium', '“Selamat datang! Acara sepakan penalti ada di stadium hari ni.”', 'mb', 'Tanya tentang acara'] },
@@ -1349,7 +1392,7 @@ function completeSide(q) {
 }
 const MISSION_NPCS = [
   ['Pok Su Mat', '', 'ma'],
-  ['Mek Nab', '“Pok Su nak buat kenduri, kena cari sayur dan rempah. Kamu boleh tolong Mek Nab susun bakul dan kemah gerai ni dulu?”', 'fa', 'Susun bakul dan kemas gerai'],
+  ['Mek Nab', '“Pok Su nak buat kenduri, kena cari sayur dan rempah. Kamu boleh tolong Mek Nab susun bakul dan kemas gerai ni dulu?”', 'fa', 'Susun bakul dan kemas gerai'],
   ['Pak Leh', '“Kenduri nanti nak guna laman masjid. Jom tolong Pak Leh sapu dulu. Penyapu ada di sini.”', 'mb', 'Sapu laman masjid'],
   ['Kak Yah', '“Gerai belum siap dibuka. Tolong susun barang dengan hidupkan lampu. Ada beg lebih untuk kamu.”', 'fb', 'Siapkan gerai dan hidupkan lampu'],
   ['Pegawai JPJ', '“Kamu datang nak ambil ujian lesen? Boleh mula bila dah sedia.”', 'mc', 'Mula ujian lesen'],
@@ -1412,6 +1455,7 @@ function speakToMissionNpc(place) {
     close();
     if (mission.side) { completeSide(mission); return; }
     if (S.mission !== index) return;
+    if (TASKS[index]) { startTask(index, place); return; }
     if (index === 4 && !S.licence) startLicence(place);
     else completeMission(mission);
   };
@@ -1430,7 +1474,7 @@ function updateHUD() {
   const m = curMission();
   const waypoint = !guided && S.wp;
   $('mK').textContent = waypoint ? 'Navigasi' : m.k;
-  $('mT').textContent = waypoint ? 'Ke ' + waypoint : (S.mission === 0 && kstText()) || m.t;
+  $('mT').textContent = waypoint ? 'Ke ' + waypoint : (task && S.mission === task.index) ? T_(TASKS[task.index].label) + ' ' + task.got + '/' + task.n : (S.mission === 0 && kstText()) || m.t;
 }
 let toastT = 0;
 function toast(msg, secs = 3.2) { const t = $('toast'); t.textContent = msg; t.hidden = false; toastT = secs; }
@@ -2372,11 +2416,12 @@ function renderCity(dt) {
     showMissionNpc(cm.side ? 'side:' + cm.id : S.mission, missionPlace, cm.side ? cm.npc[2] : null);
     missionNpc.userData.rig?.mixer.update(dt);
   }
+  taskTick(dt);
   meneyNpc.userData.rig?.mixer.update(dt);
   if (nearPOI) $('enterBtn').textContent = nearPOI.name === 'Meney Gaming'
     ? 'Sembang dengan Danial'
     : nearPOI === missionPlace
-    ? 'Cakap dengan ' + MISSION_NPCS[S.mission][0]
+    ? 'Cakap dengan ' + (MISSION_NPCS[S.mission]?.[0] || 'dia')
     : (nearPOI.kind === 'v' ? 'Masuk ' : 'Lihat ') + nearPOI.name;
   cityLabels.forEach(l => {
     if (guided && l.p.name !== 'Ikan Bakar Pok Su') l.el.style.display = 'none';
@@ -2403,4 +2448,4 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
