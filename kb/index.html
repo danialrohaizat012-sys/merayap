@@ -28,7 +28,13 @@
 <meta name="twitter:image" content="https://merayap.my/img/og-v3.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
-<style>
+<style>.gstats{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font:700 14px/1.2 var(--body,system-ui)}
+.gstats[hidden]{display:none}
+.gstats .gs{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 12px;color:#FFF7E6}
+.gstats b{font:800 16px var(--display,inherit);color:#FFC93C}
+.gstats .dot{width:8px;height:8px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 0 rgba(74,222,128,.7);animation:gsp 1.8s infinite}
+@keyframes gsp{70%{box-shadow:0 0 0 7px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+
 /* Single-world game look: dusk sky, songket gold, Kelantan red, sea teal. Fullscreen canvas + DOM overlays. */
 :root{
   --night:#1A1B3A; --night2:#26285A; --sand:#FFF3DC; --cream:#FFF7E6; --gold:#FFC93C; --gold-d:#C8871B;
@@ -386,7 +392,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
           <button class="btn" id="contBtn" hidden>Sambung Merayap</button>
           <button class="btn" id="startBtn" hidden>Mula Merayap</button>
         </div>
-        <p class="small" id="playGate" role="status">Akses main buat masa ini untuk Perintis yang dijemput. Log masuk dengan akaun Google kau.</p>
+        <div class="gstats" id="gameStats" hidden><span class="gs"><b id="gsTotal">0</b><span>pemain dah buka game</span></span><span class="gs"><i class="dot"></i><b id="gsOn">0</b><span>tengah main sekarang</span></span></div><p class="small" id="playGate" role="status">Akses main buat masa ini untuk Perintis yang dijemput. Log masuk dengan akaun Google kau.</p>
         <div class="title-tools">
           <button class="btn ghost" id="newBtn">Apa baru <span id="newDot" class="newdot" hidden>BARU</span></button>
           <details class="title-settings">

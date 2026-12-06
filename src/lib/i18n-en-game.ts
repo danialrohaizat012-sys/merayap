@@ -259,6 +259,8 @@ export const EN_GAME: Record<string, string> = {
  "Tak dapat simpan sekarang.": "Could not save right now.",
  "Nama kamu kini di Dinding Perintis.": "Your name is now on the Perintis Wall.",
  "Nama dibuang dari dinding.": "Name removed from the wall.",
+ "pemain dah buka game": "players have opened the game",
+ "tengah main sekarang": "playing right now",
  "Rakan vendor": "Vendor partner",
  "Mini game": "Mini game",
  "Bangunan generik buat sementara. Reka bentuk dan mini game akan menyusul.": "Temporary generic building. The design and mini game are coming.",

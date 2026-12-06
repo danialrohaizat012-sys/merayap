@@ -32,6 +32,12 @@
 a{color:var(--gold)}
 .wrap{max-width:1120px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
 .hero{position:relative;min-height:min(92vh,820px);display:flex;align-items:flex-end;background:linear-gradient(180deg,rgba(26,27,58,.25),rgba(26,27,58,.1) 40%,var(--night) 96%),url(/img/hero_game.jpg) 70% center/cover}
+.gstats{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font:700 14px/1.2 var(--body,system-ui)}
+.gstats[hidden]{display:none}
+.gstats .gs{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 12px;color:#FFF7E6}
+.gstats b{font:800 16px var(--display,inherit);color:#FFC93C}
+.gstats .dot{width:8px;height:8px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 0 rgba(74,222,128,.7);animation:gsp 1.8s infinite}
+@keyframes gsp{70%{box-shadow:0 0 0 7px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
 .hero .wrap{padding-block:120px 64px;display:flex;flex-direction:column;gap:18px}
 .eb{font:800 13px/1 var(--body);letter-spacing:.22em;text-transform:uppercase;color:#FFE6A3}
 .logo{display:flex;align-items:flex-end;gap:10px}.logo b{font:800 clamp(54px,12vw,120px)/.9 var(--display);text-shadow:0 6px 0 #3B2350,0 12px 30px rgba(0,0,0,.45)}.logo img{height:clamp(58px,12vw,124px);width:auto;margin:0 -4px .02em 0;filter:drop-shadow(0 5px 10px rgba(0,0,0,.35))}.logo span{background:var(--red);font:800 clamp(24px,4vw,40px)/1 var(--display);padding:.2em .3em .08em;border-radius:12px;transform:rotate(-6deg);box-shadow:0 4px 0 var(--red-d);margin-bottom:.35em}
@@ -107,7 +113,7 @@ footer .wrap{display:flex;flex-direction:column;gap:6px;font-size:14px}footer sm
     <h1>Kota Bharu sebenar, dalam game.</h1>
     <p style="margin:0;max-width:560px;color:#E8E0FF">Siapkan quest, tolong orang kampung, singgah kedai sebenar. Percuma, terus dari browser.</p>
     <div class="btns"><a class="btn" href="/kb/">Masuk Merayap</a><a class="btn ghost" href="#beta">Jadi Perintis (beta tester)</a></div>
-    <div class="qlinks"><button type="button" id="oFb">Lapor isu / idea</button><button type="button" id="oVendor">Jadi vendor</button><button type="button" id="oBoard">Sewa papan iklan</button></div>
+    <div class="gstats" id="gameStats" hidden><span class="gs"><b id="gsTotal">0</b><span>pemain dah buka game</span></span><span class="gs"><i class="dot"></i><b id="gsOn">0</b><span>tengah main sekarang</span></span></div><div class="qlinks"><button type="button" id="oFb">Lapor isu / idea</button><button type="button" id="oVendor">Jadi vendor</button><button type="button" id="oBoard">Sewa papan iklan</button></div>
   </div>
 </header>
 
