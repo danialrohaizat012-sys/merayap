@@ -9,8 +9,12 @@ const grade = mat => { if (!graded.has(mat)) { const m = mat.clone(); if (m.colo
 const shade = o => o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.material = Array.isArray(m.material) ? m.material.map(grade) : grade(m.material); } });
 
 // one model, scaled (Kenney tiles are 1 unit wide, a kart track here is 5 wide, so most props use scale ~5)
+// Kenney models are not centred on their origin; CENTRE lists where the middle of each footprint is (model units), so x and z mean "the middle of the prop"
+const CENTRE = { overheadRoundColored: [.585, -.815], bannerTowerRed: [-.155, -.845], grandStandAwning: [.15, -1.15], grandStandCovered: [.15, -1.14], pitsOffice: [.15, -1.13], pitsOfficeRoof: [.15, -1.13], tentLong: [.65, -1.15] };
 export async function put(parent, name, { x = 0, y = 0, z = 0, s = 5, ry = 0 } = {}) {
-  const o = (await load(name)).clone(true); o.scale.setScalar(s); o.position.set(x, y, z); o.rotation.y = ry; shade(o); parent.add(o); return o;
+  const o = (await load(name)).clone(true), c = CENTRE[name];
+  if (c) { const cx = c[0] * s, cz = c[1] * s, co = Math.cos(ry), si = Math.sin(ry); x -= cx * co + cz * si; z -= -cx * si + cz * co; }
+  o.scale.setScalar(s); o.position.set(x, y, z); o.rotation.y = ry; shade(o); parent.add(o); return o;
 }
 // many copies of a one-mesh model as a single draw call; items = [{x,y,z,ry,s}]
 export async function scatter(parent, name, items) {

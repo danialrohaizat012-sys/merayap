@@ -95,3 +95,53 @@ export const sfx = {
     osc('sine', N(76), t + 3.7, .6, .09, { rel: .5 }); osc('sine', N(72), t + 4.05, .8, .09, { rel: .7 }); // door chime
   },
 };
+
+// ---------- living ambience: layered loops that follow where the player is and what time it is, plus occasional one-shot sounds
+// (doves, koel, rooster, motorbikes by day; geckos and frogs at night). All synthesised, nothing to license.
+const AM = { on: false, L: {}, ev: 3, t: 0 };
+function amInit() {
+  if (AM.on) return true; if (!ac() || ctx.state !== 'running') return false;
+  const t0 = now(); AM.out = ctx.createGain(); AM.out.gain.value = .85; AM.out.connect(out);
+  const layer = (type, f, q) => { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; s.connect(fl); s.start(t0, Math.random()); return { s, fl, g, g0: g }; };
+  const wire = (l, mid) => { (mid || l.fl).connect(l.g); l.g.connect(AM.out); if (mid) l.fl.connect(mid); return l; };
+  const lfo = (f, depth, target) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = depth; o.connect(g); g.connect(target); o.start(t0); };
+  const L = AM.L;
+  L.wind = wire(layer('bandpass', 520, .6)); lfo(.13, 220, L.wind.fl.frequency);
+  L.town = wire(layer('lowpass', 230, .5));
+  L.water = wire(layer('lowpass', 1000, .4)); lfo(.4, 250, L.water.fl.frequency);
+  L.sea = wire(layer('lowpass', 650, .5));
+  L.cicada = layer('bandpass', 5400, 9); { const m = ctx.createGain(); m.gain.value = .5; lfo(27, .5, m.gain); lfo(.2, 1200, L.cicada.fl.frequency); L.cicada.fl.connect(m); m.connect(L.cicada.g); L.cicada.g.connect(AM.out); }
+  L.crowd = layer('bandpass', 620, 1.1); { const m = ctx.createGain(); m.gain.value = .6; lfo(3.1, .25, m.gain); lfo(5.3, .15, m.gain); lfo(.7, 160, L.crowd.fl.frequency); L.crowd.fl.connect(m); m.connect(L.crowd.g); L.crowd.g.connect(AM.out); }
+  { const g = ctx.createGain(); g.gain.value = 0; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; const a = ctx.createOscillator(), b = ctx.createOscillator(); a.type = b.type = 'sawtooth'; a.frequency.value = 180; b.frequency.value = 227; lfo(.5, 40, a.frequency); a.connect(f); b.connect(f); f.connect(g); g.connect(AM.out); a.start(t0); b.start(t0); L.kart = { g }; }
+  AM.on = true; return true;
+}
+const amSet = (l, v, tc = 1) => { if (l) l.g.gain.setTargetAtTime(v, now(), tc); };
+const AMB_EV = {
+  dove(pan) { const t = now(); [0, .5, 1.0].forEach((d, i) => osc('sine', 470 - i * 25, t + d, .38, .035, { f1: 420 - i * 25, a: .06, rel: .25, pan })); osc('sine', 470, t + 1.6, .5, .03, { f1: 380, a: .06, rel: .4, pan }); },
+  koel(pan) { const t = now(); for (let i = 0; i < 4; i++) osc('sine', 640 + i * 70, t + i * .42, .38, .03, { f1: 980 + i * 90, a: .05, rel: .2, pan }); },
+  rooster(pan) { const t = now(); [[0, 520, 700, .28], [.34, 760, 640, .3], [.7, 700, 520, .35], [1.12, 620, 360, .6]].forEach(([d, a, b, l]) => { osc('sawtooth', a, t + d, l, .03, { f1: b, a: .03, rel: l * .4, cutoff: 1900, pan }); osc('sawtooth', a * 2, t + d, l, .012, { f1: b * 2, a: .03, rel: l * .4, cutoff: 2600, pan }); }); },
+  bike(pan) { sfx.car(pan, .55, false); },
+  gecko(pan) { const t = now(); [0, .22, .42, .6, .76, .9, 1.02].forEach((d, i) => { noise(t + d, .035, .05, { type: 'bandpass', f0: 3200 - i * 80, f1: 2600, q: 6, a: .003, rel: .028, pan }); osc('square', 2600 - i * 60, t + d, .03, .008, { rel: .02, pan }); }); },
+  frog(pan) { const t = now(); for (let i = 0; i < 7; i++) osc('triangle', 330 + (i % 2) * 40, t + i * .085, .07, .03, { f1: 250, a: .004, rel: .05, pan }); },
+  chime(pan) { const t = now(); [0, .5].forEach((d, i) => osc('sine', N(86 - i * 5), t + d, 1.4, .02, { rel: 1.2, pan })); }, // far-off wind chime on the breeze
+};
+export const ambience = {
+  // s = { river, sea, town, kart, market, pasar: 0..1, hour, active } ; call every frame, it throttles itself
+  update(dt, s) {
+    AM.t += dt; if (AM.t < .25) return; const step = AM.t; AM.t = 0;
+    if (music.muted || !s || !s.active) { if (AM.on) { Object.values(AM.L).forEach(l => amSet(l, 0, .4)); } return; }
+    if (!amInit()) return;
+    const h = s.hour, day = h >= 7 && h < 18.3 ? 1 : h >= 18.3 && h < 19.3 ? Math.max(0, 19.3 - h) : h >= 5.5 && h < 7 ? (h - 5.5) / 1.5 : 0, night = 1 - day;
+    const wave = .65 + .35 * Math.sin(now() * 2 * Math.PI / 8.5);
+    amSet(AM.L.wind, .014 + .01 * day, 1.2); amSet(AM.L.town, .03 * s.town * (.6 + .4 * day), 1.2);
+    amSet(AM.L.water, .055 * s.river, .8); amSet(AM.L.sea, .07 * s.sea * wave, .5);
+    amSet(AM.L.cicada, .02 * day * (1 - s.sea * .7), 1.5);
+    amSet(AM.L.crowd, .05 * (s.market * (h >= 17.8 || h < .3 ? 1 : .1) + s.pasar * (day ? 1 : .15)), 1.2);
+    amSet(AM.L.kart, .016 * s.kart, 1);
+    AM.ev -= step; if (AM.ev > 0) return; AM.ev = 4 + Math.random() * 7;
+    const pan = (Math.random() < .5 ? -1 : 1) * (.2 + Math.random() * .7), r = Math.random(), pick = [];
+    if (day > .5) pick.push(['dove', .3], ['koel', .22], ['bike', .3], ['chime', .1], ['rooster', h < 9.5 ? .4 : .05]);
+    if (night > .5) pick.push(['gecko', .45], ['frog', .2 + .6 * s.river], ['bike', .12]);
+    if (!pick.length) return; const tot = pick.reduce((a, b) => a + b[1], 0); let x = r * tot; for (const [n, w] of pick) { x -= w; if (x <= 0) { AMB_EV[n](pan); break; } }
+  },
+};

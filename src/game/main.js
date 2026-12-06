@@ -17,7 +17,7 @@ import { mountStats, startPresence } from '../lib/stats';
 import { initI18n, getLang, setLang, t as T_ } from '../lib/i18n';
 import { EN_GAME, PAT_GAME } from '../lib/i18n-en-game';
 initI18n(EN_GAME, PAT_GAME); mountStats(); startPresence();
-import { sfx } from './sfx.js';
+import { sfx, ambience } from './sfx.js';
 import { startFishing } from './fishing.js';
 import { RODS, ROD_ORDER, BAITS, BAIT_ORDER, ZONES, ZONE_ORDER, SPECIES, canFish } from './fishdata.js';
 import { startRace } from './kart.js';
@@ -773,13 +773,14 @@ async function kartVenue(st, pts, tan, W2, cx, cz, pv, L) {
   try {
     const FACE = Math.PI; // Kenney fronts look +Z; "ry" turns a prop toward the direction it should face
     // grandstand beside the start straight (south side, facing the track); pit garages in the paddock row south of the whole circuit
-    for (let i = 0; i < 4; i++) kPut(city, i % 2 ? 'grandStandAwning' : 'grandStandCovered', { x: st.x + 4 + i * 5, z: st.z + W2 + 8, s: 5, ry: FACE });
+    for (let i = 0; i < 4; i++) kPut(city, i % 2 ? 'grandStandAwning' : 'grandStandCovered', { x: st.x + 4 + i * 5, z: st.z + W2 + 11, s: 5, ry: FACE });
     for (let i = 0; i < 6; i++) { kPut(city, 'pitsOffice', { x: L.pitX + i * 5.2, z: L.pitZ, s: 5, ry: FACE }); kPut(city, i % 2 ? 'pitsOfficeRoof' : 'pitsOffice', { x: L.pitX + i * 5.2, z: L.pitZ, s: 5, ry: FACE }); }
-    addCol(L.pitX + 13, L.pitZ, 32, 4.6); addCol(st.x + 14, st.z + W2 + 8, 22, 4.6);
-    const ak = W2 / 2.5; // the arch and flags scale with the wider track
-    kPut(city, 'overheadRoundColored', { x: st.x, z: st.z - 4.675 * ak, s: 5 * ak, ry: -Math.PI / 2 });
-    [-1, 1].forEach((sd, i) => { kPut(city, 'bannerTowerRed', { x: st.x + 24, z: st.z + sd * (W2 + 3.5), s: 5 }); kPut(city, 'flagCheckers', { x: st.x - 1.2 + i * 2.4, z: st.z - W2 - 3.7, s: 5 }); });
-    ['flagRed', 'flagGreen', 'flagRed', 'flagGreen'].forEach((f, i) => kPut(city, f, { x: st.x + 6 + i * 5, z: st.z - W2 - 3.1, s: 5 }));
+    addCol(L.pitX + 13, L.pitZ, 32, 4.6); addCol(st.x + 14, st.z + W2 + 11, 22, 4.6);
+    // start gate: the Kenney arch is 1.87 wide and its centre sits off the model origin, so place it by its centre (it spans across the track)
+    { const as = (W2 + 1.8) * 2 / 1.87; kPut(city, 'overheadRoundColored', { x: st.x, z: st.z, s: as, ry: -Math.PI / 2 }); }
+    // marshal posts (the banner towers) stand on the grass beside the track, never on it
+    { const i0 = 40, p0 = pts[i0], t0 = tan[i0]; [-1, 1].forEach((sd, i) => { const mx = p0.x - t0.z * sd * (W2 + 6.5), mz = p0.z + t0.x * sd * (W2 + 6.5); kPut(city, 'bannerTowerRed', { x: mx, z: mz, s: 5, ry: sd > 0 ? 0 : Math.PI }); kPut(city, 'flagCheckers', { x: st.x - 1.2 + i * 2.4, z: st.z - W2 - 3.7, s: 5 }); }); }
+    ['flagRed', 'flagGreen', 'flagRed', 'flagGreen'].forEach((f, i) => kPut(city, f, { x: st.x + 6 + i * 5, z: st.z - W2 - 4.4, s: 5 }));
     // counter office at the end of the road: office + roof, awning tent, display karts, pylons, billboard
     kPut(city, 'pitsOffice', { x: cx - 3, z: cz, s: 5, ry: 0 }); kPut(city, 'pitsOfficeRoof', { x: cx - 3, z: cz, s: 5, ry: 0 });
     kPut(city, 'tentLong', { x: cx + 3.2, z: cz + 2, s: 5, ry: 0 });
@@ -811,18 +812,18 @@ async function kartVenue(st, pts, tan, W2, cx, cz, pv, L) {
 const karts = []; let kartPath = null;
 // Advertising bays on the outer verges, away from the bends and the entry road.
 // The circuit is drawn at 2x the plan so the kart is small compared with the track: wide lanes, gentle bends, easy to steer.
-const KS = .21, KOX = 120, KOZ = -46, KW2 = 3.6;
-const kartAdBays = [[146, -52], [168, -52], [190, -52], [212, -52]]; // along the quiet north edge, clear of the paddock
+const KS = .24, KOX = 114, KOZ = -58, KW2 = 4.2;
+const kartAdBays = [[150, -65], [175, -65], [200, -65], [225, -65]]; // along the quiet north edge, clear of the paddock
 (function () {
   const S = KS, OX = KOX, OZ = KOZ, PX0 = 105, PY0 = 320, tw = p => new THREE.Vector3(OX + (p[0] - PX0) * S, 0, OZ + (p[1] - PY0) * S);
   const ctrl = [[322, 718], [400, 718], [470, 716], [488, 690], [488, 600], [500, 556], [520, 542], [543, 556], [555, 600], [555, 690], [562, 725], [580, 736], [598, 722], [612, 660], [624, 580], [624, 535], [608, 516], [560, 495], [470, 452], [390, 418], [348, 402], [328, 410], [322, 440], [322, 540], [312, 582], [282, 600], [250, 582], [238, 540], [236, 420], [236, 355], [222, 332], [190, 330], [150, 350], [120, 395], [114, 470], [114, 600], [120, 670], [150, 725], [200, 752], [250, 766], [282, 750], [300, 728]].map(tw);
   const curve = new THREE.CatmullRomCurve3(ctrl, true, 'catmullrom', .5), N = Math.round(curve.getLength() / .55), pts = curve.getSpacedPoints(N), tan = pts.map((_, i) => curve.getTangentAt(i / N));
   kartPath = { pts, tan, N, ds: curve.getLength() / N, W2: KW2, len: curve.getLength(), at: u => { const t = ((u % 1) + 1) % 1; return { p: curve.getPointAt(t), d: curve.getTangentAt(t) }; } };
   let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9; pts.forEach(q => { bx0 = Math.min(bx0, q.x); bx1 = Math.max(bx1, q.x); bz0 = Math.min(bz0, q.z); bz1 = Math.max(bz1, q.z); });
-  const lx0 = bx0 - 12, lx1 = bx1 + 12, lz0 = bz0 - 12, pitZ = Math.ceil(bz1 + 11), lz1 = pitZ + 6;
+  const lx0 = bx0 - 9, lx1 = bx1 + 6, lz0 = bz0 - 12, pitZ = Math.ceil(bz1 + 12), lz1 = pitZ + 4.5;
   ex(94, lx1 + 4, lz0 - 4, 70);
   box(lx1 - lx0, .25, lz1 - lz0, '#8FBF5A', (lx0 + lx1) / 2, .1, (lz0 + lz1) / 2, { cast: false }); // lawn pad, fitted to the circuit
-  box(lx1 - lx0, .3, 8, '#A7A49C', (lx0 + lx1) / 2, .16, pitZ + .5, { cast: false }); box(22, .3, 16, '#B9B5AA', 98, .16, 57, { cast: false }); // paddock apron (pits, grandstand) and the counter plaza, both clear of the z = 70 road
+  box(lx1 - lx0, .3, 8, '#A7A49C', (lx0 + lx1) / 2, .16, pitZ + .5, { cast: false }); box(20, .3, 16, '#B9B5AA', 94, .16, 57, { cast: false }); // paddock apron (pits, grandstand) and the counter plaza, both clear of the z = 70 road
   for (let x = lx0; x <= lx1; x += 3) box(.2, .5, .2, '#E8E2D0', x, .35, lz0 + 1, { cast: false }); // low fence post line along the back edge
   // ribbons: asphalt, blue/yellow kerbs, white edge lines
   const ribbon = (o0, o1, y, colorAt, base) => {
@@ -848,7 +849,7 @@ const kartAdBays = [[146, -52], [168, -52], [190, -52], [212, -52]]; // along th
   // gate and the road from the town side
   // gate and the long road from town (the z = 70 street continues east through the Pasir Tumboh strip)
   road(90, 70, 138, 70, 8); sign('LITAR MOS KART →', '#1A1B3A', '#FFC93C', 104, 7.4, 70, 10, 0);
-  const x = 98, z = 55; addCol(x - 1, z, 12, 5);
+  const x = 94, z = 55; addCol(x - 1, z, 12, 5);
   kartVenue(st, pts, tan, W2, x, z, pv, { pitZ, pitX: lx0 + 12 });
   poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'kart', mg: 'Lumba Kart', desc: 'Lumba 3 pusingan lawan 3 kart di litar Mos Kart. Condongkan telefon untuk pusing stereng dan kutip kuasa: Sambal Pedas, Kulit Pisang dan Wau Pemburu.', at: [x, z + 6] });
 })();
@@ -2289,7 +2290,7 @@ function runKart(net) {
   raceCtl = startRace({ net, scene: city, path: kartPath, look: ensureLook(), botLooks: KART_BOTS, buildDriver: async (look, isPlayer) => { try { const c = await (isPlayer && isDanial() ? CB.buildDanial() : CB.buildChibi(look)); return { root: c.root, rig: c.rig }; } catch (e) { return null; } },
     onFrame: me => { sun.position.set(me.x - 40, 80, me.z + 30); sun.target.position.set(me.x, 0, me.z); },
     onExit: res => {
-      raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); player.position.set(98, 0, 63);
+      raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); player.position.set(94, 0, 63);
       if (res && res.reward) { S.kupang += res.reward; const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp, true); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
       if (res && res.again && !net) { mode = 'city'; runKart(); return; }
       if (/[?&]lumba\b/.test(location.search)) { location.reload(); return; }
@@ -2537,6 +2538,7 @@ function tick() {
   const dt = Math.min(.05, clock.getDelta()); time += dt;
   if (mode === 'city' && $('title').hidden) dynTick(dt);
   if (mode === 'city' && QUAL === 'biasa' && !qChecked) { qT += dt; qN++; if (qT > 6) { qChecked = true; if (qN / qT < 24) { setQual('rendah', false); toast('Grafik dilaraskan ke rendah supaya lancar. Tukar di skrin tajuk.', 4); } } } // auto-lower on slow phones
+  ambTick(dt);
   carT -= dt; if (carT <= 0) { carT = 4 + Math.random() * 8; if (mode === 'city' && $('title').hidden) sfx.car(undefined, .8); } // distant traffic now and then
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
   const minutes = myMinutes();
@@ -2737,6 +2739,13 @@ function startTalk(p) {
   show();
 }
 
+// ambience follows where the player stands (river, sea, centre, circuit, night market, Pasar) and the time of day
+const AMB_POI = {}; const ambPoi = n => (AMB_POI[n] ||= POIS.find(q => q.name === n));
+function ambTick(dt) {
+  if (mode !== 'city' || !$('title').hidden || !player) { ambience.update(dt, null); return; }
+  const px = player.position.x, pz = player.position.z, cl = v => Math.max(0, Math.min(1, v)), near = (n, r) => { const q = ambPoi(n); return q ? cl(1 - Math.hypot(px - q.at[0], pz - q.at[1]) / r) : 0; };
+  ambience.update(dt, { active: true, hour: myMinutes() / 60, river: cl(1 - Math.abs(px - riverX(pz)) / 28), sea: cl((-pz - 28) / 40), town: cl(1 - Math.hypot(px - 10, pz - 20) / 75), kart: cl(1 - Math.hypot(px - 175, pz + 5) / 110), market: near('Wakaf Che Yeh', 50), pasar: near('Pasar Siti Khadijah', 40) });
+}
 /* ---------------- minimap ---------------- */
 const mini = $('miniC'), mctx = mini.getContext('2d');
 const MB = { x0: -96, x1: 190, z0: -80, z1: 136 };
