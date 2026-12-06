@@ -1766,9 +1766,9 @@ function driveTalker(P, dt) {
   const { head, body, aR, aL } = P; P.t = (P.t || 0) + dt; const t = P.t;
   if (!P.ga) Object.assign(P, { ga: { r: 0, l: 0, rx: 0, lx: 0 }, nod: 0, beat: 0, tilt: 0, gT: 0, g: 'rest', look: 0, lookS: 0, lookT: 0 });
   IS.tv += ((IS.talk ? 1 : 0) - IS.tv) * Math.min(1, dt * 10); const tv = IS.tv;
-  P.beat -= dt; if (IS.talk && P.beat <= 0) { P.beat = .26 + Math.random() * .42; P.nod = .14 + Math.random() * .16; P.tilt = (Math.random() - .5) * .16; }
+  P.beat -= dt; if (IS.talk && P.beat <= 0) { P.beat = .26 + Math.random() * .42; P.nod = .09 + Math.random() * .1; P.tilt = (Math.random() - .5) * .1; }
   P.nod *= Math.exp(-dt * 6); P.tilt *= Math.exp(-dt * 2.5);
-  P.lookT -= dt; if (P.lookT <= 0) { P.lookT = 1.4 + Math.random() * 2; P.look = (Math.random() - .5) * (IS.talk ? .45 : .8); }
+  P.lookT -= dt; if (P.lookT <= 0) { P.lookT = 1.4 + Math.random() * 2; P.look = (Math.random() - .5) * (IS.talk ? .3 : .55); }
   P.lookS += (P.look - P.lookS) * Math.min(1, dt * 3);
   head.rotation.x += P.nod * tv + Math.sin(t * .8) * .02; head.rotation.y += P.lookS; head.rotation.z += P.tilt * tv;
   if (tv > .01) body.position.y = P.bodyY + P.nod * .06 * tv;
