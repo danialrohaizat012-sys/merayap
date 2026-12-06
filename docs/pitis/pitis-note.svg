@@ -12,19 +12,18 @@
     <path id="rose" d="M0 -11 6 -4 14 0 6 4 0 11 -6 4 -14 0 -6 -4Z" transform="translate(48 48)"/>
     <use href="#rose" x="384"/><use href="#rose" y="144"/><use href="#rose" x="384" y="144"/>
   </g>
+  <!-- title band -->
+  <rect x="150" y="34" width="180" height="40" rx="8" fill="#7A4A0E"/>
+  <text x="240" y="64" text-anchor="middle" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-weight="900" font-size="30" letter-spacing="5" fill="#FFE9A8">PITIS</text>
   <!-- centre medallion -->
-  <circle cx="240" cy="120" r="64" fill="url(#med)" stroke="#8A5A00" stroke-width="4"/>
-  <circle cx="240" cy="120" r="54" fill="none" stroke="#B8861B" stroke-width="1.5" stroke-dasharray="2 5"/>
-  <text x="240" y="148" text-anchor="middle" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-weight="900" font-size="84" fill="#7A4A0E">P</text>
-  <path d="M200 120 208 108 216 120 208 132Z M264 120 272 108 280 120 272 132Z" fill="#E03E36" stroke="#7A1F2B" stroke-width="1.5"/>
-  <!-- left and right panels -->
-  <g font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-weight="800" fill="#7A4A0E">
-    <text x="116" y="108" text-anchor="middle" font-size="30" letter-spacing="2">PITIS</text>
-    <text x="116" y="134" text-anchor="middle" font-size="11" letter-spacing="1.5" fill="#8A5A00">MERAYAP KB</text>
-    <text x="364" y="108" text-anchor="middle" font-size="30" letter-spacing="2">PITIS</text>
-    <text x="364" y="134" text-anchor="middle" font-size="11" letter-spacing="1.5" fill="#8A5A00">KOTA BHARU</text>
+  <circle cx="240" cy="136" r="56" fill="url(#med)" stroke="#8A5A00" stroke-width="4"/>
+  <circle cx="240" cy="136" r="46" fill="none" stroke="#B8861B" stroke-width="1.5" stroke-dasharray="2 5"/>
+  <text x="240" y="164" text-anchor="middle" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-weight="900" font-size="76" fill="#7A4A0E">P</text>
+  <path d="M196 136 204 124 212 136 204 148Z M268 136 276 124 284 136 276 148Z" fill="#E03E36" stroke="#7A1F2B" stroke-width="1.5"/>
+  <!-- side ornaments -->
+  <g fill="none" stroke="#B8861B" stroke-width="2" stroke-linecap="round">
+    <path d="M60 136h92M328 136h92"/><path d="M80 118h52M348 118h52M80 154h52M348 154h52" stroke-opacity=".7"/>
   </g>
-  <path d="M76 150h80M324 150h80" stroke="#8A5A00" stroke-width="2.5" stroke-linecap="round"/>
-  <g font-family="Arial,sans-serif" font-weight="700" font-size="10" fill="#8A5A00" text-anchor="middle"><text x="116" y="172">TIADA NILAI TUNAI</text><text x="364" y="172">HANYA DALAM GAME</text></g>
-  <text x="240" y="216" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="10" fill="#8A5A00" letter-spacing="2">MERAYAP · DALAM GAME SAHAJA</text>
+  <g fill="#8A5A00"><path d="M110 136 118 126 126 136 118 146Z M354 136 362 126 370 136 362 146Z"/></g>
+  <text x="240" y="204" text-anchor="middle" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-weight="700" font-size="10" fill="#8A5A00" letter-spacing="3">TIADA NILAI TUNAI</text>
 </svg>
