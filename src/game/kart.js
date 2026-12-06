@@ -4,6 +4,7 @@
 // fallbacks are holding the left/right side of the screen, or A/D and arrow keys. Throttle is automatic; there is a brake button.
 // Power-ups (Mario-Kart style, Kelantan themed): Sambal Pedas (boost), Kulit Pisang (banana), Wau Pemburu (homing kite).
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { sfx } from './sfx.js';
 
 const LAPS = 3, VMAX = 20, ITEMS = { boost: ['Sambal Pedas', '#E03E36', 'Pecut!'], banana: ['Kulit Pisang', '#FFC93C', 'Letak di belakang'], wau: ['Wau Pemburu', '#8E5BD6', 'Hentam kart depan'] };
@@ -14,26 +15,51 @@ function formatTime(seconds) {
 const BOTS = [{ n: 'Awang', c: '#1FA5A0', skill: .97 }, { n: 'Mek Yah', c: '#8E5BD6', skill: .93 }, { n: 'Pak Din', c: '#FFC93C', skill: .89 }];
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .6, metalness: .1, flatShading: true }, o));
 
-export function buildKart(color, number = 7) { // faces +X, about 2.5 long; wheels sit on y = 0
+const smooth = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .45, metalness: .15 }, o));
+const TRACK_Y = .31; // the asphalt ribbon in the city scene sits at y = .3, so karts ride on that, not on y = 0
+// tyre: rounded rubber profile (lathe around Y, then laid on its side by the caller)
+const tyreGeo = (r, w) => { const hw = w / 2, rr = Math.min(.09, w * .36), pts = [new THREE.Vector2(r * .52, -hw), new THREE.Vector2(r - rr, -hw)]; for (let i = 0; i <= 5; i++) { const t = -Math.PI / 2 + i * Math.PI / 10; pts.push(new THREE.Vector2(r - rr + Math.cos(t) * rr, -hw + rr + Math.sin(t) * rr)); } for (let i = 0; i <= 5; i++) { const t = i * Math.PI / 10; pts.push(new THREE.Vector2(r - rr + Math.cos(t) * rr, hw - rr + Math.sin(t) * rr)); } pts.push(new THREE.Vector2(r - rr, hw), new THREE.Vector2(r * .52, hw)); return new THREE.LatheGeometry(pts, 22); };
+
+export function buildKart(color, number = 7) { // faces +X, about 2.6 long; wheels sit on y = 0 (the caller lifts the group onto the track)
   const g = new THREE.Group(), add = (geo, m, x, y, z, rot) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (rot) o.rotation.set(...rot); o.castShadow = true; g.add(o); return o; };
-  const dark = mat('#26272E'), body = mat(color), steel = mat('#C9C2B6', { metalness: .6, roughness: .35 }), black = mat('#16161E');
-  add(new THREE.BoxGeometry(2.3, .1, 1.35), dark, 0, .3, 0);                              // floor pan
-  [-.62, .62].forEach(z => add(new THREE.BoxGeometry(2.2, .1, .1), steel, 0, .36, z));    // side rails
-  add(new THREE.BoxGeometry(.95, .26, 1.5), body, 1.0, .45, 0).rotation.z = -.12;        // nose
-  add(new THREE.BoxGeometry(.5, .06, 1.7), body, 1.45, .3, 0);                           // front bumper bar
-  [-.8, .8].forEach(z => add(new THREE.BoxGeometry(1.0, .34, .38), body, .05, .48, z * .93)); // side pods
-  add(new THREE.BoxGeometry(.7, .12, .9), black, -.1, .45, 0);                            // seat base
-  add(new THREE.BoxGeometry(.14, .75, .9), black, -.45, .8, 0).rotation.z = .18;         // seat back
-  add(new THREE.BoxGeometry(.14, .12, .95), body, -.47, 1.2, 0);                          // seat top stripe
-  add(new THREE.BoxGeometry(.55, .45, .55), steel, -.95, .6, .22);                        // engine
-  add(new THREE.CylinderGeometry(.06, .06, .8, 8), steel, -1.25, .62, .22, [0, 0, Math.PI / 2]); // exhaust
-  add(new THREE.CylinderGeometry(.09, .09, 1.75, 8), black, -1.2, .35, 0, [Math.PI / 2, 0, 0]);   // rear bumper tube
-  add(new THREE.CylinderGeometry(.045, .045, .75, 6), steel, .5, .85, 0, [0, 0, -1.05]);  // steering column
-  const wheel = add(new THREE.TorusGeometry(.26, .045, 6, 14), black, .22, 1.18, 0, [0, Math.PI / 2 - .3, 0]); wheel.name = 'wheel';
+  const rb = (w, h, d, r = .08) => new RoundedBoxGeometry(w, h, d, 3, r);
+  const dark = smooth('#2A2B33', { roughness: .7 }), body = smooth(color, { roughness: .32, metalness: .25 }), steel = smooth('#C9C2B6', { metalness: .85, roughness: .28 }), black = smooth('#15151B', { roughness: .85, metalness: 0 }), white = smooth('#F4F1E8', { roughness: .4 }), seatM = smooth('#1D1E26', { roughness: .8 });
+  // chassis: floor pan, rails, bumpers
+  add(rb(2.3, .08, 1.25, .03), dark, 0, .27, 0);
+  [-.6, .6].forEach(z => add(new THREE.CylinderGeometry(.05, .05, 2.2, 8), steel, 0, .34, z, [0, 0, Math.PI / 2]));
+  add(new THREE.CylinderGeometry(.045, .045, 1.55, 8), steel, 1.35, .3, 0, [Math.PI / 2, 0, 0]);       // front bumper tube
+  add(new THREE.CylinderGeometry(.06, .06, 1.8, 8), steel, -1.28, .36, 0, [Math.PI / 2, 0, 0]);        // rear bumper tube
+  // bodywork: nose cone with number panel, front spoiler, side pods with intake, rear bumper cover
+  const nose = add(rb(1.0, .3, .95, .14), body, 1.0, .5, 0); nose.rotation.z = -.14;
+  add(rb(.55, .06, 1.7, .03), body, 1.38, .27, 0);                                                      // front spoiler
+  add(rb(.2, .2, .5, .05), white, 1.12, .66, 0).rotation.z = -.14;                                      // nose stripe
+  [-1, 1].forEach(sd => {
+    add(rb(1.15, .3, .34, .12), body, .05, .46, sd * .74);                                              // side pod
+    add(rb(.34, .2, .2, .06), dark, .62, .46, sd * .74);                                                // intake
+    add(rb(.9, .05, .3, .02), white, .05, .63, sd * .74);                                               // pod stripe
+  });
+  add(rb(.2, .28, 1.6, .06), body, -1.4, .45, 0);                                                      // rear bumper cover
+  // seat + driver position
+  add(rb(.75, .1, .86, .05), seatM, -.1, .42, 0);
+  const back = add(rb(.16, .8, .95, .07), seatM, -.48, .82, 0); back.rotation.z = .2;
+  add(rb(.12, .16, .98, .05), body, -.53, 1.24, 0);
+  // engine, chain guard, exhaust
+  add(rb(.5, .42, .5, .06), steel, -.95, .58, .24);
+  add(new THREE.CylinderGeometry(.2, .2, .22, 14), dark, -.95, .58, .52, [Math.PI / 2, 0, 0]);
+  add(new THREE.CylinderGeometry(.055, .045, .9, 8), steel, -1.2, .64, .24, [0, 0, Math.PI / 2]);
+  // steering column + wheel (spins in the loop)
+  add(new THREE.CylinderGeometry(.035, .035, .8, 8), steel, .45, .7, 0, [0, 0, .5]);
+  const wheel = add(new THREE.TorusGeometry(.25, .04, 8, 20), black, .26, 1.08, 0, [0, Math.PI / 2 - .3, 0]); wheel.name = 'wheel';
   const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#FFF7E6'; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill(); x.fillStyle = '#1A1B3A'; x.font = '800 38px "Baloo 2",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(number), 32, 35); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const plate = add(new THREE.CircleGeometry(.3, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), 1.45, .75, 0, [0, Math.PI / 2, 0]); plate.rotation.set(-.2, Math.PI / 2, 0);
-  const wheels = [];
-  [[.98, .28, .88, .28, .22], [.98, .28, -.88, .28, .22], [-.88, .33, .92, .33, .34], [-.88, .33, -.92, .33, .34]].forEach(([x, y, z, r, w], i) => { const grp = new THREE.Group(); grp.position.set(x, y, z); const tire = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 14), black); tire.rotation.x = Math.PI / 2; tire.castShadow = true; grp.add(tire); const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * .5, r * .5, w + .02, 8), steel); hub.rotation.x = Math.PI / 2; grp.add(hub); g.add(grp); wheels.push({ grp, tire, hub, front: i < 2, r }); });
+  const plate = add(new THREE.CircleGeometry(.3, 20), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), 1.43, .86, 0, [0, Math.PI / 2, 0]); plate.rotation.set(-.2, Math.PI / 2, 0);
+  const wheels = [], rim = smooth('#B9BCC4', { metalness: .9, roughness: .25 });
+  [[.98, .28, .9, .28, .26], [.98, .28, -.9, .28, .26], [-.88, .33, .94, .33, .38], [-.88, .33, -.94, .33, .38]].forEach(([x, y, z, r, w], i) => {
+    const grp = new THREE.Group(); grp.position.set(x, y, z);
+    const tire = new THREE.Mesh(tyreGeo(r, w), black); tire.rotation.x = Math.PI / 2; tire.castShadow = true; grp.add(tire);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * .56, r * .56, w + .015, 8), rim); hub.rotation.x = Math.PI / 2; grp.add(hub);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * .16, r * .16, w + .05, 6), dark); cap.rotation.x = Math.PI / 2; hub.add(cap); cap.rotation.set(0, 0, 0);
+    g.add(grp); wheels.push({ grp, tire, hub, front: i < 2, r });
+  });
   g.userData.wheels = wheels; g.userData.wheel = wheel; return g;
 }
 function bananaMesh() { const g = new THREE.Group(); const m = mat('#FFD93C'); for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(.9, .22, .3), m); s.position.set(Math.cos(i - 1) * .2, .2 + i * .02, (i - 1) * .35); s.rotation.y = (i - 1) * .5; g.add(s); } const tip = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, .2), mat('#6B4A2E')); tip.position.set(-.4, .3, 0); g.add(tip); return g; }
@@ -53,7 +79,7 @@ export function startRace(env) {
   let countdown = -1, raceT = 0, shake = 0, fovT = 60, done = false, wrongT = 0; const finishOrder = [];
   const net = env.net || null, myId = net ? net.id : 'me', racers = []; let me = null;
   const mk = (spec, gridIdx, gridLat) => {
-    const k = buildKart(spec.color, spec.num || 7), a = at(gridIdx, gridLat); k.position.set(a.x, 0, a.z); group.add(k);
+    const k = buildKart(spec.color, spec.num || 7), a = at(gridIdx, gridLat); k.position.set(a.x, TRACK_Y, a.z); group.add(k);
     const r = { id: spec.id, name: spec.name, k, isPlayer: !!spec.isPlayer, remote: !!spec.remote, skill: spec.skill || .9, x: a.x, z: a.z, h: a.h, v: 0, idx: gridIdx, lat: gridLat, prog: gridIdx - N, lap: -1, last: gridIdx, spin: 0, boost: 0, item: null, itemT: 5 + Math.random() * 8, lapT: [], finished: false, finT: 0, rig: null, rival: !!spec.rival, wrong: 0, lt: gridLat, tx: a.x, tz: a.z, th: a.h, tv: 0, tprog: gridIdx - N, look: spec.look };
     racers.push(r); return r;
   };
@@ -130,7 +156,7 @@ export function startRace(env) {
     if (!r.item || !started) return; const it = r.item; r.item = null; if (r.isPlayer) refreshItem();
     if (it === 'boost') { r.boost = 1.8; if (r.isPlayer) { sfx.boost(); buzz(80); say('Pecut!'); } }
     else if (it === 'banana') { const o = at(r.idx - 3, 0), m = bananaMesh(); m.position.set(o.x, .3, o.z); group.add(m); const nid = hzId(); hazards.push({ m, x: o.x, z: o.z, owner: r, life: 40, nid }); if (net) net.send('banana', { id: nid, x: o.x, z: o.z }); }
-    else if (it === 'wau') { const m = wauMesh(), o = at(r.idx + 2, r.lat); m.position.set(o.x, 0, o.z); group.add(m); missiles.push({ m, p: r.prog + 3, owner: r, life: 4, lat: r.lat }); if (r.isPlayer) say('Wau Pemburu!'); sfx.cast(); }
+    else if (it === 'wau') { const m = wauMesh(), o = at(r.idx + 2, r.lat); m.position.set(o.x, TRACK_Y, o.z); group.add(m); missiles.push({ m, p: r.prog + 3, owner: r, life: 4, lat: r.lat }); if (r.isPlayer) say('Wau Pemburu!'); sfx.cast(); }
   }
 
   // ---- loop
@@ -184,13 +210,13 @@ export function startRace(env) {
     boxes.forEach(b => { b.m.rotation.y += dt * 2; b.m.position.y = 1.2 + Math.sin(raceT * 3 + b.i) * .15; if (b.t > 0) { b.t -= dt; b.m.visible = b.t <= 0; return; } const a = at(b.i, b.lat); for (const r of racers) if ((r.x - a.x) ** 2 + (r.z - a.z) ** 2 < 2.4) { b.t = 4; b.m.visible = false; giveItem(r); break; } });
     // hazards and missiles
     for (let i = hazards.length - 1; i >= 0; i--) { const h = hazards[i]; h.life -= dt; let hit = false; for (const r of racers) if (local(r) && !(r === h.owner && h.life > 38) && (r.x - h.x) ** 2 + (r.z - h.z) ** 2 < 1.6) { spinOut(r, 'Terpijak kulit pisang!'); hit = true; if (net && h.nid) net.send('hz', { id: h.nid }); break; } if (hit || h.life <= 0) { group.remove(h.m); hazards.splice(i, 1); } }
-    for (let i = missiles.length - 1; i >= 0; i--) { const q = missiles[i]; q.life -= dt; q.p += 110 * dt; const tgt = racers.filter(r => r !== q.owner && r.prog + 0 > q.owner.prog - 4).sort((a, b) => a.prog - b.prog).find(r => r.prog > q.p - 20) || null; if (tgt) q.lat += (tgt.lat - q.lat) * Math.min(1, dt * 4); const a = at(q.p, q.lat); q.m.position.set(a.x, 0, a.z); q.m.rotation.y = -a.h; q.m.children[0].rotation.z = Math.sin(raceT * 12) * .2;
+    for (let i = missiles.length - 1; i >= 0; i--) { const q = missiles[i]; q.life -= dt; q.p += 110 * dt; const tgt = racers.filter(r => r !== q.owner && r.prog + 0 > q.owner.prog - 4).sort((a, b) => a.prog - b.prog).find(r => r.prog > q.p - 20) || null; if (tgt) q.lat += (tgt.lat - q.lat) * Math.min(1, dt * 4); const a = at(q.p, q.lat); q.m.position.set(a.x, TRACK_Y, a.z); q.m.rotation.y = -a.h; q.m.children[0].rotation.z = Math.sin(raceT * 12) * .2;
       let hit = null; for (const r of racers) if (r !== q.owner && Math.abs(r.prog - q.p) < 3.2 && Math.abs(r.lat - q.lat) < 2.2) { hit = r; break; } if (hit) { if (hit.remote) net && net.send('hit', { to: hit.id }); else spinOut(hit, 'Kena Wau Pemburu!'); if (hit.isPlayer) { sfx.hit(); } else if (q.owner.isPlayer) { sfx.hit(); say('Kena!'); } }
       if (hit || q.life <= 0) { group.remove(q.m); missiles.splice(i, 1); } }
     racers.forEach(finishCheck);
     if (net) { sendT -= dt; if (sendT <= 0) { sendT = .125; net.send('st', { s: racers.filter(r => local(r) && (r.isPlayer || net.isHost)).map(stateOf) }); } racers.forEach(stepRemoteVis(dt)); }
     // visuals
-    racers.forEach(r => { const k = r.k; k.position.set(r.x, 0, r.z); k.rotation.y = -r.h; const roll = r.isPlayer ? -steerIn * Math.min(1, r.v / 20) * .1 : 0; k.rotation.x = roll; k.userData.wheels.forEach(w => { w.tire.rotation.y += r.v * dt / w.r; w.hub.rotation.y = w.tire.rotation.y; if (w.front) w.grp.rotation.y = -(r.isPlayer ? steerIn : 0) * .45; }); if (k.userData.wheel) k.userData.wheel.rotation.z = (r.isPlayer ? steerIn : 0) * .9; if (r.spin > 0) k.rotation.y = -r.h; if (r.rig) r.rig.mixer.update(dt); });
+    racers.forEach(r => { const k = r.k; k.position.set(r.x, TRACK_Y, r.z); k.rotation.y = -r.h; const roll = r.isPlayer ? -steerIn * Math.min(1, r.v / 20) * .1 : 0; k.rotation.x = roll; k.userData.wheels.forEach(w => { w.tire.rotation.y += r.v * dt / w.r; w.hub.rotation.y = w.tire.rotation.y; if (w.front) w.grp.rotation.y = -(r.isPlayer ? steerIn : 0) * .45; }); if (k.userData.wheel) k.userData.wheel.rotation.z = (r.isPlayer ? steerIn : 0) * .9; if (r.spin > 0) k.rotation.y = -r.h; if (r.rig) r.rig.mixer.update(dt); });
     // camera
     const f = new THREE.Vector3(Math.cos(me.h), 0, Math.sin(me.h)); camH += wrap(me.h - camH) * Math.min(1, dt * 5); const cf = new THREE.Vector3(Math.cos(camH), 0, Math.sin(camH));
     const want = new THREE.Vector3(me.x - cf.x * 10.5, 5.2, me.z - cf.z * 10.5); if (!camInit) { cpos.copy(want); camInit = true; } cpos.lerp(want, Math.min(1, dt * 6)); cam.position.copy(cpos); if (shake > 0) { shake -= dt; cam.position.y += Math.sin(raceT * 90) * .12; }
