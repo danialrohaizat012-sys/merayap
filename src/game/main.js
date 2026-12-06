@@ -1750,18 +1750,36 @@ async function startWelcome() {
   if (welcome) return;
   welcome = { loading: true }; mode = 'ui'; joy.hidden = true; joyId = null; $('app').classList.add('cut');
   // sharp picture for the close-ups (the street view may have dropped the resolution to keep frames smooth)
-  if (QUAL !== 'rendah') { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); resize(); }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUAL === 'rendah' ? 1.5 : 2)); resize();
   let pts = welcomeRoute(), d;
   if (!pts) { d = null; for (const a of [0, .7, -.7, 1.4, -1.4, 2.1, -2.1, Math.PI]) { const dx = Math.sin(a), dz = -Math.cos(a); if (clearSeg(player.position.x, player.position.z, player.position.x + dx * WSTOP, player.position.z + dz * WSTOP)) { d = new THREE.Vector3(dx, 0, dz); break; } } d = d || new THREE.Vector3(0, 0, -1); pts = [player.position.clone().addScaledVector(d, WSTOP + .1), player.position.clone()]; } else d = routeStopDir(pts);
   const g = new THREE.Group(); let ok = false; try { ok = await dressModel(g, null, true); } catch (e) {}
   if (!ok) { welcomeEnd(); S.flags.introSeen = true; save(); startCoach(); return; }
   g.position.copy(pts[0]); const m0 = pts[1].clone().sub(pts[0]); g.rotation.y = Math.atan2(-m0.x, -m0.z); g.visible = false; city.add(g);
   const rig = g.userData.rig, P = n => g.getObjectByName(n); rig.play('Idle', .01);
-  welcome = { g, d, pts, seg: 1, phase: 'wait', wait: 1, t: 0, tt: 0, side: 1.5, P: { head: P('Head'), body: P('Body'), aR: P('ArmRight'), aL: P('ArmLeft'), bodyY: P('Body').position.y }, look: new THREE.Vector3().copy(player.position).addScaledVector(d, 8) };
+  welcome = { g, d, pts, cb: pickCam(d), seg: 1, phase: 'wait', wait: 1, t: 0, tt: 0, side: 1.5, P: { head: P('Head'), body: P('Body'), aR: P('ArmRight'), aL: P('ArmLeft'), bodyY: P('Body').position.y }, look: new THREE.Vector3().copy(player.position).addScaledVector(d, 8) };
 }
-function welcomeEnd() { welcome = null; $('app').classList.remove('cut'); mode = 'city'; dynScale = 1; renderer.setPixelRatio(basePR()); resize(); }
+function isUnder(o, root) { for (; o; o = o.parent) if (o === root) return true; return false; }
+function pickCam(d) { // best camera spot: fewest buildings under/in front of it; whatever still blocks the view is hidden for the cutscene
+  const P = player.position, boxes = [], bb = new THREE.Box3();
+  city.updateMatrixWorld(true);
+  city.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry || o.userData.rig || !o.visible) return; bb.setFromObject(o); if (bb.max.y > 3 && bb.min.y < 8 && bb.max.x - bb.min.x < 60 && !isUnder(o, player) && Math.abs((bb.min.x + bb.max.x) / 2 - P.x) < 50 && Math.abs((bb.min.z + bb.max.z) / 2 - P.z) < 50 && !(P.x > bb.min.x - .5 && P.x < bb.max.x + .5 && P.z > bb.min.z - .5 && P.z < bb.max.z + .5)) boxes.push({ o, b: [bb.min.x, bb.max.x, bb.min.z, bb.max.z] }); });
+  const hits = (x, z) => boxes.filter(({ b: [a, b, c, e] }) => x + 3 > a && x - 3 < b && z + 3 > c && z - 3 < e);
+  let best = null;
+  for (const back of [14, 12, 10, 8]) for (const sg of [1, -1]) {
+    const cx = P.x - d.x * back - d.z * 8 * sg, cz = P.z - d.z * back + d.x * 8 * sg;
+    const set = new Set([...hits(cx, cz), ...hits((cx + P.x) / 2, (cz + P.z) / 2), ...hits(cx * .75 + P.x * .25, cz * .75 + P.z * .25)]);
+    const col = colliders.some(([a, b, c, e]) => cx + 3 > a && cx - 3 < b && cz + 3 > c && cz - 3 < e);
+    const score = set.size + (col ? 5 : 0); if (!best || score < best.score) best = { back, sg, sd: 8, score, set };
+    if (!score) break;
+  }
+  const hidden = [...best.set].map(x => x.o); hidden.forEach(o => { o.visible = false; });
+  return { back: best.back, sg: best.sg, sd: 8, hidden };
+}
+function showHidden() { if (welcome && welcome.cb.hidden) welcome.cb.hidden.forEach(o => { o.visible = true; }); }
+function welcomeEnd() { showHidden(); welcome = null; $('app').classList.remove('cut'); mode = 'city'; dynScale = 1; renderer.setPixelRatio(basePR()); resize(); }
 function welcomeLeave() {
-  const w = welcome; if (!w) return; $('app').classList.remove('cut'); mode = 'city'; w.phase = 'leave'; w.t = 0; w.seg = 0; w.pts = [w.pts[1].clone(), w.pts[0].clone()]; w.g.userData.rig.play('Run', .1); dynScale = 1; renderer.setPixelRatio(basePR()); resize();
+  const w = welcome; if (!w) return; showHidden(); $('app').classList.remove('cut'); mode = 'city'; w.phase = 'leave'; w.t = 0; w.seg = 0; w.pts = [w.pts[1].clone(), w.pts[0].clone()]; w.g.userData.rig.play('Run', .1); dynScale = 1; renderer.setPixelRatio(basePR()); resize();
   updateHUD(); startCoach();
 }
 function stepAlong(w, dt, sp) { // move toward the current waypoint; returns false when the last one is reached
@@ -1789,8 +1807,8 @@ function updateWelcome(dt) {
 }
 function welcomeCam(dt) {
   const w = welcome, Pp = player.position, G = w.g.position, d = w.d, dist = Math.hypot(G.x - Pp.x, G.z - Pp.z), land = W > H * 1.2;
-  w.side += ((w.phase === 'talk' ? (land ? 8 : 8) : 1.5) - w.side) * Math.min(1, dt * 1.6);
-  const back = (w.phase === 'talk' ? (land ? 9 : 12) - Math.min(2, w.tt * .1) : (land ? 10 : 14)), h = land ? 8.5 : 16;
+  w.side += ((w.phase === 'talk' ? w.cb.sd * w.cb.sg : 1.5 * w.cb.sg) - w.side) * Math.min(1, dt * 1.6);
+  const kb = w.cb.back / 14, back = ((w.phase === 'talk' ? (land ? 9 : 12) - Math.min(2, w.tt * .1) : (land ? 10 : 14))) * kb, h = (land ? 8.5 : 16) * Math.max(.7, kb);
   wcV.set(Pp.x - d.x * back - d.z * w.side, Pp.y + h, Pp.z - d.z * back + d.x * w.side);
   cityCam.position.lerp(wcV, Math.min(1, dt * 3));
   const ahead = Math.min(dist * .6, 10); wcT.set(Pp.x + d.x * ahead, Pp.y + (land ? -.5 : 1.2), Pp.z + d.z * ahead); w.look.lerp(wcT, Math.min(1, dt * 4)); cityCam.lookAt(w.look);

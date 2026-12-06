@@ -1,5 +1,15 @@
 [
  {
+  "v": "0.119",
+  "d": "2026-12-06",
+  "t": "15:49",
+  "title": "Cutscene sambutan lebih jelas",
+  "items": [
+   "Gambar lebih tajam semasa Danial datang menyambut",
+   "Kamera tak lagi terhalang bangunan (tiada lagi skrin hijau kebiruan)"
+  ]
+ },
+ {
   "v": "0.118",
   "d": "2026-12-06",
   "t": "15:28",
