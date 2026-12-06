@@ -5,6 +5,7 @@ import { flowingWater, dressBoats, positionBoat } from './river.js';
 import { setupTraffic, loadSedans, roundaboutRoute } from './traffic.js';
 import { openPenalties } from './penalties.js';
 import { playMini } from './minigames.js';
+import { propMat, shophouseGeo, houseGeo, palmGeo, rainTreeGeo, mangoGeo } from './props3d.js';
 import { put as kPut, scatter as kScatter } from './kartprops.js';
 // @ts-nocheck
 // MerayapKB game (prototype port). Plain JS module; typed modules live in src/lib.
@@ -519,20 +520,13 @@ function sign(text, bg, fg, x, y, z, w, rotY = 0) {
 
 // shophouse row (rumah kedai)
 const facades = ['#F7F1E3', '#E9A96B', '#9FD3C7', '#F2C14E', '#F4B7B0', '#C9D8EF', '#FFE6A3'];
-function shophouse(x, z, faceDir, w = 6, d = 9) { // faceDir: +1 faces +z (south), -1 faces -z (north)
-  const h = 5 + Math.floor(Math.random() * 3) * 2;
-  box(w - .3, h, d, facades[Math.floor(Math.random() * facades.length)], x, h / 2, z);
-  box(w - .1, .5, d + .6, '#B5543A', x, h + .25, z);
-  const aw = box(w - .6, .25, 1.8, ['#E03E36', '#1FA5A0', '#FFC93C', '#7A1F2B'][Math.floor(Math.random() * 4)], x, 3.2, z + faceDir * (d / 2 + .8), { cast: true });
-  aw.rotation.x = faceDir * .25;
-  for (let i = 0; i < 2; i++) box(1.2, 1.3, .1, '#BFE7EE', x - 1.4 + i * 2.8, h - 1.6, z + faceDir * (d / 2 + .05), { cast: false });
+function shophouse(x, z, faceDir, w = 6, d = 9) { // faceDir: +1 faces +z (south), -1 faces -z (north). Kelantan-style rumah kedai with kaki lima.
+  const m = new THREE.Mesh(shophouseGeo(w, d, Math.random), propMat); m.position.set(x, 0, z); m.rotation.y = faceDir > 0 ? 0 : Math.PI; m.castShadow = m.receiveShadow = true; city.add(m);
   addCol(x, z, w, d);
 }
-function house(x, z) {
-  const c = facades[Math.floor(Math.random() * facades.length)];
-  box(7, 1.2, 7, '#7A4A2E', x, .6, z); box(6.4, 3.4, 6.4, c, x, 2.9, z);
-  const r = new THREE.Mesh(new THREE.ConeGeometry(5.6, 3.2, 4), mat(['#B5543A', '#7A1F2B', '#8E3A28'][Math.floor(Math.random() * 3)]));
-  r.position.set(x, 6.2, z); r.rotation.y = Math.PI / 4; r.castShadow = true; city.add(r); addCol(x, z, 7, 7);
+function house(x, z) { // Rumah Kelantan on posts, facing the town centre
+  const m = new THREE.Mesh(houseGeo(Math.random), propMat); const s = z < 20; m.position.set(x, 0, z + (s ? -1.4 : 1.4)); m.rotation.y = s ? 0 : Math.PI; m.castShadow = m.receiveShadow = true; city.add(m);
+  addCol(x, z, 7, 7);
 }
 // trees (instanced)
 const treePts = [], palmPts = [];
@@ -2874,19 +2868,13 @@ requestAnimationFrame(tick);
       if (clash(pt, 4.8, 5.4) || blockedFootprint(pt[0], pt[1], 2.5, 2.5) || pt[0] > 84 || Math.abs(pt[0] - riverX(pt[1])) < 16 || treePts.some(q => Math.hypot(q[0] - pt[0], q[1] - pt[1]) < 9)) continue;
       treePts.push(pt); addCol(pt[0], pt[1], 1.4, 1.4); k++;
     } }
-  // three kinds of tree: big shade trees (thick trunk, 3-blob crown), normal trees, young trees (slim, light green)
-  const kindOf = i => (i % 10 < 3 ? 2 : i % 10 >= 7 ? 0 : 1), SC = [.62, 1, 1.5];
-  const bigIdx = treePts.map((_, i) => i).filter(i => kindOf(i) === 2);
-  const tg = new THREE.CylinderGeometry(.3, .5, 3, 6), cg = new THREE.IcosahedronGeometry(2.4, 1);
-  const ti = new THREE.InstancedMesh(tg, mat('#7A4A2E'), treePts.length), ci = new THREE.InstancedMesh(cg, mat('#5E9E3C'), treePts.length), bi = new THREE.InstancedMesh(cg, mat('#5E9E3C'), bigIdx.length * 2), o = new THREE.Object3D();
-  const GREENS = [['#7DB84A', '#8CC152', '#6FAE45'], ['#5E9E3C', '#6FA33F', '#4E8B34'], ['#3F7D35', '#4B8A38', '#356F31']];
-  treePts.forEach(([x, z], i) => {
-    const k = kindOf(i), sc = SC[k] * (.9 + (i * 37 % 10) / 50);
-    o.position.set(x, 1.5 * sc, z); o.rotation.set(0, 0, 0); o.scale.set(sc * (k === 2 ? 1.3 : k === 0 ? .7 : 1), sc, sc * (k === 2 ? 1.3 : k === 0 ? .7 : 1)); o.updateMatrix(); ti.setMatrixAt(i, o.matrix);
-    o.position.y = 3 * sc + 1.4 * sc; o.rotation.y = i; o.scale.set(sc, sc * .85, sc); o.updateMatrix(); ci.setMatrixAt(i, o.matrix); ci.setColorAt(i, C(GREENS[k][i % 3]));
-  });
-  bigIdx.forEach((i, n) => { const [x, z] = treePts[i], sc = SC[2] * .62; [[1.9, 3.6, .8], [-1.7, 3.2, -1.1]].forEach(([dx, dy, dz], j) => { o.position.set(x + dx, dy + 3, z + dz); o.rotation.set(0, i + j, 0); o.scale.set(sc, sc * .85, sc); o.updateMatrix(); bi.setMatrixAt(n * 2 + j, o.matrix); bi.setColorAt(n * 2 + j, C(GREENS[2][(i + j) % 3])); }); });
-  ti.castShadow = ci.castShadow = bi.castShadow = true; city.add(ti, ci, bi);
+  // tree kinds: big rain trees, mango trees, young rain trees; each variant is one merged, vertex-coloured geometry
+  const kindOf = i => (i % 10 < 3 ? 0 : i % 10 >= 7 ? 2 : 1), o = new THREE.Object3D();
+  { let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const geos = [rainTreeGeo(rn, true), mangoGeo(rn), rainTreeGeo(rn, false)], idx = [[], [], []]; treePts.forEach((_, i) => idx[kindOf(i)].push(i));
+    geos.forEach((g, k) => { if (!idx[k].length) return; const im = new THREE.InstancedMesh(g, propMat, idx[k].length);
+      idx[k].forEach((i, n) => { const [x, z] = treePts[i], sc = (k === 0 ? 1.05 : k === 1 ? .95 : .8) * (.9 + (i * 37 % 10) / 50); o.position.set(x, 0, z); o.rotation.set(0, i * 2.3, 0); o.scale.set(sc, sc, sc); o.updateMatrix(); im.setMatrixAt(n, o.matrix); im.setColorAt(n, C(['#FFFFFF', '#F2F7E6', '#E8F0D8'][i % 3])); });
+      im.castShadow = true; im.receiveShadow = true; city.add(im); }); }
   // grass tufts: small clumps of blades on open grass (no collider, nothing to bump into)
   { let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, T = [];
     for (let n = 0; n < 2400 && T.length < 320; n++) {
@@ -2897,10 +2885,9 @@ requestAnimationFrame(tick);
     const bg = new THREE.ConeGeometry(.16, .8, 4), gi = new THREE.InstancedMesh(bg, mat('#6FB04A'), T.length * 5);
     T.forEach(([x, z], t) => { for (let j = 0; j < 5; j++) { const a = j * 1.26 + t, r = .15 + (j % 3) * .12, h = .7 + ((t + j) % 4) * .22; o.position.set(x + Math.cos(a) * r, .3 * h, z + Math.sin(a) * r); o.rotation.set(Math.sin(a) * .35, 0, -Math.cos(a) * .35); o.scale.set(1, h, 1); o.updateMatrix(); gi.setMatrixAt(t * 5 + j, o.matrix); gi.setColorAt(t * 5 + j, C(['#79BB4F', '#62A444', '#8CC65A'][(t + j) % 3])); } });
     gi.receiveShadow = true; city.add(gi); }
-  const pt = new THREE.CylinderGeometry(.22, .32, 7, 5), pf = new THREE.ConeGeometry(2.8, 1.3, 6);
-  const pti = new THREE.InstancedMesh(pt, mat('#8A6A4A'), palmPts.length), pfi = new THREE.InstancedMesh(pf, mat('#3E8A3A'), palmPts.length);
-  palmPts.forEach(([x, z], i) => { o.position.set(x, 3.5, z); o.rotation.set(.12 * Math.sin(i), 0, .12 * Math.cos(i)); o.scale.set(1, 1, 1); o.updateMatrix(); pti.setMatrixAt(i, o.matrix); o.position.set(x + Math.cos(i) * .4, 7.1, z + Math.sin(i) * .4); o.rotation.set(0, i, 0); o.updateMatrix(); pfi.setMatrixAt(i, o.matrix); });
-  pti.castShadow = pfi.castShadow = true; city.add(pti, pfi);
+  { const pg = palmGeo(), pm = new THREE.InstancedMesh(pg, propMat, palmPts.length);
+    palmPts.forEach(([x, z], i) => { const sc = .85 + (i * 13 % 10) / 28; o.position.set(x, 0, z); o.rotation.set(0, i * 1.7, 0); o.scale.set(sc, sc, sc); o.updateMatrix(); pm.setMatrixAt(i, o.matrix); });
+    pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
 if (import.meta.env.DEV) window.__mk = { IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
