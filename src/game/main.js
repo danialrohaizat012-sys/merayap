@@ -838,7 +838,34 @@ const GEN_DESC = 'Bangunan generik buat sementara. Reka bentuk dan mini game aka
   ex(x - w / 2, x + w / 2, fz - 3, z + d / 2);
 })();
 poi({ name: 'Meney Gaming', kind: 'v', pos: new THREE.Vector3(22, 13, 0), r: 11, stamp: 'Meney Gaming', sub: 'Rakan rasmi', game: 'fps', mg: 'Arena Meney FPS', desc: 'Game, konsol, aksesori, trade-in dan repair. Buka setiap hari, 12 tengah hari hingga 9 malam. Minigame: Arena Meney, FPS 3 minit lawan robot atau kawan secara online.', url: 'https://meney.my', hours: { from: 720, to: 1260 }, hoursText: 'Setiap hari, 12 tengah hari hingga 9 malam.', at: [22, -7] });
-vendorShop({ x: 38, z: .6, w: 9, d: 9, h: 7, color: '#1F6E8C', sgn: 'FIX MOBILE', sgnBg: '#FFF7E6', sgnFg: '#1F6E8C', face: -1, awning: '#1FA5A0' });
+// Fix Mobile, modelled on the real shophouse photo: peach 3-storey block, glazed upper floors, black signboard with yellow wordmark, yellow shopfront with dark shutter and cream door. Front faces north (-z).
+(function () {
+  const x = 38, z = .6, w = 9, d = 9, fz = z - d / 2, PEACH = '#E8A07E', YEL = '#F2C23E', INK = '#101010';
+  const C = document.createElement('canvas'); C.width = 1024; C.height = 256; const g = C.getContext('2d');
+  g.fillStyle = INK; g.fillRect(0, 0, 1024, 256); g.fillStyle = YEL; g.fillRect(0, 214, 1024, 30); g.fillStyle = '#fff'; g.fillRect(0, 202, 1024, 8);
+  g.fillStyle = '#E8E8E8'; g.font = '700 22px Arial'; g.textAlign = 'left'; g.fillText('PUSAT MEMBAIKI TELEFON', 24, 34);
+  g.fillStyle = YEL; g.font = '900 150px "Arial Black", Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FIXMOBILE', 512, 116, 960);
+  const tx = new THREE.CanvasTexture(C); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+  const sm = new THREE.MeshBasicMaterial({ map: tx });
+  box(w, 7.4, d, PEACH, x, 3.7, z); box(w + .4, .35, d + .4, '#D98E6C', x, 7.5, z);
+  box(w - 1.6, .25, .2, '#E9D9A8', x, 4.6, fz - .05, { cast: false });
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) { box(2.9, 1.5, .15, '#2E4B63', x - 2.1 + c * 4.2, 5.5 + r * 0 + (r ? 1.4 : 0) - (r ? 0 : 0), fz - .06, { cast: false }); }
+  // side pillars + planter walls
+  for (const sd of [-1, 1]) { box(1.2, 5.2, 1.2, '#E39A78', x + sd * 4.2, 2.6, fz - .2); box(1.5, .9, 1.4, '#E39A78', x + sd * 4.1, .45, fz - 1.1); }
+  // yellow shopfront, dark shutter, cream door
+  box(w - 2.6, 3.4, .3, YEL, x, 1.8, fz - .1); box(4.2, 2.9, .2, '#0E0E10', x - 1.3, 1.6, fz - .3); box(1.5, 2.6, .2, '#EBDDAF', x + 2.6, 1.4, fz - .3);
+  box(5.2, .06, .2, '#E8E8E8', x - 1.3, 1.2, fz - .42, { cast: false });
+  // black signboard (front) and welcome board
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(w - .2, (w - .2) / 4), sm); sg.position.set(x, 5.9, fz - .35); sg.rotation.y = Math.PI; city.add(sg);
+  box(w - .1, (w - .2) / 4 + .2, .3, INK, x, 5.9, fz - .15, { cast: false }); sg.position.z = fz - .35;
+  sign('WELCOME TO FIXMOBILE', INK, '#FFFFFF', x, 3.9, fz - .4, 5.4, Math.PI);
+  // banner
+  box(7.6, 1.2, .08, '#CFE8F2', x, 2.9, fz - .55, { cast: false });
+  // rooftop billboard facing the south camera
+  const rf = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), sm); rf.position.set(x, 9.4, z + 1.5); rf.rotation.x = -.42; city.add(rf);
+  box(w + .2, .25, .3, INK, x, 8.1, z + 1.9, { cast: false }); [-w / 2 + .5, w / 2 - .5].forEach(dx => box(.3, 1.8, .3, INK, x + dx, 8.8, z + 2.1, { cast: false }));
+  addCol(x, z, w, d); ex(x - w / 2, x + w / 2, fz - 3, z + d / 2);
+})();
 poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, stamp: 'Fix Mobile', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Repair Telefon', desc: 'Buka skru, tukar skrin dan bateri, sebelum masa tamat.', at: [38, -7] });
 // Abe Din Auto showroom (was Nasrom)
 (function () {
