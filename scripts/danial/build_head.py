@@ -28,6 +28,7 @@ def rounded_box(name, size, loc, bevel, seg=2):
 
 # ---- head: wide rounded block. front = -Y (glTF +Z after export)
 HW, HH, HD = .64, .56, .54
+WIDTH_K = .84
 head = rounded_box('Head', (HW, HD, HH), (0, 0, 0), .2, 4)
 # slightly narrower jaw: pull the bottom vertices in
 bm = bmesh.new(); bm.from_mesh(head.data)
@@ -84,5 +85,6 @@ for i, (x, z, d, L, R) in enumerate([(-.27, .255, (.3, -.45, -.85), .13, .1), (-
 bpy.ops.object.select_all(action='SELECT')
 bpy.context.view_layer.objects.active = head
 bpy.ops.object.join()
+head.scale = (WIDTH_K, 1, 1); bpy.ops.object.transform_apply(scale=True)   # slim the whole head sideways
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_yup=True, export_apply=True)
 print('exported', OUT)
