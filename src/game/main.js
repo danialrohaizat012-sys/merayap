@@ -892,9 +892,10 @@ let skyT = 0, wakafUpdate = () => {};
   const bm = new THREE.MeshBasicMaterial({ color: '#FFE27A' }), im = new THREE.InstancedMesh(new THREE.BoxGeometry(.3, .3, .3), bm, bulbs.length), o = new THREE.Object3D();
   bulbs.forEach((b, i) => { o.position.set(...b); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); city.add(im);
   const l1 = new THREE.PointLight('#FFC27A', 40, 30), l2 = l1.clone(); l1.position.set(x - 9, 6, z); l2.position.set(x + 9, 6, z); city.add(l1, l2);
-  // opening-hours board in front of the gerbang
-  box(7.4, 2.5, .25, '#1A1B3A', x - 12, 2.2, gz + 4); box(.3, 1, .3, '#1A1B3A', x - 14.5, .5, gz + 4); box(.3, 1, .3, '#1A1B3A', x - 9.5, .5, gz + 4);
-  sign('BUKA 6 PTG - 12 MLM', '#1A1B3A', '#FFC93C', x - 12, 2.75, gz + 4.15, 7); sign('REHAT AZAN 7 - 7.30 MLM', '#1A1B3A', '#FFF7E6', x - 12, 1.7, gz + 4.15, 7);
+  // opening-hours board beside the gerbang (clear of the stalls), readable from both sides
+  const bx = x - 15, bz = gz - 1.5;
+  box(7, 4, .3, '#1A1B3A', bx, 3, bz); box(.3, 2, .3, '#1A1B3A', bx - 2.8, 1, bz); box(.3, 2, .3, '#1A1B3A', bx + 2.8, 1, bz);
+  [[.2, 0], [-.2, Math.PI]].forEach(([dz, ry]) => { sign('BUKA 6 PTG - 12 MLM', '#1A1B3A', '#FFC93C', bx, 3.9, bz + dz, 6.4, ry); sign('REHAT AZAN 7 - 7.30 MLM', '#1A1B3A', '#FFF7E6', bx, 2.1, bz + dz, 6.4, ry); });
   wakafUpdate = () => { const st = shopStatus({ hours: WAKAF }); bm.color.set(st.open ? '#FFE27A' : '#4A4A40'); l1.intensity = l2.intensity = st.open ? 40 : 0; };
   poi({ name: 'Wakaf Che Yeh', kind: 'l', pos: new THREE.Vector3(x, 12, z), r: 16, stamp: 'Wakaf Che Yeh', sub: 'Pasar malam', gate: true, hours: WAKAF, hoursText: 'Setiap hari, 6 petang hingga 12 malam. Rehat sekejap 7 hingga 7.30 malam untuk azan.', desc: 'Pasar malam ikonik Kota Bharu, dikenali dengan gerbangnya. Datang selepas 6 petang untuk dapat cop.', at: [x, gz + 3.5] });
 })();
