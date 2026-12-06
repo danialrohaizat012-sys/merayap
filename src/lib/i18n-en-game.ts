@@ -1,6 +1,13 @@
 // English strings for the game (kb). Key = exact Malay source text.
 import { tr } from './i18n';
 export const EN_GAME: Record<string, string> = {
+ "Tembak-menembak 3 minit. Dahulu 15 kill menang. Pilih peta. Dua senjata: raifal dan shotgun. Sehingga 4 pemain; tempat kosong diisi robot.": "3-minute shootout. First to 15 kills wins. Pick a map. Two weapons: rifle and shotgun. Up to 4 players; empty seats are filled by bots.",
+ "Gudang Konsol": "Console Warehouse",
+ "Bumbung Pasar": "Market Rooftop",
+ "Raifal": "Rifle",
+ "Shotgun": "Shotgun",
+ "TUKAR": "SWAP",
+ "Arena Meney": "Meney Arena",
  "Arena Meney FPS": "Arena Meney FPS",
  "Tembak-menembak 3 minit. Dahulu 15 kill menang. Sehingga 4 pemain; tempat kosong diisi robot.": "3-minute shootout. First to 15 kills wins. Up to 4 players; empty seats are filled by bots.",
  "Senang": "Easy",
@@ -27,7 +34,6 @@ export const EN_GAME: Record<string, string> = {
  "kill / mati": "kills / deaths",
  "Boleh juga main menegak.": "You can also play in portrait.",
  "Pusing telefon ke mod mendatar (landscape) untuk FPS yang selesa.": "Rotate your phone to landscape for comfortable FPS.",
- "Arena Meney": "Arena Meney",
  "Main FPS Arena Meney": "Play FPS at Arena Meney",
  "Game, konsol, aksesori, trade-in dan repair. Buka setiap hari, 12 tengah hari hingga 9 malam. Minigame: Arena Meney, FPS 3 minit lawan robot atau kawan secara online.": "Games, consoles, accessories, trade-ins and repairs. Open daily, 12 noon to 9 pm. Minigame: Arena Meney, a 3-minute FPS against bots or friends online.",
  "Berhenti sepenuhnya": "Stop completely",
