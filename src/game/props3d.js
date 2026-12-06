@@ -194,22 +194,31 @@ export function airlinerGeo() {
   return b.done();
 }
 // Terminal: local origin = centre of the footprint (28 x 8), front (+z) faces the town road, boarding bridge toward -z.
+// Airport terminal (Sultan Ismail Petra, Pengkalan Chepa), modelled on photos: pale white/lilac facade, open upper-level arcade between tall pilasters with finials,
+// ornate lattice (jaali) frames at both ends, a pointed-arch pediment in the middle, white railing along the front. Front is +z; jet bridge runs back (-z).
 export function terminalGeo() {
-  const b = new B(), W = 28, bx = -5.5;
+  const b = new B(), W = 28, bx = -5.5, LIL = '#A9A5C8', LIL2 = '#DCD9EA', DARK = '#2E3340', PAL = '#ECEAF2';
+  const arch = (w, h, sh) => { const s2 = new THREE.Shape(); s2.moveTo(-w / 2, 0); s2.lineTo(-w / 2, sh); s2.quadraticCurveTo(-w / 2, sh + (h - sh) * .6, 0, h); s2.quadraticCurveTo(w / 2, sh + (h - sh) * .6, w / 2, sh); s2.lineTo(w / 2, 0); s2.lineTo(-w / 2, 0); return s2; };
+  const extArch = (w, h, sh, d, color, x, y, z) => b.add(new THREE.ExtrudeGeometry(arch(w, h, sh), { depth: d, bevelEnabled: false }), color, x, y, z);
+  const ball = (r, color, x, y, z) => b.add(new THREE.SphereGeometry(r, 8, 6), color, x, y, z);
   b.box(W + 1, .3, 11.6, '#D8D4CC', 0, .15, .6);                                              // plinth / forecourt
-  b.box(W, 8.2, 4.5, '#EDE9DF', 0, 4.4, -1.75);                                               // main block
-  b.box(W - 3, 6, 3.6, '#5F94A6', 0, 3.3, 2.3);                                               // glazed hall
-  for (let x = -W / 2 + 2; x <= W / 2 - 2; x += 2) b.box(.18, 6, .2, WHITE, x, 3.3, 4.15);    // mullions
-  b.box(W - 3, .2, .22, WHITE, 0, 3.3, 4.15); b.box(W - 3, .25, .3, WHITE, 0, 6.2, 4.15);
-  b.box(W + 1.6, .45, 2.6, WHITE, 0, 6.85, 3.9); b.box(W + 1.6, .3, .25, TEAL, 0, 6.8, 5.2);   // canopy + teal edge
-  for (let x = -12; x <= 12; x += 4) b.add(cyl(.22, .22, 6.6, 8), WHITE, x, 3.45, 4.85);
-  b.box(W - 2, 1.5, .1, GLASS, 0, 7.6, .55);                                                  // upper glass band
-  b.box(W + 1, .5, 5.6, WHITE, 0, 8.55, -1.5); b.box(W + 1, .22, .3, TEAL, 0, 8.3, .95);     // roof slab + teal trim
-  b.box(14, 2.6, .3, TEAL, 0, 10.1, -.4); b.box(.25, 1.5, .25, '#6A6E75', -6.5, 9.2, -.4); b.box(.25, 1.5, .25, '#6A6E75', 6.5, 9.2, -.4); // sign board
-  b.box(3, 1.1, 2.4, '#CFCBC0', 9, 9.3, -2.2); b.box(2.4, .9, 2, '#CFCBC0', -9, 9.2, -2.4); b.box(1.6, 1.3, 1.6, '#CFCBC0', 4, 9.4, -3.2); // rooftop plant
-  b.add(cyl(.08, .08, 5, 6), '#9A9AA2', -13, 11, -2.5);                                      // flagpole
-  b.box(1.5, .9, .05, '#E03E36', -12.2, 12.9, -2.5);
+  b.box(W, 3.5, 8.2, PAL, 0, 2.05, .1);                                                       // ground floor volume
+  b.box(W - 2, 2.2, .12, GLASS, 0, 1.95, 4.25); for (let x = -13; x <= 13; x += 2) b.box(.1, 2.2, .14, WHITE, x, 1.95, 4.27);
+  b.box(W + .8, .5, 8.8, WHITE, 0, 4.05, .1);                                                 // first-floor slab
+  b.box(W - 1, 5.6, 6.4, DARK, 0, 6.85, -.4);                                                 // dark open arcade behind the pilasters
+  for (let x = -13.4; x <= 13.4; x += .9) b.box(.1, .9, .1, LIL2, x, 4.75, 4.4); b.box(W + .5, .12, .22, WHITE, 0, 5.25, 4.4); // balustrade
+  // pilasters with finials across the middle, spandrel panels between them
+  for (let i = -3; i <= 3; i++) { const x = i * 2.7; b.box(.6, 5.8, .7, WHITE, x, 7.3, 4.2); ball(.3, WHITE, x, 10.45, 4.2); if (i < 3) b.box(2.0, 1.1, .3, LIL, x + 1.35, 9.5, 4.0); }
+  b.box(W + 1, .6, 8.8, WHITE, 0, 10.35, .1); b.box(W + 1, 1.2, .45, WHITE, 0, 11.0, 4.3);     // roof slab and front parapet
+  // central pediment: pointed arch panel with lattice and finials
+  extArch(6.4, 5.2, 2.2, .6, LIL, 0, 10.65, 3.9); extArch(5.2, 4.3, 1.9, .65, LIL2, 0, 10.7, 3.95); for (let x = -2; x <= 2; x += .8) b.box(.1, 2.6, .1, LIL, x, 12.4, 4.6);
+  ball(.35, WHITE, 0, 16.0, 4.2); for (const sd of [-1, 1]) { ball(.28, WHITE, sd * 3.5, 14.4, 4.2); b.box(.5, 3.6, .6, WHITE, sd * 3.5, 12.5, 4.2); }
+  // ornate end frames (lilac border, lattice inside, pointed white arch) like the side elevation
+  for (const sd of [-1, 1]) { const ex = sd * 11.6; b.box(5.6, 9.6, .55, LIL, ex, 5.15, 4.35); b.box(4.4, 8.4, .6, LIL2, ex, 5.25, 4.4); for (let k = -3; k <= 3; k++) b.box(.1, 6.2, .1, LIL, ex + k * .55, 6.6, 4.72); for (let k = 0; k < 5; k++) b.box(4.2, .1, .1, LIL, ex, 4.0 + k * 1.4, 4.72); extArch(2.8, 4.6, 1.8, .5, WHITE, ex, 1.0, 4.65); ball(.3, WHITE, ex, 10.2, 4.35); }
   b.box(3.4, .1, 2, '#2A2D33', 0, .34, 5.2, 0);                                               // drop-off kerb bay
+  b.box(3, 1.1, 2.4, '#CFCBC0', 9, 11.2, -2.2); b.box(2.4, .9, 2, '#CFCBC0', -9, 11.1, -2.4);  // rooftop plant
+  for (let x = -13.6; x <= 13.6; x += .85) b.box(.1, 1.4, .1, '#FFFFFF', x, 1.0, 5.6);         // white forecourt railing
+  b.box(W + .6, .1, .12, '#FFFFFF', 0, 1.65, 5.6); b.box(W + .6, .1, .12, '#FFFFFF', 0, .4, 5.6);
   // boarding bridge (jet bridge) running back to the aircraft door
   b.box(3.2, 2.6, 8.6, WHITE, bx, 3.5, -8.3);
   for (const s of [-1, 1]) b.box(.1, .9, 7.2, GLASS, bx + s * 1.62, 3.7, -8.3);

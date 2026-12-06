@@ -747,7 +747,7 @@ function saniBus(px, pz, dir) {
   place(towerGeo(), 88, 0, -27);
   place(groundVehicleGeo('fuel'), 85, 0, -37, .15);
   place(groundVehicleGeo('tug'), 60, 0, -37.5, Math.PI + .1);
-  sign('LAPANGAN TERBANG', '#FFF7E6', '#0F6F6B', x, 10.1, tz - .4 + .2, 13);
+  sign('LAPANGAN TERBANG', '#FFF7E6', '#4A4778', x - 8.2, 11.0, tz + 4.65, 8);
   addCol(x, tz, 28, 8); addCol(66.5, -26.5, 3.2, 9); addCol(x, -33.5, 19, 3.4); addCol(88, -27, 6.4, 6.4); addCol(85, -37, 5.8, 2.2);
   poi({ name: 'Lapangan Terbang', kind: 'a', pos: new THREE.Vector3(x, 12, tz), r: 14, stamp: 'Lapangan Terbang', sub: 'Pengkalan Chepa', at: [x, -11.5], spawn: 'udara' });
 })();
