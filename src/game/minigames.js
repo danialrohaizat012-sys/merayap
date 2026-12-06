@@ -56,6 +56,7 @@ const CSS = `
 #mgame .ls-bar{height:10px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}#mgame .ls-bar i{display:block;height:100%;width:100%;background:#FFC93C}#mgame .ls .lqo{width:100%;margin:auto 0 0}
 #mgame .ls-gate{margin:auto;background:#FFF8EA;color:#302539;border-radius:24px;padding:22px;width:min(92vw,360px);text-align:center}#mgame .ls-gate b{font:800 26px "Baloo 2",sans-serif}#mgame .ls-gate p{font-size:16px;line-height:1.35}#mgame .ls-gate .btn{width:100%}
 #mgame .ls-msg{position:absolute;left:14px;right:14px;top:44px;text-align:center;background:#E03E36;color:#fff;border-radius:14px;padding:8px;font:800 17px "Baloo 2",sans-serif;opacity:0;transition:opacity .2s;pointer-events:none}#mgame .ls-msg.on{opacity:1}#mgame .ls-msg.ok{background:#2E9D5B}
+@media (max-height:560px) and (min-aspect-ratio:3/2){#mgame .ls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;column-gap:18px;row-gap:8px;align-content:start;padding-top:4px}#mgame .ls>.ls-top{grid-column:1/-1}#mgame .ls>.ls-sign{grid-column:1;width:min(34vh,130px);margin:0 auto}#mgame .ls>.ls-q{grid-column:1;font-size:16px}#mgame .ls>.ls-bar{grid-column:1}#mgame .ls>.lqo{grid-column:2;grid-row:2/span 4;margin:0;align-self:center}#mgame .ls .lqo .btn{min-height:44px;padding-top:6px;padding-bottom:6px;font-size:15px}#mgame .ls>.ls-gate{grid-column:1/-1}}
 #mgame .um-rules{background:rgba(255,255,255,.1);border-radius:14px;padding:8px 12px}#mgame .um-rules span{font:800 11px "Baloo 2",sans-serif;opacity:.7;letter-spacing:.08em}#mgame .um-rules p{margin:2px 0;font:700 14px/1.3 "Baloo 2",sans-serif}#mgame .um-rules p.new{color:#FFC93C;animation:mgpulse .5s 4 alternate}
 #mgame .um-st{font:800 17px "Baloo 2",sans-serif}#mgame .um-st .face{font-size:30px;vertical-align:middle;margin-right:6px}#mgame .um-bar{height:10px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}#mgame .um-bar i{display:block;height:100%;width:100%;background:#4ADE80}
 #mgame .um-docs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1}#mgame .doc{background:#FFF7E6;color:#302539;border-radius:12px;padding:8px 6px;font:700 11px/1.2 "Baloo 2",sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.25)}#mgame .doc b{display:block;font:800 11px "Baloo 2",sans-serif;color:#1F6E5A;border-bottom:2px solid #1F6E5A;margin-bottom:4px}#mgame .doc small{display:block;opacity:.6;font-size:9px;margin-top:4px}#mgame .doc p{margin:0;font:800 13px/1.15 "Baloo 2",sans-serif;word-break:break-word}
@@ -296,20 +297,24 @@ GAMES.hrpz = sortGame({ title: 'Di Hospital', intro: 'Mak Nab tak tahu ke mana n
 const shufA = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const RED = '#D32F2F', sv = inner => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`, tx = (t, y, sz, f = '#222') => `<text x="50" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="800" fill="${f}" font-family="Baloo 2,sans-serif">${t}</text>`;
 const circ = inner => sv(`<circle cx="50" cy="50" r="45" fill="#fff" stroke="${RED}" stroke-width="9"/>${inner}`), tri = inner => sv(`<polygon points="50,8 95,88 5,88" fill="#fff" stroke="${RED}" stroke-width="8" stroke-linejoin="round"/>${inner}`);
+const ink = '#15171B';
+const person = (x, y, k = 1, col = ink) => `<g transform="translate(${x} ${y}) scale(${k})" stroke="${col}" stroke-width="5" stroke-linecap="round" fill="none"><circle cx="0" cy="-22" r="5.5" fill="${col}" stroke="none"/><path d="M0 -14V4M0 -10L-8 -2M0 -10L8 -4M0 4L-6 20M0 4L7 20"/></g>`;
+const carS = (x, y, k = 1, col = ink) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-19 6L-18 -3Q-17 -6 -13 -6L-8 -12Q-6 -14 -3 -14H8Q11 -14 13 -11L16 -6Q19 -5 19 -2V6Z" fill="${col}"/><circle cx="-10" cy="7" r="4.2" fill="${col}" stroke="#fff" stroke-width="1.6"/><circle cx="10" cy="7" r="4.2" fill="${col}" stroke="#fff" stroke-width="1.6"/></g>`;
 const SIGNS = [
   { m: 'Berhenti sepenuhnya', svg: sv(`<polygon points="30,4 70,4 96,30 96,70 70,96 30,96 4,70 4,30" fill="${RED}" stroke="#fff" stroke-width="4"/>${tx('BERHENTI', 57, 17, '#fff')}`) },
   { m: 'Beri laluan', svg: sv(`<polygon points="6,12 94,12 50,92" fill="#fff" stroke="${RED}" stroke-width="9" stroke-linejoin="round"/>`) },
   { m: 'Dilarang masuk', svg: sv(`<circle cx="50" cy="50" r="46" fill="${RED}"/><rect x="18" y="42" width="64" height="16" fill="#fff"/>`) },
   { m: 'Had laju maksimum 60 km/j', svg: circ(tx('60', 64, 40)) },
-  { m: 'Dilarang memotong', svg: circ(`<text x="30" y="62" text-anchor="middle" font-size="30">🚗</text><text x="70" y="62" text-anchor="middle" font-size="30" opacity=".85">🚙</text><rect x="47" y="30" width="6" height="40" fill="${RED}"/>`) },
-  { m: 'Dilarang pusing U', svg: circ(`${tx('↶', 70, 62)}<line x1="22" y1="78" x2="78" y2="22" stroke="${RED}" stroke-width="8"/>`) },
-  { m: 'Lintasan pejalan kaki di hadapan', svg: tri(`<text x="50" y="72" text-anchor="middle" font-size="38">🚶</text>`) },
-  { m: 'Kerja jalan di hadapan', svg: tri(`<text x="50" y="72" text-anchor="middle" font-size="38">🚧</text>`) },
-  { m: 'Jalan licin', svg: tri(`<text x="50" y="68" text-anchor="middle" font-size="30">🚗</text><text x="50" y="84" text-anchor="middle" font-size="16" fill="#1E5FD8">〰〰</text>`) },
+  { m: 'Dilarang memotong', svg: circ(`${carS(32, 56, .8, RED)}${carS(68, 56, .8, ink)}<rect x="47" y="28" width="6" height="44" fill="#fff"/>`) },
+  { m: 'Dilarang pusing U', svg: circ(`<path d="M36 76V42Q36 26 50 26Q64 26 64 42V54" fill="none" stroke="${ink}" stroke-width="8" stroke-linecap="round"/><polygon points="53,52 75,52 64,68" fill="${ink}"/><line x1="22" y1="78" x2="78" y2="22" stroke="${RED}" stroke-width="8"/>`) },
+  { m: 'Lintasan pejalan kaki di hadapan', svg: tri(`${person(50, 62, .95)}`) },
+  { m: 'Kerja jalan di hadapan', svg: tri(`<polygon points="58,80 72,80 66,68" fill="${ink}"/><g transform="translate(44 62)" stroke="${ink}" stroke-width="4.5" stroke-linecap="round" fill="none"><circle cx="0" cy="-16" r="4.5" fill="${ink}" stroke="none"/><path d="M0 -10L3 4M2 -6L12 -2M3 4L-4 16M3 4L10 16"/><path d="M12 -2L20 16" stroke-width="3.5"/></g>`) },
+  { m: 'Jalan licin', svg: tri(`${carS(50, 60, .75, ink)}<path d="M28 76q5 -5 10 0t10 0t10 0t10 0" fill="none" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`) },
   { m: 'Tempat letak kereta', svg: sv(`<rect x="6" y="6" width="88" height="88" rx="10" fill="#1E5FD8" stroke="#fff" stroke-width="4"/>${tx('P', 74, 64, '#fff')}`) },
   { m: 'Dilarang meletak kenderaan', svg: sv(`<circle cx="50" cy="50" r="45" fill="#1E5FD8" stroke="${RED}" stroke-width="9"/><line x1="20" y1="80" x2="80" y2="20" stroke="${RED}" stroke-width="9"/>`) },
-  { m: 'Kawasan sekolah, perlahankan kenderaan', svg: tri(`<text x="50" y="72" text-anchor="middle" font-size="36">🧒</text>`) },
+  { m: 'Kawasan sekolah, perlahankan kenderaan', svg: tri(`${person(41, 68, .62)}${person(58, 70, .5)}`) },
 ];
+if (import.meta.env.DEV) window.__signs = SIGNS;
 GAMES.lesen = {
   title: 'Ujian Teori JPJ', intro: 'Bahagian pertama ujian lesen: kenal papan tanda dan soalan teori. Lepas itu kau memandu di jalan raya sebenar. Setiap soalan ada had masa. Ini permainan, bukan ujian JPJ sebenar.', time: 0,
   start(ctx) {
