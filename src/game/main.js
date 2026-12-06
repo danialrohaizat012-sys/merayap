@@ -606,14 +606,43 @@ function poi(o) { POIS.push(o); return o; }
   addCol(x, z, 24, 24);
   poi({ name: 'Pasar Siti Khadijah', kind: 'l', pos: new THREE.Vector3(x, 19, z), r: 16, stamp: 'Pasar', sub: 'Main quest', at: [x, z + 15] });
 })();
-// Masjid
+// Masjid Muhammadi, modelled on photos: cream walls with chocolate-brown trim, red terracotta hip roof, tall four-tier minaret with a white dome (right),
+// a shorter tower with a gold bulb dome (left), small white chattri turrets, arched windows, a stained-glass arch and an arched entrance porch. Front faces south (+z).
 (function () {
   const x = 30, z = -28; ex(14, 46, -44, -12);
-  box(18, 7, 16, '#FFFDF5', x, 3.5, z); box(19, .8, 17, '#E8B13A', x, 7.4, z);
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(5.5, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#E8B13A', { metalness: .3, roughness: .5 }));
-  dome.position.set(x, 7.8, z); dome.castShadow = true; city.add(dome);
-  [[-9, -8], [9, -8]].forEach(([dx, dz]) => { box(1.8, 16, 1.8, '#FFFDF5', x + dx, 8, z + dz); const c = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3, 8), mat('#E8B13A')); c.position.set(x + dx, 17.5, z + dz); c.castShadow = true; city.add(c); });
-  addCol(x, z, 20, 18);
+  const CREAM = '#F3EAD6', BROWN = '#6B3A24', TERRA = '#B5482C', WHITEH = '#F2EFE6', GOLD = '#D9A92E', DARK = '#3A2A22', zf = z + 8;
+  const archShape = (w, h, sh) => { const s2 = new THREE.Shape(); s2.moveTo(-w / 2, 0); s2.lineTo(-w / 2, sh); s2.absarc(0, sh, w / 2, Math.PI, 0, true); s2.lineTo(w / 2, 0); s2.lineTo(-w / 2, 0); return s2; };
+  const decal = (shape, color, px, py, pz, rotY, lift = .04) => { const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), color); m.position.set(px, py, pz); m.rotation.y = rotY; m.translateZ(lift); city.add(m); return m; };
+  const GLASSM = new THREE.MeshStandardMaterial({ color: '#3B6E7A', roughness: .3, flatShading: true }), DARKM = new THREE.MeshBasicMaterial({ color: '#2B1F1A' }), BROWNM = new THREE.MeshBasicMaterial({ color: BROWN }), STAIN = new THREE.MeshStandardMaterial({ color: '#4FA66A', roughness: .4, emissive: '#1F5A33', emissiveIntensity: .4, flatShading: true });
+  const arcFace = (cx, cy, cz, rotY, w, h, glass) => { const sh = h - w / 2; decal(archShape(w + .5, h + .25, sh), BROWNM, cx, cy, cz, rotY, .03); decal(archShape(w, h, sh), glass || DARKM, cx, cy, cz, rotY, .06); };
+  const dome = (r, color, px, py, pz, sy = .9) => { const d = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 9, 0, Math.PI * 2, 0, Math.PI / 2), mat(color, { metalness: color === GOLD ? .35 : 0 })); d.scale.y = sy; d.position.set(px, py, pz); d.castShadow = true; city.add(d); return d; };
+  const hip = (w, d, h, color, px, py, pz) => { const g = new THREE.ConeGeometry(1, 1, 4, 1); g.rotateY(Math.PI / 4); g.scale(w / 1.4142, h, d / 1.4142); const m = new THREE.Mesh(g, mat(color)); m.position.set(px, py + h / 2, pz); m.castShadow = true; city.add(m); return m; };
+  // forecourt, plinth, main hall
+  box(31, .15, 9, '#E6D9BF', x, .08, z + 12, { cast: false }); box(27, 1.1, 16.4, BROWN, x, .65, z); box(26, 5.6, 16, CREAM, x, 3.9, z); box(26.6, .5, 16.6, BROWN, x, 6.9, z, { cast: false }); box(26.8, .35, 16.8, '#E8DCC0', x, 7.3, z, { cast: false });
+  for (let i = -12; i <= 12; i++) box(.22, .5, .22, WHITEH, x + i * 1.04, 7.75, zf + .3, { cast: false }); box(26.2, .12, .3, WHITEH, x, 8.05, zf + .3, { cast: false }); // balustrade
+  hip(21, 12, 3.4, TERRA, x, 7.5, z - 1.5); box(14, 1.1, 8, '#EADFC8', x, 8.1, z - 1.5, { cast: false });
+  // front openings: porch arch (left), stained-glass arch, tall windows with brown frames
+  arcFace(x - 5.2, 1.3, zf, 0, 3.8, 4.2); arcFace(x + .6, 1.7, zf, 0, 4.2, 4.6, STAIN);
+  for (let k = 0; k < 4; k++) box(.1, 4.4, .06, '#F1D36B', x + .6 + (k - 1.5) * 1.05, 3.8, zf + .08, { cast: false });
+  [4.8, 7.5].forEach(wx => { box(2, 3.6, .15, BROWN, x + wx, 3.5, zf + .02, { cast: false }); box(1.7, 3.3, .18, '#F4F8FA', x + wx, 3.5, zf + .06, { cast: false }); box(.08, 3.3, .2, BROWN, x + wx, 3.5, zf + .1, { cast: false }); box(1.7, .08, .2, BROWN, x + wx, 3.5, zf + .1, { cast: false }); });
+  // arcade along the sides and a row of small arches on the front wall top
+  for (let k = 0; k < 5; k++) arcFace(x - 9 + k * 4.4, 1.2, zf + .02, 0, 1.9, 2.6, k % 2 ? null : null);
+  // towers (cx, cz, total tiers, cap): right = tall with white dome, left = shorter with gold bulb
+  const tower = (cx, cz, tall, gold) => {
+    const T1 = 4.4; box(T1 + .6, 1.1, T1 + .6, BROWN, cx, 1.1, cz); box(T1, 6.6, T1, CREAM, cx, 4.4, cz);
+    box(T1 + 1, .4, T1 + 1, BROWN, cx, 7.9, cz); for (let i = -4; i <= 4; i++) for (const sd of [-1, 1]) { box(.2, .55, .2, WHITEH, cx + i * .5, 8.3, cz + sd * (T1 + 1) / 2, { cast: false }); box(.2, .55, .2, WHITEH, cx + sd * (T1 + 1) / 2, 8.3, cz + i * .5, { cast: false }); }
+    const l2 = tall ? 3.6 : 3.2; box(l2, 3.2, l2, CREAM, cx, 9.9, cz); for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2; for (const o of [-.8, .8]) { const px = cx + Math.sin(ang) * (l2 / 2) + Math.cos(ang) * o, pz = cz + Math.cos(ang) * (l2 / 2) - Math.sin(ang) * o; arcFace(px, 8.5, pz, ang, .8, 2.3); } }
+    box(l2 + .7, .3, l2 + .7, BROWN, cx, 11.65, cz);
+    if (tall) { box(3, 3, 3, CREAM, cx, 13.3, cz); for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2; arcFace(cx + Math.sin(ang) * 1.5, 11.9, cz + Math.cos(ang) * 1.5, ang, .9, 1.6); } box(2, .9, .1, '#CBA94E', cx, 14.2, cz + 1.55, { cast: false }); box(3.6, .3, 3.6, BROWN, cx, 14.95, cz); dome(1.55, WHITEH, cx, 15.1, cz, .95); const f = new THREE.Mesh(new THREE.CylinderGeometry(.04, .09, .9, 6), mat(GOLD)); f.position.set(cx, 17.0, cz); city.add(f); }
+    else { box(2.6, 2.3, 2.6, CREAM, cx, 13.2, cz); for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2; arcFace(cx + Math.sin(ang) * 1.3, 12.2, cz + Math.cos(ang) * 1.3, ang, .8, 1.4); } box(3.2, .3, 3.2, BROWN, cx, 14.5, cz); const dr = new THREE.Mesh(new THREE.CylinderGeometry(.9, 1.1, 1.2, 10), mat(CREAM)); dr.position.set(cx, 15.2, cz); city.add(dr); dome(1.45, GOLD, cx, 15.8, cz, 1.15); dome(.55, GOLD, cx, 17.9, cz, 1.2); }
+    void gold; };
+  tower(x + 10.5, zf - 2, true, false); tower(x - 10.5, zf - 2, false, true);
+  // chattri turrets on the cornice
+  [[x - 3.2, zf + .1], [x + 5, zf - .2], [x + 14, z + 1], [x - 14, z + 1]].forEach(([tx, tz]) => { const base = new THREE.Mesh(new THREE.CylinderGeometry(.75, .95, 1.6, 8), mat(CREAM)); base.position.set(tx, 8.2, tz); base.castShadow = true; city.add(base); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, cl = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 1.2, 5), mat(CREAM)); cl.position.set(tx + Math.cos(a) * .55, 9.6, tz + Math.sin(a) * .55); city.add(cl); } dome(.85, WHITEH, tx, 10.2, tz, 1.1); });
+  // planters and lamp posts on the forecourt
+  [-12, -6, 6, 12].forEach(dx => { box(2.4, .6, 1, '#4C9A52', x + dx, .5, z + 11.8, { cast: false }); });
+  [-14, 14].forEach(dx => { box(.2, 5, .2, '#8A929C', x + dx, 2.6, z + 13); box(.9, .2, .5, '#EDEAE0', x + dx, 5.1, z + 13, { cast: false }); });
+  addCol(x, z, 27, 17);
   poi({ name: 'Masjid Muhammadi', kind: 'l', pos: new THREE.Vector3(x, 22, z), r: 14, stamp: 'Masjid', sub: 'Main quest', at: [x, z + 12] });
 })();
 // Terminal Bas (Lembah Sireh), modelled on photos of the real terminal: open steel shed with green corrugated roof, big green name board, red/blue ticket booths, concrete apron.
