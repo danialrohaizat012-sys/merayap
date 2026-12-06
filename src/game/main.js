@@ -667,6 +667,19 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
   addCol(x, z, 28, 16);
   poi({ name: 'Abe Din Auto', kind: 'v', pos: new THREE.Vector3(x, 13, z), r: 15, stamp: 'Abe Din Auto', sub: 'Bengkel kereta', game: 'soon', mg: 'Pandu Uji KB', desc: 'Pandu kereta di jalan sebenar Kota Bharu dan parkir dengan kemas.', at: [x, z - 14] });
 })();
+// Gelanggang Seni (generic, opening soon) west of the stadium, and Tambatan Diraja (generic royal landing) on the river bank
+(function () {
+  vendorShop({ x: -12, z: 52, w: 14, d: 12, h: 8, color: '#7B4FA0', sgn: 'GELANGGANG SENI', sgnBg: '#FFF7E6', sgnFg: '#5B3A7E', face: 1, awning: '#F2C14E' });
+  poi({ name: 'Gelanggang Seni', kind: 'l', pos: new THREE.Vector3(-12, 13, 52), r: 13, stamp: 'Gelanggang Seni', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Bangunan generik buat sementara. Pentas seni dan budaya Kelantan akan dibuka tidak lama lagi.', at: [-12, 52 + 9] });
+  const x = -38, z = 52; ex(x - 10, x + 5, z - 8, z + 8);
+  box(9, .5, 12, '#A98B5E', x, .25, z); box(11, .3, 14, '#E8DFC9', x, .1, z, { cast: false });
+  [[-4, -5], [4, -5], [-4, 5], [4, 5]].forEach(([dx, dz]) => box(.5, 4.4, .5, '#F2C14E', x + dx, 2.4, z + dz));
+  box(10.4, .5, 13.4, '#F2C14E', x, 4.9, z); const rf = box(9, 1.4, 12, '#D9A21E', x, 5.9, z); rf.scale.set(1, .6, 1);
+  box(14, .4, 3.2, '#8E6B3F', x - 11, .45, z); [[-17, -1.3], [-17, 1.3], [-12, -1.3], [-12, 1.3]].forEach(([dx, dz]) => box(.3, 1.2, .3, '#5B3F22', x + dx + 5.5, .8, z + dz)); // short pier toward the river
+  sign('TAMBATAN DIRAJA', '#F2C14E', '#4A2E00', x + 4.4, 4.2, z, 11, Math.PI / 2);
+  addCol(x, z, 9, 12);
+  poi({ name: 'Tambatan Diraja', kind: 'l', pos: new THREE.Vector3(x, 10, z), r: 12, stamp: 'Tambatan Diraja', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Tambatan di tepi Sungai Kelantan. Bangunan generik buat sementara. Cerita dan aktiviti akan dibuka tidak lama lagi.', at: [x + 7.5, z] });
+})();
 // Toko Kopi Teka and Fiora Spa: generic placeholder buildings east of the stadium, until the real designs arrive
 (function () {
   const z = 46;
@@ -1338,6 +1351,7 @@ const TASKS = {
   3: { n: 3, label: 'Hidupkan lampu gerai', col: '#FFC93C', hint: 'Hidupkan 3 lampu gerai. Sentuh yang bersinar.' },
   7: { n: 6, label: 'Hidang talam kenduri', col: '#E03E36', hint: 'Hidang 6 talam kenduri kepada tetamu. Ambil yang bersinar.' },
 };
+const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} };
 let task = null; // { index, got, objs: [{ g, x, z }] }
 const taskGeo = new THREE.BoxGeometry(.8, .8, .8), taskRing = new THREE.RingGeometry(.9, 1.2, 24);
 function clearTask() { if (task) task.objs.forEach(o => city.remove(o.g)); task = null; updateHUD(); }
@@ -1356,7 +1370,7 @@ function startTask(index, place) {
     const ring = new THREE.Mesh(taskRing, new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: .7, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = .12; g.add(ring);
     g.position.set(x, 0, z); city.add(g); return { g, m, x, z };
   });
-  task = { index, got: 0, n: objs.length, objs };
+  task = { index, got: 0, n: objs.length, objs }; sfx.click(); buzz(15);
   toast(T.hint, 5); updateHUD(); return true;
 }
 function taskTick(dt) {
@@ -1367,7 +1381,7 @@ function taskTick(dt) {
   for (const o of task.objs.slice()) {
     o.m.rotation.y += dt * 2; o.m.position.y = 1.4 + Math.sin(time * 3 + o.x) * .25;
     if (Math.hypot(px - o.x, pz - o.z) < 1.9) {
-      city.remove(o.g); task.objs.splice(task.objs.indexOf(o), 1); task.got++; sfx.coin();
+      city.remove(o.g); task.objs.splice(task.objs.indexOf(o), 1); task.got++; sfx.coin(); buzz(task.got >= task.n ? [40, 50, 80] : 22);
       const idx = task.index, T = TASKS[idx];
       if (task.got >= task.n) { task = null; setTimeout(() => { if (S.mission === idx) completeMission(MISSIONS[idx]); }, 0); }
       else { toast(T_(T.label) + ' ' + task.got + '/' + task.n, 2); updateHUD(); }
@@ -1393,12 +1407,12 @@ function completeSide(q) {
 const MISSION_NPCS = [
   ['Pok Su Mat', '', 'ma'],
   ['Mek Nab', '“Pok Su nak buat kenduri, kena cari sayur dan rempah. Kamu boleh tolong Mek Nab susun bakul dan kemas gerai ni dulu?”', 'fa', 'Susun bakul dan kemas gerai'],
-  ['Pak Leh', '“Kenduri nanti nak guna laman masjid. Jom tolong Pak Leh sapu dulu. Penyapu ada di sini.”', 'mb', 'Sapu laman masjid'],
-  ['Kak Yah', '“Gerai belum siap dibuka. Tolong susun barang dengan hidupkan lampu. Ada beg lebih untuk kamu.”', 'fb', 'Siapkan gerai dan hidupkan lampu'],
-  ['Pegawai JPJ', '“Kamu datang nak ambil ujian lesen? Boleh mula bila dah sedia.”', 'mc', 'Mula ujian lesen'],
+  ['Pak Leh', '“Mek Nab dah cerita, kamu rajin tolong orang. Kenduri nanti nak guna laman masjid, tapi daun dan sampah bersepah sejak kebelakangan ni. Entah siapa yang buang. Jom tolong Pak Leh sapu dulu.”', 'mb', 'Sapu laman masjid'],
+  ['Kak Yah', '“Pak Leh kata kamu boleh harap. Gerai belum siap dibuka, lampu pun belum hidup. Orang kata ada yang buang sampah ikut lorong belakang bengkel kereta hujung bandar tu, tapi itu cerita lain. Tolong Kak Yah dulu, ada beg lebih untuk kamu.”', 'fb', 'Siapkan gerai dan hidupkan lampu'],
+  ['Pegawai JPJ', '“Pok Su nak guna van untuk bawa barang kenduri, jadi kena ada lesen. Kamu datang nak ambil ujian lesen? Boleh mula bila dah sedia.”', 'mc', 'Mula ujian lesen'],
   ['Petugas UMK', '', 'fa'],
   ['Petugas HRPZ', '', 'ma'],
-  ['Pok Su Mat', '“Kenduri dah nak mula! Semua orang dah sampai. Mari tolong Pok Su hidang.”', 'mb', 'Hidang kenduri'],
+  ['Pok Su Mat', '“Kenduri dah nak mula! Mek Nab, Pak Leh, Kak Yah, semua datang sebab kamu tolong. Mari tolong Pok Su hidang.”', 'mb', 'Hidang kenduri'],
 ];
 const meneyNpc = new THREE.Group();
 meneyNpc.position.set(24.5, 0, -6.8);
@@ -1463,6 +1477,14 @@ function speakToMissionNpc(place) {
 function firstFishingGuide() {
   return S.mission === 0 && !S.flags.kstDone && !S.flags.kstFish && (!S.flags.tuto || S.flags.firstFishingGuide);
 }
+// Main quest 7 only opens when the night market does: show how long the player has to wait.
+function wakafWait() {
+  if (S.mission !== 7 || task) return null;
+  const wp = POIS.find(q => q.name === 'Wakaf Che Yeh'), st = wp && shopStatus(wp); if (!st || st.open) return null;
+  const t = myMinutes(), wait = st.kind === 'brk' ? wp.hours.breaks[0][1] - t : (t < wp.hours.from ? wp.hours.from - t : 0);
+  if (wait <= 0) return null; const h = Math.floor(wait / 60), m = Math.round(wait % 60), en = getLang() === 'en';
+  return T_('Kenduri Besar di Wakaf Che Yeh buka dalam') + ' ' + (h ? h + (en ? ' h ' : ' j ') : '') + m + ' min';
+}
 function updateHUD() {
   const guided = firstFishingGuide();
   $('app').classList.toggle('first-fishing', !!guided);
@@ -1474,7 +1496,7 @@ function updateHUD() {
   const m = curMission();
   const waypoint = !guided && S.wp;
   $('mK').textContent = waypoint ? 'Navigasi' : m.k;
-  $('mT').textContent = waypoint ? 'Ke ' + waypoint : (task && S.mission === task.index) ? T_(TASKS[task.index].label) + ' ' + task.got + '/' + task.n : (S.mission === 0 && kstText()) || m.t;
+  $('mT').textContent = waypoint ? 'Ke ' + waypoint : (task && S.mission === task.index) ? T_(TASKS[task.index].label) + ' ' + task.got + '/' + task.n : (S.mission === 0 && kstText()) || wakafWait() || m.t;
 }
 let toastT = 0;
 function toast(msg, secs = 3.2) { const t = $('toast'); t.textContent = msg; t.hidden = false; toastT = secs; }
@@ -2013,7 +2035,7 @@ const ICON = {
 };
 const STAMPS = { // place -> [shape, ink colour, icon, tilt]
   'Pasar': ['scallop', '#C8341F', 'basket', -6], 'Masjid': ['arch', '#0F8A7A', 'mosque', 3], 'Terminal Bas': ['tab', '#B7791F', 'bus', -4], 'Tunjong': ['hex', '#1F5FA8', 'train', 5], 'Lapangan Terbang': ['diamond', '#4B3FA6', 'plane', -3],
-  'Ikan Bakar': ['circle', '#D9541E', 'fish', 6], 'Toko Kopi Teka': ['square', '#7A5238', 'cup', -5], 'Kedua Kopi': ['circle', '#2F6F5E', 'cup', 4], 'Meney Gaming': ['oct', '#2E9D2E', 'pad', 4], 'Fix Mobile': ['shield', '#0E7490', 'phone', -4], 'Abe Din Auto': ['ticket', '#B5251E', 'car', 5], 'Stegoland': ['hex', '#3E8E5A', 'tent', -3], 'Nasrom': ['ticket', '#B5251E', 'car', 5],
+  'Ikan Bakar': ['circle', '#D9541E', 'fish', 6], 'Toko Kopi Teka': ['square', '#7A5238', 'cup', -5], 'Kedua Kopi': ['circle', '#2F6F5E', 'cup', 4], 'Meney Gaming': ['oct', '#2E9D2E', 'pad', 4], 'Fix Mobile': ['shield', '#0E7490', 'phone', -4], 'Abe Din Auto': ['ticket', '#B5251E', 'car', 5], 'Gelanggang Seni': ['arch', '#7B4FA0', 'flag', -3], 'Tambatan Diraja': ['tab', '#B8860B', 'gate', 4], 'Stegoland': ['hex', '#3E8E5A', 'tent', -3], 'Nasrom': ['ticket', '#B5251E', 'car', 5],
   'Stadium': ['circle', '#1B6E3A', 'ball', -7], 'Mos Kart': ['hex', '#C2410C', 'flag', 4], 'JPJ': ['tab', '#1D4E9E', 'card', -3], 'UMK PC': ['shield', '#7C2D8E', 'cap', 5], 'HRPZ': ['square', '#C81E4D', 'cross', -4],
   'Wakaf Che Yeh': ['arch', '#B45309', 'gate', 4], 'Tali Air': ['tab', '#2F8F6B', 'fish', -4], 'Bazar Tok Guru': ['scallop', '#8A5A00', 'tent', -5],
 };
@@ -2118,7 +2140,7 @@ function blockedFootprint(x, z, rx, rz) {
 function collide(x, z) {
   return blockedFootprint(x, z, 1.1, 1.1) || traffic.hitsCar(x, z);
 }
-let carT = 3, qT = 0, qN = 0, qChecked = false;
+let hudT = 0, carT = 3, qT = 0, qN = 0, qChecked = false;
 function tick() {
   updateCompass();
   const dt = Math.min(.05, clock.getDelta()); time += dt;
@@ -2417,6 +2439,7 @@ function renderCity(dt) {
     missionNpc.userData.rig?.mixer.update(dt);
   }
   taskTick(dt);
+  if (S.mission === 7 && (hudT -= dt) <= 0) { hudT = 20; updateHUD(); }
   meneyNpc.userData.rig?.mixer.update(dt);
   if (nearPOI) $('enterBtn').textContent = nearPOI.name === 'Meney Gaming'
     ? 'Sembang dengan Danial'
