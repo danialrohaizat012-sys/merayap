@@ -2637,6 +2637,7 @@ $('nKB').onclick = () => { if (mode === 'state') enterCity(); };
   document.addEventListener('pointerdown', e => { if (nav.classList.contains('open') && !e.target.closest('#nav')) set(false); });
 })();
 $('ppBtn').onclick = openPassport;
+$('nView').onclick = () => { if (mode !== 'city' || drv) { toast(T_('Tukar pandangan semasa berjalan di bandar.'), 2.4); return; } setWalkView((wv + 1) % 3); toast(T_(WV_NAMES[wv]) + (wv ? ' · ' + T_('seret skrin untuk pusing') : ''), 2.4); };
 $('nZoom').onclick = () => {
   if (mode === 'state') {
     if (stateZooming) return;
@@ -3210,6 +3211,35 @@ function leaveCar() {
   cityYaw = Math.atan2(-c, -sn); cityCam.position.set(d.x, 30, d.z + 24); sfx.click();
 }
 
+
+// ---- walking camera views: 0 Atas (the original high view), 1 Bahu (low, behind the shoulder), 2 Mata (first person) ----
+const WV_NAMES = ['Pandangan atas', 'Pandangan bahu', 'Pandangan mata'];
+let wv = 0; try { wv = Math.max(0, Math.min(2, +localStorage.getItem('merayap_wv') || 0)); } catch (e) {}
+const wvPos = new THREE.Vector3();
+function walkCam(dt, land) {
+  const P = player.position, c = Math.cos(cityYaw), sn = Math.sin(cityYaw), fov = wv === 2 ? (land ? 66 : 74) : (land ? 56 : 62);
+  if (cityCam.fov !== fov || cityCam.near > .3) { cityCam.fov = fov; cityCam.near = .2; cityCam.updateProjectionMatrix(); }
+  // yaw rotates the offset with the same convention as the high view: a (0,0,+z) offset becomes (z*sin, z*cos) in x,z
+  const fwdX = -sn, fwdZ = -c; // where the screen's "up" points in the world
+  if (wv === 2) {
+    player.visible = false; playerRing.visible = false;
+    cityCam.position.set(P.x + fwdX * .35, P.y + 2.7, P.z + fwdZ * .35);
+    cityCam.lookAt(P.x + fwdX * 20, P.y + 2.3, P.z + fwdZ * 20);
+    return;
+  }
+  player.visible = true; playerRing.visible = true;
+  const dist = 8.5 * Math.max(.8, Math.min(1.4, zoom)), h = 4.6;
+  let k = 1; for (; k > .25; k -= .15) { if (!blockedFootprint(P.x - fwdX * dist * k, P.z - fwdZ * dist * k, .6, .6)) break; }
+  wvPos.set(P.x - fwdX * dist * k, P.y + 1.2 + (h - 1.2) * Math.max(.5, k), P.z - fwdZ * dist * k);
+  cityCam.position.lerp(wvPos, Math.min(1, dt * 10));
+  cityCam.lookAt(P.x + fwdX * 4, P.y + 2.0, P.z + fwdZ * 4);
+}
+function setWalkView(n) {
+  wv = n; try { localStorage.setItem('merayap_wv', String(n)); } catch (e) {}
+  if (!wv) { player.visible = true; playerRing.visible = true; }
+  const b = $('nView'); if (b) b.lastChild.textContent = T_(WV_NAMES[wv].replace('Pandangan ', 'Pandang '));
+}
+setWalkView(wv);
 // ---- HRPZ ambulance rescue: drive the ambulance to an injured person, pick them up, bring them back to the hospital bay ----
 const RESCUE_TIME = 240, RESCUE_SPOTS = [[-40, 6], [18, -26], [30, 52], [74, 14], [64, 88], [-12, 96], [96, -18]]; // roadside candidates in old-layout coordinates, mapped at run time
 function rescueBay() { if (!AMB.bay) { const q = AMB.model.position; AMB.bay = { x: q.x, z: q.z, a: 0 }; } return AMB.bay; }
@@ -3745,7 +3775,8 @@ function renderCity(dt) {
   if (drv) off.multiplyScalar(1 + .22 * Math.min(1, Math.abs(drv.v) / 30));
   off.applyAxisAngle(UP, cityYaw); tmpV2.set(0, 0, -(land ? 7 : 2)).applyAxisAngle(UP, cityYaw);
   if (esc) updateEscort(dt);
-  if (nsc) npcSceneCam(dt); else if (drv && drv.fp) cockpitCam(dt); else if (welcome && !welcome.loading && welcome.phase !== 'leave') { updateWelcome(dt); if (welcome) welcomeCam(dt); } else { tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, player.position.y + 2, player.position.z + tmpV2.z); if (welcome && !welcome.loading) updateWelcome(dt); }
+  if (wv === 2 && !drv && (nsc || mode !== 'city') && !player.visible) { player.visible = true; playerRing.visible = true; }
+  if (nsc) npcSceneCam(dt); else if (drv && drv.fp) cockpitCam(dt); else if (wv && mode === 'city' && !drv && !(welcome && !welcome.loading && welcome.phase !== 'leave')) walkCam(dt, land); else if (welcome && !welcome.loading && welcome.phase !== 'leave') { updateWelcome(dt); if (welcome) welcomeCam(dt); } else { { const f0 = land ? 48 : 40; if (cityCam.fov !== f0 || cityCam.near < .4) { cityCam.fov = f0; cityCam.near = .5; cityCam.updateProjectionMatrix(); } } if (!drv && !player.visible && !welcome && mode === 'city') { player.visible = true; playerRing.visible = true; } tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, player.position.y + 2, player.position.z + tmpV2.z); if (welcome && !welcome.loading) updateWelcome(dt); }
   if (miniOpen && (frameN++ & 1) === 0) drawMini();
   sun.position.set(player.position.x - 40, 80, player.position.z + 30); sun.target.position.copy(player.position);
   // ambient life
