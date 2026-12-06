@@ -14,3 +14,6 @@ alter default privileges in schema public revoke insert, update, delete, truncat
 
 -- trigger function should not be callable as an RPC
 revoke execute on function public.assign_player_no() from public, anon, authenticated;
+
+-- secret tables are only touched by SECURITY DEFINER functions and the service role
+revoke select on public.app_secrets, public.qr_secrets, public.perintis_invites from anon, authenticated;

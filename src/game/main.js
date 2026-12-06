@@ -1458,9 +1458,9 @@ const MISSIONS = [
 ];
 // Story quest tasks. Each quest plays differently: pick the right items (1), chase drifting leaves (2), a timed dash (3), carry trays to tables (7).
 const TASKS = {
-  1: { mini: 'pasar', mode: 'pick', label: 'Pilih sayur dan rempah', need: { sayur: 2, rempah: 2 }, decoys: 3, hint: 'Mek Nab minta 2 sayur (hijau) dan 2 rempah (merah). Jangan ambil yang kelabu.' },
-  2: { mini: 'sapu', mode: 'chase', n: 5, label: 'Sapu daun yang berterbangan', hint: 'Daun ditiup angin! Kejar 5 longgokan daun sebelum ia lari jauh.' },
-  3: { mini: 'litar', mode: 'timed', n: 3, limit: 45, label: 'Hidupkan lampu gerai', hint: 'Hidupkan 3 lampu gerai dalam 45 saat untuk bonus.' },
+  1: { mini: 'pasar', mode: 'pick', label: 'Pilih sayur dan rempah', need: { sayur: 2, rempah: 2 }, decoys: 3, hint: 'Ikut senarai Mek Nab. Pilih barang SEGAR di tiga gerai, jangan lebih bajet. Boleh tawar harga.' },
+  2: { mini: 'sapu', mode: 'chase', n: 5, label: 'Sapu daun yang berterbangan', hint: 'Sapu DAUN ke tong hijau dalam 3 pusingan. Sampah seret ke tong SAMPAH. Angin akan meniup daun.' },
+  3: { mini: 'litar', mode: 'timed', n: 3, limit: 45, label: 'Hidupkan lampu gerai', hint: 'Sambung wayar dari kuasa ke lampu gerai. Buntu? Tekan Hint, tetapi bonus hilang.' },
   7: { mini: 'talam', mode: 'deliver', n: 6, label: 'Hidang talam kenduri', hint: 'Ambil talam (merah), hantar ke meja (putih) sebelum sejuk. Tetamu tak sabar!' },
 };
 const TCOL = { sayur: '#43A047', rempah: '#D8432E', decoy: '#8C8C94', leaf: '#C98A2B', light: '#FFC93C', tray: '#E03E36', table: '#FFFFFF' };
@@ -2362,10 +2362,11 @@ function startKstFishing(free, preview = false) {
 /* ---------------- Mos Kart race ---------------- */
 let raceCtl = null;
 const KART_BOTS = [{ style: 'kn', cv: 'mc', sex: 'l', head: 'topi', acc: 'none' }, { style: 'kk', cv: 'Mage', sex: 'p', head: 'tudung', hj: 7, acc: 'none' }, { style: 'kn', cv: 'fb', sex: 'p', head: 'none', acc: 'none' }];
+const FPS_DAILY_CAP = 150; // Pitis a player can earn from Arena Meney per day (cosmetic currency, keeps progress meaningful)
 function runFps() {
   if (mode === 'fps') return; mode = 'fps'; joy.hidden = true; joyId = null; $('coach').hidden = true; wantLandscape(); const hidden = ['hud', 'nav', 'mini', 'compass', 'prompt', 'hint'].filter(id => $(id) && !$(id).hidden); hidden.forEach(id => { $(id).hidden = true; });
   const back = () => { mode = 'city'; hidden.forEach(id => { $(id).hidden = false; }); updateHUD(); };
-  playFps({ nick: S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Pemain'), onClose: back, onExit: r => { back(); if (r && r.reward) { S.kupang += r.reward; const mp = POIS.find(q => q.name === 'Meney Gaming'); if (mp) giveStamp(mp, true); S.flags.fpsKills = (S.flags.fpsKills || 0) + (r.kills || 0); save(); updateHUD(); toast(T_('Arena Meney') + ': ' + r.kills + ' kill · +' + r.reward + ' Pitis'); } } });
+  playFps({ nick: S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Pemain'), onClose: back, onExit: r => { back(); if (r && r.reward) { const day = new Date().toISOString().slice(0, 10), fd = S.flags.fpsDay && S.flags.fpsDay.d === day ? S.flags.fpsDay : (S.flags.fpsDay = { d: day, n: 0 }); r.reward = Math.max(0, Math.min(r.reward, FPS_DAILY_CAP - fd.n)); fd.n += r.reward; if (!r.reward) { toast(T_('Had Pitis FPS hari ini dah penuh. Datang semula esok!')); return; } S.kupang += r.reward; const mp = POIS.find(q => q.name === 'Meney Gaming'); if (mp) giveStamp(mp, true); S.flags.fpsKills = (S.flags.fpsKills || 0) + (r.kills || 0); save(); updateHUD(); toast(T_('Arena Meney') + ': ' + r.kills + ' kill · +' + r.reward + ' Pitis'); } } });
 }
 function runKartOnline() {
   if (!kartPath || raceCtl) return; mode = 'ui'; joy.hidden = true; joyId = null; const look = ensureLook();

@@ -1,6 +1,20 @@
 // English strings for the game (kb). Key = exact Malay source text.
 import { tr } from './i18n';
 export const EN_GAME: Record<string, string> = {
+ "Tutup menu": "Close menu",
+ "Buka menu": "Open menu",
+ "Keusahawanan": "Entrepreneurship",
+ "Teknologi Makanan": "Food Technology",
+ "Pelancongan": "Tourism",
+ "Sains Data": "Data Science",
+ "Agroteknologi": "Agrotechnology",
+ "Perniagaan Digital": "Digital Business",
+ "KOD": "CODE",
+ "Tembak-menembak 3 minit. Dahulu 15 kill menang. Pilih peta dan kelas. Sehingga 4 pemain; tempat kosong diisi robot.": "3-minute shootout. First to 15 kills wins. Pick a map and a class. Up to 4 players; empty seats are filled by bots.",
+ "Ikut senarai Mek Nab. Pilih barang SEGAR di tiga gerai, jangan lebih bajet. Boleh tawar harga.": "Follow Mek Nab's list. Pick FRESH goods at the three stalls and stay within budget. You can haggle.",
+ "Sapu DAUN ke tong hijau dalam 3 pusingan. Sampah seret ke tong SAMPAH. Angin akan meniup daun.": "Sweep LEAVES into the green bin over 3 rounds. Drag litter to the SAMPAH bin. The wind will blow the leaves.",
+ "Sambung wayar dari kuasa ke lampu gerai. Buntu? Tekan Hint, tetapi bonus hilang.": "Connect the wire from the power source to the stall light. Stuck? Press Hint, but the bonus is lost.",
+ "Had Pitis FPS hari ini dah penuh. Datang semula esok!": "Today's FPS Pitis limit is reached. Come back tomorrow!",
  "Main Arena Meney": "Play Meney Arena",
  "Askar": "Soldier",
  "Penyerbu": "Rusher",
@@ -934,6 +948,10 @@ export const EN_GAME: Record<string, string> = {
 };
 
 export const PAT_GAME: [RegExp, (...m: string[]) => string][] = [
+  [new RegExp("^(esok )?(\\d+(?:\\.\\d+)?) (pagi|petang|malam|tengah hari)$"), (a, n, w) => `${a ? 'tomorrow ' : ''}${n} ${w === 'pagi' ? 'am' : w === 'tengah hari' ? 'noon' : 'pm'}`],
+  [new RegExp("^(\\d)\\. (.*)$"), (a, b) => `${a}. ${tr(b)}`],
+  [new RegExp("^(.*) \\(tuan rumah\\)$"), (a) => `${a} (host)`],
+  [new RegExp("^Tutup · buka (esok )?(\\d+(?:\\.\\d+)?) (pagi|petang|malam|tengah hari)$"), (a, n, w) => `Closed · opens ${a ? 'tomorrow ' : ''}${n} ${w === 'pagi' ? 'am' : w === 'tengah hari' ? 'noon' : 'pm'}`],
   [new RegExp("^Menunggu (.*) mula…$"), (a) => `Waiting for ${a} to start…`],
   [new RegExp("^Dihapuskan oleh (.*)$"), (a) => `Eliminated by ${tr(a)}`],
   [new RegExp("^Sedia… (\\d+)$"), (a) => `Get ready… ${a}`],
