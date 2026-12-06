@@ -1,18 +1,34 @@
-import { Box3, CatmullRomCurve3, Vector3 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, Shape, Vector3 } from 'three';
 
+// Malaysian national-car look-alikes (hatchback, sedan, compact SUV) built from side-profile extrusions. Generic shapes, no badges or logos. Front of the car is +x, length 4.4.
+const PROFILES = {
+  myvi: { w: 1.85, body: [[-2.2, .4], [2.2, .4], [2.2, .95], [1.5, 1.05], [.75, 1.1], [.1, 1.75], [-1.7, 1.8], [-2.05, 1.15], [-2.2, 1.05]], glass: [[.6, 1.14], [.04, 1.69], [-1.65, 1.73], [-1.97, 1.16]], k: 1 },
+  axia: { w: 1.7, body: [[-2.2, .4], [2.2, .4], [2.2, .92], [1.45, 1.02], [.7, 1.07], [.1, 1.68], [-1.75, 1.72], [-2.1, 1.1], [-2.2, 1.02]], glass: [[.58, 1.1], [.05, 1.62], [-1.7, 1.66], [-2, 1.12]], k: .93 },
+  saga: { w: 1.82, body: [[-2.2, .4], [2.2, .4], [2.2, .92], [1.4, 1.02], [.7, 1.08], [.1, 1.65], [-1, 1.68], [-1.55, 1.12], [-2.2, 1.1]], glass: [[.55, 1.1], [.08, 1.6], [-.95, 1.63], [-1.35, 1.12]], k: 1 },
+  x50: { w: 1.95, body: [[-2.2, .5], [2.2, .5], [2.2, 1.15], [1.4, 1.25], [.7, 1.3], [.05, 1.95], [-1.8, 1.95], [-2.2, 1.35]], glass: [[.6, 1.32], [.0, 1.88], [-1.7, 1.88], [-1.95, 1.34]], k: 1.02 },
+};
+const SHADES = { myvi: ['#F5F5F2', '#C8262C', '#A8ADB4', '#2D5FA8', '#E8782A'], axia: ['#F5F5F2', '#2B8FD0', '#C8262C', '#A8ADB4'], saga: ['#F5F5F2', '#A8ADB4', '#1E2530', '#C8262C'], x50: ['#2D5FA8', '#F5F5F2', '#1E2530', '#C8262C', '#7A8791'] };
+export function nationalCar(type = 'myvi', color) {
+  const P = PROFILES[type] || PROFILES.myvi, col = color || SHADES[type][0], g = new Group();
+  const m = (c, o = {}) => new MeshStandardMaterial({ color: c, roughness: o.r ?? .6, metalness: o.m ?? .1, flatShading: true });
+  const ext = (pts, depth, mat) => { const sh = new Shape(); pts.forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y)); sh.closePath(); const me = new Mesh(new ExtrudeGeometry(sh, { depth, bevelEnabled: false }), mat); me.position.z = -depth / 2; me.castShadow = true; g.add(me); return me; };
+  ext(P.body, P.w, m(col));
+  ext(P.glass, P.w + .04, m('#35505F', { r: .2, m: .3 }));
+  const add = (geo, mat, x, y, z) => { const me = new Mesh(geo, mat); me.position.set(x, y, z); g.add(me); return me; };
+  const dark = m('#1B1D22'), plastic = m('#2A2D33');
+  add(new BoxGeometry(4.5, .2, P.w + .06), dark, 0, .48, 0); // bumper/sill band
+  add(new BoxGeometry(.12, .3, P.w * .7), plastic, 2.2, .78, 0); // grille
+  for (const sd of [-1, 1]) { add(new BoxGeometry(.1, .2, .38), m('#FFF8DC', { r: .2 }), 2.2, .98, sd * (P.w / 2 - .25)); add(new BoxGeometry(.1, .18, .34), m('#D4222A', { r: .3 }), -2.2, .95, sd * (P.w / 2 - .22)); }
+  const wh = new CylinderGeometry(.37 * P.k, .37 * P.k, .26, 14), hub = new CylinderGeometry(.2, .2, .28, 8);
+  for (const ax of [1.38, -1.3]) for (const sd of [-1, 1]) { const w = add(wh, dark, ax, .37, sd * (P.w / 2 - .06)); w.rotation.x = Math.PI / 2; const h = add(hub, m('#B8BDC4', { m: .5 }), ax, .37, sd * (P.w / 2 - .05)); h.rotation.x = Math.PI / 2; }
+  for (const sd of [-1, 1]) add(new BoxGeometry(.22, .14, .12), P.body ? m(col) : dark, .55, 1.15, sd * (P.w / 2 + .08)); // door mirrors
+  if (type === 'x50') add(new BoxGeometry(3.6, .06, .14), plastic, -.1, 1.99, 0); // roof rails
+  g.userData.shades = SHADES[type];
+  return g;
+}
+const MIX = ['myvi', 'saga', 'x50', 'axia', 'myvi', 'saga', 'x50', 'myvi', 'axia', 'saga'];
 export function loadSedans(cars) {
-  new GLTFLoader().load('/models/traffic/sedan.glb', ({ scene }) => {
-    scene.rotation.y = Math.PI / 2;
-    const box = new Box3().setFromObject(scene);
-    const size = box.getSize(new Vector3()), center = box.getCenter(new Vector3());
-    scene.scale.set(2.1 / size.z, 4.4 / size.x, 4.4 / size.x);
-    const scaled = new Box3().setFromObject(scene);
-    scaled.getCenter(center);
-    scene.position.set(-center.x, -scaled.min.y, -center.z);
-    scene.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    for (const car of cars) { car.clear(); car.add(scene.clone()); }
-  });
+  cars.forEach((car, i) => { const t = MIX[i % MIX.length], sh = SHADES[t]; car.clear(); car.add(nationalCar(t, sh[(i * 3 + 1) % sh.length])); });
 }
 
 // Left-hand approaches connect to clockwise arcs, with return turns away from the island.

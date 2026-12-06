@@ -2,7 +2,7 @@ import { createClockFace } from './clockFace.js';
 import { buildKbMall } from './kbMallModel.js';
 import { showMall } from './mall.js';
 import { flowingWater, dressBoats, positionBoat } from './river.js';
-import { setupTraffic, loadSedans, roundaboutRoute } from './traffic.js';
+import { setupTraffic, loadSedans, nationalCar, roundaboutRoute } from './traffic.js';
 // Heavy, rarely-needed modules load on demand so the first screen stays light on cheap phones.
 const lazy = (load, name) => (...a) => load().then(m => m[name](...a)).catch(e => { console.warn('lazy load failed', e); try { toast('Tak dapat muat permainan. Semak sambungan internet, kemudian cuba lagi.'); } catch (_) {} mode = 'city'; return { win: false }; });
 const openPenalties = lazy(() => import('./penalties.js'), 'openPenalties');
@@ -796,7 +796,7 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
   const x = 72, z = 12; ex(54, 92, -4, 28);
   box(28, 8, 16, '#BFE7EE', x, 4, z, { roughness: .2, metalness: .2 }); box(29, .7, 17, '#1A1B3A', x, 8.3, z);
   sign('ABE DIN AUTO', '#E03E36', '#FFF7E6', x, 6.6, z - 8.15, 10, Math.PI);
-  [[-7, '#E03E36'], [0, '#FFFFFF'], [7, '#1A1B3A']].forEach(([dx, c]) => { box(4.4, 1.4, 2.2, c, x + dx, 1.1, z - 12); box(2.6, 1, 2, '#BFE7EE', x + dx, 2.1, z - 12, { cast: false }); });
+  [[-7, 'myvi', '#C8262C'], [0, 'saga', '#F5F5F2'], [7, 'x50', '#2D5FA8']].forEach(([dx, t, c]) => { const cr = nationalCar(t, c); cr.position.set(x + dx, 0, z - 12); cr.rotation.y = Math.PI / 2; city.add(cr); addCol(x + dx, z - 12, 2.4, 4.6); });
   addCol(x, z, 28, 16);
   poi({ name: 'Abe Din Auto', kind: 'v', pos: new THREE.Vector3(x, 13, z), r: 15, stamp: 'Abe Din Auto', sub: 'Bengkel kereta', game: 'soon', mg: 'Pandu Uji KB', desc: 'Pandu kereta di jalan sebenar Kota Bharu dan parkir dengan kemas.', at: [x, z - 14] });
 })();
