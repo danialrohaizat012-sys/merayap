@@ -1883,12 +1883,46 @@ function welcomeLeave() {
   updateHUD(); startCoach();
 }
 let holdCoach = false, homeDanial = null;
-// End of the intro: Danial challenges the player to a go-kart race at Mos Kart (he drives a fast rival kart)
+// Route along the street grid from (sx,sz) to the Mos Kart gate: snap to the nearest road, follow it between junctions, then the z = 70 street east
+function kartWalkRoute(sx, sz) {
+  const lines = [...HZ.map(z => ({ ax: 'x', c: z, lo: -48, hi: 92 })), ...VX.map(x => ({ ax: 'z', c: x, lo: -70, hi: 94 }))];
+  const pt = (l, a) => l.ax === 'x' ? [a, l.c] : [l.c, a];
+  let snap = null; for (const l of lines) { const a = Math.max(l.lo, Math.min(l.hi, l.ax === 'x' ? sx : sz)), p = pt(l, a), d = Math.hypot(p[0] - sx, p[1] - sz); if (!snap || d < snap.d) snap = { l, a, p, d }; }
+  const key = p => p[0].toFixed(1) + ',' + p[1].toFixed(1), nodes = new Map(), edges = new Map(), add = p => { const k = key(p); if (!nodes.has(k)) { nodes.set(k, p); edges.set(k, []); } return k; };
+  const link = (p, q) => { const a = add(p), b = add(q), d = Math.hypot(p[0] - q[0], p[1] - q[1]); edges.get(a).push([b, d]); edges.get(b).push([a, d]); };
+  for (const l of lines) { const along = []; for (const o of lines) if (o.ax !== l.ax) { const a = o.c; if (a >= l.lo && a <= l.hi) along.push(a); } if (snap.l === l) along.push(snap.a); if (l.ax === 'x' && l.c === 70) along.push(92); along.sort((u, v) => u - v); for (let i = 0; i + 1 < along.length; i++) if (along[i + 1] > along[i]) link(pt(l, along[i]), pt(l, along[i + 1])); }
+  link([92, 70], [94, 70]); link([94, 70], [94, 63]);
+  const from = key(snap.p), goal = key([94, 63]), dist = new Map([[from, 0]]), prev = new Map(), todo = new Set([from]);
+  while (todo.size) { let u = null; for (const k of todo) if (u === null || dist.get(k) < dist.get(u)) u = k; todo.delete(u); if (u === goal) break; for (const [v, d] of edges.get(u)) { const nd = dist.get(u) + d; if (!dist.has(v) || nd < dist.get(v)) { dist.set(v, nd); prev.set(v, u); todo.add(v); } } }
+  const route = []; for (let k = goal; k; k = prev.get(k)) route.unshift(nodes.get(k)); route.unshift([sx, sz]);
+  return route.map(p => new THREE.Vector3(p[0], 0, p[1]));
+}
+// End of the intro: the player and Danial walk together along the streets to Mos Kart, then the race begins
+let esc = null, escSkipBtn = null;
 function welcomeToKart() {
-  const w = welcome; $('app').classList.remove('cut'); showHidden();
+  const w = welcome; if (!w || !w.g) { mode = 'city'; runKart(null, { danial: true }); return; }
+  showHidden(); const pts = kartWalkRoute(player.position.x, player.position.z); let L = 0; const cum = [0]; for (let i = 1; i < pts.length; i++) { L += pts[i].distanceTo(pts[i - 1]); cum.push(L); }
+  welcome = null; holdCoach = true; mode = 'ui'; joy.hidden = true; joyId = null; dynScale = 1; renderer.setPixelRatio(basePR()); resize();
+  const g = w.g; g.userData.rig.play('Run', .15); if (player.userData.rig) player.userData.rig.play('Run', .15);
+  esc = { g, pts, cum, L, s: 0, sp: 10.5, fin: false };
+  if (!escSkipBtn) { escSkipBtn = document.createElement('button'); escSkipBtn.textContent = T_('Langkau'); escSkipBtn.style.cssText = 'position:fixed;top:max(14px,env(safe-area-inset-top));right:16px;z-index:60;background:none;border:0;color:#fff;font:700 14px "Nunito",sans-serif;text-decoration:underline;opacity:.85;padding:8px'; escSkipBtn.onclick = () => escFinish(); document.body.appendChild(escSkipBtn); }
+  escSkipBtn.hidden = false;
+}
+function escAt(s) { const e = esc; let i = 1; while (i < e.pts.length - 1 && e.cum[i] < s) i++; const a = e.pts[i - 1], b = e.pts[i], t = Math.min(1, Math.max(0, (s - e.cum[i - 1]) / Math.max(.001, e.cum[i] - e.cum[i - 1]))); const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; return { x: a.x + dx * t, z: a.z + dz * t, dx: dx / l, dz: dz / l }; }
+function updateEscort(dt) {
+  const e = esc; if (!e || e.fin) return; e.s = Math.min(e.L, e.s + e.sp * dt);
+  const p = escAt(e.s), q = escAt(Math.min(e.L, e.s + 1.2)), side = 1.5;
+  player.position.set(p.x + p.dz * side, 0, p.z - p.dx * side);
+  const tr = (o, dx, dz) => { let dr = Math.atan2(-dx, -dz) - o.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); o.rotation.y += dr * Math.min(1, dt * 10); };
+  tr(player, p.dx, p.dz);
+  const g = e.g; g.position.x += (q.x - q.dz * side - g.position.x) * Math.min(1, dt * 3); g.position.z += (q.z + q.dx * side - g.position.z) * Math.min(1, dt * 3); g.position.y = bridgeHeight(g.position.x, g.position.z); tr(g, p.dx, p.dz);
+  g.userData.rig.mixer.update(dt);
+  if (e.s >= e.L) escFinish();
+}
+function escFinish() {
+  const e = esc; if (!e || e.fin) return; e.fin = true; if (escSkipBtn) escSkipBtn.hidden = true;
   fade(() => {
-    if (w && w.g) { city.remove(w.g); try { CB.disposeChar(w.g.userData.model); } catch (e) {} }
-    welcome = null; dynScale = 1; renderer.setPixelRatio(basePR()); resize(); holdCoach = true;
+    city.remove(e.g); try { CB.disposeChar(e.g.userData.model); } catch (err) {} esc = null; $('app').classList.remove('cut');
     mode = 'city'; runKart(null, { danial: true });
   });
 }
@@ -2871,6 +2905,7 @@ function renderCity(dt) {
   off.y *= 1 - .45 * corridor;
   off.z *= 1 - .18 * corridor;
   off.applyAxisAngle(UP, cityYaw); tmpV2.set(0, 0, -(land ? 7 : 2)).applyAxisAngle(UP, cityYaw);
+  if (esc) updateEscort(dt);
   if (nsc) npcSceneCam(dt); else if (welcome && !welcome.loading && welcome.phase !== 'leave') { updateWelcome(dt); if (welcome) welcomeCam(dt); } else { tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, player.position.y + 2, player.position.z + tmpV2.z); if (welcome && !welcome.loading) updateWelcome(dt); }
   if (miniOpen && (frameN++ & 1) === 0) drawMini();
   sun.position.set(player.position.x - 40, 80, player.position.z + 30); sun.target.position.copy(player.position);
