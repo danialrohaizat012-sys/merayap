@@ -22,6 +22,7 @@ import { startFishing } from './fishing.js';
 import { RODS, ROD_ORDER, BAITS, BAIT_ORDER, ZONES, ZONE_ORDER, SPECIES, canFish } from './fishdata.js';
 import { startRace } from './kart.js';
 import { openLobby } from './kartnet.js';
+import { playFps } from './fps.js';
 import CHANGELOG from '../data/changelog.json';
 import { music } from './audio.js';
 import { queueSync, loadProgress, flushNow } from '../lib/sync';
@@ -689,7 +690,7 @@ const GEN_DESC = 'Bangunan generik buat sementara. Reka bentuk dan mini game aka
   // Keep the building footprint and its entrance approach clear of generated shops.
   ex(x - w / 2, x + w / 2, fz - 3, z + d / 2);
 })();
-poi({ name: 'Meney Gaming', kind: 'v', pos: new THREE.Vector3(22, 13, 0), r: 11, stamp: 'Meney Gaming', sub: 'Rakan rasmi', game: 'soon', mg: 'Repair Konsol Kilat', desc: 'Game, konsol, aksesori, trade-in dan repair. Buka setiap hari, 12 tengah hari hingga 9 malam. Minigame: baiki 5 konsol sebelum kedai tutup.', url: 'https://meney.my', hours: { from: 720, to: 1260 }, hoursText: 'Setiap hari, 12 tengah hari hingga 9 malam.', at: [22, -7] });
+poi({ name: 'Meney Gaming', kind: 'v', pos: new THREE.Vector3(22, 13, 0), r: 11, stamp: 'Meney Gaming', sub: 'Rakan rasmi', game: 'fps', mg: 'Arena Meney FPS', desc: 'Game, konsol, aksesori, trade-in dan repair. Buka setiap hari, 12 tengah hari hingga 9 malam. Minigame: Arena Meney, FPS 3 minit lawan robot atau kawan secara online.', url: 'https://meney.my', hours: { from: 720, to: 1260 }, hoursText: 'Setiap hari, 12 tengah hari hingga 9 malam.', at: [22, -7] });
 vendorShop({ x: 38, z: 0, w: 9, d: 9, h: 7, color: '#1F6E8C', sgn: 'FIX MOBILE', sgnBg: '#FFF7E6', sgnFg: '#1F6E8C', face: -1, awning: '#1FA5A0' });
 poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, stamp: 'Fix Mobile', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Repair Telefon', desc: 'Buka skru, tukar skrin dan bateri, sebelum masa tamat.', at: [38, -7] });
 // Abe Din Auto showroom (was Nasrom)
@@ -1638,7 +1639,7 @@ function npcSceneCam(dt) {
 }
 function speakToDanial(place) {
   $('prompt').hidden = true;
-  npcScene({ who: 'Danial', text: 'Apa khabar? Aku Danial. Kau nak cari game, nak trade-in, atau konsol buat perangai?', npc: meneyNpc, buttons: [['Lihat Meney Gaming', '', () => openSheet(place)], ['Sambung merayap', 'line', () => {}]] });
+  npcScene({ who: 'Danial', text: 'Apa khabar? Aku Danial. Kau nak cari game, nak trade-in, atau konsol buat perangai?', npc: meneyNpc, buttons: [['Main FPS Arena Meney', '', () => runFps()], ['Lihat Meney Gaming', 'line', () => openSheet(place)], ['Sambung merayap', 'line', () => {}]] });
 }
 
 const missionNpc = new THREE.Group();
@@ -2359,6 +2360,11 @@ function startKstFishing(free, preview = false) {
 /* ---------------- Mos Kart race ---------------- */
 let raceCtl = null;
 const KART_BOTS = [{ style: 'kn', cv: 'mc', sex: 'l', head: 'topi', acc: 'none' }, { style: 'kk', cv: 'Mage', sex: 'p', head: 'tudung', hj: 7, acc: 'none' }, { style: 'kn', cv: 'fb', sex: 'p', head: 'none', acc: 'none' }];
+function runFps() {
+  if (mode === 'fps') return; mode = 'fps'; joy.hidden = true; joyId = null; $('coach').hidden = true; wantLandscape(); const hidden = ['hud', 'nav', 'mini', 'compass', 'prompt', 'hint'].filter(id => $(id) && !$(id).hidden); hidden.forEach(id => { $(id).hidden = true; });
+  const back = () => { mode = 'city'; hidden.forEach(id => { $(id).hidden = false; }); updateHUD(); };
+  playFps({ nick: S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Pemain'), onClose: back, onExit: r => { back(); if (r && r.reward) { S.kupang += r.reward; const mp = POIS.find(q => q.name === 'Meney Gaming'); if (mp) giveStamp(mp, true); S.flags.fpsKills = (S.flags.fpsKills || 0) + (r.kills || 0); save(); updateHUD(); toast(T_('Arena Meney') + ': ' + r.kills + ' kill · +' + r.reward + ' Pitis'); } } });
+}
 function runKartOnline() {
   if (!kartPath || raceCtl) return; mode = 'ui'; joy.hidden = true; joyId = null; const look = ensureLook();
   openLobby({ nick: S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Pemain'), look, onStart: net => { mode = 'city'; runKart(net); }, onClose: () => { mode = 'city'; } });
@@ -2404,7 +2410,7 @@ function openSheet(p) {
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
   if (p.name === 'KB Mall') showMall($('mallCatalog'));
-  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { giveStamp(p, true); openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'kart') { closeSheet(); runKart(); } else if (p.game === 'fishspot') { closeSheet(); startKstFishing(true); } else toast(p.mg + ' akan dibuka dalam beta.'); };
+  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { giveStamp(p, true); openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'fps') { closeSheet(); runFps(); } else if (p.game === 'kart') { closeSheet(); runKart(); } else if (p.game === 'fishspot') { closeSheet(); startKstFishing(true); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
   if ($('wallBtn')) $('wallBtn').onclick = () => { closeSheet(); openWall(); };
@@ -2626,7 +2632,7 @@ function tick() {
   clockFace.update(minutes);
   $('clock').textContent = fmtMin(minutes).replace(' tengah hari', ' tgh hari');
   // The fishing canvas covers the city; keep its frame budget available.
-  if (mode === 'fishing') { requestAnimationFrame(tick); return; }
+  if (mode === 'fishing' || mode === 'fps') { requestAnimationFrame(tick); return; }
   if (mode === 'kart') { if (raceCtl) { raceCtl.update(dt); renderer.render(city, raceCtl.camera); } requestAnimationFrame(tick); return; }
   if (mode === 'look') renderLook(dt); else { const inCity = mode === 'city' || (mode === 'ui' && !$('hud').hidden); if (inCity) renderCity(dt); else renderState(dt); }
   requestAnimationFrame(tick);

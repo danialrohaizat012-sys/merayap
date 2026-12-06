@@ -10,19 +10,19 @@ export const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRST
 const useLocal = () => !supabase || /[?&]lokal\b/.test(location.search);
 
 /** Joins a room. cb: { onPresence(list), onMsg(event, payload), onStatus(s) }. Returns { send, leave, id }. */
-export function joinRoom(code, me, cb) {
-  const id = me.id;
+export function joinRoom(code, me, cb, o = {}) {
+  const id = me.id, ns = o.ns || 'kart', evs = o.events || EVENTS;
   if (useLocal()) {
-    const bc = new BroadcastChannel('merayap-kart-' + code), peers = new Map(); const hi = () => bc.postMessage({ t: 'hi', me: { ...me }, ts: Date.now() });
+    const bc = new BroadcastChannel('merayap-' + ns + '-' + code), peers = new Map(); const hi = () => bc.postMessage({ t: 'hi', me: { ...me }, ts: Date.now() });
     const flush = () => { const now = Date.now(); [...peers].forEach(([k, v]) => { if (now - v.ts > 3500) peers.delete(k); }); cb.onPresence([{ ...me, at: me.at }, ...[...peers.values()].map(v => v.me)]); };
     bc.onmessage = e => { const m = e.data; if (m.t === 'hi') { const had = peers.has(m.me.id); peers.set(m.me.id, { me: m.me, ts: Date.now() }); if (!had) { hi(); flush(); } } else if (m.t === 'msg' && m.from !== id) cb.onMsg(m.event, m.payload); else if (m.t === 'bye') { peers.delete(m.from); flush(); } };
     const iv = setInterval(() => { hi(); flush(); }, 1000); hi(); setTimeout(() => { flush(); cb.onStatus && cb.onStatus('SUBSCRIBED'); }, 50);
     return { id, local: true, send: (event, payload) => bc.postMessage({ t: 'msg', event, payload, from: id }), leave: () => { clearInterval(iv); bc.postMessage({ t: 'bye', from: id }); bc.close(); } };
   }
-  const ch = supabase.channel('kart:' + code, { config: { broadcast: { self: false, ack: false }, presence: { key: id } } });
+  const ch = supabase.channel(ns + ':' + code, { config: { broadcast: { self: false, ack: false }, presence: { key: id } } });
   const flat = () => { const st = ch.presenceState(), out = []; Object.keys(st).forEach(k => { const m = st[k][st[k].length - 1]; if (m) out.push({ ...m, id: k }); }); return out.sort((a, b) => (b.host ? 1 : 0) - (a.host ? 1 : 0) || (a.at || 0) - (b.at || 0)); };
   ch.on('presence', { event: 'sync' }, () => cb.onPresence(flat()));
-  EVENTS.forEach(ev => ch.on('broadcast', { event: ev }, m => cb.onMsg(ev, m.payload)));
+  evs.forEach(ev => ch.on('broadcast', { event: ev }, m => cb.onMsg(ev, m.payload)));
   ch.subscribe(s => { cb.onStatus && cb.onStatus(s); if (s === 'SUBSCRIBED') ch.track({ ...me }); });
   return { id, local: false, send: (event, payload) => { ch.send({ type: 'broadcast', event, payload }); }, leave: () => { try { ch.untrack(); supabase.removeChannel(ch); } catch (e) {} } };
 }
