@@ -267,6 +267,19 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .inst-s{margin:0;padding-left:20px;font:700 14px/1.45 var(--body);color:var(--cream);display:flex;flex-direction:column;gap:4px}
 #app.jpj .mission:not(.jpjhud){display:none}.jpjhud[hidden]{display:none}.jpjhud .d{font:800 13px/1.25 var(--body);text-align:right;white-space:nowrap}
 #hornBtn,#viewBtn{background:#FFF7E6;color:#1A1B3A;border-color:#FFF7E6}
+/* driving pads: wheel on the left, pedals on the right */
+.dpad{display:none;position:absolute;z-index:13;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);touch-action:none;user-select:none;-webkit-user-select:none}
+#app.driving .dpad{display:flex}#app.driving #joy{display:none!important}
+#steerPad{left:12px;width:min(46vw,210px);height:84px;border-radius:42px;background:rgba(26,27,58,.42);border:3px solid rgba(255,247,230,.55);align-items:center}
+#steerPad::before{content:"";position:absolute;left:50%;top:14px;bottom:14px;width:3px;margin-left:-1.5px;background:rgba(255,247,230,.35);border-radius:2px}
+#steerKnob{position:absolute;top:50%;left:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:var(--gold);box-shadow:0 4px 0 var(--gold-d)}
+#pedals{right:12px;gap:10px;align-items:flex-end}.pcol{display:flex;flex-direction:column;gap:8px}
+.ped{font:800 15px var(--display);color:#FFF7E6;border:3px solid rgba(255,247,230,.65);border-radius:18px;touch-action:none;user-select:none;-webkit-user-select:none;text-shadow:0 2px 0 rgba(26,27,58,.6)}
+#pdGas{width:86px;height:134px;background:rgba(48,170,100,.8)}#pdBrk{width:78px;height:84px;background:rgba(214,58,50,.8)}#pdDrift{width:78px;height:46px;background:rgba(255,168,32,.85);color:#1A1B3A;text-shadow:none;font-size:14px}
+.ped.on{filter:brightness(1.4);transform:translateY(3px)}
+#app.driving #prompt{bottom:calc(env(safe-area-inset-bottom,0px) + 172px)}#app.driving #nav{display:none}
+@media (orientation:landscape) and (max-height:520px){#steerPad{height:70px;width:min(34vw,210px)}#steerKnob{width:50px;height:50px;margin:-25px 0 0 -25px}#pdGas{height:112px}#pdBrk{height:66px}#pdDrift{height:38px}#app.driving #prompt{bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}}
+
 #carSpd{font:800 22px var(--display);color:#FFF7E6;text-align:center;text-shadow:0 2px 0 #1A1B3A,0 0 10px rgba(26,27,58,.8);margin-bottom:6px}
 .cvcar{width:100%;max-width:360px;aspect-ratio:16/9;border-radius:18px;background:radial-gradient(ellipse at 50% 85%,#4B4F8F,#26285A 70%)}
 .ctabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.ctab{font:800 13px var(--body);color:var(--cream);background:rgba(255,247,230,.1);border:2px solid transparent;border-radius:99px;padding:7px 12px}.ctab.on{background:#FFC93C;color:#1A1B3A}
@@ -394,6 +407,8 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <button id="compass" hidden aria-label="Kompas: ketik untuk hala ke utara"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#1A1B3A" stroke="#FFF7E6" stroke-width="2"/><path d="M15 4 19.5 15H10.5z" fill="#E03E36"/><path d="M15 26 10.5 15h9z" fill="#FFF7E6"/><circle cx="15" cy="15" r="2" fill="#1A1B3A"/></svg></button>
   <div id="hint" hidden>Seret di skrin (atau WASD) untuk berjalan</div>
   <div id="joy" hidden><i></i></div>
+  <div id="steerPad" class="dpad" aria-label="Stereng"><i id="steerKnob"></i></div>
+  <div id="pedals" class="dpad"><div class="pcol"><button class="ped" id="pdDrift">Drift</button><button class="ped" id="pdBrk">Brek</button></div><button class="ped" id="pdGas">Gas</button></div>
   <div id="prompt" hidden><div id="carSpd" hidden></div><button class="btn red" id="enterBtn">Masuk</button><button class="btn line" id="shoreFish" hidden>Pancing</button><button class="btn red" id="carBtn" hidden>Naik kereta</button><button class="btn line" id="hornBtn" hidden>Hon</button><button class="btn line" id="viewBtn" hidden>Tukar pandangan</button></div>
 
   <nav id="nav" hidden aria-label="Menu utama">

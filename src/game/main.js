@@ -2670,6 +2670,7 @@ canvas.addEventListener('pointerdown', e => {
     return;
   }
   if (mode !== 'city') return;
+  if (drv && !(e.button === 2 || e.shiftKey)) { cRot = { id: e.pointerId, x: e.clientX }; yawTween = null; canvas.setPointerCapture(e.pointerId); return; } // driving: the pads steer, dragging the scene only turns the view
   if (e.button === 2 || e.shiftKey || joyId !== null) { cRot = { id: e.pointerId, x: e.clientX }; yawTween = null; canvas.setPointerCapture(e.pointerId); return; } // 2nd finger (joystick held) or right-drag rotates the view
   joyId = e.pointerId; jx = e.clientX; jy = e.clientY; jdx = jdy = 0; joy.style.left = jx + 'px'; joy.style.top = jy + 'px'; joy.hidden = false; knob.style.transform = '';
   canvas.setPointerCapture(e.pointerId);
@@ -3184,6 +3185,7 @@ function enterCar() {
   if (!S.flags.carTip) { S.flags.carTip = 1; save(); toast('Seret jari ke depan untuk pandu, ke tepi untuk pusing. Tekan Turun bila dah sampai.', 5); }
 }
 function beginDrive(sp) {
+  $('app').classList.add('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false; padSync();
   drv = { T: sp.T, model: sp.model, test: !!sp.test, x: sp.x, z: sp.z, a: sp.a, v: 0, thr: 0 };
   player.visible = false; playerRing.visible = false; yawTween = null; $('coach').hidden = true;
   let fp = true; try { fp = localStorage.getItem('mk_carview') !== 'tp'; } catch (e) {} setCarView(fp);
@@ -3191,7 +3193,7 @@ function beginDrive(sp) {
 }
 // shared clean-up when a drive ends (parked car or driving test)
 function stopDriving() {
-  const d = drv; drv = null;
+  const d = drv; drv = null; $('app').classList.remove('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false;
   if (cabin) cabin.visible = false; cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix();
   sfx.engine.stop(); jdx = jdy = 0; $('carSpd').hidden = true; $('hornBtn').hidden = true; $('viewBtn').hidden = true;
   player.visible = true; playerRing.visible = true; return d;
@@ -3204,12 +3206,36 @@ function leaveCar() {
   player.position.set(spot ? spot[0] : d.x, 0, spot ? spot[1] : d.z); player.rotation.y = Math.atan2(-(-sn), -c) || 0;
   cityYaw = Math.atan2(-c, -sn); cityCam.position.set(d.x, 30, d.z + 24); sfx.click();
 }
+// ---- driving pads (wheel left, pedals right) and tyre marks ----
+const DP = { steer: 0, gas: false, brk: false, drift: false };
+function padSync() { const k = $('steerKnob'); if (k) k.style.transform = `translateX(${DP.steer * (($('steerPad').clientWidth - 66) / 2)}px)`; [['pdGas', 'gas'], ['pdBrk', 'brk'], ['pdDrift', 'drift']].forEach(([id, key]) => $(id).classList.toggle('on', DP[key])); }
+{ const pad = $('steerPad'); let pid = null;
+  const upd = e => { const r = pad.getBoundingClientRect(), half = (r.width - 66) / 2; DP.steer = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / half)); if (Math.abs(DP.steer) < .08) DP.steer = 0; padSync(); };
+  pad.addEventListener('pointerdown', e => { pid = e.pointerId; pad.setPointerCapture(pid); e.preventDefault(); upd(e); });
+  pad.addEventListener('pointermove', e => { if (e.pointerId === pid) upd(e); });
+  const end = e => { if (e.pointerId !== pid) return; pid = null; DP.steer = 0; padSync(); };
+  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+  [['pdGas', 'gas'], ['pdBrk', 'brk'], ['pdDrift', 'drift']].forEach(([id, key]) => { const b = $(id); let p2 = null;
+    b.addEventListener('pointerdown', e => { p2 = e.pointerId; b.setPointerCapture(p2); e.preventDefault(); DP[key] = true; padSync(); });
+    const up = e => { if (e.pointerId !== p2) return; p2 = null; DP[key] = false; padSync(); };
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); });
+}
+const SKIDS = []; { const g = new THREE.PlaneGeometry(.5, 1.2); g.rotateX(-Math.PI / 2); for (let i = 0; i < 90; i++) { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#1B1A22', transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); m.visible = false; m.renderOrder = 3; city.add(m); SKIDS.push({ m, life: 0 }); } }
+let skidI = 0, skidT = 0;
+function skidMarks(d, dt) {
+  SKIDS.forEach(s => { if (s.life > 0) { s.life -= dt; s.m.material.opacity = Math.max(0, Math.min(.5, s.life / 6 * .5)); if (s.life <= 0) s.m.visible = false; } });
+  if (Math.abs(d.slip || 0) < .24 || d.v < 5 || bridgeHeight(d.x, d.z) > .05) return;
+  if ((skidT -= dt) > 0) return; skidT = .05;
+  const c = Math.cos(d.a), sn = Math.sin(d.a);
+  for (const sd of [-1, 1]) { const s = SKIDS[skidI++ % SKIDS.length]; s.m.position.set(d.x - c * 1.3 - sn * sd * .8, .1, d.z - sn * 1.3 + c * sd * .8); s.m.rotation.y = -d.va; s.life = 6; s.m.visible = true; s.m.material.opacity = .5; }
+  sfx.skid && sfx.skid(Math.min(1, Math.abs(d.slip)));
+}
 function driveFrame(dt) {
-  const d = drv; let thr = -jdy * 1.5, st = jdx * 1.4;
+  const d = drv; let thr = (DP.gas ? 1 : 0) - (DP.brk ? 1 : 0), st = DP.steer * 1.15; const hb = DP.drift || keys['shift'];
   if (keys['w'] || keys['arrowup']) thr += 1; if (keys['s'] || keys['arrowdown']) thr -= 1; if (keys['d'] || keys['arrowright']) st += 1; if (keys['a'] || keys['arrowleft']) st -= 1;
   thr = Math.max(-1, Math.min(1, Math.abs(thr) < .18 ? 0 : thr)); st = Math.max(-1, Math.min(1, Math.abs(st) < .12 ? 0 : st));
   d.steer = (d.steer || 0) + (st - (d.steer || 0)) * Math.min(1, dt * 9); // smoothed wheel
-  const imp = stepCar(d, d.T, { thr, steer: d.steer }, dt, carBlocked);
+  const imp = stepCar(d, d.T, { thr, steer: d.steer, hb }, dt, carBlocked); skidMarks(d, dt);
   if (imp > 6 && carHit <= 0) { carHit = .35; sfx.click(); if (d.test) testPenalty(2, 'Melanggar!'); }
   carHit -= dt; d.thr = thr;
   player.position.set(d.x, 0, d.z); if (!d.test) { carPose.x = d.x; carPose.z = d.z; carPose.a = d.a; }

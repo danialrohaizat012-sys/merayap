@@ -16,21 +16,33 @@ export const buildCar = (type, color) => nationalCar(type, color);
 // Arcade driving. d = { x, z, a, v } with heading a: forward = (cos a, sin a) on (x, z); the model's front is +x, so group.rotation.y = -a.
 // input = { thr: -1..1, steer: -1..1 (positive = right) }. blocked(x, z, a) tells whether the car would overlap something there.
 export function stepCar(d, T, input, dt, blocked) {
-  const { thr, steer } = input;
+  const { thr, steer, hb } = input;
+  if (d.va === undefined) d.va = d.a;
   if (thr > .05) d.v += thr * T.acc * (1 - Math.max(0, d.v) / (T.max * 1.08)) * dt;
   else if (thr < -.05) d.v += (d.v > .5 ? -26 : -T.acc * .55) * Math.abs(thr) * dt;
   else d.v -= Math.sign(d.v) * Math.min(Math.abs(d.v), 6.5 * dt);
+  const sp = Math.abs(d.v), spN = Math.min(1, sp / T.max);
+  // handbrake: rear grip drops, the nose swings round faster, and the car keeps sliding along its old direction
+  if (hb && d.v > 4) d.v -= 5.5 * dt;
   d.v = Math.max(-9, Math.min(T.max, d.v));
-  const grip = Math.min(1, Math.abs(d.v) / 5), fast = 1 - .4 * Math.min(1, Math.abs(d.v) / T.max);
-  const na = d.a + steer * T.turn * grip * fast * (d.v >= 0 ? 1 : -1) * dt;
+  const grip = Math.min(1, sp / 5), fast = 1 - .4 * spN;
+  const na = d.a + steer * T.turn * (hb && d.v > 4 ? 1.55 : 1) * grip * fast * (d.v >= 0 ? 1 : -1) * dt;
+  // velocity direction chases the heading. Normal grip is high; hard cornering at speed or the handbrake loosens it, which makes a slide
+  let gripRate = 9;
+  if (d.v > 0) { if (hb && d.v > 4) gripRate = 1.5; else if (Math.abs(steer) > .75 && spN > .72) gripRate = 3.4; }
+  if (d.v <= 0) d.va = na;
+  let slip = d.v > 0 ? Math.atan2(Math.sin(na - d.va), Math.cos(na - d.va)) : 0;
+  d.va += slip * Math.min(1, gripRate * dt);
+  if (d.v > 0) d.v *= 1 - Math.min(.5, Math.abs(slip) * .45) * dt; // sliding scrubs speed
+  d.slip = slip;
   let hit = false;
-  const step = d.v * dt, nx = d.x + Math.cos(na) * step, nz = d.z + Math.sin(na) * step;
+  const step = d.v * dt, nx = d.x + Math.cos(d.va) * step, nz = d.z + Math.sin(d.va) * step;
   if (!blocked(nx, nz, na)) { d.x = nx; d.z = nz; d.a = na; }
-  else if (!blocked(d.x, d.z, na)) { d.a = na; hit = true; }
-  else if (!blocked(nx, d.z, d.a)) { d.x = nx; hit = true; }
-  else if (!blocked(d.x, nz, d.a)) { d.z = nz; hit = true; }
-  else hit = true;
-  if (hit) { const imp = Math.abs(d.v); d.v *= -.2; return imp; }
+  else if (!blocked(d.x, d.z, na)) { d.a = na; d.va = na; hit = true; }
+  else if (!blocked(nx, d.z, d.a)) { d.x = nx; d.va = d.a; hit = true; }
+  else if (!blocked(d.x, nz, d.a)) { d.z = nz; d.va = d.a; hit = true; }
+  else { d.va = d.a; hit = true; }
+  if (hit) { const imp = Math.abs(d.v); d.v *= -.2; d.va = d.a; return imp; }
   return 0;
 }
 

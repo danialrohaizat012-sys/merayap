@@ -38,6 +38,8 @@ const engine = {
 };
 export const sfx = {
   engine,
+  _skidT: 0,
+  skid(k = 1) { if (!ac()) return; const t = now(); if (t - this._skidT < .16) return; this._skidT = t; noise(t, .22, .05 * k, { type: 'bandpass', f0: 2300, f1: 1700, q: 5, a: .03, rel: .12 }); },
   horn() { if (!ac()) return; const t = now(); osc('square', 392, t, .32, .06, { cutoff: 1800, rel: .08 }); osc('square', 494, t, .32, .05, { cutoff: 1800, rel: .08 }); },
   unlock() { const c = ac(); if (c) { try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (e) {} } },
   state() { return ctx ? ctx.state : 'belum'; },

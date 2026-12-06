@@ -1,6 +1,8 @@
 // English strings for the game (kb). Key = exact Malay source text.
 import { tr } from './i18n';
 export const EN_GAME: Record<string, string> = {
+  'Brek': 'Brake',
+  'Gas': 'Gas',
   'Rujukan susun atur jalan: data peta': 'Street layout reference: map data',
  "Ujian memandu JPJ": "JPJ driving test",
  "mata": "points",
