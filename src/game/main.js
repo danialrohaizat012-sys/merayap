@@ -569,15 +569,41 @@ function fillBlock(x0, x1, z0, z1) {
 const POIS = []; // {name, kind:'v'|'l'|'a', pos, r, label, sub, game, stamp}
 function poi(o) { POIS.push(o); return o; }
 
-// Pasar Siti Khadijah (octagonal market)
+// Pasar Siti Khadijah, modelled on photos of the real market: white octagonal building, open arcade on the ground floor with red/white piers,
+// two floors of louvre windows under black awnings with red piers, an octagonal clerestory tower with chevron glass, a pointed yellow gate and a gold-domed annex.
 (function () {
   const x = -10, z = -28; ex(-26, 6, -44, -12);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(11, 12, 7, 8), mat('#F2C14E')); base.position.set(x, 3.5, z); base.castShadow = base.receiveShadow = true; city.add(base);
-  const r1 = new THREE.Mesh(new THREE.CylinderGeometry(8, 12.8, 2.6, 8), mat('#1FA5A0')); r1.position.set(x, 8.3, z); r1.castShadow = true; city.add(r1);
-  const mid = new THREE.Mesh(new THREE.CylinderGeometry(7, 7.5, 3, 8), mat('#E03E36')); mid.position.set(x, 11, z); city.add(mid);
-  const top = new THREE.Mesh(new THREE.ConeGeometry(7.8, 4, 8), mat('#1FA5A0')); top.position.set(x, 14.4, z); top.castShadow = true; city.add(top);
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.PI / 8; box(2.4, 3, .3, '#7A1F2B', x + Math.cos(a) * 11.6, 1.6, z + Math.sin(a) * 11.6, { cast: false }).rotation.y = -a + Math.PI / 2; }
-  addCol(x, z, 22, 22);
+  const WHITE = '#F3F1EC', RED = '#D9412B', GREY = '#8C939B', AWN = '#2A2D33', YEL = '#F1C93B', R = 12, AP = R * Math.cos(Math.PI / 8);
+  const oct = (r0, r1, h, color, y) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, 8), mat(color)); m.rotation.y = Math.PI / 8; m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; city.add(m); return m; };
+  const at = (ang, rad) => [x + Math.sin(ang) * rad, z + Math.cos(ang) * rad];
+  const facet = (i, w, h, d, color, rad, y) => { const th = i * Math.PI / 4, [px, pz] = at(th, rad); const m = box(w, h, d, color, px, y, pz, { cast: false }); m.rotation.y = th; return m; };
+  const WALLH = 4.4;
+  oct(R, R, 0.5, '#D9D2C2', 0); // plinth
+  oct(R - .6, R - .6, .15, '#CFC8B8', .5); // dark market floor inside the arcade
+  oct(R, R, .5, WHITE, WALLH); // ground-floor ceiling slab
+  // ground floor: open arcade, piers at the corners (white with a red diagonal patch)
+  for (let i = 0; i < 8; i++) { const ang = i * Math.PI / 4 + Math.PI / 8, [px, pz] = at(ang, R - .3); const pier = box(1.3, WALLH, 1.3, WHITE, px, WALLH / 2 + .5, pz); pier.rotation.y = ang; const patch = box(1.36, 1.9, 1.36, RED, px, 1.6, pz, { cast: false }); patch.rotation.y = ang; }
+  for (let i = 0; i < 8; i++) { facet(i, 8.4, .5, .5, WHITE, AP - .1, WALLH + .5 - .6); }
+  // upper floors: white body, red piers, louvre windows, black awnings
+  oct(R, R, 6, WHITE, WALLH + .5);
+  for (let i = 0; i < 8; i++) { const ang = i * Math.PI / 4 + Math.PI / 8, [px, pz] = at(ang, R - .2); const pr = box(1.1, 6, 1.1, RED, px, WALLH + .5 + 3, pz); pr.rotation.y = ang; }
+  for (let i = 0; i < 8; i++) { [0, 1].forEach(fl => { facet(i, 6.6, 2.1, .3, '#B7AE98', AP + .08, WALLH + 2.1 + fl * 3); for (let k = -2; k <= 2; k++) { const th = i * Math.PI / 4, off = k * 1.2, [px, pz] = at(th, AP + .3); const sl = box(.12, 1.9, .12, WHITE, px + Math.cos(th) * off, WALLH + 2.1 + fl * 3, pz - Math.sin(th) * off, { cast: false }); sl.rotation.y = th; } const th = i * Math.PI / 4, [ax, az] = at(th, AP + .8); const aw = box(7.6, .18, 1.7, AWN, ax, WALLH + 3.45 + fl * 3, az, { cast: false }); aw.rotation.y = th; aw.rotateX(-.28); }); }
+  oct(R + .3, R + .3, .35, '#E6E2DA', WALLH + 6.5); // roof ring
+  // clerestory tower: chevron coloured glass between red piers, white stepped cap with a gold dome
+  const TY = WALLH + 6.85, TR = 6.6; oct(TR, TR, 3.8, WHITE, TY);
+  for (let i = 0; i < 8; i++) { const ang = i * Math.PI / 4 + Math.PI / 8, [px, pz] = at(ang, TR - .1); const pr = box(.8, 3.8, .8, RED, px, TY + 1.9, pz); pr.rotation.y = ang; }
+  for (let i = 0; i < 8; i++) { const th = i * Math.PI / 4, ap = TR * Math.cos(Math.PI / 8); const g = facet(i, 4.3, 2.2, .2, '#2E7FA3', ap + .1, TY + 2); for (let k = -1; k <= 1; k++) { const [px, pz] = at(th, ap + .24); [-1, 1].forEach(sg => { const b2 = box(.1, 1.3, .06, WHITE, px + Math.cos(th) * k * 1.3, TY + 2, pz - Math.sin(th) * k * 1.3, { cast: false }); b2.rotation.y = th; b2.rotateZ(sg * .7); }); } }
+  oct(TR + .3, TR + .3, .4, '#E6E2DA', TY + 3.8);
+  { const cap = new THREE.Mesh(new THREE.ConeGeometry(TR, 2.4, 8), mat('#EDEDED')); cap.rotation.y = Math.PI / 8; cap.position.set(x, TY + 4.2 + 1.2, z); cap.castShadow = true; city.add(cap);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#D8C230')); dome.position.set(x, TY + 6.5, z); dome.castShadow = true; city.add(dome); }
+  // pointed yellow gate on the south side (arrival side) with red corrugated walls, like the real gate pavilion
+  { const gz = z + AP + 1.4, ar = new THREE.Shape(); ar.moveTo(-3.4, 0); ar.lineTo(-3.4, 3.6); ar.quadraticCurveTo(-3.4, 6.2, 0, 7.6); ar.quadraticCurveTo(3.4, 6.2, 3.4, 3.6); ar.lineTo(3.4, 0); const hl = new THREE.Path(); hl.moveTo(-2.5, 0); hl.lineTo(-2.5, 3.4); hl.quadraticCurveTo(-2.5, 5.4, 0, 6.6); hl.quadraticCurveTo(2.5, 5.4, 2.5, 3.4); hl.lineTo(2.5, 0); ar.holes.push(hl);
+    const gm = new THREE.Mesh(new THREE.ExtrudeGeometry(ar, { depth: 1.2, bevelEnabled: false }), mat(YEL)); gm.position.set(x, .5, gz); gm.castShadow = true; city.add(gm);
+    [-1, 1].forEach(sd => { box(1.5, 6, 1.5, YEL, x + sd * 4.6, 3.5, gz + .6); box(1.9, .5, 1.9, WHITE, x + sd * 4.6, 6.7, gz + .6); box(4, 5, .3, '#B8302A', x + sd * 7.4, 3, gz + .5); }); }
+  sign('PASAR BESAR SITI KHADIJAH', '#FFF7E6', '#D9531E', x, WALLH + 3.4, z + AP + 1.5, 8.6);
+  // gold-domed annex (orange and grey) on the east side
+  { const [ax, az] = at(Math.PI / 2, R + 3.6); box(6, 5.4, 6.4, '#E58A3A', ax, 3.2, az); box(6.4, .5, 6.8, '#CFC8B8', ax, 6.1, az, { cast: false }); box(1.8, 4, .3, '#4A2E1A', ax + 3.05, 2.5, az, { cast: false }); const dm = new THREE.Mesh(new THREE.SphereGeometry(2.3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#D8C230')); dm.position.set(ax, 6.3, az); dm.castShadow = true; city.add(dm); }
+  addCol(x, z, 24, 24);
   poi({ name: 'Pasar Siti Khadijah', kind: 'l', pos: new THREE.Vector3(x, 19, z), r: 16, stamp: 'Pasar', sub: 'Main quest', at: [x, z + 15] });
 })();
 // Masjid
