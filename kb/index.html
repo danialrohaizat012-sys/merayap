@@ -260,6 +260,11 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 #rotate b{font:800 28px/1.1 var(--display)}
 #rotate p{margin:0;color:var(--muted);font:700 15px/1.4 var(--body);max-width:300px}
 .ov{overflow-y:auto}
+.inst{background:rgba(255,201,60,.12);border:2px solid rgba(255,201,60,.5);border-radius:18px;padding:12px 14px;max-width:420px;display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.inst[hidden],.inst [hidden]{display:none}
+.inst-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.inst-h b{font:800 16px/1.25 var(--display);color:#FFE6A3}
+.inst-tabs{display:flex;gap:8px}.inst-tabs button{font:800 14px/1 var(--body);padding:8px 14px;border-radius:999px;border:2px solid rgba(255,247,230,.35);background:transparent;color:var(--cream)}.inst-tabs button.on{background:var(--gold);color:#1A1B3A;border-color:var(--gold)}
+.inst-s{margin:0;padding-left:20px;font:700 14px/1.45 var(--body);color:var(--cream);display:flex;flex-direction:column;gap:4px}
 .iostip{background:rgba(255,201,60,.14);border:2px solid rgba(255,201,60,.5);border-radius:14px;padding:8px 12px;max-width:340px}
 @media (orientation:landscape) and (max-height:520px){
   .ov{justify-content:flex-start;padding-top:14px;padding-bottom:14px}
@@ -406,6 +411,14 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
           <button class="btn" id="contBtn" hidden>Sambung Merayap</button>
           <button class="btn" id="startBtn" hidden>Mula Merayap</button>
         </div>
+        <div class="inst" id="inst" hidden>
+          <div class="inst-h"><b>Pasang di skrin utama untuk main skrin penuh</b><button class="linkbtn" id="instLater" type="button">Nanti</button></div>
+          <div class="inst-tabs"><button type="button" data-p="ios">iPhone</button><button type="button" data-p="and">Android</button></div>
+          <ol class="inst-s" id="instIos"><li>Buka dalam Safari. Tekan butang Kongsi (kotak dengan anak panah ke atas) di bawah skrin.</li><li>Tatal ke bawah dan pilih "Add to Home Screen".</li><li>Tekan "Add". Lepas itu buka Merayap dari ikon di skrin utama.</li></ol>
+          <ol class="inst-s" id="instAnd" hidden><li>Buka dalam Chrome. Tekan menu ⋮ di penjuru atas kanan.</li><li>Pilih "Install app" atau "Add to Home screen".</li><li>Tekan "Install". Lepas itu buka Merayap dari ikon di skrin utama.</li></ol>
+          <button class="btn" id="instGo" type="button" hidden style="height:46px;font-size:17px">Pasang sekarang</button>
+          <div class="small" id="instApp" hidden>Nampaknya kau buka dalam aplikasi lain (WhatsApp, Instagram, Facebook). Buka pautan ini dalam Safari atau Chrome dulu supaya boleh dipasang.</div>
+        </div>
         <div class="gstats" id="gameStats" hidden><span class="gs"><b id="gsTotal">0</b><span>kaki rayap dah singgah</span></span><span class="gs"><i class="dot"></i><b id="gsOn">0</b><span>tengah merayap sekarang</span></span></div><p class="small" id="playGate" role="status">Akses main buat masa ini untuk Perintis yang dijemput. Log masuk dengan akaun Google kau.</p>
         <div class="title-tools">
           <button class="btn ghost" id="newBtn">Apa baru <span id="newDot" class="newdot" hidden>BARU</span></button>
@@ -430,7 +443,6 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
         <button class="linkbtn" type="button" id="betaLogin" hidden style="font-size:14px">Dah ada akaun Perintis? Log masuk dengan Google</button>
         <div class="small" id="perintisMsg" role="status" aria-live="polite"></div>
       </form>
-        <div class="small iostip" id="iosTip" hidden>iPhone: tekan <b>Kongsi</b> → <b>Add to Home Screen</b> untuk main skrin penuh.</div>
         <div class="title-version" id="verLine">Prototaip beta · BinaLab</div>
       </div>
     </div>

@@ -2042,7 +2042,22 @@ function fade(cb) { const f = $('fade'); f.style.opacity = 1; setTimeout(() => {
 const touch = matchMedia('(pointer: coarse)').matches;
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const installed = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
-if (isIOS && !installed) { $('iosTip').hidden = false; $('rotIos').hidden = false; }
+if (isIOS && !installed) $('rotIos').hidden = false;
+// Install card on the title screen: teaches iPhone / Android users to add Merayap to the home screen (the installed app opens full screen).
+(function () {
+  const card = $('inst'); if (!card || !touch || installed) return;
+  let later = 0; try { later = +localStorage.getItem('mk_inst_later') || 0; } catch (e) {}
+  if (Date.now() - later < 864e5) return;
+  const ua = navigator.userAgent, inApp = /FBAN|FBAV|Instagram|Line\/|TikTok|MicroMessenger|; wv\)/i.test(ua), android = /Android/i.test(ua);
+  const show = p => { $('instIos').hidden = p !== 'ios'; $('instAnd').hidden = p !== 'and'; card.querySelectorAll('.inst-tabs button').forEach(b => b.classList.toggle('on', b.dataset.p === p)); };
+  show(isIOS ? 'ios' : android ? 'and' : 'ios'); card.hidden = false; $('instApp').hidden = !inApp;
+  card.querySelector('.inst-tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.p); };
+  $('instLater').onclick = () => { card.hidden = true; try { localStorage.setItem('mk_inst_later', String(Date.now())); } catch (e) {} };
+  let deferred = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('instGo').hidden = false; show('and'); });
+  $('instGo').onclick = async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; $('instGo').hidden = true; };
+  addEventListener('appinstalled', () => { card.hidden = true; });
+})();
 let rotSkipped = false;
 function wantLandscape() {
   if (!touch) return;

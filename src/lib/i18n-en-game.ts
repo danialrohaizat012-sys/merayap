@@ -1,6 +1,16 @@
 // English strings for the game (kb). Key = exact Malay source text.
 import { tr } from './i18n';
 export const EN_GAME: Record<string, string> = {
+ "Pasang di skrin utama untuk main skrin penuh": "Install on your home screen to play full screen",
+ "Nanti": "Later",
+ "Pasang sekarang": "Install now",
+ "Buka dalam Safari. Tekan butang Kongsi (kotak dengan anak panah ke atas) di bawah skrin.": "Open in Safari. Tap the Share button (the box with an arrow pointing up) at the bottom of the screen.",
+ "Tatal ke bawah dan pilih \"Add to Home Screen\".": "Scroll down and choose \"Add to Home Screen\".",
+ "Tekan \"Add\". Lepas itu buka Merayap dari ikon di skrin utama.": "Tap \"Add\". Then open Merayap from the icon on your home screen.",
+ "Buka dalam Chrome. Tekan menu ⋮ di penjuru atas kanan.": "Open in Chrome. Tap the ⋮ menu at the top right.",
+ "Pilih \"Install app\" atau \"Add to Home screen\".": "Choose \"Install app\" or \"Add to Home screen\".",
+ "Tekan \"Install\". Lepas itu buka Merayap dari ikon di skrin utama.": "Tap \"Install\". Then open Merayap from the icon on your home screen.",
+ "Nampaknya kau buka dalam aplikasi lain (WhatsApp, Instagram, Facebook). Buka pautan ini dalam Safari atau Chrome dulu supaya boleh dipasang.": "It looks like you opened this inside another app (WhatsApp, Instagram, Facebook). Open the link in Safari or Chrome first so you can install it.",
  "Tutup menu": "Close menu",
  "Buka menu": "Open menu",
  "Keusahawanan": "Entrepreneurship",
