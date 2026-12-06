@@ -342,7 +342,8 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 @media (prefers-reduced-motion:reduce){.btn,.ticket{transition:none}}.fab{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:9px;z-index:5}.fabbtn{display:flex;align-items:center;gap:8px;border:0;background:#141e24D9;color:#FFE7AE;font:800 13px/1 var(--body);padding:4px 4px 4px 13px;border-radius:999px;cursor:pointer;box-shadow:0 4px 14px #0009,inset 0 0 0 1.5px #FFE7AE66;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform .12s}.fabbtn:active{transform:scale(.96)}.fabbtn .fi{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,#FFD66B,#F2A93B);color:#2b2112;flex:none}.fabbtn.wa .fi{background:linear-gradient(160deg,#5BE08A,#1FA855);color:#06210f}.fabbtn[hidden]{display:none}
 #intro{background:radial-gradient(circle at 50% 30%,#4A2A7A 0%,#2B1650 70%);justify-content:flex-end;gap:14px;padding-bottom:max(22px,env(safe-area-inset-bottom,0px))}
 .in-stage{flex:1;display:flex;align-items:flex-end;justify-content:center;min-height:0}.in-stage img{height:min(56vh,440px);width:auto;max-width:90vw;animation:inbob 1.4s ease-in-out infinite;filter:drop-shadow(0 18px 24px rgba(0,0,0,.45))}
-.in-stage img.talk{animation:intalk .28s ease-in-out infinite}
+.in-stage img.talk{animation:intalk .28s ease-in-out infinite}.in-stage canvas{height:min(56vh,440px);aspect-ratio:1;width:auto;max-width:90vw}
+@media (orientation:landscape) and (max-height:520px){#intro{flex-direction:row;align-items:center;justify-content:center;gap:18px;padding:12px max(18px,env(safe-area-inset-right)) 12px max(72px,env(safe-area-inset-left))}.in-stage{flex:0 0 36%;height:100%;align-items:center}.in-stage canvas,.in-stage img{height:min(88vh,340px)}.in-box{flex:1;max-width:520px}.in-text{min-height:0;font-size:17px}}
 @keyframes inbob{50%{transform:translateY(-6px)}}@keyframes intalk{50%{transform:translateY(-9px) scale(1.02)}}
 .in-box{width:min(560px,100%);background:#FFF7E6;color:#1A1B3A;border-radius:22px;padding:16px 18px 12px;box-shadow:0 8px 0 rgba(0,0,0,.25);cursor:pointer;text-align:left}
 .in-box .eyebrow{color:#E03E36;margin:0 0 4px}.in-text{font:800 19px/1.4 var(--display);min-height:5.6em}.in-next{text-align:right;font:800 13px var(--body);color:#7A6E90}
@@ -462,7 +463,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <div id="talk" class="ov res" hidden></div>
   <div id="intro" class="ov" hidden>
     <button class="linkbtn" id="introSkip" style="position:absolute;top:14px;right:16px;color:#fff;opacity:.8">Langkau</button>
-    <div class="in-stage"><img id="introImg" alt="" width="260" height="260"></div>
+    <div class="in-stage"><canvas id="introCv" width="520" height="520" style="display:none"></canvas><img id="introImg" alt="" width="260" height="260"></div>
     <div class="in-box" id="introBox"><div class="eyebrow" id="introWho">Danial</div><div class="in-text" id="introText"></div><div class="in-next">Sentuh untuk sambung ▸</div></div>
   </div>
   <div id="soon" class="ov res" hidden><div class="eyebrow">Tak lama lagi</div><div class="tag" id="soonT"></div><p class="small" id="soonD" style="max-width:360px"></p><button class="btn" id="soonOk">Okey</button></div>

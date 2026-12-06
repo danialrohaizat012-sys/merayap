@@ -1658,14 +1658,54 @@ const ENDING = [
   'Sementara tu, kamu boleh merayap bebas: pancing, lumba kart, kumpul cop pasport.',
   'Quest sampingan akan datang sikit demi sikit, mungkin ada main quest baharu juga. Jangan lupa singgah selalu!',
 ];
+/* live Danial for the intro: the same model, driven by code (nod, mouth, hand gestures) */
+const IS = { r: null, raf: 0, talk: false, gest: 'talk', tv: 0 };
+async function introStageStart() {
+  const cv = $('introCv'), img = $('introImg'); if (!cv || IS.raf) return false;
+  try {
+    const c = await CB.buildDanial();
+    IS.r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true }); IS.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    cv.style.display = ''; img.style.display = 'none';
+    const sz = Math.max(60, cv.clientWidth || 260); IS.r.setSize(sz, sz, false);
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#FFE9D0', '#4A2A7A', .9 * Math.PI));
+    const k = new THREE.DirectionalLight('#FFFFFF', 1.4 * Math.PI); k.position.set(-6, 10, 8); sc.add(k); const rim = new THREE.DirectionalLight('#7AE2FF', .8 * Math.PI); rim.position.set(6, 4, -6); sc.add(rim);
+    const g = new THREE.Group(), mg = new THREE.Group(); c.root.rotation.y = Math.PI; mg.add(c.root); mg.scale.setScalar(CB.CHIBI_SCALE.kk); g.add(mg); g.rotation.y = Math.PI + .3; sc.add(g);
+    const cam = new THREE.PerspectiveCamera(24, 1, .1, 100); cam.position.set(0, 4.2, 16); cam.lookAt(0, 2.9, 0);
+    const P = n => c.root.getObjectByName(n), head = P('Head'), body = P('Body'), aR = P('ArmRight'), aL = P('ArmLeft');
+    // a small dark mouth that opens and closes in front of the face
+    const mouth = new THREE.Mesh(new THREE.CircleGeometry(.032, 16), new THREE.MeshBasicMaterial({ color: '#3A1218' })); mouth.position.set(0, 1.015 - 1.15, .27 - .01); head.add(mouth);
+    IS.parts = { head, body, aR, aL, mouth, root: c.root, sc, cam }; const bodyY = body.position.y; let t = 0, last = performance.now(), ga = { r: 0, l: 0, rx: 0, lx: 0 };
+    const loop = now => {
+      IS.raf = requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+      c.rig.mixer.update(dt);
+      IS.tv += ((IS.talk ? 1 : 0) - IS.tv) * Math.min(1, dt * 10); const tv = IS.tv;
+      head.rotation.x += Math.sin(t * 7.1) * .05 * tv; head.rotation.y += Math.sin(t * 2.3) * .14 * tv + Math.sin(t * .9) * .05; head.rotation.z += Math.sin(t * 3.1) * .04 * tv;
+      body.position.y = bodyY + Math.abs(Math.sin(t * 7)) * .018 * tv; body.rotation.z = Math.sin(t * 2.3) * .03 * tv;
+      const open = tv * (.35 + .65 * Math.abs(Math.sin(t * 15.5 + Math.sin(t * 4.1) * 2)));
+      mouth.scale.set(1.35 - open * .3, .15 + open * 1.25, 1);
+      // hand gestures: target arm angles per gesture (r/l = out to the side, rx/lx = forward)
+      const sw = Math.sin(t * 5.5), tg = { r: 0, l: 0, rx: 0, lx: 0 };
+      if (IS.gest === 'wave') { tg.r = 2.5 + sw * .35; }
+      else if (IS.gest === 'open') { tg.r = .7 + sw * .12 * tv; tg.l = .7 - sw * .12 * tv; tg.rx = -.5; tg.lx = -.5; }
+      else if (IS.gest === 'point') { tg.rx = -1.45 + sw * .06 * tv; tg.r = .1; tg.lx = -.25; }
+      else { tg.rx = -.45 + sw * .3 * tv; tg.lx = -.45 - sw * .3 * tv; tg.r = .15; tg.l = .15; }
+      for (const key of ['r', 'l', 'rx', 'lx']) ga[key] += (tg[key] - ga[key]) * Math.min(1, dt * 8);
+      aR.rotation.z = ga.r; aL.rotation.z = -ga.l; aR.rotation.x = ga.rx; aL.rotation.x = ga.lx;
+      IS.r.render(sc, cam);
+    };
+    IS.raf = requestAnimationFrame(loop); return true;
+  } catch (e) { console.warn('[merayap] live intro failed, using the picture', e); cv.style.display = 'none'; img.style.display = ''; return false; }
+}
+function introStageStop() { if (IS.raf) cancelAnimationFrame(IS.raf); IS.raf = 0; if (IS.r) { IS.r.dispose(); IS.r.forceContextLoss(); IS.r = null; } const cv = $('introCv'); if (cv) cv.style.display = 'none'; const img = $('introImg'); if (img) img.style.display = ''; }
 let introImg = null;
 function runIntro(done, lines = INTRO, flag = 'introSeen') {
   $('intro').hidden = false; mode = 'ui'; joy.hidden = true; joyId = null; let i = 0, busy = false, ended = false;
   const img = $('introImg'); if (introImg) img.src = introImg; else snapLook(null, true, 560).then(u => { if (u) { introImg = u; img.src = u; } });
-  const finish = () => { if (ended) return; ended = true; $('intro').hidden = true; S.flags[flag] = true; save(); done(); };
+  introStageStart();
+  const finish = () => { if (ended) return; ended = true; introStageStop(); $('intro').hidden = true; S.flags[flag] = true; save(); done(); };
   const say = () => {
-    const t = $('introText'); busy = true; img.classList.add('talk');
-    typeInto(t, lines[i], 52, () => { busy = false; img.classList.remove('talk'); });
+    const t = $('introText'); busy = true; img.classList.add('talk'); IS.talk = true; IS.gest = i === 0 ? 'wave' : ['open', 'point', 'talk'][(i - 1) % 3];
+    typeInto(t, lines[i], 52, () => { busy = false; img.classList.remove('talk'); IS.talk = false; });
   };
   $('introBox').onclick = () => { sfx.unlock(); const t = $('introText'); if (busy) { t._fin && t._fin(); return; } i++; if (i >= lines.length) finish(); else say(); };
   $('introSkip').onclick = finish; say();
@@ -2696,4 +2736,4 @@ requestAnimationFrame(tick);
   pti.castShadow = pfi.castShadow = true; city.add(pti, pfi);
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { IS, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
