@@ -2622,10 +2622,29 @@ requestAnimationFrame(tick);
   const clash = ([x, z], m) => bigCols.some(c => x > c[0] - m && x < c[1] + m && z > c[2] - m && z < c[3] + m);
   for (let i = treePts.length - 1; i >= 0; i--) if (clash(treePts[i], 2.8)) { const [tx, tz] = treePts[i]; const ci = colliders.findIndex(c => Math.abs(c[0] - (tx - .7)) < .01 && Math.abs(c[2] - (tz - .7)) < .01); if (ci >= 0) colliders.splice(ci, 1); treePts.splice(i, 1); }
   for (let i = palmPts.length - 1; i >= 0; i--) if (clash(palmPts[i], 2.2)) palmPts.splice(i, 1);
-  const tg = new THREE.CylinderGeometry(.35, .5, 3, 6), cg = new THREE.IcosahedronGeometry(2.6, 0);
-  const ti = new THREE.InstancedMesh(tg, mat('#7A4A2E'), treePts.length), ci = new THREE.InstancedMesh(cg, mat('#5E9E3C'), treePts.length), o = new THREE.Object3D();
-  treePts.forEach(([x, z], i) => { o.position.set(x, 1.5, z); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix(); ti.setMatrixAt(i, o.matrix); o.position.y = 4.2; o.rotation.y = i; const s = .8 + (i % 4) * .15; o.scale.set(s, s * .85, s); o.updateMatrix(); ci.setMatrixAt(i, o.matrix); ci.setColorAt(i, C(['#5E9E3C', '#6FA33F', '#4E8B34'][i % 3])); });
-  ti.castShadow = ci.castShadow = true; city.add(ti, ci);
+  // three kinds of tree: big shade trees (thick trunk, 3-blob crown), normal trees, young trees (slim, light green)
+  const kindOf = i => (i % 10 < 3 ? 2 : i % 10 >= 7 ? 0 : 1), SC = [.62, 1, 1.5];
+  const bigIdx = treePts.map((_, i) => i).filter(i => kindOf(i) === 2);
+  const tg = new THREE.CylinderGeometry(.3, .5, 3, 6), cg = new THREE.IcosahedronGeometry(2.4, 1);
+  const ti = new THREE.InstancedMesh(tg, mat('#7A4A2E'), treePts.length), ci = new THREE.InstancedMesh(cg, mat('#5E9E3C'), treePts.length), bi = new THREE.InstancedMesh(cg, mat('#5E9E3C'), bigIdx.length * 2), o = new THREE.Object3D();
+  const GREENS = [['#7DB84A', '#8CC152', '#6FAE45'], ['#5E9E3C', '#6FA33F', '#4E8B34'], ['#3F7D35', '#4B8A38', '#356F31']];
+  treePts.forEach(([x, z], i) => {
+    const k = kindOf(i), sc = SC[k] * (.9 + (i * 37 % 10) / 50);
+    o.position.set(x, 1.5 * sc, z); o.rotation.set(0, 0, 0); o.scale.set(sc * (k === 2 ? 1.3 : k === 0 ? .7 : 1), sc, sc * (k === 2 ? 1.3 : k === 0 ? .7 : 1)); o.updateMatrix(); ti.setMatrixAt(i, o.matrix);
+    o.position.y = 3 * sc + 1.4 * sc; o.rotation.y = i; o.scale.set(sc, sc * .85, sc); o.updateMatrix(); ci.setMatrixAt(i, o.matrix); ci.setColorAt(i, C(GREENS[k][i % 3]));
+  });
+  bigIdx.forEach((i, n) => { const [x, z] = treePts[i], sc = SC[2] * .62; [[1.9, 3.6, .8], [-1.7, 3.2, -1.1]].forEach(([dx, dy, dz], j) => { o.position.set(x + dx, dy + 3, z + dz); o.rotation.set(0, i + j, 0); o.scale.set(sc, sc * .85, sc); o.updateMatrix(); bi.setMatrixAt(n * 2 + j, o.matrix); bi.setColorAt(n * 2 + j, C(GREENS[2][(i + j) % 3])); }); });
+  ti.castShadow = ci.castShadow = bi.castShadow = true; city.add(ti, ci, bi);
+  // grass tufts: small clumps of blades on open grass (no collider, nothing to bump into)
+  { let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, T = [];
+    for (let n = 0; n < 2400 && T.length < 320; n++) {
+      const x = -90 + rn() * 178, z = -68 + rn() * 160;
+      if (isEx(x, z) || blockedFootprint(x, z, 1.4, 1.4) || x > 84 || HZ.some(h => Math.abs(z - h) < 6) || VX.some(v => Math.abs(x - v) < 6) || Math.abs(x - riverX(z)) < 14) continue;
+      T.push([x, z]);
+    }
+    const bg = new THREE.ConeGeometry(.16, .8, 4), gi = new THREE.InstancedMesh(bg, mat('#6FB04A'), T.length * 5);
+    T.forEach(([x, z], t) => { for (let j = 0; j < 5; j++) { const a = j * 1.26 + t, r = .15 + (j % 3) * .12, h = .7 + ((t + j) % 4) * .22; o.position.set(x + Math.cos(a) * r, .3 * h, z + Math.sin(a) * r); o.rotation.set(Math.sin(a) * .35, 0, -Math.cos(a) * .35); o.scale.set(1, h, 1); o.updateMatrix(); gi.setMatrixAt(t * 5 + j, o.matrix); gi.setColorAt(t * 5 + j, C(['#79BB4F', '#62A444', '#8CC65A'][(t + j) % 3])); } });
+    gi.receiveShadow = true; city.add(gi); }
   const pt = new THREE.CylinderGeometry(.22, .32, 7, 5), pf = new THREE.ConeGeometry(2.8, 1.3, 6);
   const pti = new THREE.InstancedMesh(pt, mat('#8A6A4A'), palmPts.length), pfi = new THREE.InstancedMesh(pf, mat('#3E8A3A'), palmPts.length);
   palmPts.forEach(([x, z], i) => { o.position.set(x, 3.5, z); o.rotation.set(.12 * Math.sin(i), 0, .12 * Math.cos(i)); o.scale.set(1, 1, 1); o.updateMatrix(); pti.setMatrixAt(i, o.matrix); o.position.set(x + Math.cos(i) * .4, 7.1, z + Math.sin(i) * .4); o.rotation.set(0, i, 0); o.updateMatrix(); pfi.setMatrixAt(i, o.matrix); });
