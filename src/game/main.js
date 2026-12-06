@@ -1821,7 +1821,7 @@ function startKstFishing(free, preview = false) {
     storedCatch: free && !preview,
     onCatch: f => {
       if (preview) return;
-      S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; noteCatch(f);
+      S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; noteCatch(f); if (zone === 'Tali Air') { const tp = POIS.find(q => q.name === 'Tali Air Pasir Tumboh'); if (tp) giveStamp(tp, true); }
       if (quest) {
         S.flags.kstFish = (S.flags.kstFish || 0) + 1;
         S.kupang += f.value;
@@ -1836,7 +1836,7 @@ function startKstFishing(free, preview = false) {
       S.flags.kstDone = true; S.kupang += 100;
       if (S.mission === 0) S.mission = 1;
       const kst = POIS.find(q => q.name === 'Ikan Bakar Pok Su');
-      if (kst) giveStamp(kst);
+      if (kst) giveStamp(kst, true);
       save(); updateHUD(); mode = 'ui';
       const el = $('talk');
       el.hidden = false;
@@ -1885,7 +1885,7 @@ function runKart(net) {
     onFrame: me => { sun.position.set(me.x - 40, 80, me.z + 30); sun.target.position.set(me.x, 0, me.z); },
     onExit: res => {
       raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); player.position.set(72, 0, 58);
-      if (res && res.reward) { S.kupang += res.reward; const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
+      if (res && res.reward) { S.kupang += res.reward; const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp, true); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
       if (res && res.again && !net) { mode = 'city'; runKart(); return; }
       if (/[?&]lumba\b/.test(location.search)) { location.reload(); return; }
       goCity();
@@ -1915,7 +1915,7 @@ function openSheet(p) {
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
   if (p.name === 'KB Mall') showMall($('mallCatalog'));
-  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'kart') { closeSheet(); runKart(); } else if (p.game === 'fishspot') { closeSheet(); startKstFishing(true); } else toast(p.mg + ' akan dibuka dalam beta.'); };
+  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { giveStamp(p, true); openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'kart') { closeSheet(); runKart(); } else if (p.game === 'fishspot') { closeSheet(); startKstFishing(true); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
   if ($('kstTrade')) $('kstTrade').onclick = kstTrade;
@@ -1933,8 +1933,11 @@ function shopStatus(p) {
   if (t >= hr.from && t < hr.to) return { open: true, kind: 'on', msg: 'Buka sekarang · hingga ' + fmtMin(hr.to) };
   return { open: false, kind: 'off', msg: (t < hr.from ? 'Tutup · buka ' : 'Tutup · buka esok ') + fmtMin(hr.from) };
 }
-function giveStamp(p) {
+// Places in EARN need the activity done first (quest, mini game, test); other places stamp on arrival.
+const EARN = new Set(['Pasar Siti Khadijah', 'Masjid Muhammadi', 'Bazar Tok Guru', 'Wakaf Che Yeh', 'JPJ Kota Bharu', 'UMK Pengkalan Chepa', 'HRPZ', 'Stadium', 'Mos Kart', 'Tali Air Pasir Tumboh', 'Ikan Bakar Pok Su']);
+function giveStamp(p, earned) {
   if (S.stamps.includes(p.stamp)) return;
+  if (EARN.has(p.name) && !earned) return;
   if (p.gate) { const st = shopStatus(p); if (st && !st.open) { if (!p._w || time - p._w > 25) { p._w = time; toast(p.name + ' tutup sekarang. ' + st.msg + '. Datang masa buka untuk cop.', 4.5); } return; } }
   S.stamps.push(p.stamp); S.kupang += 20; save(); updateHUD(); sfx.coin(); stampPop(p.stamp); toast('Cop baru: ' + p.stamp + '  ·  +20 Pitis');
 }
@@ -2029,7 +2032,7 @@ function endGrill(quit) {
   const g = G; G = null; $('grill').hidden = true; if (!g) return;
   if (quit && g.served === 0) { mode = 'city'; return; }
   const stars = g.served >= 7 ? 3 : g.served >= 4 ? 2 : g.served >= 1 ? 1 : 0, reward = g.served * 15 + stars * 20;
-  S.kupang += reward; giveStamp(g.p); if (S.mission === 0) S.mission = 1; save(); updateHUD();
+  S.kupang += reward; giveStamp(g.p, true); if (S.mission === 0) S.mission = 1; save(); updateHUD();
   const star = on => `<svg width="${on ? 64 : 50}" height="${on ? 64 : 50}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" fill="${on ? '#FFC93C' : '#33356B'}" stroke="${on ? '#C8871B' : '#4A4C8A'}" stroke-width="1.2"/></svg>`;
   $('result').innerHTML = `<div class="stars">${star(stars >= 1)}${star(stars >= 2)}${star(stars >= 3)}</div>
     <div style="font:800 56px/1 var(--display);color:var(--gold);text-shadow:0 4px 0 var(--red-d)">${stars >= 2 ? 'Mantap!' : stars === 1 ? 'Boleh la!' : 'Cuba lagi!'}</div>
@@ -2104,6 +2107,7 @@ function completeMission(m) {
   if (r.kupang) S.kupang += r.kupang;
   if (r.bag && !S.bag) S.bag = true;
   if (r.item && !S.items.includes(r.item)) S.items.push(r.item);
+  const mp = POIS.find(q => q.name === m.target); if (mp) giveStamp(mp, true);
   S.mission++; save(); updateHUD(); sfx.draw();
   if (r.bag) { toast('Beg Merayap dibuka! Jumpa Pok Su Mat di kedai Pok Su untuk ambil joran.', 5); }
   else if (m.k === 'Main quest 7') { S.flags.ending = true; save(); toast('Kenduri Besar selesai!', 3); setTimeout(() => runIntro(() => { mode = 'city'; toast('Daerah seterusnya dibuka nanti. Merayap bebas dulu.', 5); }, ENDING, 'endingSeen'), 1800); }
@@ -2201,7 +2205,7 @@ function startLicence() {
   const close = () => { el.hidden = true; mode = 'city'; };
   const result = () => {
     const pass = ok >= 4, first = pass && !S.licence;
-    if (pass) { S.licence = true; if (first) { S.kupang += 100; if (!S.items.includes('Lencana Lesen')) S.items.push('Lencana Lesen'); } save(); updateHUD(); }
+    if (pass) { const jp = POIS.find(q => q.name === 'JPJ Kota Bharu'); if (jp) giveStamp(jp, true); S.licence = true; if (first) { S.kupang += 100; if (!S.items.includes('Lencana Lesen')) S.items.push('Lencana Lesen'); } save(); updateHUD(); }
     el.innerHTML = `<div class="eyebrow">Ujian lesen (permainan)</div><div class="tag" style="font-size:34px">${pass ? 'Tahniah, lulus!' : 'Belum lulus'}</div>
       <div class="small">Markah: <b>${ok} / ${qs.length}</b> · lulus bila 4 betul</div>
       ${pass ? `<div class="small">${first ? 'Lesen dalam game kau aktif · +100 Pitis · Lencana Lesen dibuka (Tukar rupa → Aksesori).' : 'Lesen kau memang dah aktif.'}</div>` : '<div class="small">Baca soalan elok-elok, cuba lagi.</div>'}
@@ -2227,7 +2231,7 @@ function startTalk(p) {
   mode = 'ui'; const T = p.talk, el = $('talk'); el.hidden = false; let i = 0, msg = '';
   const close = () => { el.hidden = true; mode = 'city'; };
   const done = () => {
-    const first = !S.flags[T.key]; S.flags[T.key] = true;
+    const first = !S.flags[T.key]; S.flags[T.key] = true; giveStamp(p, true);
     const mission = MISSIONS[S.mission];
     if (mission?.target === p.name && mission.done?.()) completeMission(mission);
     else { save(); updateHUD(); }
