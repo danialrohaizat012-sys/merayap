@@ -862,17 +862,30 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
   addCol(x, z, 24, 12);
   poi({ name: 'Muzium Negeri Kelantan', kind: 'l', pos: new THREE.Vector3(x, 14, z), r: 14, stamp: 'Muzium Negeri', sub: 'Muzium', game: 'soon', mg: 'Mini game', wall: true, desc: 'Muzium sejarah dan budaya Kelantan. Mini game akan dibuka tidak lama lagi. Di sini ada Dinding Perintis, nama beta tester yang pertama.', at: [x, z + 10.5] });
 })();
-// Pustaka Awam KB: public library, generic two-storey building with a Kelantan-style tiled roof. Not an exact copy of the real one.
+// Perpustakaan Awam Kelantan (Pustaka Awam KB), modelled on photos: glazed ground floor between green columns with a yellow band, a row of cantilevered
+// coloured boxes (pink, orange, red) with slit windows on the first floor, each topped by a green sawtooth gable with a dark recess. Front faces south (+z).
 (function () {
-  const x = -12, z = .6; ex(x - 12, x + 12, z - 6, z + 9); // z kept clear of the lane on the z=-8 road
-  box(21.4, .6, 9.8, '#BDB39C', x, .3, z); box(20, 6, 9, '#EFE9DA', x, 3.6, z); box(14, 3.4, 8, '#E6DFCB', x, 8.3, z);
-  box(20.4, .4, 9.4, '#8E7A5A', x, 6.8, z, { cast: false });
-  [-1, 1].forEach(sd => { const r = box(21.6, .5, 5.2, '#8E4B2F', x, 11.2, z + sd * 2.1); r.rotation.x = sd * -.5; box(21.8, .4, 10, '#6E3A24', x, 10.2, z, { cast: false }); });
-  for (let c = 0; c < 6; c++) { box(1.6, 1.8, .12, '#9FD3E0', x - 8 + c * 3.2, 4.6, z + 4.55, { cast: false }); if (c > 0 && c < 5) box(1.6, 1.6, .12, '#9FD3E0', x - 6.4 + (c - 1) * 3.2, 8.4, z + 4.05, { cast: false }); }
-  box(3.4, 3.2, .14, '#4A2E1A', x, 2.3, z + 4.56, { cast: false });
-  [-2.6, 2.6].forEach(dx => box(.6, 4.2, .6, '#FBF6E8', x + dx, 2.6, z + 5.9)); box(7, .5, 2.6, '#FBF6E8', x, 4.9, z + 5.5);
-  sign('PUSTAKA AWAM KB', '#2F6F8F', '#FFF7E6', x, 6.2, z + 4.7, 10);
-  addCol(x, z, 20, 9);
+  const x = -12, z = .6; ex(x - 12.5, x + 12.5, z - 6, z + 9); // z kept clear of the lane on the z=-8 road
+  const GREEN = '#86C23F', GABLE = '#8FCB6A', YEL = '#F2C23E', GLASSD = '#2E4B57', BAYS = 7, BW = 3.3, zb = z + .3;
+  const colors = ['#E8678A', '#F0983A', '#E5483A', '#F0983A', '#E5483A', '#F0983A', '#E8678A'];
+  const gable = (w, h, len, color, cx, cy, cz0) => { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(0, h); sh.lineTo(w / 2, 0); sh.closePath(); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: len, bevelEnabled: false }), mat(color)); m.position.set(cx, cy, cz0); m.castShadow = true; m.receiveShadow = true; city.add(m); return m; };
+  box(24, .4, 10, '#BDB39C', x, .2, zb); // plinth
+  box(22.6, 3.4, 8, GLASSD, x, 2.2, zb - .2); // glazed ground floor
+  for (let i = 0; i < 12; i++) box(.1, 3.2, .1, '#8FB6C4', x - 10.2 + i * 1.85, 2.2, zb + 3.82, { cast: false });
+  box(23.4, .7, 8.4, YEL, x, 3.3, zb - .1, { cast: false }); box(23.4, .5, .2, '#FFFFFF', x, 1.0, zb + 4.1, { cast: false });
+  for (let i = 0; i <= BAYS; i++) box(.55, 4.2, .55, GREEN, x + (i - BAYS / 2) * BW, 2.4, zb + 4.2); // pilotis
+  // first floor: cantilevered coloured boxes, slit windows, sawtooth gables
+  for (let i = 0; i < BAYS; i++) {
+    const cx = x + (i - (BAYS - 1) / 2) * BW, col = colors[i];
+    box(BW - .1, 3.2, 9.4, col, cx, 5.6, zb + .5); box(BW - .1, .25, 9.6, '#EDE7DA', cx, 3.95, zb + .5, { cast: false });
+    for (const o of [-.7, .7]) box(.22, 1.9, .1, '#1E2430', cx + o, 5.7, zb + 5.25, { cast: false });
+    box(BW, .35, 9.6, GREEN, cx, 7.3, zb + .5);
+    gable(BW + .2, 2.1, .6, GABLE, cx, 7.45, zb + 4.9); gable(BW - .8, 1.5, .62, '#2A2018', cx, 7.6, zb + 4.95);
+    gable(BW, 2.0, 8, GABLE, cx, 7.45, zb - 4.2);
+  }
+  sign('PERPUSTAKAAN AWAM KELANTAN', '#F7F5EE', '#2B3A4A', x, 8.4, zb + 5.4, 10);
+  box(2.4, 1.1, .1, '#2B5FA8', x - 9.6, .9, zb + 4.4, { cast: false }); // entrance sign
+  addCol(x, zb, 23.4, 9.8);
   poi({ name: 'Pustaka Awam KB', kind: 'l', pos: new THREE.Vector3(x, 12, z), r: 13, stamp: 'Pustaka Awam', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Mini game', shelf: true, desc: 'Perpustakaan awam Kota Bharu. Bangunan sementara dengan bentuk anggaran. Bahagian dalam dan mini game akan dibuka tidak lama lagi.', at: [x, z + 7.5] });
 })();
 // Gelanggang Seni (generic, opening soon) west of the stadium, and Tambatan Diraja (generic royal landing) on the river bank
