@@ -482,15 +482,34 @@ clockFace.update(myMinutes());
   asphalt.receiveShadow = true;
   city.add(asphalt);
   const isl = new THREE.Mesh(new THREE.CylinderGeometry(clockCircle.island, clockCircle.island, .4, 48), mat('#8FBF5A')); isl.position.set(10, .2, -48); isl.receiveShadow = true; city.add(isl);
-  box(2.6, 12, 2.6, '#FFF3DC', 10, 6.2, -48); box(3.2, 3, 3.2, '#E8B13A', 10, 11, -48);
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(2.4, 3, 4), mat('#E03E36')); cap.position.set(10, 14, -48); cap.rotation.y = Math.PI / 4; cap.castShadow = true; city.add(cap);
-  const dial = new THREE.CircleGeometry(.98, 32);
+  // Menara Jam (Jam Besar) as in the photos: gold shaft with white carved panels, four live clock faces, corner brackets, faceted gold spire,
+  // lotus-petal base and four silver arches leaning onto the shaft, with small Quran-stand monuments around the island.
+  { const cx = 10, cz = -48, GOLDW = '#D9B567', LIGHT = '#E6CB82', WHITEP = '#F1EBDD', SILV = '#C9CED6';
+    const ar = (w, h, sh) => { const s2 = new THREE.Shape(); s2.moveTo(-w / 2, 0); s2.lineTo(-w / 2, sh); s2.quadraticCurveTo(-w / 2, sh + (h - sh) * .6, 0, h); s2.quadraticCurveTo(w / 2, sh + (h - sh) * .6, w / 2, sh); s2.lineTo(w / 2, 0); s2.lineTo(-w / 2, 0); return s2; };
+    box(3, 3.6, 3, GOLDW, cx, 2, cz);
+    for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2; const pt = new THREE.Mesh(new THREE.ExtrudeGeometry(ar(2.2, 3.4, 1.4), { depth: .35, bevelEnabled: false }), mat('#E8CC85')); pt.rotation.y = ang; pt.position.set(cx + Math.sin(ang) * 1.5, .3, cz + Math.cos(ang) * 1.5); pt.translateZ(.0); pt.castShadow = true; city.add(pt);
+      const dk = new THREE.Mesh(new THREE.ShapeGeometry(ar(1.1, 2.2, .8)), new THREE.MeshBasicMaterial({ color: '#7A4F2A' })); dk.rotation.y = ang; dk.position.set(cx + Math.sin(ang) * 1.88, .32, cz + Math.cos(ang) * 1.88); city.add(dk); }
+    box(2.4, 9.4, 2.4, GOLDW, cx, 8.3, cz);
+    for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2, nx = Math.sin(ang), nz = Math.cos(ang); const pn = box(1.55, 6, .12, WHITEP, cx + nx * 1.22, 9.2, cz + nz * 1.22, { cast: false }); pn.rotation.y = ang; for (let r = 0; r < 6; r++) { const ln = box(1.3, .07, .14, '#C9B98F', cx + nx * 1.24, 6.7 + r * .95, cz + nz * 1.24, { cast: false }); ln.rotation.y = ang; } const em = box(.8, 1.1, .1, '#E3B52E', cx + nx * 1.24, 5.6, cz + nz * 1.24, { cast: false }); em.rotation.y = ang; }
+    box(2.9, .5, 2.9, WHITEP, cx, 12.9, cz); // corbel ring
+    for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 4 + Math.PI / 4 - Math.PI / 4; const br = box(1.2, .35, .35, '#E3B52E', cx + Math.cos(k * Math.PI / 2 + Math.PI / 4) * 1.7, 13.2, cz + Math.sin(k * Math.PI / 2 + Math.PI / 4) * 1.7); br.rotation.y = -(k * Math.PI / 2 + Math.PI / 4); br.rotation.z = .25; void ang; }
+    box(3.3, 3.3, 3.3, LIGHT, cx, 14.8, cz); box(3.5, .3, 3.5, WHITEP, cx, 16.55, cz, { cast: false }); box(3.5, .3, 3.5, WHITEP, cx, 13.2, cz, { cast: false });
+    for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2, nx = Math.sin(ang), nz = Math.cos(ang); const bg = box(2.7, 2.7, .1, WHITEP, cx + nx * 1.62, 14.8, cz + nz * 1.62, { cast: false }); bg.rotation.y = ang; }
+    // spire: faceted star-shaped bulb and a tall gold spike
+    { const gm = mat('#E2B32A', { metalness: .35 }); const bulb = new THREE.Mesh(new THREE.ConeGeometry(2.1, 1.2, 8), gm); bulb.position.set(cx, 17.4, cz); bulb.rotation.y = Math.PI / 8; bulb.castShadow = true; city.add(bulb); const up = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1.4, 8), gm); up.position.set(cx, 18.1, cz); city.add(up); const sp = new THREE.Mesh(new THREE.ConeGeometry(.85, 5.2, 4), gm); sp.position.set(cx, 21.3, cz); sp.rotation.y = Math.PI / 4; sp.castShadow = true; city.add(sp); }
+    // silver arches leaning onto the shaft
+    for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2, nx = Math.sin(ang), nz = Math.cos(ang); const pts = [[4.8, .2], [4.5, 3.2], [3.3, 6.2], [1.6, 8.6], [1.0, 9.4]].map(([o, y]) => new THREE.Vector3(cx + nx * o, y, cz + nz * o)); const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .16, 6), mat(SILV, { metalness: .5, roughness: .4 })); tube.castShadow = true; city.add(tube); const orn = new THREE.Mesh(new THREE.TorusGeometry(.28, .07, 6, 10), mat('#8C939B')); orn.position.set(cx + nx * 1.5 + Math.cos(ang) * .0, 10.2, cz + nz * 1.5); orn.rotation.y = ang; city.add(orn); }
+    box(2.7, .5, 2.7, SILV, cx, 9.6, cz, { cast: false });
+    // Quran-stand monuments on the diagonals
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz]) => { const px = cx + sx * 3.9, pz = cz + sz * 3.9; box(1.6, .5, 1.6, GOLDW, px, .6, pz); [-.45, .45].forEach(o => { const c = new THREE.Mesh(new THREE.CylinderGeometry(.18, .2, 1.4, 8), mat('#A87A32')); c.position.set(px + o, 1.5, pz); city.add(c); }); box(1.5, .3, 1.1, '#B88A3E', px, 2.35, pz); [-1, 1].forEach(sg => { const x2 = box(1.2, .12, .35, '#7A4F2A', px, 2.8, pz); x2.rotation.z = sg * .7; x2.rotation.y = .3; }); });
+  }
+  const dial = new THREE.CircleGeometry(1.0, 32);
   const face = new THREE.MeshBasicMaterial({ map: clockFace.texture });
   for (let i = 0; i < 4; i++) {
     const angle = i * Math.PI / 2;
     const mesh = new THREE.Mesh(dial, face);
     mesh.rotation.y = angle;
-    mesh.position.set(10 + 1.62 * Math.sin(angle), 11, -48 + 1.62 * Math.cos(angle));
+    mesh.position.set(10 + 1.7 * Math.sin(angle), 14.8, -48 + 1.7 * Math.cos(angle));
     city.add(mesh);
   }
   addCol(10, -48, 4, 4);
