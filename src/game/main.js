@@ -390,7 +390,7 @@ const citySea = new THREE.Mesh(cSeaGeo, seaWater.material); citySea.position.set
 const riverX = z => -58 + 4 * Math.sin(z * .045);
 // Sunken water: the ground has holes cut for the river and the Pasir Tumboh tali air, with sloped banks (tebing) down to the water.
 const canalWater = flowingWater('#4FA79A', .3);
-const CANAL = { pts: [[190, 98.5], [160, 98.5], [130, 98.5], [118, 98.8], [106, 100], [96, 104], [88, 112], [82, 122], [80, 134]].map(([x, z]) => [x + 15, z + 24]), half: 3.4, depth: 1.5, slope: 1.1, waterY: -.95 }; // traced from the Jalan Binjai / Jln Belukar Machang tali air beside AH18
+const CANAL = { pts: [[190, 98.5], [160, 98.5], [130, 98.5], [118, 98.8], [106, 100], [96, 104], [88, 112], [82, 122], [80, 134]].map(([x, z]) => [x + 15, z + 24]).concat([[95, 176], [95, 200], [95, 230], [95, 262], [95, 300], [95, 345]]), half: 3.4, depth: 1.5, slope: 1.1, waterY: -.95 }; // traced from the Jalan Binjai / Jln Belukar Machang tali air beside AH18
 const CH_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 let PREMAPPED = false; // true while building geometry that is already in its map-v2 position
 function ribbon(P, Q, c0, c1, material, up = false) {
@@ -411,14 +411,14 @@ function channel(o) { // o: pts [[x,z]], half, depth, slope, waterY, wall:[top,b
   ribbon(Lb, Rb, o.bed, o.bed, CH_MAT); ribbon(Lw, Rw, '#ffffff', '#ffffff', o.waterMat, true);
   return { hole: [...Lt.map(p => [p[0], -p[2]]), ...Rt.slice().reverse().map(p => [p[0], -p[2]])] };
 }
-const riverPts = []; for (let z = -74; z <= 251; z += 5) riverPts.push([riverX(z), z]);
+const riverPts = []; for (let z = -74; z <= 346; z += 5) riverPts.push([riverX(z), z]);
 const riverCh = channel({ pts: riverPts, half: 10.5, depth: 2.4, slope: 2.2, waterY: -1.35, wall: ['#8E7A58', '#4F4A3A'], lip: '#9BBE63', bed: '#4B4636', waterMat: riverWater.material });
 PREMAPPED = true;
 const canalCh = channel({ pts: CANAL.pts, half: CANAL.half, depth: CANAL.depth, slope: CANAL.slope, waterY: CANAL.waterY, wall: ['#BDB7A8', '#6F6A5E'], lip: '#D9D2BE', bed: '#5A5446', waterMat: canalWater.material });
 PREMAPPED = false;
 box(24, 2.8, 1, '#8F8B82', riverX(-74), -1.3, -74.4); box(25, .5, 1.6, '#B9B4A8', riverX(-74), .1, -74.4); // river barrage at the north end
 (function () {
-  const sh = new THREE.Shape(); sh.moveTo(-130, -275); sh.lineTo(250, -275); sh.lineTo(250, 110); sh.lineTo(-130, 110); sh.lineTo(-130, -275);
+  const sh = new THREE.Shape(); sh.moveTo(-130, -350); sh.lineTo(350, -350); sh.lineTo(350, 110); sh.lineTo(-130, 110); sh.lineTo(-130, -350);
   const seaHole = [[-125, 76], [245, 76], [245, 108], [-125, 108]]; // shape y = -z, so z from -76 down to -108
   [riverCh.hole, canalCh.hole, seaHole].forEach(h => { const pa = new THREE.Path(); h.forEach((q, i) => i ? pa.lineTo(q[0], q[1]) : pa.moveTo(q[0], q[1])); sh.holes.push(pa); });
   const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
@@ -3906,23 +3906,28 @@ const WORLD2 = (function () {
   return { map, fx, fz, log };
 })();
 // ---- south district: the town continues south of the old edge (z 120 to 245) with the same streets, shophouse rows and kampung greenery ----
-const SOUTH_ST = [150, 190, 230];
+const SOUTH_ST = [150, 195, 245]; // 245 is the closing ring road
+const CONN_X = 82; // east connector that joins the cross streets
 (function () {
   const ZS = 245;
   VX.forEach(x => road(x, 118, x, ZS));
-  SOUTH_ST.forEach(z => road(-48, z, 80, z));
+  box(1.4, 1.8, 9, '#BDB7A8', 206, .9, 122.5); box(.5, 2.1, 9.6, '#8F8B82', 206.9, 1.05, 122.5); // headwall where the tali air starts, so it does not just stop in the grass
+  road(145, 158, 145, 345, 11); road(205, 116.6, 345, 116.6, 5); // AH18 and Jln Belukar Machang run on to the edge of the world instead of stopping in the grass
+  SOUTH_ST.forEach(z => road(-48, z, CONN_X + 7, z)); road(CONN_X, 150, CONN_X, ZS);
+  // dead ends at the east edge of the old town: a turnaround circle with a small green island instead of a cut-off road
+  HZ.forEach((z, hi) => { if (hi === 3) return; const t = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, .12, 28), mat('#4F4F58')); t.position.set(105, .05, z); t.receiveShadow = true; city.add(t); const g = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, .3, 16), mat('#7FBF5A')); g.position.set(105, .15, z); city.add(g); addCol(105, z, 5, 5); });
   Object.assign(LANES, { zMax: ZS - 4 });
   const nearVX = x => VX.some(v => Math.abs(x - v) < 10), nearST = z => SOUTH_ST.some(v => Math.abs(z - v) < 10);
   const put = (x, z, face, w) => { if (blockedFootprint(x, z, w / 2 + .6, 5.4)) return; shophouse(x, z, face, w); };
   // shophouse rows facing each cross street, then along the north-south streets
-  SOUTH_ST.forEach((zc, k) => { for (let x = -40; x <= 76; x += 6.4) { if (nearVX(x)) continue; if ((x * 7 + k * 3) % 11 < 9) put(x, zc - 11.5, 1, 6); if ((x * 5 + k) % 13 < 9) put(x, zc + 11.5, -1, 6); } });
+  SOUTH_ST.forEach((zc, k) => { for (let x = -40; x <= 64; x += 6.4) { if (nearVX(x)) continue; if ((x * 7 + k * 3) % 11 < 9) put(x, zc - 11.5, 1, 6); if ((x * 5 + k) % 13 < 9) put(x, zc + 11.5, -1, 6); } });
   VX.forEach((vx, k) => { for (let z = 128; z <= 238; z += 6.4) { if (nearST(z)) continue; if (k !== 1 && (z * 3 + k) % 7 < 5) { shophouseSide(vx - 11.5, z, 1); shophouseSide(vx + 11.5, z, -1); } } });
   function shophouseSide(x, z, face) { if (blockedFootprint(x, z, 5.4, 3.6)) return; const m = new THREE.Mesh(shophouseGeo(6, 9, Math.random), propMat); m.position.set(x, 0, z); m.rotation.y = face > 0 ? -Math.PI / 2 : Math.PI / 2; m.castShadow = m.receiveShadow = true; city.add(m); addCol(x, z, 9, 6); }
   // kampung greenery between the streets
   let sd = 77; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  for (let n = 0, k = 0; n < 900 && k < 70; n++) { const x = -44 + rn() * 120, z = 130 + rn() * 112; if (nearVX(x) || nearST(z) || blockedFootprint(x, z, 3, 3) || Math.abs(x - riverX(z)) < 16) continue; if (rn() < .35) palm(x, z); else tree(x, z); k++; }
+  for (let n = 0, k = 0; n < 900 && k < 70; n++) { const x = -44 + rn() * 106, z = 130 + rn() * 104; if (nearVX(x) || nearST(z) || blockedFootprint(x, z, 3, 3) || palmPts.some(q => Math.hypot(q[0] - x, q[1] - z) < 4) || Math.abs(x - riverX(z)) < 16) continue; if (rn() < .35) palm(x, z); else tree(x, z); k++; }
   // a few Rumah Kelantan in the middle of each block
-  for (let n = 0, k = 0; n < 400 && k < 9; n++) { const x = -40 + rn() * 110, z = 130 + rn() * 108; if (nearVX(x + 4) || nearVX(x - 4) || nearST(z) || blockedFootprint(x, z, 5, 5) || Math.abs(x - riverX(z)) < 20) continue; house(x, z); k++; }
+  for (let n = 0, k = 0; n < 400 && k < 9; n++) { const x = -40 + rn() * 100, z = 130 + rn() * 104; if (nearVX(x + 4) || nearVX(x - 4) || nearST(z) || blockedFootprint(x, z, 5, 5) || palmPts.some(q => Math.hypot(q[0] - x, q[1] - z) < 7) || Math.abs(x - riverX(z)) < 20) continue; house(x, z); k++; }
 })();
 // ---- anglers: villagers fishing off the beach and the river bank ----
 const ANGLERS = [];
@@ -3990,4 +3995,4 @@ function anglersTick(t) { ANGLERS.forEach(a => { const d = Math.sin(t * 1.7 + a.
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
