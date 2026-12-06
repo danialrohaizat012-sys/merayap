@@ -11,7 +11,7 @@ import { CLOTH, TUNICS, KAIN, SKINS, HAIRC } from './chars.js';
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
 const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
-const load = f => { if (!cache.has(f)) cache.set(f, loader.loadAsync(`${base}models/chibi/${f}.glb${f === 'danial' ? '?v=15' : ''}`)); return cache.get(f); };
+const load = f => { if (!cache.has(f)) cache.set(f, loader.loadAsync(`${base}models/chibi/${f}.glb${f === 'danial' ? '?v=16' : ''}`)); return cache.get(f); };
 
 export const STYLES = { kn: 'Gaya petak', kk: 'Gaya bulat' }; // two art styles; the player's own look comes from the colour choices below
 export const VARIANTS = { // [id, label, sex]: numbered looks, not named people
