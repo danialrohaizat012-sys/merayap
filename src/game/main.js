@@ -374,6 +374,7 @@ sun.castShadow = QUAL !== 'rendah'; sun.shadow.mapSize.set(1024, 1024); $('qLine
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 200 }); sun.shadow.bias = -0.0008;
 city.add(sun); city.add(sun.target);
 
+const EXT_Z = 258; // southern edge of the walkable map (the old town ended at z 160; the south district runs to ~245)
 const colliders = []; // [x0,x1,z0,z1]
 const addCol = (x, z, w, d) => colliders.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]);
 function box(w, h, d, color, x, y, z, opt = {}) {
@@ -410,14 +411,14 @@ function channel(o) { // o: pts [[x,z]], half, depth, slope, waterY, wall:[top,b
   ribbon(Lb, Rb, o.bed, o.bed, CH_MAT); ribbon(Lw, Rw, '#ffffff', '#ffffff', o.waterMat, true);
   return { hole: [...Lt.map(p => [p[0], -p[2]]), ...Rt.slice().reverse().map(p => [p[0], -p[2]])] };
 }
-const riverPts = []; for (let z = -74; z <= 131; z += 5) riverPts.push([riverX(z), z]);
+const riverPts = []; for (let z = -74; z <= 251; z += 5) riverPts.push([riverX(z), z]);
 const riverCh = channel({ pts: riverPts, half: 10.5, depth: 2.4, slope: 2.2, waterY: -1.35, wall: ['#8E7A58', '#4F4A3A'], lip: '#9BBE63', bed: '#4B4636', waterMat: riverWater.material });
 PREMAPPED = true;
 const canalCh = channel({ pts: CANAL.pts, half: CANAL.half, depth: CANAL.depth, slope: CANAL.slope, waterY: CANAL.waterY, wall: ['#BDB7A8', '#6F6A5E'], lip: '#D9D2BE', bed: '#5A5446', waterMat: canalWater.material });
 PREMAPPED = false;
 box(24, 2.8, 1, '#8F8B82', riverX(-74), -1.3, -74.4); box(25, .5, 1.6, '#B9B4A8', riverX(-74), .1, -74.4); // river barrage at the north end
 (function () {
-  const sh = new THREE.Shape(); sh.moveTo(-130, -175); sh.lineTo(250, -175); sh.lineTo(250, 110); sh.lineTo(-130, 110); sh.lineTo(-130, -175);
+  const sh = new THREE.Shape(); sh.moveTo(-130, -275); sh.lineTo(250, -275); sh.lineTo(250, 110); sh.lineTo(-130, 110); sh.lineTo(-130, -275);
   const seaHole = [[-125, 76], [245, 76], [245, 108], [-125, 108]]; // shape y = -z, so z from -76 down to -108
   [riverCh.hole, canalCh.hole, seaHole].forEach(h => { const pa = new THREE.Path(); h.forEach((q, i) => i ? pa.lineTo(q[0], q[1]) : pa.moveTo(q[0], q[1])); sh.holes.push(pa); });
   const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
@@ -3119,8 +3120,8 @@ function endGrill(quit) {
 const clock = new THREE.Clock(); let time = 0;
 const tmpV = new THREE.Vector3();
 function blockedFootprint(x, z, rx, rz) {
-  if (x - rx < -96.1 || z - rz < -83.5 || x + rx > 203 || z + rz > 160) return true;
-  if ((x + rx > 111.1 || z + rz > 121.1) && !(x - rx > 95 && z - rz > 90)) return true; // outside the city only the Pasir Tumboh spur is open
+  if (x - rx < -96.1 || z - rz < -83.5 || x + rx > 203 || z + rz > EXT_Z) return true;
+  if (x + rx > 111.1 && !(x - rx > 95 && z - rz > 90)) return true; // east of the city only the Pasir Tumboh spur is open
   if (canalDist(x, z) < CANAL.half + .5 + rx * .5 && !(Math.abs(x - 145) + rx < 5.5)) return true; // tali air (AH18 culvert is walkable)
   const islandX = Math.max(0, Math.abs(x - clockCircle.x) - rx);
   const islandZ = Math.max(0, Math.abs(z - clockCircle.z) - rz);
@@ -3680,7 +3681,7 @@ function ambTick(dt) {
 }
 /* ---------------- minimap ---------------- */
 const mini = $('miniC'), mctx = mini.getContext('2d');
-const MB = { x0: -96, x1: 205, z0: -90, z1: 162 };
+const MB = { x0: -96, x1: 205, z0: -90, z1: 258 };
 let miniOpen = false, frameN = 0;
 try { miniOpen = localStorage.getItem('merayap_mini') === '1'; } catch (e) {}
 function setMini(open) {
@@ -3700,7 +3701,8 @@ function drawMini() {
   for (let z = MB.z0; z <= MB.z1; z += 6) { const px = mx2(riverX(z)), pz = mz2(z); z === MB.z0 ? c.moveTo(px, pz) : c.lineTo(px, pz); } c.stroke();
   c.strokeStyle = '#E9E4F2'; c.lineWidth = w * .022;
   HZ.forEach(z => { c.beginPath(); c.moveTo(mx2(-48), mz2(z)); c.lineTo(mx2(107), mz2(z)); c.stroke(); });
-  VX.forEach(x => { c.beginPath(); c.moveTo(mx2(x), mz2(-76)); c.lineTo(mx2(x), mz2(120)); c.stroke(); });
+  VX.forEach(x => { c.beginPath(); c.moveTo(mx2(x), mz2(-76)); c.lineTo(mx2(x), mz2(245)); c.stroke(); });
+  SOUTH_ST.forEach(z => { c.beginPath(); c.moveTo(mx2(-48), mz2(z)); c.lineTo(mx2(80), mz2(z)); c.stroke(); });
   const m = curMission(), tgtName = S.wp || m.target;
   POIS.forEach(p => {
     const px = mx2(p.at[0]), pz = mz2(p.at[1]), got = S.stamps.includes(p.stamp);
@@ -3902,6 +3904,25 @@ const WORLD2 = (function () {
   cars.concat(npcs).forEach(a => { const u = a.userData; if (u.line === undefined) return; if (u.horiz) { a.position.x = fx(a.position.x); a.position.z = u.line; } else { a.position.z = fz(a.position.z); a.position.x = u.line; } });
   Object.assign(LANES, { xMin: -48, xMinBridge: -34, xMax: 107, zMin: -75, zMax: 119, bridgeLine: BZ });
   return { map, fx, fz, log };
+})();
+// ---- south district: the town continues south of the old edge (z 120 to 245) with the same streets, shophouse rows and kampung greenery ----
+const SOUTH_ST = [150, 190, 230];
+(function () {
+  const ZS = 245;
+  VX.forEach(x => road(x, 118, x, ZS));
+  SOUTH_ST.forEach(z => road(-48, z, 80, z));
+  Object.assign(LANES, { zMax: ZS - 4 });
+  const nearVX = x => VX.some(v => Math.abs(x - v) < 10), nearST = z => SOUTH_ST.some(v => Math.abs(z - v) < 10);
+  const put = (x, z, face, w) => { if (blockedFootprint(x, z, w / 2 + .6, 5.4)) return; shophouse(x, z, face, w); };
+  // shophouse rows facing each cross street, then along the north-south streets
+  SOUTH_ST.forEach((zc, k) => { for (let x = -40; x <= 76; x += 6.4) { if (nearVX(x)) continue; if ((x * 7 + k * 3) % 11 < 9) put(x, zc - 11.5, 1, 6); if ((x * 5 + k) % 13 < 9) put(x, zc + 11.5, -1, 6); } });
+  VX.forEach((vx, k) => { for (let z = 128; z <= 238; z += 6.4) { if (nearST(z)) continue; if (k !== 1 && (z * 3 + k) % 7 < 5) { shophouseSide(vx - 11.5, z, 1); shophouseSide(vx + 11.5, z, -1); } } });
+  function shophouseSide(x, z, face) { if (blockedFootprint(x, z, 5.4, 3.6)) return; const m = new THREE.Mesh(shophouseGeo(6, 9, Math.random), propMat); m.position.set(x, 0, z); m.rotation.y = face > 0 ? -Math.PI / 2 : Math.PI / 2; m.castShadow = m.receiveShadow = true; city.add(m); addCol(x, z, 9, 6); }
+  // kampung greenery between the streets
+  let sd = 77; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let n = 0, k = 0; n < 900 && k < 70; n++) { const x = -44 + rn() * 120, z = 130 + rn() * 112; if (nearVX(x) || nearST(z) || blockedFootprint(x, z, 3, 3) || Math.abs(x - riverX(z)) < 16) continue; if (rn() < .35) palm(x, z); else tree(x, z); k++; }
+  // a few Rumah Kelantan in the middle of each block
+  for (let n = 0, k = 0; n < 400 && k < 9; n++) { const x = -40 + rn() * 110, z = 130 + rn() * 108; if (nearVX(x + 4) || nearVX(x - 4) || nearST(z) || blockedFootprint(x, z, 5, 5) || Math.abs(x - riverX(z)) < 20) continue; house(x, z); k++; }
 })();
 // ---- anglers: villagers fishing off the beach and the river bank ----
 const ANGLERS = [];
