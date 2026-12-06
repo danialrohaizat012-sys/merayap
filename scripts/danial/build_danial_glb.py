@@ -28,7 +28,7 @@ W=np.zeros((len(P),J),np.float32)
 head=sm(.56,.62,y)                      # 0 body ->1 head
 legs=1-sm(.25,.31,y)                     # 1 leg zone
 bx=.168+np.clip(y-.45,0,.12)*.4
-armx=sm(bx-.008,bx+.008,np.abs(x))*(y>.2)*(1-sm(.545,.575,y))
+armx=sm(bx-.008,bx+.008,np.abs(x))*(y>.262)*(1-sm(.545,.575,y))
 armx=np.clip(armx,0,1)
 leg=legs*(1-armx)
 arm=armx
@@ -42,6 +42,9 @@ ji=np.argsort(-W,1)[:,:4].astype(np.uint16); jw=np.take_along_axis(W,ji.astype(n
 # drop triangles that bridge a hand to the hip, they stretch into spikes when the arm moves
 ar=(W[:,2]+W[:,4]); T=I.reshape(-1,3); a=ar[T]; mixed=((a.max(1)>.02)&(a.min(1)<.98))&(P[T,1].min(1)/H<.37)
 print('dropped',int(mixed.sum())); I=T[~mixed].reshape(-1).astype(np.uint32)
+# split the crotch so the legs can swing without tearing the pants
+T=I.reshape(-1,3); tx=P[T,0]/H; ty=P[T,1]/H
+cro=(tx.min(1)<-.004)&(tx.max(1)>.004)&(ty.max(1)<.255); print('crotch dropped',int(cro.sum())); I=T[~cro].reshape(-1).astype(np.uint32)
 # remove tiny floating fragments left by the cut
 T=I.reshape(-1,3); _,pid=np.unique(np.round(P,4),axis=0,return_inverse=True); pid=pid.reshape(-1); par=list(range(pid.max()+1)); T=T
 def f(a):

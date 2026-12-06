@@ -1673,7 +1673,7 @@ async function introStageStart() {
     const cam = new THREE.PerspectiveCamera(24, 1, .1, 100); cam.position.set(0, 3.5, 12.5); cam.lookAt(0, 2.5, 0);
     const P = n => c.root.getObjectByName(n), head = P('Head'), body = P('Body'), aR = P('ArmRight'), aL = P('ArmLeft');
     // a small dark mouth that opens and closes in front of the face
-    const mouth = new THREE.Mesh(new THREE.CircleGeometry(.026, 16), new THREE.MeshBasicMaterial({ color: '#3A1218' })); mouth.position.set(0, .141, .228); head.add(mouth);
+    const mouth = new THREE.Mesh(new THREE.CircleGeometry(.017, 16), new THREE.MeshBasicMaterial({ color: '#3A1218' })); mouth.position.set(0, .141, .228); head.add(mouth);
     IS.parts = { head, body, aR, aL, mouth, root: c.root, sc, cam }; const bodyY = body.position.y; let t = 0, last = performance.now(), ga = { r: 0, l: 0, rx: 0, lx: 0 };
     const loop = now => {
       IS.raf = requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
