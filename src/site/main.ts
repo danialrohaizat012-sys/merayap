@@ -1,5 +1,9 @@
 import { supabase } from '../lib/supabase';
 import changelog from '../data/changelog.json';
+import { initI18n, mountLangSwitch } from '../lib/i18n';
+import { EN_SITE, PAT_SITE } from '../lib/i18n-en-site';
+
+initI18n(EN_SITE, PAT_SITE); mountLangSwitch();
 
 const form = document.getElementById('betaForm') as HTMLFormElement | null;
 const msg = document.getElementById('bMsg') as HTMLElement | null;
