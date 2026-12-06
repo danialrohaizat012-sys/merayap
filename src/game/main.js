@@ -622,7 +622,7 @@ function poi(o) { POIS.push(o); return o; }
     [-1, 1].forEach(sd => { box(1.5, 6, 1.5, YEL, x + sd * 4.6, 3.5, gz + .6); box(1.9, .5, 1.9, WHITE, x + sd * 4.6, 6.7, gz + .6); box(4, 5, .3, '#B8302A', x + sd * 7.4, 3, gz + .5); }); }
   sign('PASAR BESAR SITI KHADIJAH', '#FFF7E6', '#D9531E', x, WALLH + 3.4, z + AP + 1.5, 8.6);
   // gold-domed annex (orange and grey) on the east side
-  { const [ax, az] = at(Math.PI / 2, R + 3.6); box(6, 5.4, 6.4, '#E58A3A', ax, 3.2, az); box(6.4, .5, 6.8, '#CFC8B8', ax, 6.1, az, { cast: false }); box(1.8, 4, .3, '#4A2E1A', ax + 3.05, 2.5, az, { cast: false }); const dm = new THREE.Mesh(new THREE.SphereGeometry(2.3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#D8C230')); dm.position.set(ax, 6.3, az); dm.castShadow = true; city.add(dm); }
+  { const [ax, az] = at(Math.PI / 2, R + 2.2); box(6, 5.4, 6.4, '#E58A3A', ax, 3.2, az); box(6.4, .5, 6.8, '#CFC8B8', ax, 6.1, az, { cast: false }); box(1.8, 4, .3, '#4A2E1A', ax + 3.05, 2.5, az, { cast: false }); const dm = new THREE.Mesh(new THREE.SphereGeometry(2.3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#D8C230')); dm.position.set(ax, 6.3, az); dm.castShadow = true; city.add(dm); }
   addCol(x, z, 24, 24);
   poi({ name: 'Pasar Siti Khadijah', kind: 'l', pos: new THREE.Vector3(x, 19, z), r: 16, stamp: 'Pasar', sub: 'Main quest', at: [x, z + 15] });
 })();
@@ -638,7 +638,7 @@ function poi(o) { POIS.push(o); return o; }
   const dome = (r, color, px, py, pz, sy = .9) => { const d = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 9, 0, Math.PI * 2, 0, Math.PI / 2), mat(color, { metalness: color === GOLD ? .35 : 0 })); d.scale.y = sy; d.position.set(px, py, pz); d.castShadow = true; city.add(d); return d; };
   const hip = (w, d, h, color, px, py, pz) => { const g = new THREE.ConeGeometry(1, 1, 4, 1); g.rotateY(Math.PI / 4); g.scale(w / 1.4142, h, d / 1.4142); const m = new THREE.Mesh(g, mat(color)); m.position.set(px, py + h / 2, pz); m.castShadow = true; city.add(m); return m; };
   // forecourt, plinth, main hall
-  box(31, .15, 9, '#E6D9BF', x, .08, z + 12, { cast: false }); box(27, 1.1, 16.4, BROWN, x, .65, z); box(26, 5.6, 16, CREAM, x, 3.9, z); box(26.6, .5, 16.6, BROWN, x, 6.9, z, { cast: false }); box(26.8, .35, 16.8, '#E8DCC0', x, 7.3, z, { cast: false });
+  box(29, .15, 6.5, '#E6D9BF', x, .08, z + 11.25, { cast: false }); box(27, 1.1, 16.4, BROWN, x, .65, z); box(26, 5.6, 16, CREAM, x, 3.9, z); box(26.6, .5, 16.6, BROWN, x, 6.9, z, { cast: false }); box(26.8, .35, 16.8, '#E8DCC0', x, 7.3, z, { cast: false });
   for (let i = -12; i <= 12; i++) box(.22, .5, .22, WHITEH, x + i * 1.04, 7.75, zf + .3, { cast: false }); box(26.2, .12, .3, WHITEH, x, 8.05, zf + .3, { cast: false }); // balustrade
   hip(21, 12, 3.4, TERRA, x, 7.5, z - 1.5); box(14, 1.1, 8, '#EADFC8', x, 8.1, z - 1.5, { cast: false });
   // front openings: porch arch (left), stained-glass arch, tall windows with brown frames
@@ -696,7 +696,7 @@ function saniBus(px, pz, dir) {
   box(3.4, 2.7, 2.6, '#1E3F8F', x + 2.3, 1.75, z - 2.5); box(2.6, 1.2, 1.2, '#F4EFE6', x + 2.3, 1.0, z - .6);
   box(1.4, 2.6, 1, '#EDEDED', x - 6.2, 1.7, z - 1); box(5, .7, 1.3, '#8A5A3A', x + 8, .8, z - 3); box(5, .7, 1.3, '#8A5A3A', x - 9, .8, z - 3);
   addCol(x, z - 1.5, 29, 11);
-  const b1 = saniBus(x - 9.5, z + 6.3, 1), b2 = saniBus(x + 9, z + 6.3, -1); addCol(x - 9.5, z + 6.3, 12.4, 2.8); addCol(x + 9, z + 6.3, 12.4, 2.8); void b1; void b2;
+  const b1 = saniBus(x - 18.6, z + 5.6, 1), b2 = saniBus(x - 5.9, z + 5.6, -1); addCol(x - 18.6, z + 5.6, 12.4, 2.8); addCol(x - 5.9, z + 5.6, 12.4, 2.8); // parked clear of the roundabout and the lane on z=-48 void b1; void b2;
   poi({ name: 'Terminal Bas', kind: 'a', pos: new THREE.Vector3(x, 10, z), r: 13, stamp: 'Terminal Bas', sub: 'Lembah Sireh', at: [x, z + 7], spawn: 'bas' });
 })();
 // Stesen ECRL Tunjong (south), modelled on the real station: long white tiled facade with gold vertical bars, three pointed glass arches, a wavy bronze roof edge,
