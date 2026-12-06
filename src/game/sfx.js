@@ -30,7 +30,8 @@ function noise(t, dur, peak, { type = 'lowpass', f0 = 800, f1 = f0, q = .7, a = 
 const N = m => 440 * Math.pow(2, (m - 69) / 12);
 
 export const sfx = {
-  unlock() { ac(); },
+  unlock() { const c = ac(); if (c) { try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (e) {} } },
+  state() { return ctx ? ctx.state : 'belum'; },
   // Animal Crossing style "gibberish" speech: a short bleep per letter. base = the speaker's voice pitch (midi), ch = the letter.
   blip(base = 64, ch = 'a') { if (!ac()) return; const t = now(), k = ch.toLowerCase().charCodeAt(0) || 97, step = [0, 2, 4, 7, 9, 12, 5, 11][k % 8] + (k % 3 === 0 ? 1 : 0), f = N(base + step), v = 'aeiou'.includes(ch.toLowerCase()) ? .09 : .06;
     osc('square', f, t, .075, v * .5, { f1: f * (1 + ((k % 5) - 2) * .03), rel: .05, cutoff: 2600 }); osc('triangle', f * 2, t, .06, v * .4, { rel: .04 }); },
