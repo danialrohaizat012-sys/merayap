@@ -178,7 +178,7 @@ Ini calon vendor sahaja. Kerjasama belum disahkan, kecuali Meney Gaming.
 | Nasken Coffee | Kafe | Barista sibuk: ambil pesanan, bancuh, hidang | Baucar di kaunter |
 | KST Ikan Bakar | Kedai makan | Panggang Kilat: terbalikkan ikan tepat pada masa, hidang sebelum hangus | Baucar di kaunter |
 | Fix Mobile | Repair telefon | Puzzle repair: skru, skrin, bateri | Tempahan / kod |
-| Meney Gaming | Kedai game | Repair konsol atau teka game | Kod promo |
+| Meney Gaming | Kedai game | Arena Meney FPS (minigame tembak-menembak) | Kod promo |
 | Nasrom | Dealer kereta | Pandu Uji KB, dan bilik pameran tempat beli kereta dengan Pitis (Fasa 2) | Pandu uji hadir |
 | Min House Camp | Kem / rekreasi | Paintball sasaran (pandangan atas, mesra keluarga) | Tempahan |
 | Hana Is Cleaning | Servis cucian | Cuci Karpet Kilat: pergi ke rumah pelanggan, vakum, buang kotoran, sental, bilas. Acara "Kalut Raya" sebelum Hari Raya. | Tempahan servis |
@@ -208,7 +208,7 @@ Vendor baru masuk dengan reskin, bukan game baru.
 | Kedai kereta | Nasrom | Pandu uji atau cabaran parkir di jalan KB | Pandu uji hadir |
 | Kedai makan | Nasken | Siapkan pesanan waktu sibuk | Baucar di kaunter |
 | Litar go-kart | Mos Kart | Lumba kart, ranking mingguan | Tempahan sesi |
-| Kedai game | Meney Gaming | Repair konsol atau teka game | Kod promo |
+| Kedai game | Meney Gaming | Arena Meney FPS (minigame tembak-menembak) | Kod promo |
 
 💡 **Templat minigame.** Bina 4 – 5 templat (masak, lumba, pandu, kuiz, repair) dan reskin ikut vendor. Jangan bina game baru untuk setiap vendor.
 

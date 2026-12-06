@@ -214,7 +214,6 @@ export const EN_GAME: Record<string, string> = {
  "Barista Sibuk": "Busy Barista",
  "Ambil pesanan, bancuh, hidang sebelum pelanggan merajuk.": "Take the order, brew, and serve before the customer loses patience.",
  "Rakan rasmi": "Official partner",
- "Repair Konsol Kilat": "Express Console Repair",
  "Game, konsol, aksesori, trade-in dan repair. Buka setiap hari, 12 tengah hari hingga 9 malam. Minigame: baiki 5 konsol sebelum kedai tutup.": "Games, consoles, accessories, trade-ins and repairs. Open daily, 12 noon to 9 pm. Minigame: fix 5 consoles before the shop closes.",
  "Setiap hari, 12 tengah hari hingga 9 malam.": "Daily, 12 noon to 9 pm.",
  "Repair Telefon": "Phone Repair",
