@@ -1649,7 +1649,7 @@ const INTRO = [
   'Kamu akan dapat Pitis dari quest dan memancing. Pitis tak boleh tukar duit, tapi boleh beli joran, baju dan macam-macam.',
   'Cop pasport pula kumpul di setiap tempat. Ada yang rare, tau!',
   'Misi pertama kamu: jumpa Pok Su di tepi sungai. Dia bagi joran, kita pancing dulu.',
-  'Okey, jom pilih rupa kamu dulu. Nanti kita jumpa di Kota Bharu!',
+  'Okey, jumpa lagi. Selamat merayap!',
 ];
 const ENDING = [
   'Alhamdulillah, kenduri jadi! Terima kasih sebab tolong satu Kota Bharu.',
@@ -1658,8 +1658,30 @@ const ENDING = [
   'Sementara tu, kamu boleh merayap bebas: pancing, lumba kart, kumpul cop pasport.',
   'Quest sampingan akan datang sikit demi sikit, mungkin ada main quest baharu juga. Jangan lupa singgah selalu!',
 ];
+// shared talking animation (intro stage and the in-city greeting): nods on the beat, a slow look-around, weight shifts, and hand gestures that change every second or two
+function driveTalker(P, dt) {
+  const { head, body, aR, aL } = P; P.t = (P.t || 0) + dt; const t = P.t;
+  if (!P.ga) Object.assign(P, { ga: { r: 0, l: 0, rx: 0, lx: 0 }, nod: 0, beat: 0, tilt: 0, gT: 0, g: 'rest', look: 0, lookS: 0, lookT: 0 });
+  IS.tv += ((IS.talk ? 1 : 0) - IS.tv) * Math.min(1, dt * 10); const tv = IS.tv;
+  P.beat -= dt; if (IS.talk && P.beat <= 0) { P.beat = .26 + Math.random() * .42; P.nod = .14 + Math.random() * .16; P.tilt = (Math.random() - .5) * .16; }
+  P.nod *= Math.exp(-dt * 6); P.tilt *= Math.exp(-dt * 2.5);
+  P.lookT -= dt; if (P.lookT <= 0) { P.lookT = 1.4 + Math.random() * 2; P.look = (Math.random() - .5) * (IS.talk ? .45 : .8); }
+  P.lookS += (P.look - P.lookS) * Math.min(1, dt * 3);
+  head.rotation.x += P.nod * tv + Math.sin(t * .8) * .02; head.rotation.y += P.lookS; head.rotation.z += P.tilt * tv;
+  if (tv > .01) body.position.y = P.bodyY + P.nod * .06 * tv;
+  body.rotation.x += .05 * tv; body.rotation.y += Math.sin(t * 1.3) * .09 * tv; body.rotation.z += Math.sin(t * 1.9) * .03 * tv;
+  const auto = !IS.gest || IS.gest === 'auto'; if (auto) { P.gT -= dt; if (P.gT <= 0) { P.gT = 1.3 + Math.random() * 1.6; P.g = IS.talk ? ['open', 'talk', 'beat', 'talk', 'point'][Math.floor(Math.random() * 5)] : 'rest'; } }
+  const gest = auto ? P.g : IS.gest, sw = Math.sin(t * 5.5), tg = { r: .04, l: .04, rx: 0, lx: 0 };
+  if (gest === 'wave') { tg.r = 1.9 + sw * .25; tg.rx = -.1; }
+  else if (gest === 'open') { tg.r = .22 + sw * .04 * tv; tg.l = .22 - sw * .04 * tv; tg.rx = -.3; tg.lx = -.3; }
+  else if (gest === 'point') { tg.rx = -.9 + sw * .04 * tv; tg.r = .08; tg.lx = -.12; }
+  else if (gest === 'beat') { tg.rx = -.25 - P.nod * 1.6; tg.lx = -.2 - P.nod; tg.r = .1; tg.l = .1; }
+  else if (gest === 'talk') { tg.rx = -.2 + sw * .1 * tv; tg.lx = -.2 - sw * .1 * tv; tg.r = .06; tg.l = .06; }
+  for (const key of ['r', 'l', 'rx', 'lx']) P.ga[key] += (tg[key] - P.ga[key]) * Math.min(1, dt * 8);
+  aR.rotation.z += P.ga.r; aL.rotation.z -= P.ga.l; aR.rotation.x += P.ga.rx; aL.rotation.x += P.ga.lx;
+}
 /* live Danial for the intro: the same model, driven by code (nod, mouth, hand gestures) */
-const IS = { r: null, raf: 0, talk: false, gest: 'talk', tv: 0 };
+const IS = { r: null, raf: 0, talk: false, gest: 'auto', tv: 0 };
 async function introStageStart() {
   const cv = $('introCv'), img = $('introImg'); if (!cv || IS.raf) return false;
   try {
@@ -1672,25 +1694,11 @@ async function introStageStart() {
     const g = new THREE.Group(), mg = new THREE.Group(); c.root.rotation.y = Math.PI; mg.add(c.root); mg.scale.setScalar(CB.CHIBI_SCALE.kk); g.add(mg); g.rotation.y = Math.PI + .3; sc.add(g);
     const cam = new THREE.PerspectiveCamera(24, 1, .1, 100); cam.position.set(0, 3.5, 12.5); cam.lookAt(0, 2.5, 0);
     const P = n => c.root.getObjectByName(n), head = P('Head'), body = P('Body'), aR = P('ArmRight'), aL = P('ArmLeft');
-    // a small dark mouth that opens and closes in front of the face
-    const mouth = new THREE.Mesh(new THREE.CircleGeometry(.017, 16), new THREE.MeshBasicMaterial({ color: '#3A1218' })); mouth.position.set(0, .141, .228); /* the painted mouth is nicer than an overlay, so it is not attached */
-    IS.parts = { head, body, aR, aL, mouth, root: c.root, sc, cam }; const bodyY = body.position.y; let t = 0, last = performance.now(), ga = { r: 0, l: 0, rx: 0, lx: 0 };
+    IS.parts = { head, body, aR, aL, root: c.root, sc, cam }; IS.P = { head, body, aR, aL, bodyY: body.position.y }; let last = performance.now();
     const loop = now => {
-      IS.raf = requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+      IS.raf = requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now;
       c.rig.mixer.update(dt);
-      IS.tv += ((IS.talk ? 1 : 0) - IS.tv) * Math.min(1, dt * 10); const tv = IS.tv;
-      head.rotation.x += Math.sin(t * 7.1) * .05 * tv; head.rotation.y += Math.sin(t * 2.3) * .14 * tv + Math.sin(t * .9) * .05; head.rotation.z += Math.sin(t * 3.1) * .04 * tv;
-      body.position.y = bodyY + Math.abs(Math.sin(t * 7)) * .018 * tv; body.rotation.z = Math.sin(t * 2.3) * .035 * tv; body.rotation.y = Math.sin(t * 1.7) * .08 * tv; body.rotation.x = Math.sin(t * 7) * .015 * tv;
-      const open = tv * (.35 + .65 * Math.abs(Math.sin(t * 15.5 + Math.sin(t * 4.1) * 2)));
-      mouth.visible = tv > .08; mouth.scale.set(1.2 - open * .3, .12 + open * .85, 1);
-      // hand gestures: target arm angles per gesture (r/l = out to the side, rx/lx = forward)
-      const sw = Math.sin(t * 5.5), tg = { r: 0, l: 0, rx: 0, lx: 0 };
-      if (IS.gest === 'wave') { tg.r = 1.9 + sw * .25; tg.rx = -.1; }
-      else if (IS.gest === 'open') { tg.r = .22 + sw * .04 * tv; tg.l = .22 - sw * .04 * tv; tg.rx = -.3; tg.lx = -.3; }
-      else if (IS.gest === 'point') { tg.rx = -.95 + sw * .04 * tv; tg.r = .08; tg.lx = -.12; }
-      else { tg.rx = -.22 + sw * .12 * tv; tg.lx = -.22 - sw * .12 * tv; tg.r = .06; tg.l = .06; }
-      for (const key of ['r', 'l', 'rx', 'lx']) ga[key] += (tg[key] - ga[key]) * Math.min(1, dt * 8);
-      aR.rotation.z = ga.r; aL.rotation.z = -ga.l; aR.rotation.x = ga.rx; aL.rotation.x = ga.lx;
+      driveTalker(IS.P, dt);
       IS.r.render(sc, cam);
     };
     IS.raf = requestAnimationFrame(loop); return true;
@@ -1698,17 +1706,58 @@ async function introStageStart() {
 }
 function introStageStop() { if (IS.raf) cancelAnimationFrame(IS.raf); IS.raf = 0; if (IS.r) { IS.r.dispose(); IS.r.forceContextLoss(); IS.r = null; } const cv = $('introCv'); if (cv) cv.style.display = 'none'; const img = $('introImg'); if (img) img.style.display = ''; }
 let introImg = null;
-function runIntro(done, lines = INTRO, flag = 'introSeen') {
-  $('intro').hidden = false; mode = 'ui'; joy.hidden = true; joyId = null; let i = 0, busy = false, ended = false;
-  const img = $('introImg'); if (introImg) img.src = introImg; else snapLook(null, true, 560).then(u => { if (u) { introImg = u; img.src = u; } });
-  introStageStart();
-  const finish = () => { if (ended) return; ended = true; introStageStop(); $('intro').hidden = true; S.flags[flag] = true; save(); done(); };
+function runIntro(done, lines = INTRO, flag = 'introSeen', opts = {}) {
+  const inCity = !!opts.city; $('intro').hidden = false; $('intro').classList.toggle('city', inCity); mode = 'ui'; joy.hidden = true; joyId = null; let i = 0, busy = false, ended = false;
+  const img = $('introImg'); if (!inCity) { if (introImg) img.src = introImg; else snapLook(null, true, 560).then(u => { if (u) { introImg = u; img.src = u; } }); introStageStart(); }
+  const finish = () => { if (ended) return; ended = true; if (!inCity) introStageStop(); IS.talk = false; $('intro').hidden = true; $('intro').classList.remove('city'); S.flags[flag] = true; save(); done(); };
   const say = () => {
-    const t = $('introText'); busy = true; img.classList.add('talk'); IS.talk = true; IS.gest = i === 0 ? 'wave' : ['open', 'point', 'talk'][(i - 1) % 3];
+    const t = $('introText'); busy = true; img.classList.add('talk'); IS.talk = true; IS.gest = i === 0 || i === lines.length - 1 ? 'wave' : i === 2 ? 'point' : 'auto';
     typeInto(t, lines[i], 52, () => { busy = false; img.classList.remove('talk'); IS.talk = false; });
   };
   $('introBox').onclick = () => { sfx.unlock(); const t = $('introText'); if (busy) { t._fin && t._fin(); return; } i++; if (i >= lines.length) finish(); else say(); };
   $('introSkip').onclick = finish; say();
+}
+/* ---------------- first arrival: Danial runs up to the player, then the greeting starts ---------------- */
+let welcome = null; const wcV = new THREE.Vector3(), wcL = new THREE.Vector3(), wcT = new THREE.Vector3();
+const shouldWelcome = () => !S.flags.introSeen && S.mission === 0 && !welcome;
+function clearLine(x, z, dx, dz, len) { for (let q = 3; q <= len; q += 2.5) { const px = x + dx * q, pz = z + dz * q; if (blockedFootprint(px, pz, 1.4, 1.4) || fishingWater(wcT.set(px, 0, pz))) return false; } return true; }
+async function startWelcome() {
+  if (welcome) return;
+  welcome = { loading: true }; mode = 'ui'; joy.hidden = true; joyId = null; $('app').classList.add('cut');
+  let d = null; for (const a of [0, .7, -.7, 1.4, -1.4, 2.1, -2.1, Math.PI]) { const dx = Math.sin(a), dz = -Math.cos(a); if (clearLine(player.position.x, player.position.z, dx, dz, 28) && clearLine(player.position.x, player.position.z, -dx, -dz, 10)) { d = new THREE.Vector3(dx, 0, dz); break; } }
+  if (!d) d = new THREE.Vector3(0, 0, -1);
+  const g = new THREE.Group(); let ok = false; try { ok = await dressModel(g, null, true); } catch (e) {}
+  if (!ok) { welcome = null; $('app').classList.remove('cut'); mode = 'city'; S.flags.introSeen = true; save(); startCoach(); return; }
+  g.position.copy(player.position).addScaledVector(d, 28); g.rotation.y = Math.atan2(d.x, d.z); g.visible = false; city.add(g);
+  const rig = g.userData.rig, P = n => g.getObjectByName(n); rig.play('Idle', .01);
+  welcome = { g, d, phase: 'wait', wait: 1, t: 0, tt: 0, side: .6, P: { head: P('Head'), body: P('Body'), aR: P('ArmRight'), aL: P('ArmLeft'), bodyY: P('Body').position.y }, look: new THREE.Vector3().copy(player.position).addScaledVector(d, 8) };
+}
+function welcomeLeave() {
+  const w = welcome; if (!w) return; $('app').classList.remove('cut'); mode = 'city'; w.phase = 'leave'; w.t = 0; w.g.userData.rig.play('Run', .1); w.g.rotation.y = Math.atan2(-w.d.x, -w.d.z);
+  updateHUD(); startCoach();
+}
+function updateWelcome(dt) {
+  const w = welcome; if (!w || w.loading) return; const g = w.g, rig = g.userData.rig, STOP = 7.5; w.t += dt;
+  rig.mixer.update(dt); g.position.y = bridgeHeight(g.position.x, g.position.z);
+  if (w.phase === 'wait') { w.wait -= dt; if (w.wait <= 0) { w.phase = 'run'; g.visible = true; rig.play('Run', .05); } }
+  else if (w.phase === 'run') {
+    wcT.copy(player.position).sub(g.position); wcT.y = 0; const dist = wcT.length(), sp = Math.min(17, 2.5 + Math.max(0, dist - STOP) * 3.2);
+    if (rig.actions.Run) rig.actions.Run.timeScale = .5 + .9 * sp / 17;
+    g.position.addScaledVector(wcT.normalize(), Math.max(0, Math.min(sp * dt, dist - STOP)));
+    if (dist <= STOP + .2) { w.phase = 'talk'; w.tt = 0; rig.play('Idle', .25); runIntro(welcomeLeave, INTRO, 'introSeen', { city: true }); }
+  } else if (w.phase === 'talk') { w.tt += dt; driveTalker(w.P, dt); }
+  else if (w.phase === 'leave') { g.position.addScaledVector(w.d, 17 * dt); if (w.t > 2.4) { city.remove(g); CB.disposeChar(g.userData.model); welcome = null; return; } }
+  if (w.phase === 'run' || w.phase === 'talk') { // the player turns to face Danial
+    const tr = Math.atan2(-w.d.x, -w.d.z); let dr = tr - player.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); player.rotation.y += dr * Math.min(1, dt * 5);
+  }
+}
+function welcomeCam(dt) {
+  const w = welcome, Pp = player.position, G = w.g.position, d = w.d, dist = Math.hypot(G.x - Pp.x, G.z - Pp.z), land = W > H * 1.2;
+  w.side += ((w.phase === 'talk' ? (land ? 8 : 8) : 1.5) - w.side) * Math.min(1, dt * 1.6);
+  const back = (w.phase === 'talk' ? (land ? 9 : 12) - Math.min(2, w.tt * .1) : (land ? 10 : 14)), h = land ? 8.5 : 16;
+  wcV.set(Pp.x - d.x * back - d.z * w.side, Pp.y + h, Pp.z - d.z * back + d.x * w.side);
+  cityCam.position.lerp(wcV, Math.min(1, dt * 3));
+  const ahead = Math.min(dist * .6, 10); wcT.set(Pp.x + d.x * ahead, Pp.y + (land ? -.5 : 1.2), Pp.z + d.z * ahead); w.look.lerp(wcT, Math.min(1, dt * 4)); cityCam.lookAt(w.look);
 }
 
 /* ---------------- title: report, vendor, billboard ---------------- */
@@ -1733,7 +1782,7 @@ if (supabase) supabase.rpc('kaki_rayap_link').then(({ data }) => { if (typeof da
 $('lnkVendor').onclick = () => soon('Jadi vendor', 'Dibuka mulai 1 Januari 2027. Nantikan pengumuman di merayap.my.');
 $('lnkBoard').onclick = () => soon('Sewa papan iklan', 'Dibuka mulai 1 Januari 2027. Nantikan pengumuman di merayap.my.');
 
-$('startBtn').onclick = () => { if (!canPlay()) return; if (S.watak) { $('contBtn').click(); return; } if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; const toPick = () => { mode = 'title'; $('pick').hidden = false; }; if (!S.watak && !S.flags.introSeen) runIntro(toPick); else toPick(); };
+$('startBtn').onclick = () => { if (!canPlay()) return; if (S.watak) { $('contBtn').click(); return; } if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; const toPick = () => { mode = 'title'; $('pick').hidden = false; }; toPick(); };
 $('contBtn').onclick = () => {
   if (!canPlay()) return;
   if (!firstFishingGuide()) wantLandscape();
@@ -1815,7 +1864,7 @@ function goCity() {
   kstRoute = firstFishingGuide() && !S.flags.kstAsk ? firstKstRoute(S.arrival) : [];
   mode = 'city'; yawTween = null; if (!firstFishingGuide() && !cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan, jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); if (!boatsDressed) { boatsDressed = true; dressBoats(boats); } checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
   stateLabels.forEach(l => l.el.style.display = 'none'); updateHUD();
-  startCoach();
+  if (shouldWelcome()) startWelcome(); else startCoach();
   if (!firstFishingGuide() && !S.seenHint && S.flags.tuto) { $('hint').hidden = false; S.seenHint = true; save(); setTimeout(() => $('hint').hidden = true, 6000); }
 }
 // Keep the first visit focused on one destination and one movement hint.
@@ -2630,7 +2679,7 @@ function renderCity(dt) {
   off.y *= 1 - .45 * corridor;
   off.z *= 1 - .18 * corridor;
   off.applyAxisAngle(UP, cityYaw); tmpV2.set(0, 0, -(land ? 7 : 2)).applyAxisAngle(UP, cityYaw);
-  tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, player.position.y + 2, player.position.z + tmpV2.z);
+  if (welcome && !welcome.loading && welcome.phase !== 'leave') { updateWelcome(dt); if (welcome) welcomeCam(dt); } else { tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, player.position.y + 2, player.position.z + tmpV2.z); if (welcome && !welcome.loading) updateWelcome(dt); }
   if (miniOpen && (frameN++ & 1) === 0) drawMini();
   sun.position.set(player.position.x - 40, 80, player.position.z + 30); sun.target.position.copy(player.position);
   // ambient life
@@ -2736,4 +2785,4 @@ requestAnimationFrame(tick);
   pti.castShadow = pfi.castShadow = true; city.add(pti, pfi);
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { IS, introStageStart, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { IS, introStageStart, startWelcome, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };

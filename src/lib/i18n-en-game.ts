@@ -224,6 +224,7 @@ export const EN_GAME: Record<string, string> = {
  "Kamu akan dapat Pitis dari quest dan memancing. Pitis tak boleh tukar duit, tapi boleh beli joran, baju dan macam-macam.": "You earn Pitis from quests and fishing. Pitis can't be exchanged for money, but you can buy rods, clothes and more.",
  "Cop pasport pula kumpul di setiap tempat. Ada yang rare, tau!": "Pasport cop stamps are collected at every place. Some are rare, you know!",
  "Misi pertama kamu: jumpa Pok Su di tepi sungai. Dia bagi joran, kita pancing dulu.": "Your first mission: find Pok Su by the river. He gives you a fishing rod, so we fish first.",
+ "Okey, jumpa lagi. Selamat merayap!": "Okay, see you around. Happy exploring!",
  "Okey, jom pilih rupa kamu dulu. Nanti kita jumpa di Kota Bharu!": "Okay, let's pick your look first. See you in Kota Bharu!",
  "Alhamdulillah, kenduri jadi! Terima kasih sebab tolong satu Kota Bharu.": "Alhamdulillah, the kenduri is a success! Thank you for helping all of Kota Bharu.",
  "Tapi ni baru permulaan Merayap. Kelantan ni luas, banyak daerah lagi nak kita jelajah.": "But this is only the beginning of Merayap. Kelantan is big, with many more districts to explore.",
