@@ -1,5 +1,19 @@
 [
  {
+  "v": "0.191",
+  "d": "2026-12-07",
+  "t": "02:35",
+  "title": "Arena Meney FPS dinaik taraf",
+  "items": [
+   "Arena baharu dengan tekstur, kotak kontena, pencahayaan dan latar bandar waktu senja",
+   "Watak lawan ada animasi berjalan dan jatuh bila tewas",
+   "Lima model senjata baharu dengan sentakan, goyang dan animasi isi peluru",
+   "Kesan tembakan: kilat muncung, kesan peluru, percikan, angka kerosakan dan anak panah arah serangan",
+   "Paparan HUD dan skrin pilih peta dibaharui",
+   "Resolusi menyesuaikan diri supaya lancar di telefon murah"
+  ]
+ },
+ {
   "v": "0.190",
   "d": "2026-12-07",
   "t": "02:15",
