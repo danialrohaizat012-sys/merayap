@@ -421,7 +421,7 @@ function road(x0, z0, x1, z1, w = 8) {
   }
 }
 HZ.forEach(z => road(-48, z, 92, z)); VX.forEach(x => road(x, -72, x, 96));
-road(-92, -8, -48, -8); // bridge approach + west bank
+road(-92, -8, riverX(-8) - 22, -8); // west bank only up to the ramp foot: no asphalt over the river
 // The road surface and all moving actors share this bridge profile.
 const bridgeX = riverX(-8), deckHeight = 3.6, rampRun = 9;
 function bridgeHeight(x, z) {
@@ -496,9 +496,11 @@ function sign(text, bg, fg, x, y, z, w, rotY = 0) {
   for (const z of [-11, -8, -5]) { box(.5, 1.1, 2.6, '#F2F2EE', bx, by + .55, z); box(.52, .3, 2.62, '#E03E36', bx, by + .85, z); box(.52, .3, 2.62, '#E03E36', bx, by + .3, z); }
   for (const z of [-12.2, -10, -6, -3.8]) { const c = new THREE.Mesh(new THREE.ConeGeometry(.45, 1.1, 8), mat('#FF7A1A')); c.position.set(bx + 1.2, by + .55, z); c.castShadow = true; city.add(c); }
   box(.12, .12, 9.4, '#FFD84A', bx - .4, by + 1.35, -8); // tape
-  const s1 = sign(T_('JAMBATAN ROSAK'), '#E03E36', '#FFF7E6', bx + 1.9, by + 3.2, -8, 8, Math.PI / 2);
-  const s2 = sign(T_('Ditutup · dalam pembaikan'), '#FFD84A', '#1A1B3A', bx + 1.9, by + 2.1, -8, 7, Math.PI / 2);
-  for (const z of [-11.4, -4.6]) box(.25, 3.3, .25, '#3A3A48', bx + 1.85, by + 1.65, z);
+  const s1 = sign(T_('JAMBATAN ROSAK'), '#E03E36', '#FFF7E6', bx + 1.95, by + 4.5, -8, 8, Math.PI / 2);
+  const s2 = sign(T_('Ditutup · dalam pembaikan'), '#FFD84A', '#1A1B3A', bx + 1.95, by + 2.9, -8, 7, Math.PI / 2);
+  for (const z of [-11.4, -4.6]) box(.25, 5.6, .25, '#3A3A48', bx + 1.85, by + 2.8, z);
+  s1.position.x += .02; s2.position.x += .02; // clear of the post faces
+  box(.1, 3.6, 8.6, '#2A2A36', bx + 1.88, by + 3.7, -8, { cast: false }); // backboard behind both signs
   void s1; void s2;
 }
 
@@ -692,7 +694,7 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
   [-2.6, 2.6].forEach(dx => box(.6, 4.2, .6, '#FBF6E8', x + dx, 2.6, z + 5.9)); box(7, .5, 2.6, '#FBF6E8', x, 4.9, z + 5.5);
   sign('PUSTAKA AWAM KB', '#2F6F8F', '#FFF7E6', x, 6.2, z + 4.7, 10);
   addCol(x, z, 20, 9);
-  poi({ name: 'Pustaka Awam KB', kind: 'l', pos: new THREE.Vector3(x, 12, z), r: 13, stamp: 'Pustaka Awam', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Mini game', desc: 'Perpustakaan awam Kota Bharu. Bangunan sementara dengan bentuk anggaran. Bahagian dalam dan mini game akan dibuka tidak lama lagi.', at: [x, z + 7.5] });
+  poi({ name: 'Pustaka Awam KB', kind: 'l', pos: new THREE.Vector3(x, 12, z), r: 13, stamp: 'Pustaka Awam', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Mini game', shelf: true, desc: 'Perpustakaan awam Kota Bharu. Bangunan sementara dengan bentuk anggaran. Bahagian dalam dan mini game akan dibuka tidak lama lagi.', at: [x, z + 7.5] });
 })();
 // Gelanggang Seni (generic, opening soon) west of the stadium, and Tambatan Diraja (generic royal landing) on the river bank
 (function () {
@@ -942,17 +944,6 @@ for (let i = 0; i < 7; i++) { const hx = -82 + (i % 2) * 12, hz = -60 + i * 22; 
 for (let z = -70; z < 100; z += 9) { palm(riverX(z) + 12 + Math.random() * 2, z + Math.random() * 3); palm(riverX(z) - 12 - Math.random() * 2, z + Math.random() * 3); }
 for (let x = -90; x < 95; x += 8) palm(x + Math.random() * 3, -74 - Math.random() * 3);
 for (let i = 0; i < 26; i++) { const x = -44 + Math.random() * 8, z = -66 + Math.random() * 160; if (!isEx(x, z)) tree(x, z); }
-// instanced trees & palms
-(function () {
-  const tg = new THREE.CylinderGeometry(.35, .5, 3, 6), cg = new THREE.IcosahedronGeometry(2.6, 0);
-  const ti = new THREE.InstancedMesh(tg, mat('#7A4A2E'), treePts.length), ci = new THREE.InstancedMesh(cg, mat('#5E9E3C'), treePts.length), o = new THREE.Object3D();
-  treePts.forEach(([x, z], i) => { o.position.set(x, 1.5, z); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix(); ti.setMatrixAt(i, o.matrix); o.position.y = 4.2; o.rotation.y = i; const s = .8 + (i % 4) * .15; o.scale.set(s, s * .85, s); o.updateMatrix(); ci.setMatrixAt(i, o.matrix); ci.setColorAt(i, C(['#5E9E3C', '#6FA33F', '#4E8B34'][i % 3])); });
-  ti.castShadow = ci.castShadow = true; city.add(ti, ci);
-  const pt = new THREE.CylinderGeometry(.22, .32, 7, 5), pf = new THREE.ConeGeometry(2.8, 1.3, 6);
-  const pti = new THREE.InstancedMesh(pt, mat('#8A6A4A'), palmPts.length), pfi = new THREE.InstancedMesh(pf, mat('#3E8A3A'), palmPts.length);
-  palmPts.forEach(([x, z], i) => { o.position.set(x, 3.5, z); o.rotation.set(.12 * Math.sin(i), 0, .12 * Math.cos(i)); o.scale.set(1, 1, 1); o.updateMatrix(); pti.setMatrixAt(i, o.matrix); o.position.set(x + Math.cos(i) * .4, 7.1, z + Math.sin(i) * .4); o.rotation.set(0, i, 0); o.updateMatrix(); pfi.setMatrixAt(i, o.matrix); });
-  pti.castShadow = pfi.castShadow = true; city.add(pti, pfi);
-})();
 // boats on the river
 const boats = [];
 for (let i = 0; i < 4; i++) {
@@ -1002,7 +993,9 @@ function billboard(x, z, rotY, where, theme) {
   addCol(x + dx * .58, z + dz * .58, 1.2, 1.2); addCol(x - dx * .58, z - dz * .58, 1.2, 1.2); billboards.push(g); return true;
 }
 // Keep the full sign span out of roads, door approaches and the clock sightline.
-const freeSpot = (x, z) => !blockedFootprint(x, z, 6.4, 1.8)
+// no tall building directly south of the board (camera looks from the south, so the face would be hidden)
+const hidesFace = (x, z) => colliders.some(([a, b, c, d]) => b - a > 4 && d - c > 4 && b > x - 8 && a < x + 8 && d > z && c < z + 18);
+const freeSpot = (x, z) => !blockedFootprint(x, z, 6.4, 1.8) && !hidesFace(x, z)
   && VX.every(road => Math.abs(x - road) >= 11)
   && Math.abs(x - riverX(z)) >= 17
   && Math.hypot(x - clockCircle.x, z - clockCircle.z) >= 30
@@ -2092,6 +2085,7 @@ function openSheet(p) {
     ${p.name === 'Ikan Bakar Pok Su' && S.items.includes(OLD_ROD) ? '<button class="btn line" id="fishShop">Kedai Pancing (joran & umpan)</button>' : ''}
     ${p.name === 'Ikan Bakar Pok Su' && S.items.includes(OLD_ROD) && S.flags.fishStock?.count ? `<button class="btn line" id="kstTrade">Jual ${S.flags.fishStock.count} ekor ikan · ${S.flags.fishStock.value} Pitis</button>` : ''}
     ${p.wall ? '<button class="btn line" id="wallBtn">Dinding Perintis</button>' : ''}
+    ${p.shelf ? '<button class="btn line" id="shelfBtn">Rak Buku Merayap</button>' : ''}
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
   if (p.name === 'KB Mall') showMall($('mallCatalog'));
@@ -2099,6 +2093,7 @@ function openSheet(p) {
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
   if ($('wallBtn')) $('wallBtn').onclick = () => { closeSheet(); openWall(); };
+  if ($('shelfBtn')) $('shelfBtn').onclick = () => { closeSheet(); openShelf(); };
   if ($('kstTrade')) $('kstTrade').onclick = kstTrade;
   if ($('fishShop')) $('fishShop').onclick = openFishShop;
   if ($('spotFish')) $('spotFish').onclick = () => { closeSheet(); startKstFishing(true); };
@@ -2117,6 +2112,23 @@ function shopStatus(p) {
 // Places in EARN need the activity done first (quest, mini game, test); other places stamp on arrival.
 const EARN = new Set(['Pasar Siti Khadijah', 'Masjid Muhammadi', 'Bazar Tok Guru', 'Wakaf Che Yeh', 'JPJ Kota Bharu', 'UMK Pengkalan Chepa', 'HRPZ', 'Stadium', 'Mos Kart', 'Tali Air Pasir Tumboh', 'Ikan Bakar Pok Su']);
 // Dinding Perintis in the museum: names are shown only if the Perintis chooses so (opt-in), and can be changed or removed any time.
+const BOOKS = [
+  { t: 'Panduan Memancing di Sungai Kelantan', c: '#2F6F8F', tips: ['Joran lama boleh ditukar dengan Pok Su Mat di Ikan Bakar Pok Su.', 'Cari tempat air tenang tepi tebing. Ikan suka tempat yang teduh.', 'Bila pelampung bergerak, tunggu sekejap sebelum tarik. Tarik terlalu awal, ikan terlepas.', 'Umpan yang elok dapat ikan yang lebih besar. Ikan boleh dijual atau dibakar.'] },
+  { t: 'Buah-buahan Pasar Siti Khadijah', c: '#C9582B', tips: ['Gerai buah di pasar paling segar waktu pagi.', 'Pilih buah yang berat dan wangi. Buah yang lembut sangat cepat rosak.', 'Setiap musim ada buah yang berbeza. Nanti akan ada buah bermusim di pasar.'] },
+  { t: 'Tip Merayap untuk Orang Baru', c: '#5B3A7E', tips: ['Cop hanya diberi bila kamu selesaikan aktiviti di tempat itu.', 'Pitis tiada nilai tunai. Gunakan untuk beli barang dan kereta dalam permainan.', 'Kalau tersangkut, tekan menu dan pilih tempat untuk terus ke sana.'] }
+];
+function openShelf() {
+  mode = 'ui'; document.getElementById('shelfPanel')?.remove();
+  const el = document.createElement('div'); el.id = 'shelfPanel';
+  el.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(14,12,34,.94);color:#FFF7E6;overflow:auto;padding:22px 18px 40px;font-family:var(--body);display:flex;flex-direction:column;gap:12px;align-items:center';
+  el.innerHTML = '<div style="font:800 26px/1.1 var(--display);text-align:center">Rak Buku Merayap</div><div id="shelfBody" style="width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px"></div><button class="btn line" id="shelfClose" style="max-width:420px;width:100%">Tutup</button>';
+  document.body.appendChild(el);
+  const body = $('shelfBody');
+  const list = () => { body.innerHTML = BOOKS.map((b, i) => `<button data-i="${i}" style="display:flex;gap:12px;align-items:center;text-align:left;background:rgba(255,247,230,.08);color:inherit;border:0;border-radius:14px;padding:12px;font:800 16px var(--body)"><span style="width:14px;height:44px;border-radius:3px;background:${b.c};flex:none"></span>${b.t}</button>`).join(''); body.querySelectorAll('button').forEach(bt => bt.onclick = () => read(+bt.dataset.i)); };
+  const read = i => { const b = BOOKS[i]; body.innerHTML = `<div style="font:800 19px/1.2 var(--display)">${b.t}</div>` + b.tips.map(t => `<div style="background:rgba(255,247,230,.08);border-radius:12px;padding:11px 13px;font-weight:700;line-height:1.4">${t}</div>`).join('') + '<button class="btn line" id="shelfBack">Kembali ke rak</button>'; $('shelfBack').onclick = list; };
+  list();
+  $('shelfClose').onclick = () => { el.remove(); mode = 'city'; };
+}
 async function openWall() {
   mode = 'ui'; document.getElementById('wallPanel')?.remove();
   const el = document.createElement('div'); el.id = 'wallPanel';
@@ -2603,4 +2615,19 @@ window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
 requestAnimationFrame(tick);
-if (import.meta.env.DEV) window.__mk = { get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+// instanced trees & palms (dropped when they land inside a building or on a road)
+(function () {
+  const bigCols = colliders.filter(c => c[1] - c[0] > 2.6 && c[3] - c[2] > 2.6);
+  const clash = ([x, z], m) => bigCols.some(c => x > c[0] - m && x < c[1] + m && z > c[2] - m && z < c[3] + m);
+  for (let i = treePts.length - 1; i >= 0; i--) if (clash(treePts[i], 2.8)) { const [tx, tz] = treePts[i]; const ci = colliders.findIndex(c => Math.abs(c[0] - (tx - .7)) < .01 && Math.abs(c[2] - (tz - .7)) < .01); if (ci >= 0) colliders.splice(ci, 1); treePts.splice(i, 1); }
+  for (let i = palmPts.length - 1; i >= 0; i--) if (clash(palmPts[i], 2.2)) palmPts.splice(i, 1);
+  const tg = new THREE.CylinderGeometry(.35, .5, 3, 6), cg = new THREE.IcosahedronGeometry(2.6, 0);
+  const ti = new THREE.InstancedMesh(tg, mat('#7A4A2E'), treePts.length), ci = new THREE.InstancedMesh(cg, mat('#5E9E3C'), treePts.length), o = new THREE.Object3D();
+  treePts.forEach(([x, z], i) => { o.position.set(x, 1.5, z); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix(); ti.setMatrixAt(i, o.matrix); o.position.y = 4.2; o.rotation.y = i; const s = .8 + (i % 4) * .15; o.scale.set(s, s * .85, s); o.updateMatrix(); ci.setMatrixAt(i, o.matrix); ci.setColorAt(i, C(['#5E9E3C', '#6FA33F', '#4E8B34'][i % 3])); });
+  ti.castShadow = ci.castShadow = true; city.add(ti, ci);
+  const pt = new THREE.CylinderGeometry(.22, .32, 7, 5), pf = new THREE.ConeGeometry(2.8, 1.3, 6);
+  const pti = new THREE.InstancedMesh(pt, mat('#8A6A4A'), palmPts.length), pfi = new THREE.InstancedMesh(pf, mat('#3E8A3A'), palmPts.length);
+  palmPts.forEach(([x, z], i) => { o.position.set(x, 3.5, z); o.rotation.set(.12 * Math.sin(i), 0, .12 * Math.cos(i)); o.scale.set(1, 1, 1); o.updateMatrix(); pti.setMatrixAt(i, o.matrix); o.position.set(x + Math.cos(i) * .4, 7.1, z + Math.sin(i) * .4); o.rotation.set(0, i, 0); o.updateMatrix(); pfi.setMatrixAt(i, o.matrix); });
+  pti.castShadow = pfi.castShadow = true; city.add(pti, pfi);
+})();
+if (import.meta.env.DEV) window.__mk = { colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
