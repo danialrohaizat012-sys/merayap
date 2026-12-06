@@ -411,7 +411,7 @@ box(24, 2.8, 1, '#8F8B82', riverX(-74), -1.3, -74.4); box(25, .5, 1.6, '#B9B4A8'
   const seaHole = [[-125, 76], [245, 76], [245, 108], [-125, 108]]; // shape y = -z, so z from -76 down to -108
   [riverCh.hole, canalCh.hole, seaHole].forEach(h => { const pa = new THREE.Path(); h.forEach((q, i) => i ? pa.lineTo(q[0], q[1]) : pa.moveTo(q[0], q[1])); sh.holes.push(pa); });
   const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
-  const ground = new THREE.Mesh(g, mat('#A9CF72')); ground.receiveShadow = true; city.add(ground);
+  const ground = new THREE.Mesh(g, worldDetail(mat('#B4D77E'), 'grass', 9)); ground.receiveShadow = true; city.add(ground);
 })();
 // Beach: flat sand at the road edge, then a slope into the sea (the ground is cut away at z < -76); wet sand darkens toward the water.
 (function () {
@@ -424,8 +424,36 @@ box(24, 2.8, 1, '#8F8B82', riverX(-74), -1.3, -74.4); box(25, .5, 1.6, '#B9B4A8'
 })();
 function canalDist(x, z) { let m = 1e9; for (let i = 0; i < CANAL.pts.length - 1; i++) { const [ax, az] = CANAL.pts[i], [bx, bz] = CANAL.pts[i + 1], dx = bx - ax, dz = bz - az, t = THREE.MathUtils.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return m; }
 
+
+// World-space detail textures (procedural, no downloads): the base colour stays on the material, a tiling noise map adds grain so flat colour reads as real ground.
+function detailCanvas(kind) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const rnd = (() => { let a = kind === 'road' ? 7 : 31; return () => (a = (a * 16807) % 2147483647) / 2147483647; })();
+  g.fillStyle = kind === 'road' ? '#D6D6DA' : '#E4E8DA'; g.fillRect(0, 0, 256, 256);
+  if (kind === 'road') {
+    for (let i = 0; i < 5200; i++) { const v = 150 + rnd() * 100 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},${.18 + rnd() * .3})`; const r = .6 + rnd() * 1.6; g.fillRect(rnd() * 256, rnd() * 256, r, r); }
+    for (let i = 0; i < 18; i++) { g.fillStyle = `rgba(90,88,96,${.05 + rnd() * .07})`; g.beginPath(); g.ellipse(rnd() * 256, rnd() * 256, 10 + rnd() * 30, 6 + rnd() * 16, rnd() * 3, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(60,58,66,.35)'; g.lineWidth = 1; for (let i = 0; i < 5; i++) { g.beginPath(); let x = rnd() * 256, y = rnd() * 256; g.moveTo(x, y); for (let k = 0; k < 7; k++) { x += (rnd() - .5) * 26; y += (rnd() - .3) * 20; g.lineTo(x, y); } g.stroke(); }
+  } else {
+    for (let i = 0; i < 2600; i++) { const l = 120 + rnd() * 120 | 0; g.fillStyle = `rgba(${l - 40},${l},${l - 70},${.12 + rnd() * .25})`; g.fillRect(rnd() * 256, rnd() * 256, 1 + rnd() * 2, 2 + rnd() * 5); }
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '120,150,70' : '205,215,150'},${.07 + rnd() * .08})`; g.beginPath(); g.ellipse(rnd() * 256, rnd() * 256, 12 + rnd() * 34, 8 + rnd() * 22, rnd() * 3, 0, 7); g.fill(); }
+    for (let i = 0; i < 120; i++) { g.fillStyle = 'rgba(150,120,80,.18)'; g.fillRect(rnd() * 256, rnd() * 256, 1.5, 1.5); }
+  }
+  return c;
+}
+function worldDetail(material, kind, size) {
+  const t = new THREE.CanvasTexture(detailCanvas(kind)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  material.map = t; material.flatShading = false;
+  material.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
+      .replace('#include <map_fragment>', `vec4 d1 = texture2D(map, vWp.xz / ${size.toFixed(1)}); vec4 d2 = texture2D(map, vWp.xz / ${(size * 2.7).toFixed(1)} + vec2(.37, .61)); diffuseColor *= vec4(d1.rgb * d2.rgb * 1.4, 1.0);`);
+  };
+  material.customProgramCacheKey = () => 'wd' + kind;
+  return material;
+}
 // roads
-const roadM = mat('#6E6A7C'), lineM = new THREE.MeshBasicMaterial({ color: '#FFF3DC' });
+const roadM = worldDetail(mat('#7A7688'), 'road', 6),  lineM = new THREE.MeshBasicMaterial({ color: '#FFF3DC' }), edgeM = new THREE.MeshBasicMaterial({ color: '#D9D5C8' });
 const HZ = [-48, -8, 32, 70], VX = [-30, 10, 50];
 function road(x0, z0, x1, z1, w = 8) {
   const vertical = x1 === x0, grid = vertical ? VX.includes(x0) : HZ.includes(z0);
@@ -439,6 +467,7 @@ function road(x0, z0, x1, z1, w = 8) {
     if (grid && (vertical ? HZ : VX).some(cross => Math.abs((vertical ? z : x) - cross) < 5.5)) continue;
     const d = new THREE.Mesh(new THREE.BoxGeometry(vertical ? .35 : 3, .02, vertical ? 3 : .35), lineM);
     d.position.set(x, y + .075, z); city.add(d);
+    for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(vertical ? .16 : 6.6, .02, vertical ? 6.6 : .16), edgeM); e.position.set(x + (vertical ? sd * (w / 2 - .45) : 0), y + .072, z + (vertical ? 0 : sd * (w / 2 - .45))); city.add(e); }
   }
 }
 HZ.forEach(z => road(-48, z, 92, z)); VX.forEach(x => road(x, -72, x, x === 10 ? 74 : 96)); // x=10 stops at the south junction: the ECRL station sits across its old southern stretch
