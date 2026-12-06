@@ -1,5 +1,15 @@
 [
  {
+  "v": "0.105",
+  "d": "2026-12-06",
+  "t": "12:46",
+  "title": "Menu bawah lebih ringkas",
+  "items": [
+   "Bar menu di bawah skrin diganti satu butang bulat di kanan bawah",
+   "Ketik untuk buka Kelantan, Kota Bharu, Profil, Pasport, Muzik dan Zum, dan ia tutup sendiri bila dipilih"
+  ]
+ },
+ {
   "v": "0.104",
   "d": "2026-12-06",
   "t": "12:32",

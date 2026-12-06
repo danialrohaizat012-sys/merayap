@@ -1799,6 +1799,14 @@ function npcChat(dt) {
 function enterCity() { if (mode !== 'state' || stateZooming) return; stateZooming = true; stateZoomT = 0; }
 $('nKel').onclick = () => { if (mode === 'city') fade(goState); else if (mode === 'state' && !stateZooming) { stateTween = { t: 0, p0: stateTarget.clone(), p1: STATE_HOME.clone(), z0: sz, z1: 1 }; yawTween = { t: 0, a: stateYaw, b: Math.round(stateYaw / (Math.PI * 2)) * Math.PI * 2 }; } };
 $('nKB').onclick = () => { if (mode === 'state') enterCity(); };
+// Compact menu: one round button that opens the other shortcuts, so the bottom of the screen stays free.
+(() => {
+  const nav = $('nav'), tg = $('navToggle');
+  const set = open => { nav.classList.toggle('open', open); tg.setAttribute('aria-expanded', String(open)); tg.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu'); };
+  tg.onclick = () => { set(!nav.classList.contains('open')); sfx.click(); };
+  nav.addEventListener('click', e => { if (e.target.closest('button') && !e.target.closest('#navToggle, #nZoom, #nSnd')) setTimeout(() => set(false), 0); });
+  document.addEventListener('pointerdown', e => { if (nav.classList.contains('open') && !e.target.closest('#nav')) set(false); });
+})();
 $('nPP').onclick = openPassport; $('ppBtn').onclick = openPassport;
 $('nZoom').onclick = () => {
   if (mode === 'state') {
