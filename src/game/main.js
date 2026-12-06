@@ -1358,50 +1358,116 @@ const MISSIONS = [
   { k: 'Main quest 7', t: 'Kenduri Besar di Wakaf Che Yeh (malam sahaja, buka 6 petang)', target: 'Wakaf Che Yeh', reward: { item: 'Baju Melayu Kenduri', kupang: 300 } },
   { k: 'Bebas', t: 'Merayap bebas dan kumpul cop. Jambatan ke Tumpat masih rosak, cerita bersambung nanti', target: null },
 ];
-// Small collect tasks that make the story quests playable: walk into the glowing markers around the place.
+// Story quest tasks. Each quest plays differently: pick the right items (1), chase drifting leaves (2), a timed dash (3), carry trays to tables (7).
 const TASKS = {
-  1: { n: 4, label: 'Kutip bakul sayur dan rempah', col: '#43A047', hint: 'Kutip 4 bakul sayur dan rempah di sekitar pasar. Cari yang bersinar.' },
-  2: { n: 5, label: 'Sapu longgokan daun', col: '#C98A2B', hint: 'Sapu 5 longgokan daun di laman masjid. Berjalan ke arahnya.' },
-  3: { n: 3, label: 'Hidupkan lampu gerai', col: '#FFC93C', hint: 'Hidupkan 3 lampu gerai. Sentuh yang bersinar.' },
-  7: { n: 6, label: 'Hidang talam kenduri', col: '#E03E36', hint: 'Hidang 6 talam kenduri kepada tetamu. Ambil yang bersinar.' },
+  1: { mode: 'pick', label: 'Pilih sayur dan rempah', need: { sayur: 2, rempah: 2 }, decoys: 3, hint: 'Mek Nab minta 2 sayur (hijau) dan 2 rempah (merah). Jangan ambil yang kelabu.' },
+  2: { mode: 'chase', n: 5, label: 'Sapu daun yang berterbangan', hint: 'Daun ditiup angin! Kejar 5 longgokan daun sebelum ia lari jauh.' },
+  3: { mode: 'timed', n: 3, limit: 45, label: 'Hidupkan lampu gerai', hint: 'Hidupkan 3 lampu gerai dalam 45 saat untuk bonus.' },
+  7: { mode: 'deliver', n: 6, label: 'Hidang talam kenduri', hint: 'Ambil talam (merah), hantar ke meja (putih) sebelum sejuk. Tetamu tak sabar!' },
 };
+const TCOL = { sayur: '#43A047', rempah: '#D8432E', decoy: '#8C8C94', leaf: '#C98A2B', light: '#FFC93C', tray: '#E03E36', table: '#FFFFFF' };
 const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} };
-let task = null; // { index, got, objs: [{ g, x, z }] }
+let task = null; // { index, mode, objs, got, mistakes, t, ... }
 const taskGeo = new THREE.BoxGeometry(.8, .8, .8), taskRing = new THREE.RingGeometry(.9, 1.2, 24);
 function clearTask() { if (task) task.objs.forEach(o => city.remove(o.g)); task = null; updateHUD(); }
+function taskSpot(place, taken, r0 = 3.5, r1 = 10.5) {
+  for (let tries = 0; tries < 300; tries++) {
+    const a = Math.random() * Math.PI * 2, r = r0 + Math.random() * (r1 - r0), x = place.at[0] + Math.cos(a) * r, z = place.at[1] + Math.sin(a) * r;
+    if (blockedFootprint(x, z, .9, .9) || taken.some(q => Math.hypot(q.x - x, q.z - z) < 3)) continue;
+    return [x, z];
+  }
+  return [place.at[0] + 3, place.at[1]];
+}
+function taskMark(type, x, z, square) {
+  const g = new THREE.Group(), m = new THREE.Mesh(taskGeo, new THREE.MeshBasicMaterial({ color: TCOL[type] })); m.position.y = 1.4; if (square) m.scale.set(1.8, .5, 1.8); g.add(m);
+  const ring = new THREE.Mesh(taskRing, new THREE.MeshBasicMaterial({ color: type === 'table' ? '#4ADE80' : '#FFFFFF', transparent: true, opacity: .75, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = .12; g.add(ring);
+  g.position.set(x, 0, z); city.add(g); return { g, m, x, z, type, vx: 0, vz: 0, tt: 0 };
+}
+function taskAdd(type, square) { const [x, z] = taskSpot(task.place, task.objs); const o = taskMark(type, x, z, square); task.objs.push(o); return o; }
 function startTask(index, place) {
   const T = TASKS[index]; if (!T) return false;
   if (task && task.index === index) { toast(T.hint, 4); return true; }
   clearTask();
-  const pts = [];
-  for (let tries = 0; tries < 400 && pts.length < T.n; tries++) {
-    const a = Math.random() * Math.PI * 2, r = 3.5 + Math.random() * 7, x = place.at[0] + Math.cos(a) * r, z = place.at[1] + Math.sin(a) * r;
-    if (blockedFootprint(x, z, .9, .9) || pts.some(q => Math.hypot(q[0] - x, q[1] - z) < 3)) continue;
-    pts.push([x, z]);
+  task = { index, mode: T.mode, place, objs: [], got: 0, got2: { sayur: 0, rempah: 0 }, mistakes: 0, t: 0, carry: false, dl: 0, hudT: 0 };
+  if (T.mode === 'pick') { for (let i = 0; i < T.need.sayur; i++) taskAdd('sayur'); for (let i = 0; i < T.need.rempah; i++) taskAdd('rempah'); for (let i = 0; i < T.decoys; i++) taskAdd('decoy'); }
+  else if (T.mode === 'chase') for (let i = 0; i < T.n; i++) taskAdd('leaf');
+  else if (T.mode === 'timed') for (let i = 0; i < T.n; i++) taskAdd('light');
+  else if (T.mode === 'deliver') taskAdd('tray');
+  sfx.click(); buzz(15); toast(T.hint, 5); updateHUD(); return true;
+}
+function taskText() {
+  const T = TASKS[task.index];
+  if (T.mode === 'pick') return T_('Sayur') + ' ' + task.got2.sayur + '/' + T.need.sayur + ' · ' + T_('Rempah') + ' ' + task.got2.rempah + '/' + T.need.rempah;
+  if (T.mode === 'chase') return T_('Daun') + ' ' + task.got + '/' + T.n;
+  if (T.mode === 'timed') return T_('Lampu') + ' ' + task.got + '/' + T.n + ' · ' + Math.max(0, Math.ceil(T.limit - task.t)) + 's';
+  return task.carry ? T_('Bawa talam ke meja') + ' · ' + Math.max(0, Math.ceil(task.dl)) + 's' : T_('Talam') + ' ' + task.got + '/' + T.n;
+}
+function taskFinish() {
+  const idx = task.index, T = TASKS[idx]; let bonus = 0;
+  if (T.mode === 'pick' && !task.mistakes) bonus = 40;
+  else if (T.mode === 'chase' && task.t < 40) bonus = 30;
+  else if (T.mode === 'timed' && task.t <= T.limit) bonus = 40;
+  else if (T.mode === 'deliver' && task.mistakes <= 1) bonus = 60;
+  task.objs.forEach(o => city.remove(o.g)); task = null;
+  if (bonus) { S.kupang += bonus; save(); updateHUD(); }
+  setTimeout(() => {
+    if (S.mission !== idx) return;
+    completeMission(MISSIONS[idx]);
+    if (bonus) setTimeout(() => toast(T_('Bonus') + ' +' + bonus + ' Pitis', 3), 400);
+    if (CHOICES[idx] && !S.flags['ch' + idx]) setTimeout(() => showChoice(idx), 1600);
+  }, 0);
+}
+function taskHit(o) {
+  const T = TASKS[task.index];
+  city.remove(o.g); task.objs.splice(task.objs.indexOf(o), 1);
+  if (T.mode === 'pick') {
+    if (o.type === 'decoy') { task.mistakes++; sfx.back(); buzz([60, 40, 60]); toast('Bukan itu! Mek Nab tak minta barang kelabu.', 2.4); return; }
+    task.got2[o.type]++; sfx.coin(); buzz(22);
+    if (task.got2.sayur >= T.need.sayur && task.got2.rempah >= T.need.rempah) { taskFinish(); return; }
+  } else if (T.mode === 'deliver') {
+    if (o.type === 'tray') { task.carry = true; task.dl = 25; taskAdd('table', true); sfx.click(); buzz(25); toast('Bawa ke meja putih sebelum sejuk!', 2.2); }
+    else { task.carry = false; task.got++; sfx.coin(); buzz(22); if (task.got >= T.n) { taskFinish(); return; } taskAdd('tray'); }
+  } else {
+    task.got++; sfx.coin(); buzz(task.got >= T.n ? [40, 50, 80] : 22);
+    if (task.got >= T.n) { taskFinish(); return; }
   }
-  const objs = pts.map(([x, z]) => {
-    const g = new THREE.Group(); const m = new THREE.Mesh(taskGeo, new THREE.MeshBasicMaterial({ color: T.col })); m.position.y = 1.4; g.add(m);
-    const ring = new THREE.Mesh(taskRing, new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: .7, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = .12; g.add(ring);
-    g.position.set(x, 0, z); city.add(g); return { g, m, x, z };
-  });
-  task = { index, got: 0, n: objs.length, objs }; sfx.click(); buzz(15);
-  toast(T.hint, 5); updateHUD(); return true;
+  updateHUD();
 }
 function taskTick(dt) {
   if (!task) return;
   if (S.mission !== task.index) { clearTask(); return; }
   if (mode !== 'city') return;
-  const px = player.position.x, pz = player.position.z;
+  const T = TASKS[task.index]; task.t += dt;
+  if ((task.hudT -= dt) <= 0) { task.hudT = .5; updateHUD(); }
+  if (T.mode === 'deliver' && task.carry && (task.dl -= dt) <= 0) {
+    task.carry = false; task.mistakes++; task.objs.filter(o => o.type === 'table').forEach(o => { city.remove(o.g); task.objs.splice(task.objs.indexOf(o), 1); });
+    taskAdd('tray'); sfx.back(); buzz([60, 40, 60]); toast('Talam dah sejuk! Ambil yang baru.', 2.5);
+  }
+  const px = player.position.x, pz = player.position.z, cx = task.place.at[0], cz = task.place.at[1];
   for (const o of task.objs.slice()) {
     o.m.rotation.y += dt * 2; o.m.position.y = 1.4 + Math.sin(time * 3 + o.x) * .25;
-    if (Math.hypot(px - o.x, pz - o.z) < 1.9) {
-      city.remove(o.g); task.objs.splice(task.objs.indexOf(o), 1); task.got++; sfx.coin(); buzz(task.got >= task.n ? [40, 50, 80] : 22);
-      const idx = task.index, T = TASKS[idx];
-      if (task.got >= task.n) { task = null; setTimeout(() => { if (S.mission === idx) completeMission(MISSIONS[idx]); }, 0); }
-      else { toast(T_(T.label) + ' ' + task.got + '/' + task.n, 2); updateHUD(); }
+    if (T.mode === 'chase') {
+      if ((o.tt -= dt) <= 0) { const a = Math.random() * Math.PI * 2; o.vx = Math.cos(a) * 1.7; o.vz = Math.sin(a) * 1.7; o.tt = 1.2 + Math.random() * 1.6; }
+      const nx = o.x + o.vx * dt, nz = o.z + o.vz * dt;
+      if (!blockedFootprint(nx, nz, .7, .7) && Math.hypot(nx - cx, nz - cz) < 12) { o.x = nx; o.z = nz; o.g.position.set(nx, 0, nz); } else o.tt = 0;
     }
+    if (Math.hypot(px - o.x, pz - o.z) < 1.9) { if (T.mode === 'deliver' && o.type === 'tray' && task.carry) continue; if (T.mode === 'deliver' && o.type === 'table' && !task.carry) continue; taskHit(o); if (!task) return; break; }
   }
 }
+// After the first three quests the NPC offers a choice. It changes the reward and how lively the final kenduri is.
+const CHOICES = {
+  1: { who: 'Mek Nab', say: 'Terima kasih, nak! Mek Nab nak balas budi. Kamu nak upah sikit, atau Mek Nab sedekah rempah ratus untuk kenduri nanti?', a: 'Ambil upah 60 Pitis', b: 'Rempah ratus untuk kenduri', done: 'Rempah ratus Mek Nab akan sedapkan lauk kenduri nanti.' },
+  2: { who: 'Pak Leh', say: 'Alhamdulillah, bersih laman ni. Kamu nak berehat dulu, atau tolong Pak Leh bentang tikar untuk kenduri sekali?', a: 'Berehat, ambil 60 Pitis', b: 'Bentang tikar untuk kenduri', done: 'Tikar dah siap dibentang. Tetamu kenduri akan selesa nanti.' },
+  3: { who: 'Kak Yah', say: 'Cantik, gerai dah terang! Kamu nak ambil upah, atau pasang lampu hiasan sekali untuk malam kenduri?', a: 'Ambil upah 60 Pitis', b: 'Pasang lampu hiasan', done: 'Lampu hiasan siap. Malam kenduri nanti mesti meriah.' },
+};
+function showChoice(idx) {
+  const C = CHOICES[idx], el = $('talk'); mode = 'ui'; joy.hidden = true; joyId = null; el.hidden = false;
+  el.innerHTML = `<div class="eyebrow">${C.who}</div><div class="tag" style="font-size:24px;max-width:520px">${C.say}</div><div class="lqo"><button class="btn line" id="chA">${C.a}</button><button class="btn" id="chB">${C.b}</button></div>`;
+  const end = (flag, msg) => { S.flags['ch' + idx] = flag; save(); updateHUD(); el.hidden = true; mode = 'city'; sfx.draw(); toast(msg, 3.5); };
+  $('chA').onclick = () => { S.kupang += 60; end('upah', 'Terima 60 Pitis.'); };
+  $('chB').onclick = () => end('bantu', C.done);
+}
+const helpCount = () => [1, 2, 3].filter(i => S.flags['ch' + i] === 'bantu').length;
 const MAIN_N = 8; // main quests; index 8 onwards is the free-roam entry
 const SIDE_QUESTS = [
   { side: true, id: 'stadium', k: 'Side quest', t: 'Tengok acara di Stadium', target: 'Stadium', reward: { kupang: 100 }, npc: ['Petugas Stadium', '“Selamat datang! Acara sepakan penalti ada di stadium hari ni.”', 'mb', 'Tanya tentang acara'] },
@@ -1510,7 +1576,7 @@ function updateHUD() {
   const m = curMission();
   const waypoint = !guided && S.wp;
   $('mK').textContent = waypoint ? 'Navigasi' : m.k;
-  $('mT').textContent = waypoint ? 'Ke ' + waypoint : (task && S.mission === task.index) ? T_(TASKS[task.index].label) + ' ' + task.got + '/' + task.n : (S.mission === 0 && kstText()) || wakafWait() || m.t;
+  $('mT').textContent = waypoint ? 'Ke ' + waypoint : (task && S.mission === task.index) ? taskText() : (S.mission === 0 && kstText()) || wakafWait() || m.t;
 }
 let toastT = 0;
 function toast(msg, secs = 3.2) { const t = $('toast'); t.textContent = msg; t.hidden = false; toastT = secs; }
@@ -2233,7 +2299,7 @@ function completeMission(m) {
   const mp = POIS.find(q => q.name === m.target); if (mp) giveStamp(mp, true);
   S.mission++; save(); updateHUD(); sfx.draw();
   if (r.bag) { toast('Beg Merayap dibuka! Jumpa Pok Su Mat di kedai Pok Su untuk ambil joran.', 5); }
-  else if (m.k === 'Main quest 7') { S.flags.ending = true; save(); toast('Kenduri Besar selesai!', 3); setTimeout(() => runIntro(() => { mode = 'city'; toast('Jambatan ke Tumpat masih rosak. Cerita bersambung nanti. Merayap bebas dulu.', 5); }, ENDING, 'endingSeen'), 1800); }
+  else if (m.k === 'Main quest 7') { S.flags.ending = true; const hc = helpCount(); if (hc) { S.kupang += hc * 50; updateHUD(); } save(); toast(hc ? 'Kenduri Besar meriah sebab bantuan kamu! +' + hc * 50 + ' Pitis' : 'Kenduri Besar selesai!', 3.5); setTimeout(() => runIntro(() => { mode = 'city'; toast('Jambatan ke Tumpat masih rosak. Cerita bersambung nanti. Merayap bebas dulu.', 5); }, (helpCount() >= 2 ? ['Rempah ratus, tikar dan lampu hiasan, semua orang puas hati. Kenduri ni meriah sebab kamu.'] : []).concat(ENDING), 'endingSeen'), 1800); }
   else toast('Quest selesai' + (r.item && S.bag ? ' · ' + r.item + ' masuk beg' : '') + '. Seterusnya: ' + curMission().t);
 }
 const BAG_SLOTS = 8;
