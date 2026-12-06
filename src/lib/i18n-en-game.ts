@@ -229,6 +229,7 @@ export const EN_GAME: Record<string, string> = {
  "Kalau jambatan tu tak dibaiki, kita tak boleh ke Tumpat. Nanti aku cari orang yang boleh tolong. Tunggu kemas kini seterusnya.": "If that bridge isn't repaired, we can't get to Tumpat. I'll find someone who can help. Wait for the next update.",
  "Merayap bebas dan kumpul cop. Jambatan ke Tumpat masih rosak, cerita bersambung nanti": "Roam freely and collect cop stamps. The bridge to Tumpat is still broken, the story continues later",
  "Jambatan ke Tumpat masih rosak. Cerita bersambung nanti. Merayap bebas dulu.": "The bridge to Tumpat is still broken. The story continues later. Roam freely for now.",
+ "Bengkel kereta": "Car workshop",
  "Rakan vendor": "Vendor partner",
  "Mini game": "Mini game",
  "Bangunan generik buat sementara. Reka bentuk dan mini game akan menyusul.": "Temporary generic building. The design and mini game are coming.",
