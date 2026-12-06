@@ -427,7 +427,13 @@ function bridgeHeight(x, z) {
   if (Math.abs(z + 8) > 5) return 0;
   return deckHeight * THREE.MathUtils.clamp((22 - Math.abs(x - bridgeX)) / rampRun, 0, 1);
 }
-box(26, .55, 10, '#BEBBB1', bridgeX, deckHeight - .275, -8);
+// Bridge toward Tumpat is broken on purpose (story): the middle of the deck is gone and a slab hangs into the river.
+const BRIDGE_GAP = 8; // half of the deck width removed in the middle
+box(26 / 2 - BRIDGE_GAP / 2, .55, 10, '#BEBBB1', bridgeX + (26 / 2 + BRIDGE_GAP / 2) / 2, deckHeight - .275, -8); // east stub
+box(5, .55, 10, '#A9A69C', bridgeX - 13 + 2.5, deckHeight - .275, -8); // west stub
+{ const slab = box(7, .55, 9.4, '#9C998F', bridgeX - 6.2, deckHeight - 2.6, -8); slab.rotation.z = .62; }
+for (let i = 0; i < 6; i++) box(.18, 1.4 + (i % 3) * .4, .18, '#6B5A4C', bridgeX + 4.3 + (i % 2) * .5, deckHeight - .7, -12.4 + i * 1.7).rotation.z = ((i % 3) - 1) * .35; // bent rebar
+addCol(bridgeX + 3.3, -8, BRIDGE_GAP + 7.6, 12); // nobody crosses the gap (stops at the barrier)
 for (const side of [-1, 1]) {
   const angle = -side * Math.atan2(deckHeight, rampRun);
   const ramp = box(Math.hypot(rampRun, deckHeight), .24, 10, roadM,
@@ -439,7 +445,8 @@ for (const side of [-1, 1]) {
   }
 }
 for (const z of [-12.8, -3.2]) {
-  box(26, .65, .4, '#C3473E', bridgeX, deckHeight + .55, z);
+  box(26 / 2 - BRIDGE_GAP / 2, .65, .4, '#C3473E', bridgeX + (26 / 2 + BRIDGE_GAP / 2) / 2, deckHeight + .55, z);
+  box(5, .65, .4, '#C3473E', bridgeX - 13 + 2.5, deckHeight + .55, z);
   addCol(bridgeX, z, 43.5, .4);
 }
 const clockCircle = { x: 10, z: -48, island: 6, radius: 8.3, outer: 10.6 };
@@ -481,6 +488,17 @@ function signTex(text, bg, fg, w = 512, h = 128) {
 function sign(text, bg, fg, x, y, z, w, rotY = 0) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: signTex(text, bg, fg), transparent: true }));
   m.position.set(x, y, z); m.rotation.y = rotY; city.add(m); return m;
+}
+// hazard barrier, cones and signs at the broken bridge (faces the road from the east)
+{
+  const bx = bridgeX + BRIDGE_GAP / 2 + 3.2, by = deckHeight;
+  for (const z of [-11, -8, -5]) { box(.5, 1.1, 2.6, '#F2F2EE', bx, by + .55, z); box(.52, .3, 2.62, '#E03E36', bx, by + .85, z); box(.52, .3, 2.62, '#E03E36', bx, by + .3, z); }
+  for (const z of [-12.2, -10, -6, -3.8]) { const c = new THREE.Mesh(new THREE.ConeGeometry(.45, 1.1, 8), mat('#FF7A1A')); c.position.set(bx + 1.2, by + .55, z); c.castShadow = true; city.add(c); }
+  box(.12, .12, 9.4, '#FFD84A', bx - .4, by + 1.35, -8); // tape
+  const s1 = sign(T_('JAMBATAN ROSAK'), '#E03E36', '#FFF7E6', bx + 1.9, by + 3.2, -8, 8, Math.PI / 2);
+  const s2 = sign(T_('Ditutup · dalam pembaikan'), '#FFD84A', '#1A1B3A', bx + 1.9, by + 2.1, -8, 7, Math.PI / 2);
+  for (const z of [-11.4, -4.6]) box(.25, 3.3, .25, '#3A3A48', bx + 1.85, by + 1.65, z);
+  void s1; void s2;
 }
 
 // shophouse row (rumah kedai)
