@@ -441,7 +441,7 @@ function road(x0, z0, x1, z1, w = 8) {
     d.position.set(x, y + .075, z); city.add(d);
   }
 }
-HZ.forEach(z => road(-48, z, 92, z)); VX.forEach(x => road(x, -72, x, 96));
+HZ.forEach(z => road(-48, z, 92, z)); VX.forEach(x => road(x, -72, x, x === 10 ? 74 : 96)); // x=10 stops at the south junction: the ECRL station sits across its old southern stretch
 road(-92, -8, riverX(-8) - 22, -8); // west bank only up to the ramp foot: no asphalt over the river
 // The road surface and all moving actors share this bridge profile.
 const bridgeX = riverX(-8), deckHeight = 3.6, rampRun = 9;
@@ -695,8 +695,8 @@ function saniBus(px, pz, dir) {
   box(4.2, 2.7, 2.6, '#C8332B', x - 1.6, 1.75, z - 2.5); box(4.3, .5, 2.7, '#F4EFE6', x - 1.6, 2.7, z - 2.5, { cast: false }); sign('SANI', '#E03E36', '#FFFFFF', x - 1.6, 3.4, z - 1.15, 3, 0);
   box(3.4, 2.7, 2.6, '#1E3F8F', x + 2.3, 1.75, z - 2.5); box(2.6, 1.2, 1.2, '#F4EFE6', x + 2.3, 1.0, z - .6);
   box(1.4, 2.6, 1, '#EDEDED', x - 6.2, 1.7, z - 1); box(5, .7, 1.3, '#8A5A3A', x + 8, .8, z - 3); box(5, .7, 1.3, '#8A5A3A', x - 9, .8, z - 3);
-  addCol(x, z - 1, 29, 12);
-  const b1 = saniBus(x - 10.5, z + 4.5, 1), b2 = saniBus(x + 11.5, z + 5.2, -1); addCol(x - 10.5, z + 4.5, 12.4, 3.2); addCol(x + 11.5, z + 5.2, 12.4, 3.2); void b1; void b2;
+  addCol(x, z - 1.5, 29, 11);
+  const b1 = saniBus(x - 9.5, z + 6.3, 1), b2 = saniBus(x + 9, z + 6.3, -1); addCol(x - 9.5, z + 6.3, 12.4, 2.8); addCol(x + 9, z + 6.3, 12.4, 2.8); void b1; void b2;
   poi({ name: 'Terminal Bas', kind: 'a', pos: new THREE.Vector3(x, 10, z), r: 13, stamp: 'Terminal Bas', sub: 'Lembah Sireh', at: [x, z + 7], spawn: 'bas' });
 })();
 // Stesen ECRL Tunjong (south), modelled on the real station: long white tiled facade with gold vertical bars, three pointed glass arches, a wavy bronze roof edge,
@@ -781,7 +781,7 @@ function vendorShop(o) {
   addCol(x, z, w, d); ex(x - w / 2, x + w / 2, z - d / 2, z + d / 2);
 }
 // The real mall is southwest of Stadium Sultan Muhammad IV on Jalan Hamzah.
-const mallX = -41, mallZ = 83;
+const mallX = -41, mallZ = 86;
 buildKbMall(city, mallX, mallZ, sign);
 // The Jalan Hamzah carriageway starts at x = -34. Keep the footway behind that edge.
 box(2.3, .16, 21, '#CFC3B3', -35.55, .08, mallZ, { cast: false });
@@ -803,7 +803,7 @@ poi({ name: 'KB Mall', kind: 'l', pos: new THREE.Vector3(mallX, 11, mallZ), r: 9
 const GEN_DESC = 'Bangunan generik buat sementara. Reka bentuk dan mini game akan menyusul.';
 // Meney Gaming: first confirmed partner, real brand (lime M mark on ink), used with the owner's permission
 (function () {
-  const x = 22, z = 0, w = 10, d = 9, h = 8, fz = z - d / 2; const INK = '#101711', LIME = '#A7FF1B';
+  const x = 22, z = .6, w = 10, d = 9, h = 8, fz = z - d / 2; const INK = '#101711', LIME = '#A7FF1B';
   box(w - .3, h, d, INK, x, h / 2, z); box(w, .5, d + .4, LIME, x, h + .25, z, { cast: false });
   box(w - 1.2, 3.6, .12, '#1D3A2A', x, 2, fz - .05, { cast: false }); // glass front
   box(w - .4, .18, .2, LIME, x, 4.05, fz - .12, { cast: false }); // neon strip
@@ -838,7 +838,7 @@ const GEN_DESC = 'Bangunan generik buat sementara. Reka bentuk dan mini game aka
   ex(x - w / 2, x + w / 2, fz - 3, z + d / 2);
 })();
 poi({ name: 'Meney Gaming', kind: 'v', pos: new THREE.Vector3(22, 13, 0), r: 11, stamp: 'Meney Gaming', sub: 'Rakan rasmi', game: 'fps', mg: 'Arena Meney FPS', desc: 'Game, konsol, aksesori, trade-in dan repair. Buka setiap hari, 12 tengah hari hingga 9 malam. Minigame: Arena Meney, FPS 3 minit lawan robot atau kawan secara online.', url: 'https://meney.my', hours: { from: 720, to: 1260 }, hoursText: 'Setiap hari, 12 tengah hari hingga 9 malam.', at: [22, -7] });
-vendorShop({ x: 38, z: 0, w: 9, d: 9, h: 7, color: '#1F6E8C', sgn: 'FIX MOBILE', sgnBg: '#FFF7E6', sgnFg: '#1F6E8C', face: -1, awning: '#1FA5A0' });
+vendorShop({ x: 38, z: .6, w: 9, d: 9, h: 7, color: '#1F6E8C', sgn: 'FIX MOBILE', sgnBg: '#FFF7E6', sgnFg: '#1F6E8C', face: -1, awning: '#1FA5A0' });
 poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, stamp: 'Fix Mobile', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Repair Telefon', desc: 'Buka skru, tukar skrin dan bateri, sebelum masa tamat.', at: [38, -7] });
 // Abe Din Auto showroom (was Nasrom)
 (function () {
@@ -851,7 +851,7 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 })();
 // Muzium Negeri Kelantan: colonial-style stone building (1930s, former land office). Generic stylised version, not an exact copy.
 (function () {
-  const x = -12, z = 52; ex(x - 13, x + 13, z - 8, z + 10);
+  const x = -12, z = 55; ex(x - 13, x + 13, z - 6, z + 10);
   box(25.4, .8, 13.4, '#BDB39C', x, .4, z); box(24, 8, 12, '#F1E8D2', x, 4.8, z); box(24.6, .5, 12.6, '#D8CDB0', x, 5.1, z, { cast: false });
   box(25.6, .6, 13.6, '#8E3B2B', x, 9.1, z); box(20, 1.4, 10, '#A24A36', x, 10, z); box(12, 1.2, 6, '#A24A36', x, 11.3, z);
   for (let c = 0; c < 7; c++) { if (c === 3) continue; box(1.7, 2.2, .12, '#9FD3E0', x - 9.6 + c * 3.2, 7.2, z + 6.05, { cast: false }); box(1.7, 2.4, .12, '#9FD3E0', x - 9.6 + c * 3.2, 3.2, z + 6.05, { cast: false }); }
@@ -864,7 +864,7 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 })();
 // Pustaka Awam KB: public library, generic two-storey building with a Kelantan-style tiled roof. Not an exact copy of the real one.
 (function () {
-  const x = -12, z = 0; ex(x - 12, x + 12, z - 6, z + 9); // z kept clear of the lane on the z=-8 road
+  const x = -12, z = .6; ex(x - 12, x + 12, z - 6, z + 9); // z kept clear of the lane on the z=-8 road
   box(21.4, .6, 9.8, '#BDB39C', x, .3, z); box(20, 6, 9, '#EFE9DA', x, 3.6, z); box(14, 3.4, 8, '#E6DFCB', x, 8.3, z);
   box(20.4, .4, 9.4, '#8E7A5A', x, 6.8, z, { cast: false });
   [-1, 1].forEach(sd => { const r = box(21.6, .5, 5.2, '#8E4B2F', x, 11.2, z + sd * 2.1); r.rotation.x = sd * -.5; box(21.8, .4, 10, '#6E3A24', x, 10.2, z, { cast: false }); });
@@ -879,7 +879,7 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 (function () {
   vendorShop({ x: 66, z: 59, w: 14, d: 12, h: 8, color: '#7B4FA0', sgn: 'GELANGGANG SENI', sgnBg: '#FFF7E6', sgnFg: '#5B3A7E', face: 1, awning: '#F2C14E' });
   poi({ name: 'Gelanggang Seni', kind: 'l', pos: new THREE.Vector3(66, 13, 59), r: 13, stamp: 'Gelanggang Seni', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Bangunan generik buat sementara. Pentas seni dan budaya Kelantan akan dibuka tidak lama lagi.', at: [66, 59 + 9] });
-  const x = -38, z = 52; ex(x - 10, x + 5, z - 8, z + 8);
+  const x = -39.3, z = 52; ex(x - 10, x + 5, z - 8, z + 8);
   box(9, .5, 12, '#A98B5E', x, .25, z); box(11, .3, 14, '#E8DFC9', x, .1, z, { cast: false });
   [[-4, -5], [4, -5], [-4, 5], [4, 5]].forEach(([dx, dz]) => box(.5, 4.4, .5, '#F2C14E', x + dx, 2.4, z + dz));
   box(10.4, .5, 13.4, '#F2C14E', x, 4.9, z); const rf = box(9, 1.4, 12, '#D9A21E', x, 5.9, z); rf.scale.set(1, .6, 1);
@@ -1118,10 +1118,11 @@ let skyT = 0, wakafUpdate = () => {};
 (function () {
   const x = -12, z = 47, front = z - 8;
   const wall = '#D9BD8F', cream = '#F4DFB7', glass = '#4E605E', green = '#34804F';
-  ex(x - 15, x + 15, z - 11, z + 9);
-  box(30, .15, 20, '#CFC2A7', x, .075, z - 1, { cast: false });
-  box(28, 10, 16, wall, x, 5, z);
-  box(29, .36, 16.8, cream, x, 10, z);
+  const bz = front + 4.5; // body is 9 deep (not 16) so the Muzium fits behind it
+  ex(x - 15, x + 15, front - 3, front + 10);
+  box(30, .15, 13, '#CFC2A7', x, .075, bz - 1.5, { cast: false });
+  box(28, 10, 9, wall, x, 5, bz);
+  box(29, .36, 9.8, cream, x, 10, bz);
   for (const y of [3.25, 6.25, 8.85]) box(28.3, .2, .45, cream, x, y, front);
   for (const side of [-1, 1]) {
     for (const dx of [5.8, 8.6, 11.4]) {
@@ -1159,7 +1160,7 @@ let skyT = 0, wakafUpdate = () => {};
     city.add(finial);
   }
   sign('BAZAR TOK GURU', wall, '#382D24', x, 8.2, front - .23, 12, Math.PI);
-  addCol(x, z, 28, 16);
+  addCol(x, bz, 28, 9);
   poi({ name: 'Bazar Tok Guru', kind: 'l', pos: new THREE.Vector3(x, 15, z), r: 13, stamp: 'Bazar Tok Guru', sub: 'Jalan Sultan Ibrahim', at: [x, front - 3.5] });
 })();
 
@@ -1781,7 +1782,7 @@ const MISSION_NPCS = [
   ['Pok Su Mat', '“Kenduri dah nak mula! Mek Nab, Pak Leh, Kak Yah, semua datang sebab kau tolong. Mari tolong Pok Su hidang.”', 'mb', 'Hidang kenduri'],
 ];
 const meneyNpc = new THREE.Group();
-meneyNpc.position.set(24.6, 0, -5.1); // Danial just stands outside the shop, beside the entrance, facing the street (no counter on the road)
+meneyNpc.position.set(24.6, 0, -4.6); // Danial just stands outside the shop, beside the entrance, facing the street (no counter on the road)
 city.add(meneyNpc);
 dressModel(meneyNpc, null, true);
 
@@ -3184,4 +3185,4 @@ requestAnimationFrame(tick);
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
