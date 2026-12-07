@@ -33,6 +33,7 @@ export const pickToday = d => { const h = seed(d); return [0, 1, 2].map(g => { c
 export function daily(S) {
   const f = S.flags, d = myDay();
   if (!f.daily || f.daily.d !== d) f.daily = { d, ids: pickToday(d), prog: {}, claimed: {}, bonus: false };
+  { const pick = pickToday(d); f.daily.ids = f.daily.ids.map((id, i) => POOL.some(p => p.id === id) ? id : pick[i]); } // a task removed from the pool (e.g. guppy) must not break today's saved list
   if (!f.daily.night) f.daily.night = { p: 0, c: false };
   return f.daily;
 }
