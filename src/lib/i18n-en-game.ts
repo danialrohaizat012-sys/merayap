@@ -1318,7 +1318,9 @@ export const EN_GAME: Record<string, string> = {
  "Cuba semula": "Retry",
  "Sepakan 1 daripada 5": "Kick 1 of 5",
  "Acara telah ditutup.": "The event has closed.",
- "Hai!": "Hi!"
+ "Hai!": "Hi!",
+ "Bagus! Dah lebih separuh jalan. +10 Pitis": "Nice! Over halfway there. +10 Pitis",
+ "Dah nampak kedai Pok Su. Dekati untuk bercakap.": "Pok Su's shop is in sight. Get close to talk."
 };
 
 export const PAT_GAME: [RegExp, (...m: string[]) => string][] = [

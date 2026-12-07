@@ -3108,6 +3108,7 @@ async function openWall() {
   $('wallSave').onclick = () => send(true);
   if ($('wallOff')) $('wallOff').onclick = () => send(false);
 }
+let firstWalk0 = 0; // longest distance seen to the first mission target, for the first-walk cheers
 function giveStamp(p, earned) {
   if (S.stamps.includes(p.stamp)) return;
   if (EARN.has(p.name) && !earned) return;
@@ -3975,7 +3976,14 @@ function renderCity(dt) {
     marker.visible = !guided; marker.position.set(tgt.pos.x, tgt.pos.y + 4 + Math.sin(time * 3) * .8, tgt.pos.z); marker.rotation.y = time * 2;
     if (guided && kstRoute.length && Math.hypot(player.position.x - kstRoute[0][0], player.position.z - kstRoute[0][1]) < 2) kstRoute.shift();
     const [tx, tz] = (guided && !S.flags.kstAsk && kstRoute[0]) || tgt.at;
-    const dist = Math.hypot(player.position.x - tx, player.position.z - tz); { const dx = tx - player.position.x, dz = tz - player.position.z, c = Math.cos(cityYaw), sn = Math.sin(cityYaw), sx = dx * c - dz * sn, sz = dx * sn + dz * c, rot = Math.atan2(sx, -sz); $('mD').innerHTML = `<svg width="18" height="18" viewBox="0 0 16 16" style="transform:rotate(${rot}rad);vertical-align:-3px;margin-right:5px" aria-hidden="true"><path d="M8 1l6 13-6-3-6 3z" fill="#E03E36" stroke="#1A1B3A" stroke-width="1.4" stroke-linejoin="round"/></svg>` + Math.round(dist * 4) + ' m'; }
+    const dist = Math.hypot(player.position.x - tx, player.position.z - tz);
+    if (S.mission === 0 && !S.flags.kstAsk && !S.flags.kstDone && (S.flags.walkMs || 0) < 3) { // first walk: small cheers on the way so the first minute never feels empty
+      const dT = Math.hypot(player.position.x - tgt.at[0], player.position.z - tgt.at[1]); if (!firstWalk0 || firstWalk0 < dT) firstWalk0 = dT;
+      const ms = S.flags.walkMs || 0;
+      if (ms < 1 && firstWalk0 > 60 && dT < firstWalk0 * .6) { S.flags.walkMs = 1; S.kupang += 10; save(); updateHUD(); sfx.coin(); toast('Bagus! Dah lebih separuh jalan. +10 Pitis', 3.5); }
+      else if (ms < 2 && dT < 40) { S.flags.walkMs = 2; save(); toast('Dah nampak kedai Pok Su. Dekati untuk bercakap.', 3.5); }
+    }
+    { const dx = tx - player.position.x, dz = tz - player.position.z, c = Math.cos(cityYaw), sn = Math.sin(cityYaw), sx = dx * c - dz * sn, sz = dx * sn + dz * c, rot = Math.atan2(sx, -sz); $('mD').innerHTML = `<svg width="18" height="18" viewBox="0 0 16 16" style="transform:rotate(${rot}rad);vertical-align:-3px;margin-right:5px" aria-hidden="true"><path d="M8 1l6 13-6-3-6 3z" fill="#E03E36" stroke="#1A1B3A" stroke-width="1.4" stroke-linejoin="round"/></svg>` + Math.round(dist * 4) + ' m'; }
   } else { marker.visible = false; $('mD').textContent = POIS.filter(q => S.stamps.includes(q.stamp)).length + '/' + POIS.length; }
   if (import.meta.env.DEV && window.__cam) { cityCam.position.set(...window.__cam.p); cityCam.lookAt(...window.__cam.l); if (window.__cam.fov) { cityCam.fov = window.__cam.fov; cityCam.updateProjectionMatrix(); } }
   if (photoHook) { marker.visible = false; player.visible = true; photoHook(cityCam); const P = player.position; for (let k = 0; k < 10 && blockedFootprint(cityCam.position.x, cityCam.position.z, .5, .5) && Math.hypot(cityCam.position.x - P.x, cityCam.position.z - P.z) > 2.2; k++) { cityCam.position.x += (P.x - cityCam.position.x) * .25; cityCam.position.z += (P.z - cityCam.position.z) * .25; } cityCam.lookAt(P.x, P.y + 1.35, P.z); }
