@@ -22,6 +22,7 @@ import * as CB from './chibi.js';
 import { mountStats, startPresence } from '../lib/stats';
 import { initI18n, getLang, setLang, t as T_ } from '../lib/i18n';
 import { playGrill } from './grill2.js';
+import { mergeStatic } from './staticmerge.js';
 import { EN_GAME, PAT_GAME } from '../lib/i18n-en-game';
 initI18n(EN_GAME, PAT_GAME); mountStats(); startPresence();
 import { sfx, ambience } from './sfx.js';
@@ -3295,14 +3296,14 @@ async function tiltStart() { try { if (typeof DeviceMotionEvent !== 'undefined' 
 function tiltStop() { if (tiltOn) { window.removeEventListener('devicemotion', onTilt); tiltOn = false; } tiltPhi = 0; tiltBase = null; }
 function applyCtl(toastIt) { $('ctlBtn').textContent = T_(CTL_NAMES[CTL]); $('pdGas').textContent = T_(CTL === 'manual' ? 'Gas' : 'Pecut'); if (toastIt) toast(T_(CTL_NAMES[CTL]), 1.6); }
 $('ctlBtn').onclick = async () => { const order = ['manual', 'auto', 'tilt']; CTL = order[(order.indexOf(CTL) + 1) % 3]; if (CTL === 'tilt') { if (!(await tiltStart())) { toast(T_('Gerakan tak dibenarkan. Guna sentuhan.'), 2.5); CTL = 'manual'; } } else tiltStop(); try { localStorage.setItem('mk_ctl2', CTL); } catch (e) {} applyCtl(true); };
-function padSync() { const k = $('steerKnob'); if (k) k.style.transform = `translateX(${DP.steer * (($('steerPad').clientWidth - 66) / 2)}px)`; [['pdGas', 'gas'], ['pdBrk', 'brk'], ['pdDrift', 'drift']].forEach(([id, key]) => $(id).classList.toggle('on', DP[key])); }
+function padSync() { const k = $('steerKnob'); if (k) k.style.transform = `translateX(${DP.steer * (($('steerPad').clientWidth - 66) / 2)}px)`; [['pdGas', 'gas'], ['pdBrk', 'brk']].forEach(([id, key]) => $(id).classList.toggle('on', DP[key])); }
 { const pad = $('steerPad'); let pid = null;
   const upd = e => { const r = pad.getBoundingClientRect(), half = (r.width - 66) / 2; DP.steer = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / half)); if (Math.abs(DP.steer) < .08) DP.steer = 0; padSync(); };
   pad.addEventListener('pointerdown', e => { pid = e.pointerId; pad.setPointerCapture(pid); e.preventDefault(); upd(e); });
   pad.addEventListener('pointermove', e => { if (e.pointerId === pid) upd(e); });
   const end = e => { if (e.pointerId !== pid) return; pid = null; DP.steer = 0; padSync(); };
   pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
-  [['pdGas', 'gas'], ['pdBrk', 'brk'], ['pdDrift', 'drift']].forEach(([id, key]) => { const b = $(id); let p2 = null;
+  [['pdGas', 'gas'], ['pdBrk', 'brk']].forEach(([id, key]) => { const b = $(id); let p2 = null;
     b.addEventListener('pointerdown', e => { p2 = e.pointerId; b.setPointerCapture(p2); e.preventDefault(); DP[key] = true; padSync(); });
     const up = e => { if (e.pointerId !== p2) return; p2 = null; DP[key] = false; padSync(); };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); });
@@ -3318,7 +3319,7 @@ function skidMarks(d, dt) {
   sfx.skid && sfx.skid(Math.min(1, Math.abs(d.slip)));
 }
 function driveFrame(dt) {
-  const d = drv; let thr = (DP.gas ? 1 : 0) - (DP.brk ? 1 : 0), st = DP.steer * 1.15; const hb = DP.drift || keys['shift'];
+  const d = drv; let thr = (DP.gas ? 1 : 0) - (DP.brk ? 1 : 0), st = DP.steer * 1.15; const hb = false; // no drift in the cars
   if (keys['w'] || keys['arrowup']) thr += 1; if (keys['s'] || keys['arrowdown']) thr -= 1; if (keys['d'] || keys['arrowright']) st += 1; if (keys['a'] || keys['arrowleft']) st -= 1;
   thr = Math.max(-1, Math.min(1, Math.abs(thr) < .18 ? 0 : thr));
   // auto-accelerate: the car holds a cruising speed by itself; Pecut (gas) goes faster, Brek slows, stops and reverses
@@ -4040,4 +4041,5 @@ function anglersTick(t) { ANGLERS.forEach(a => { const d = Math.sin(t * 1.7 + a.
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
+if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
 if (import.meta.env.DEV) window.__mk = { startTalk, rescueEnd, licenceResult, startGrill, startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
