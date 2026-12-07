@@ -3387,7 +3387,7 @@ function refreshMyCar(toGarage) {
   if (myCar) { city.remove(myCar); myCar = null; }
   if (!oc) return;
   if (toGarage) { carPose.x = GARAGE.x; carPose.z = GARAGE.z; carPose.a = 0; }
-  if (CARS[oc.type].glb && !refreshMyCar.pk) { refreshMyCar.pk = true; loadPack('shop').then(() => refreshMyCar()).catch(() => {}); }
+  if (CARS[oc.type].glb && !refreshMyCar.pk) { refreshMyCar.pk = true; Promise.all([loadPack('shop'), loadPack('rare')]).then(() => refreshMyCar()).catch(() => {}); }
   myCar = new THREE.Group(); myCar.add(buildCar(oc.type, oc.color)); setCarPlate(myCar, S.flags.plate); city.add(myCar); placeMyCar();
 }
 function placeMyCar() { if (!myCar) return; myCar.position.set(carPose.x, bridgeHeight(carPose.x, carPose.z), carPose.z); myCar.rotation.y = -carPose.a; }
@@ -3621,11 +3621,11 @@ window.addEventListener('keydown', e => { if (mode !== 'city') return; if (e.key
 
 function openCarShop() {
   const was = mode; mode = 'ui'; closeSheet();
-  let type = ownedCar()?.type || 'myvi', color = CARS[type].colors[0], pend = false;
+  let type = ownedCar()?.type || 'myvi', color = CARS[type].colors[0], pend = false, champ = null;
   const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; });
   const draw = () => {
     const T = CARS[type], oc = ownedCar(), refund = oc ? Math.round(CARS[oc.type].price * TRADE_IN) : 0, cost = Math.max(0, T.price - refund);
-    const same = oc && oc.type === type && oc.color === color, can = S.kupang >= cost;
+    const same = oc && oc.type === type && oc.color === color, locked = !!T.rare && !(champ && champ.ok), can = !locked && S.kupang >= cost;
     const tabs = CAR_ORDER.map(id => `<button class="ctab ${id === type ? 'on' : ''}" data-t="${id}">${CARS[id].n}</button>`).join('');
     const sw = T.colors.length < 2 ? '' : T.colors.map(c => `<button class="csw ${c === color ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="Warna"></button>`).join('');
     const bars = (v, lo, hi) => { const n = Math.max(1, Math.min(5, Math.round(1 + 4 * (v - lo) / (hi - lo)))); return '<i class="bar">' + '<b></b>'.repeat(n) + '</i>'; };
@@ -3636,22 +3636,30 @@ function openCarShop() {
       <div class="csws">${sw}</div>
       <div class="cspec"><span>Laju</span>${bars(T.max, 24, 38)}<span>Pecutan</span>${bars(T.acc, 14, 20)}<span>Stereng</span>${bars(T.turn, 1.6, 2.3)}</div>
       ${oc ? `<div class="small" style="text-align:center">Kereta kau sekarang: ${CARS[oc.type].n}. Tukar baru, kereta lama dapat balik ${refund} Pitis.</div>` : ''}
+      ${T.rare ? `<div class="small" style="text-align:center">${locked ? 'Terkunci. Jadi nombor 1 papan Time Attack bulanan Mos Kart untuk satu bulan penuh.' : 'Gelaran Juara Bulanan disahkan. Kau layak beli kereta ini.'}</div>${locked && champ ? `<div class="small" style="text-align:center">${champ.rank ? 'Kau dah ada masa bulan ini. Kejar tempat pertama.' : 'Kau belum catat masa bulan ini.'}</div>` : ''}` : ''}
       ${same ? '<div class="btn line" style="opacity:.7;pointer-events:none">Kereta ini dah jadi milik kau</div>'
+        : locked ? '<div class="btn line" style="opacity:.7;pointer-events:none">Terkunci · Juara Time Attack</div>'
         : `<button class="btn ${can ? 'red' : 'line'}" data-buy ${can ? '' : 'disabled'}>${pend ? 'Sahkan beli' : 'Beli'} · ${cost} Pitis</button>`}
-      ${!can && !same ? '<div class="small" style="text-align:center">Pitis belum cukup. Siapkan quest, pancing atau main Arena Meney.</div>' : ''}
+      ${!can && !same && !locked ? '<div class="small" style="text-align:center">Pitis belum cukup. Siapkan quest, pancing atau main Arena Meney.</div>' : ''}
       <div class="small" style="text-align:center">Kereta dihantar ke garaj tepi rumah Danial. Pitis tiada nilai tunai.</div>
       <button class="btn ghost" data-x>Tutup</button>`;
     carPreview(renderer, el.querySelector('#cvCar'), type, color);
   };
-  draw(); loadPack('shop').then(() => { if (el.isConnected) draw(); }).catch(() => {}); // the pack cars appear as soon as their file has loaded
-  el.addEventListener('click', e => {
+  draw(); Promise.all([loadPack('shop'), loadPack('rare')]).then(() => { if (el.isConnected) draw(); }).catch(() => {});
+  // the rare car needs a Time Attack monthly title; the server answers, the flag is only a cache for the lock label
+  if (supabase) ensureSession().then(ok => ok && supabase.rpc('kart_champion')).then(r => { const row = r && r.data && (Array.isArray(r.data) ? r.data[0] : r.data); if (row) { champ = { ok: !!row.champion, rank: row.month_rank, ms: row.month_ms }; if (el.isConnected) draw(); } }).catch(() => {}); // the pack cars appear as soon as their file has loaded
+  el.addEventListener('click', async e => {
     const t = e.target.closest('[data-t]'), c = e.target.closest('[data-c]');
     if (t) { type = t.dataset.t; color = CARS[type].colors[0]; pend = false; sfx.click(); draw(); return; }
     if (c) { color = c.dataset.c; pend = false; sfx.click(); draw(); return; }
     if (e.target.closest('[data-buy]')) {
       const T = CARS[type], oc = ownedCar(), refund = oc ? Math.round(CARS[oc.type].price * TRADE_IN) : 0, cost = Math.max(0, T.price - refund);
-      if (S.kupang < cost) return;
+      if (S.kupang < cost || (T.rare && !(champ && champ.ok))) return;
       if (!pend) { pend = true; draw(); return; }
+      if (T.rare) { // final server check right before paying
+        const r = supabase && await ensureSession() ? await supabase.rpc('kart_champion') : null, row = r && r.data && (Array.isArray(r.data) ? r.data[0] : r.data);
+        if (!row || !row.champion) { champ = { ok: false }; pend = false; draw(); toast('Syarat juara belum dipenuhi.'); return; }
+      }
       if (drv) leaveCar();
       S.kupang -= cost; S.flags.car = { type, color, price: T.price }; S.wp = GARAGE.name; save(); updateHUD(); sfx.coin();
       el.remove(); mode = was === 'ui' ? 'city' : was; deliverCar(T.n);

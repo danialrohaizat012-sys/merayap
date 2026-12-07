@@ -1,1 +1,3 @@
 Low poly cars vol 01 by ilkhom23, CGTrader (Royalty Free licence). Decimated and regrouped for Merayap by scripts/build-pack-cars.cjs.
+
+rare_cars.glb: derived from an open-wheel race car model supplied by the project owner (mclaren_mp45_2k.glb). Source licence NOT yet confirmed: confirm before public launch. All original textures (real sponsor and tobacco logos) were discarded; livery is re-coloured by scripts/build-f1-car.mjs.

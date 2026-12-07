@@ -19,7 +19,9 @@ pack('jip4', { n: 'Jip 4x4 Gagah', note: 'Besar, berat dan gah. Susah dibawa mas
 pack('muscle', { n: 'Muscle Klasik', note: 'Pecutan ganas, paling laju. Perlu tangan yang mantap.', price: 3400, max: 41, acc: 20, turn: 2.0, glb: { '#2A9AA0': 'muscle_teal', '#2E8B57': 'muscle_hijau', '#24425F': 'muscle_biru', '#8E1F3F': 'muscle_merah' } });
 // Not for sale: the HRPZ rescue ambulance (heavier, a little slower than a hatchback, steadier)
 CARS.ambulance = { n: 'Ambulans', note: '', price: 0, max: 30, acc: 14, turn: 1.9, colors: ['#F7F7F4'] };
-export const CAR_ORDER = ['axia', 'myvi', 'klasik', 'saga', 'jip_lama', 'x50', 'pik4', 'coupe', 'jip4', 'muscle'];
+// Super rare: Abe Din only sells it to the Mos Kart monthly Time Attack champion (checked on the server, see kart_champion). Open-wheel race car, own livery (no sponsors).
+pack('formula', { n: 'Formula Langka', note: 'Kereta lumba roda terbuka. Paling laju dan paling mahal di Kota Bharu. Abe Din hanya jual kepada juara Time Attack Mos Kart.', price: 30000, max: 52, acc: 25, turn: 2.3, rare: true, pack: 'rare', glb: { '#C8962A': 'f1_hitam', '#2D5FA8': 'f1_biru' } });
+export const CAR_ORDER = ['axia', 'myvi', 'klasik', 'saga', 'jip_lama', 'x50', 'pik4', 'coupe', 'jip4', 'muscle', 'formula'];
 export const TRADE_IN = .5; // old car returns half its price in Pitis when you swap
 
 export const buildCar = (type, color) => {
