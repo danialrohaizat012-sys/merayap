@@ -2942,7 +2942,7 @@ function openSheet(p) {
     ${p.mg ? `<button class="btn ${p.name === 'Ikan Bakar Pok Su' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'penalties' ? 'Buka acara stadium' : p.game === 'grill' ? 'Main sekarang' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Lumba sekarang' : p.game === 'fps' ? 'Main Arena Meney' : p.game === 'fishspot' ? 'Memancing di sini' : p.game === 'cars' ? 'Masuk bilik pameran' : 'Main (akan datang)'}</button>` : ''}
     ${p.game === 'kart' ? '<button class="btn line" id="kartNet">Lumba dengan kawan (online)</button>' : ''}
     ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
-    ${p.name === 'Ikan Bakar Pok Su' && S.flags.kstDone && !S.items.includes(OLD_ROD) ? `<button class="btn line" id="kstTrade">${S.bag ? 'Ambil Joran Lama' : 'Tanya Pok Su Mat tentang joran'}</button>` : ''}
+    ${p.name === 'Ikan Bakar Pok Su' && (S.flags.kstDone || S.bag) && !S.items.includes(OLD_ROD) ? `<button class="btn line" id="kstTrade">${S.bag ? 'Ambil Joran Lama' : 'Tanya Pok Su Mat tentang joran'}</button>` : ''}
     ${p.name === 'Ikan Bakar Pok Su' && S.items.includes(OLD_ROD) ? '<button class="btn line" id="fishShop">Kedai Pancing (joran & umpan)</button>' : ''}
     ${p.name === 'Ikan Bakar Pok Su' && S.items.includes(OLD_ROD) && S.flags.fishStock?.count ? `<button class="btn line" id="kstTrade">Jual ${S.flags.fishStock.count} ekor ikan · ${S.flags.fishStock.value} Pitis</button>` : ''}
     ${p.game === 'licence' ? '<button class="btn line" id="plateBtn">Nombor Plat (bidaan masa nyata)</button>' : ''}
@@ -3465,7 +3465,7 @@ function completeMission(m) {
   if (r.item && !S.items.includes(r.item)) S.items.push(r.item);
   const mp = POIS.find(q => q.name === m.target); if (mp) giveStamp(mp, true);
   S.mission++; save(); updateHUD(); sfx.draw();
-  if (r.bag) { toast('Beg Merayap dibuka! Jumpa Pok Su Mat di kedai Pok Su untuk ambil joran.', 5); }
+  if (r.bag) { if (!S.items.includes(OLD_ROD)) { S.wp = 'Ikan Bakar Pok Su'; save(); updateHUD(); } toast('Beg Merayap dibuka! Jumpa Pok Su Mat di kedai Pok Su untuk ambil joran.', 5); }
   else if (m.k === 'Main quest 7') { S.flags.ending = true; const hc = helpCount(); if (hc) { S.kupang += hc * 50; updateHUD(); } save(); toast(hc ? 'Kenduri Besar meriah sebab bantuan kau! +' + hc * 50 + ' Pitis' : 'Kenduri Besar selesai!', 3.5); setTimeout(() => runIntro(() => { mode = 'city'; toast('Jambatan ke Tumpat masih rosak. Cerita bersambung nanti. Merayap bebas dulu.', 5); }, (helpCount() >= 2 ? ['Rempah ratus, tikar dan lampu hiasan, semua orang puas hati. Kenduri ni meriah sebab kau.'] : []).concat(ENDING), 'endingSeen'), 1800); }
   else toast('Quest selesai' + (r.item && S.bag ? ' · ' + r.item + ' masuk beg' : '') + '. Seterusnya: ' + curMission().t);
 }
@@ -3567,7 +3567,7 @@ function openBag() {
       $('bag').hidden = true; startKstFishing(true);
     };
     $('bagClose').before(info, fish);
-  } else if (S.bag && S.flags.kstDone) {
+  } else if (S.bag) {
     const guide = document.createElement('button');
     guide.className = 'btn line'; guide.textContent = 'Cari Pok Su Mat';
     guide.onclick = () => { S.wp = 'Ikan Bakar Pok Su'; save(); updateHUD(); $('bagClose').click(); };
