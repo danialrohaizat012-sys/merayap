@@ -212,7 +212,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 #fishing{position:fixed;inset:0;z-index:80;background:#0F4660;touch-action:none;user-select:none}#fishing .friver{position:absolute;inset:0;touch-action:none}
 #fishing .fh{position:absolute;left:0;right:0;top:max(12px,env(safe-area-inset-top,0px));display:flex;justify-content:space-between;align-items:center;padding:0 14px;pointer-events:none}#fishing .fcount{background:var(--ink);color:var(--cream);border:2px solid var(--gold);border-radius:999px;padding:8px 16px;font:800 18px var(--display)}
 #fishing .fx{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);background:var(--ink);color:var(--cream);font:800 26px/1 var(--display);cursor:pointer}
-#fishing .fmsg{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);text-align:center;color:#FFF7E6;font:700 17px/1.35 var(--body);text-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none}#fishing .fmsg .hot{font:800 30px var(--display);color:#FFC93C}
+#fishing .fshade{position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(0deg,rgba(8,16,24,.92) 0,rgba(8,16,24,.6) 55%,transparent);pointer-events:none}#fishing .fmsg{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 186px);text-align:center;color:#FFF7E6;font:700 17px/1.35 var(--body);text-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none}#fishing .fmsg .hot{font:800 30px var(--display);color:#FFC93C}
 #fishing .fbtns{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;flex-direction:column;align-items:center;gap:6px}
 #fishing .fcard{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);background:#FFF7E6;border:4px solid var(--gold);border-radius:24px;padding:18px 28px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:fishCardIn .3s ease-out both}@keyframes fishCardIn{from{opacity:0}to{opacity:1}}#fishing .fn{font:800 38px/1 var(--display)}#fishing .fs{font:800 16px var(--body);color:#5A4E6E;margin:6px 0}#fishing .fmodel{display:block;width:144px;height:70px;margin:0 auto 6px}#fishing .fmotion{color:#FFF7E6;font-size:14px;min-height:44px}
 #fishing .fv{font:800 24px var(--display);color:#1A1B3A}
@@ -373,6 +373,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .stat{display:inline-flex;align-self:flex-start;gap:6px;align-items:center;border-radius:999px;padding:6px 11px;font:800 12.5px/1 var(--body)}
 .stat.on{background:#D9F7E4;color:#0F6F4A}.stat.off{background:#FFE3DF;color:#8E1F1A}.stat.brk{background:#FFF0C2;color:#7A4A0E}
 #dDot[hidden]{display:none}
+.mic{display:inline-block;vertical-align:-.2em;flex:none}.mic.inl{margin:0 .12em}
 .newdot{display:inline-block;margin-left:8px;background:var(--red);color:#fff;border-radius:999px;padding:4px 8px;font:900 11px/1 var(--body);letter-spacing:.1em;vertical-align:middle}
 #whatsnew{background:var(--night);justify-content:flex-start;gap:12px;overflow-y:auto;padding-top:calc(env(safe-area-inset-top,0px) + 22px);z-index:50}
 #whatsnew .wn{width:min(520px,100%);text-align:left;display:flex;flex-direction:column;gap:10px}

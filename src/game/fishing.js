@@ -89,7 +89,7 @@ export function startFishing(opts) {
   root.innerHTML = `<canvas class="friver"></canvas><div class="fh"><div class="fcount" id="fCount"></div><button class="fx" id="fClose" aria-label="Tutup">&times;</button></div>
     <div class="fwind" id="fWind"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><g id="fWArrow"><path d="M20 4 L30 24 L22 21 L22 36 L18 36 L18 21 L10 24 Z" fill="#FFF7E6"/></g></svg><div><small>ANGIN</small><b id="fWTxt"></b></div></div>
     <div class="fsteer" id="fSteer" hidden><span id="fRun">◀ ▶</span><div class="fsb"><i id="fSteerDot"></i></div><small>Seret jari ke arah <b>lawan</b> ikan</small></div>
-    <div class="fmsg" id="fMsg" aria-live="polite"></div><div class="fbtns"><button class="btn" id="fAct" style="height:56px;font-size:19px"></button><button class="linkbtn fmotion" id="fMotion" hidden>Guna gerakan telefon</button></div>
+    <div class="fshade"></div><div class="fmsg" id="fMsg" aria-live="polite"></div><div class="fbtns"><button class="btn" id="fAct" style="height:56px;font-size:19px"></button><button class="linkbtn fmotion" id="fMotion" hidden>Guna gerakan telefon</button></div>
     <div class="frev" id="fRev" hidden></div><div class="fcard" id="fCard" hidden></div><div class="fland" id="fLand"><div><b>Pusing telefon tegak</b><span>Memancing hanya boleh dimainkan dalam posisi menegak.</span></div></div>`;
   document.body.appendChild(root);
   const $ = id => root.querySelector('#' + id), cv = root.querySelector('canvas');

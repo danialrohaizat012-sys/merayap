@@ -2,6 +2,7 @@
 // zone filters, completion per zone, and a detail page with a model you can turn with your finger plus time, season, bait and size facts.
 import * as THREE from 'three';
 import { buildFish } from './fishmodels.js';
+import { ic } from './icons.js';
 import { WILD, WILD_BY } from './seawild.js';
 import { SPECIES, ZONE_ORDER, BAITS, BAIT_ORDER, KIND_NAME, SEASONS, hoursText, seasonText, inHours, baitLikes, daypart } from './fishdata.js';
 
@@ -67,7 +68,7 @@ export function openFishDex({ S, ctx, onClose, T = x => x }) {
     const tabs = ['Semua', ...ZONE_ORDER, 'Dilihat'].map(z => { if (z === 'Dilihat') return `<button class="fdt ${filter === z ? 'on' : ''}" data-z="${z}">${T(z)}<b>${WILD.filter(w => seen[w.n]).length}/${WILD.length}</b></button>`; const list = z === 'Semua' ? SPECIES : SPECIES.filter(s => s.zones.includes(z)), g = list.filter(s => bk[s.n]).length; return `<button class="fdt ${filter === z ? 'on' : ''}" data-z="${z}">${T(z)}<b>${g}/${list.length}</b></button>`; }).join('');
     const list = filter === 'Semua' ? SPECIES : filter === 'Dilihat' ? [] : SPECIES.filter(s => s.zones.includes(filter));
     const wcards = filter !== 'Dilihat' ? '' : WILD.map((w, i) => { const e = seen[w.n]; return `<div class="fdc ${e ? 'on rare' : ''}" data-w="${w.n}"><span class="no">D${i + 1}</span>${e ? '<span class="star">\u{1F4F7}</span>' : ''}<img alt="" src="${thumb(w.n, !e)}"><div class="nm">${e ? T(w.n) : '???'}</div></div>`; }).join('');
-    const cards = wcards + list.map(s => { const e = bk[s.n]; return `<div class="fdc ${e ? 'on' : ''} ${s.rare ? 'rare' : ''}" data-n="${s.n}"><span class="no">#${num(s)}</span>${e && s.rare ? '<span class="star">★</span>' : ''}<img alt="" src="${thumb(s.n, !e)}"><div class="nm">${e ? s.n : '???'}</div>${e && active(s) ? '<span class="act" title="Aktif sekarang"></span>' : ''}</div>`; }).join('');
+    const cards = wcards + list.map(s => { const e = bk[s.n]; return `<div class="fdc ${e ? 'on' : ''} ${s.rare ? 'rare' : ''}" data-n="${s.n}"><span class="no">#${num(s)}</span>${e && s.rare ? `<span class="star">${ic('star', 15)}</span>` : ''}<img alt="" src="${thumb(s.n, !e)}"><div class="nm">${e ? s.n : '???'}</div>${e && active(s) ? '<span class="act" title="Aktif sekarang"></span>' : ''}</div>`; }).join('');
     root.innerHTML = `<div class="fdh"><h2>${T('Buku Ikan')}</h2><div style="font:800 16px/1">${got} / ${total}</div><button class="fdx" data-close aria-label="Tutup">&times;</button></div><div class="fdbar"><i style="width:${got / total * 100}%"></i></div><div class="fdtabs">${tabs}</div><div class="fdg">${cards}</div>`;
     root.querySelector('[data-close]').onclick = close;
     root.querySelectorAll('.fdt').forEach(b => b.onclick = () => { filter = b.dataset.z; grid(); });

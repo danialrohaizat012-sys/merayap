@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { buildFish, preloadFish } from './fishmodels.js';
 import { RODS } from './fishdata.js';
+import { ic } from './icons.js';
 
 const CSS = `
 #tackle{position:fixed;inset:0;z-index:70;background:#120E0A;touch-action:none;font-family:var(--body,system-ui);color:#FFF7E6;overflow:hidden}
@@ -13,12 +14,12 @@ const CSS = `
 #tackle .tkt{position:absolute;left:14px;top:calc(env(safe-area-inset-top,0px) + 14px);background:rgba(26,27,58,.88);border:2px solid rgba(255,247,230,.35);border-radius:14px;padding:8px 14px;z-index:3;pointer-events:none}
 #tackle .tkt b{display:block;font:800 18px/1.1 var(--display,inherit)}#tackle .tkt small{font:700 11px/1.3 var(--body);opacity:.8}
 #tackle .tkh{position:absolute;transform:translate(-50%,-50%);z-index:2;border:3px solid #FFC93C;background:rgba(26,27,58,.92);color:#FFF7E6;border-radius:999px;padding:9px 16px 9px 12px;font:800 15px/1 var(--body);display:flex;gap:7px;align-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45);white-space:nowrap;animation:tkp 2.2s ease-in-out infinite}
-#tackle .tkh i{font-style:normal;font-size:17px}@keyframes tkp{50%{transform:translate(-50%,-56%)}}
+#tackle .tkh i{font-style:normal;display:flex}@keyframes tkp{50%{transform:translate(-50%,-56%)}}
 #tackle .tkh[hidden]{display:none}
 #tackle .tkb{position:absolute;left:0;right:0;bottom:0;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:8px;z-index:3;justify-content:center;background:linear-gradient(0deg,rgba(18,14,10,.85),transparent)}
 #tackle .tkb button{flex:1;max-width:120px;border:2px solid #FFC93C;background:rgba(26,27,58,.92);color:#FFF7E6;border-radius:14px;padding:11px 4px;font:800 13px/1.1 var(--body);cursor:pointer}
-#tackle .tkb button i{display:block;font-style:normal;font-size:20px;margin-bottom:3px}
-@media (orientation:landscape) and (max-height:520px){#tackle .tkb{left:auto;right:12px;bottom:12px;flex-direction:column;padding:0;background:none;width:96px}#tackle .tkb button{max-width:none;padding:7px 4px}#tackle .tkb button i{display:inline;margin-right:4px;font-size:15px}}
+#tackle .tkb button i{display:block;font-style:normal;margin-bottom:3px;line-height:0}
+@media (orientation:landscape) and (max-height:520px){#tackle .tkb{left:auto;right:12px;bottom:12px;flex-direction:column;padding:0;background:none;width:96px}#tackle .tkb button{max-width:none;padding:7px 4px}#tackle .tkb button i{display:inline-block;margin:0 4px 0 0}}
 `;
 
 const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85 }, o));
@@ -47,7 +48,7 @@ export function openTackle({ onClose, onHotspot, keeper, T = x => x, fish = ['Si
   preloadFish();
   const root = document.createElement('div'); root.id = 'tackle'; document.body.appendChild(root);
   root.innerHTML = `<canvas></canvas><div class="tkt"><b>KB Tackle</b><small>${T('Seret untuk melihat sekeliling. Ketik sudut kedai.')}</small></div><button class="tkx" aria-label="${T('Tutup')}">&times;</button>
-    <div class="tkb"><button data-h="rod"><i>🎣</i>${T('Joran')}</button><button data-h="bait"><i>🪱</i>${T('Umpan')}</button><button data-h="tool"><i>🧺</i>${T('Alat')}</button><button data-h="sell"><i>🐟</i>${T('Jual ikan')}</button></div>`;
+    <div class="tkb"><button data-h="rod"><i>${ic('rod', 24)}</i>${T('Joran')}</button><button data-h="bait"><i>${ic('worm', 24)}</i>${T('Umpan')}</button><button data-h="tool"><i>${ic('basket', 24)}</i>${T('Alat')}</button><button data-h="sell"><i>${ic('fish', 24)}</i>${T('Jual ikan')}</button></div>`;
   const cv = root.querySelector('canvas'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
   const sc = new THREE.Scene(); sc.background = new THREE.Color('#1B130C'); sc.fog = new THREE.Fog('#1B130C', 14, 26);
   const cam = new THREE.PerspectiveCamera(66, 1, .1, 60), g = new THREE.Group(); sc.add(g);
@@ -86,8 +87,9 @@ export function openTackle({ onClose, onHotspot, keeper, T = x => x, fish = ['Si
     bx(.7, .06, .5, M('#C9C9CF', { metalness: .6, roughness: .3 }), -1.1, .05, 0, till); add(new THREE.CylinderGeometry(.35, .32, .3, 16), M('#C9C9CF', { metalness: .6, roughness: .3 }), -1.1, .22, 0, till);
     add(new THREE.CylinderGeometry(.25, .22, .45, 12), M('#E03E36'), 1.2, .23, .1, till); }
   // hanging till-side lamp over the counter
-  for (const x of [-2.2, 2.2]) { bx(.03, 1, .03, M('#222'), x, RH - .5, CZ); add(new THREE.ConeGeometry(.5, .4, 14, 1, true), M('#1F5E73', { side: THREE.DoubleSide }), x, RH - 1.15, CZ); add(new THREE.SphereGeometry(.16, 12, 8), new THREE.MeshBasicMaterial({ color: '#FFF1C8' }), x, RH - 1.15, CZ); const pl = new THREE.PointLight('#FFE2A8', 14, 10, 1.7); pl.position.set(x, RH - 1.25, CZ + .3); g.add(pl); }
+  for (const x of [-2.2, 2.2]) { bx(.03, 1, .03, M('#222'), x, RH - .5, CZ); add(new THREE.ConeGeometry(.5, .4, 14, 1, true), M('#1F5E73', { side: THREE.DoubleSide }), x, RH - 1.15, CZ); add(new THREE.SphereGeometry(.16, 12, 8), new THREE.MeshBasicMaterial({ color: '#FFF1C8' }), x, RH - 1.15, CZ); const pl = new THREE.PointLight('#FFE2A8', 6, 10, 1.7); pl.position.set(x, RH - 1.25, CZ + .3); g.add(pl); }
 
+  bx(10.4, .6, 2.6, M('#5A3A1E'), -.4, .3, CZ - 1.7); // raised floor behind the counter so the keeper is seen above it
   // ----- back wall: rod rack, trophy fish, neon sign
   { const rk = new THREE.Group(); rk.position.set(-2.6, 0, z0 + .55); g.add(rk);
     bx(6.2, .22, .5, wood, 0, 1.2, 0, rk); bx(6.2, .22, .5, wood, 0, 3.6, 0, rk); bx(6.2, 2.6, .12, M('#3E2A18'), 0, 2.4, -.28, rk);
@@ -138,11 +140,11 @@ export function openTackle({ onClose, onHotspot, keeper, T = x => x, fish = ['Si
   const fan = new THREE.Group(); fan.position.set(0, RH - .5, 0); g.add(fan); bx(.04, .5, .04, M('#222'), 0, .25, 0, fan); add(new THREE.CylinderGeometry(.22, .22, .2, 14), M('#2B2B30'), 0, 0, 0, fan);
   for (let i = 0; i < 4; i++) { const pv = new THREE.Group(); pv.rotation.y = i * Math.PI / 2; fan.add(pv); bx(1.5, .03, .32, M('#6B4524'), .95, 0, 0, pv); }
   live.push({ fan });
-  for (const z of [-3, 1.8]) { bx(3.2, .1, .22, new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), 0, RH - .08, z); const pl = new THREE.PointLight('#FFF6E0', 10, 11, 1.6); pl.position.set(0, RH - .5, z); g.add(pl); }
+  for (const z of [-3, 1.8]) { bx(3.2, .1, .22, new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), 0, RH - .08, z); const pl = new THREE.PointLight('#FFF6E0', 5, 11, 1.6); pl.position.set(0, RH - .5, z); g.add(pl); }
   sc.add(new THREE.HemisphereLight('#FFF4DC', '#6B4A2E', 1.15)); const win = new THREE.DirectionalLight('#FFF0CC', 1.1); win.position.set(0, 4, 8); sc.add(win);
 
   // ----- shopkeeper behind the till
-  let kp = null; if (keeper) { keeper.scale.setScalar(1); keeper.position.set(.6, 0, CZ - 1.9); keeper.rotation.set(0, Math.PI, 0); keeper.visible = true; sc.add(keeper); kp = keeper; keeper.userData.rig?.play('Idle', .01); }
+  let kp = null; if (keeper) { keeper.scale.setScalar(1); keeper.position.set(.6, .6, CZ - 1.9); keeper.rotation.set(0, Math.PI, 0); keeper.visible = true; sc.add(keeper); kp = keeper; keeper.userData.rig?.play('Idle', .01); }
 
   // ----- camera, look-around, hotspots
   let yaw = 0, pitch = -.22, ty = 0, tp = -.22, W = 1, H = 1; const base = new THREE.Vector3(0, 3.9, 6.6);
@@ -151,8 +153,8 @@ export function openTackle({ onClose, onHotspot, keeper, T = x => x, fish = ['Si
   let pid = null, lx = 0, ly = 0; cv.addEventListener('pointerdown', e => { pid = e.pointerId; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(pid); });
   cv.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; ty = Math.max(-.85, Math.min(.85, ty + (e.clientX - lx) / W * 2.4)); tp = Math.max(-.5, Math.min(.05, tp - (e.clientY - ly) / H * .8)); lx = e.clientX; ly = e.clientY; });
   const upd = e => { if (e.pointerId === pid) pid = null; }; cv.addEventListener('pointerup', upd); cv.addEventListener('pointercancel', upd);
-  const spots = [['rod', '🎣', 'Joran', new THREE.Vector3(-2.6, 3.0, z0 + .5)], ['bait', '🪱', 'Umpan', new THREE.Vector3(-RW / 2 + .8, 3.0, -1.6)], ['tool', '🧺', 'Alat', new THREE.Vector3(RW / 2 - .4, 3.4, -1.2)], ['sell', '🐟', 'Jual ikan', new THREE.Vector3(.6, 3.9, CZ - 1.9)]];
-  const hs = spots.map(([id, ic, lb, p]) => { const b = document.createElement('button'); b.className = 'tkh'; b.innerHTML = `<i>${ic}</i>${T(lb)}`; b.onclick = () => onHotspot && onHotspot(id); root.appendChild(b); return { b, p }; });
+  const spots = [['rod', 'rod', 'Joran', new THREE.Vector3(-2.6, 3.0, z0 + .5)], ['bait', 'worm', 'Umpan', new THREE.Vector3(-RW / 2 + .8, 3.0, -1.6)], ['tool', 'basket', 'Alat', new THREE.Vector3(RW / 2 - .4, 3.4, -1.2)], ['sell', 'fish', 'Jual ikan', new THREE.Vector3(.6, 5.0, CZ - 1.9)]];
+  const hs = spots.map(([id, icn, lb, p]) => { const b = document.createElement('button'); b.className = 'tkh'; b.innerHTML = `<i>${ic(icn, 20)}</i>${T(lb)}`; b.onclick = () => onHotspot && onHotspot(id); root.appendChild(b); return { b, p }; });
   root.querySelectorAll('.tkb button').forEach(b => { b.onclick = () => onHotspot && onHotspot(b.dataset.h); });
   let raf = 0, last = performance.now(), t = 0, closed = false; const v = new THREE.Vector3();
   const loop = now => {

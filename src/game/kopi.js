@@ -1,6 +1,7 @@
 // Toko Kopi Téja mini-game: a kopitiam counter. Customers queue with orders; build each drink from stations
 // (brew kopi/teh by timing the pour, then sugar, milk, ice, tarik) and tap the customer's ticket to serve.
 // Canvas 2D, tap-only, phone first. Resolves { served, spilled, score, stars, quit }.
+import { richText, hasToken, drawIc } from './icons.js';
 import { t as T_ } from '../lib/i18n';
 import { sfx } from './sfx.js';
 
@@ -25,7 +26,7 @@ const SESSIONS = [
 const STAR_AT = [500, 900, 1300];
 const PEOPLE = [['AB', '#E8B48A'], ['KM', '#7A4A2E'], ['ZN', '#C99A6E'], ['HS', '#E8B48A'], ['WN', '#7A4A2E'], ['IR', '#C99A6E']];
 const ZONE = [.72, .92]; // perfect pour window
-const need = d => [`${d.base === 'kopi' ? '☕' : '🍵'}`, d.gula ? '🍬×' + d.gula : '', d.susu ? '🥛' : '', d.ais ? '🧊' : '', d.tarik ? '↔' : ''].filter(Boolean);
+const need = d => [d.base === 'kopi' ? '{coffee}' : '{tea}', d.gula ? '{sugar}×' + d.gula : '', d.susu ? '{milk}' : '', d.ais ? '{ice}' : '', d.tarik ? '↔' : ''].filter(Boolean);
 
 export function playKopi(host) {
   return new Promise(resolve => {
@@ -89,7 +90,7 @@ export function playKopi(host) {
       const d = DRINKS[o.type], why = problem(cup, d);
       if (why) { say(why); st.shake = .25; sfx.hit(); if (cup.base !== d.base) st.combo = 0; return; }
       st.combo++; const mult = Math.min(2, 1 + .1 * (st.combo - 1)), gain = Math.round((d.val + (cup.q === 2 ? 8 : 0) + o.pat * 10) * mult);
-      st.score += gain; st.served++; const r = seatRect(i); pop(r.x + r.w / 2, r.y + r.h, '+' + gain + (cup.q === 2 ? ' ★' : ''), cup.q === 2 ? '#FFD84D' : '#9BE7B5'); sfx.coin();
+      st.score += gain; st.served++; const r = seatRect(i); pop(r.x + r.w / 2, r.y + r.h, '+' + gain + (cup.q === 2 ? ' {star}' : ''), cup.q === 2 ? '#FFD84D' : '#9BE7B5'); sfx.coin();
       st.seats[i] = null; st.cup = null; st.spawnT = Math.max(st.spawnT, .5);
     };
 
@@ -106,7 +107,7 @@ export function playKopi(host) {
     };
 
     // ---- drawing
-    const text = (t, x, y, size, col = '#FFF7E6', align = 'center', weight = 800) => { c.fillStyle = col; c.font = `${weight} ${size}px "Baloo 2","Nunito",system-ui,sans-serif`; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(t, x, y); };
+    const text = (t, x, y, size, col = '#FFF7E6', align = 'center', weight = 800) => { c.fillStyle = col; c.font = `${weight} ${size}px "Baloo 2","Nunito",system-ui,sans-serif`; c.textAlign = align; c.textBaseline = 'middle'; if (hasToken(t)) richText(c, t, x, y, size, col, align); else c.fillText(t, x, y); };
     const btn = (x, y, w, h, label, fill, fg, fn, size = 18, id) => { rr(c, x, y, w, h, 16); c.fillStyle = fill; c.fill(); text(label, x + w / 2, y + h / 2 + 1, size, fg); regions.push({ x, y, w, h, fn, id }); };
     const card = (title, sub) => { c.fillStyle = 'rgba(10,8,22,.78)'; c.fillRect(0, 0, W, H); const w = Math.min(W - 32, 360), y0 = L.land ? H * .05 : H * .12, hh = L.land ? H * .9 : H * .72; rr(c, (W - w) / 2, y0, w, hh, 26); c.fillStyle = '#FFF8EA'; c.fill(); text(title, W / 2, y0 + 40, 30, '#302539'); if (sub) text(sub, W / 2, y0 + 70, 15, '#7A6A5A', 'center', 700); return { x: (W - w) / 2, y: y0, w, h: hh }; };
     const drawCup = (cx, cy, w, h, cup, pour) => {
@@ -130,7 +131,7 @@ export function playKopi(host) {
       const sx = st.shake > 0 ? Math.sin(st.anim * 60) * 4 : 0; c.save(); c.translate(sx, 0);
       text(T_('Toko Kopi Téja'), 56, 18, 12, '#FFD98A', 'left', 800); text(T_('Kopi Kilat'), 56, 38, 22, '#FFF7E6', 'left');
       rr(c, 10, 8, 38, 38, 19); c.fillStyle = 'rgba(255,255,255,.14)'; c.fill(); text('×', 29, 27, 26); regions.push({ x: 4, y: 2, w: 50, h: 50, fn: () => { if (st.phase === 'intro' || st.phase === 'end') finish(true); else st.phase = 'confirm'; } });
-      rr(c, W - 192, 10, 84, 32, 16); c.fillStyle = 'rgba(0,0,0,.35)'; c.fill(); text('🪙 ' + st.score, W - 150, 27, 16);
+      rr(c, W - 192, 10, 84, 32, 16); c.fillStyle = 'rgba(0,0,0,.35)'; c.fill(); text('{coin} ' + st.score, W - 150, 27, 16);
       rr(c, W - 100, 10, 88, 32, 16); c.fillStyle = st.t < 10 && st.phase === 'play' ? '#E03E36' : '#2E9D9A'; c.fill(); text(Math.max(0, Math.ceil(st.t)) + 's', W - 56, 27, 17);
       if (st.combo >= 2) text('Combo ×' + Math.min(2, 1 + .1 * (st.combo - 1)).toFixed(1), W / 2 + 20, 27, 15, '#FFD84D');
       if (st.phase === 'play' || st.phase === 'confirm') drawPlay();
@@ -145,7 +146,7 @@ export function playKopi(host) {
         rr(c, r.x, r.y, r.w, r.h, 18); c.fillStyle = o ? '#FFF6E2' : 'rgba(255,255,255,.07)'; c.fill();
         if (!o) { text('…', r.x + r.w / 2, r.y + r.h / 2, 22, 'rgba(255,255,255,.3)'); continue; }
         regions.push({ x: r.x, y: r.y, w: r.w, h: r.h, fn: () => tapSeat(i), id: 'seat' + i });
-        const d = DRINKS[o.type]; c.fillStyle = o.p[1]; c.beginPath(); c.arc(r.x + 20, r.y + 20, 14, 0, 7); c.fill(); text(o.p[0], r.x + 20, r.y + 21, 11, '#fff'); text(['🙂', '😐', '😠'][o.mood], r.x + r.w - 18, r.y + 20, 16);
+        const d = DRINKS[o.type]; c.fillStyle = o.p[1]; c.beginPath(); c.arc(r.x + 20, r.y + 20, 14, 0, 7); c.fill(); text(o.p[0], r.x + 20, r.y + 21, 11, '#fff'); drawIc(c, ['smile', 'meh', 'angry'][o.mood], r.x + r.w - 18, r.y + 20, 22);
         text(T_(d.n), r.x + r.w / 2, r.y + 50, 14, '#302539');
         const ch = need(d); text(ch.join(' '), r.x + r.w / 2, r.y + 74, 14, '#5A4636', 'center', 700);
         rr(c, r.x + 8, r.y + r.h - 18, r.w - 16, 9, 4.5); c.fillStyle = '#E9DDC7'; c.fill(); rr(c, r.x + 8, r.y + r.h - 18, Math.max(6, (r.w - 16) * o.pat), 9, 4.5); c.fillStyle = o.pat > .5 ? '#1FA5A0' : o.pat > .25 ? '#FFC93C' : '#E03E36'; c.fill();
@@ -158,17 +159,17 @@ export function playKopi(host) {
       rr(c, gx, gy0, 16, ch, 8); c.fillStyle = 'rgba(255,255,255,.12)'; c.fill();
       c.fillStyle = 'rgba(80,220,130,.55)'; c.fillRect(gx, gy1 - ch * ZONE[1], 16, ch * (ZONE[1] - ZONE[0]));
       if (st.pour) { const my = gy1 - ch * st.pour.v; c.fillStyle = '#fff'; c.fillRect(gx - 6, my - 2, 28, 4); }
-      const lines = st.cup ? [T_(st.cup.base === 'kopi' ? 'Kopi' : 'Teh'), st.cup.gula ? '🍬×' + st.cup.gula : '', st.cup.susu ? '🥛×' + st.cup.susu : '', st.cup.ais ? '🧊' : '', st.cup.tarik ? '↔×' + st.cup.tarik : ''].filter(Boolean) : [];
+      const lines = st.cup ? [T_(st.cup.base === 'kopi' ? 'Kopi' : 'Teh'), st.cup.gula ? '{sugar}×' + st.cup.gula : '', st.cup.susu ? '{milk}×' + st.cup.susu : '', st.cup.ais ? '{ice}' : '', st.cup.tarik ? '↔×' + st.cup.tarik : ''].filter(Boolean) : [];
       text(st.pour ? T_('Ketik Henti bila penanda dalam kawasan hijau') : lines.length ? lines.join('  ') : T_('Cawan kosong. Pilih Kopi atau Teh.'), L.cx, L.cupY + L.cupH - 18, 14, '#FFD98A', 'center', 700);
       // stations
       const bw = (L.bwid - L.gap * 2) / 3, y = [L.by, L.by + L.bh + L.gap, L.by + (L.bh + L.gap) * 2], X = i => L.bx + i * (bw + L.gap);
       const pouring = st.pour && st.pour.base;
-      btn(X(0), y[0], bw, L.bh, pouring === 'kopi' ? T_('Henti') : '☕ ' + T_('Kopi'), pouring === 'kopi' ? '#E03E36' : '#6B3F22', '#FFF7E6', () => startPour('kopi'), 17, 'kopi');
-      btn(X(1), y[0], bw, L.bh, pouring === 'teh' ? T_('Henti') : '🍵 ' + T_('Teh'), pouring === 'teh' ? '#E03E36' : '#B5651D', '#FFF7E6', () => startPour('teh'), 17, 'teh');
-      btn(X(2), y[0], bw, L.bh, '🗑 ' + T_('Buang'), '#5A4A4A', '#FFF7E6', bin, 16, 'bin');
-      btn(X(0), y[1], bw, L.bh, '🍬 ' + T_('Gula'), '#D98BB1', '#2B1D16', () => addTo('gula', '🍬'), 17, 'gula');
-      btn(X(1), y[1], bw, L.bh, '🥛 ' + T_('Susu'), '#F2E6CF', '#2B1D16', () => addTo('susu', '🥛'), 17, 'susu');
-      btn(X(2), y[1], bw, L.bh, '🧊 ' + T_('Ais'), '#9CD4EE', '#2B1D16', () => addTo('ais', '🧊'), 17, 'ais');
+      btn(X(0), y[0], bw, L.bh, pouring === 'kopi' ? T_('Henti') : '{coffee} ' + T_('Kopi'), pouring === 'kopi' ? '#E03E36' : '#6B3F22', '#FFF7E6', () => startPour('kopi'), 17, 'kopi');
+      btn(X(1), y[0], bw, L.bh, pouring === 'teh' ? T_('Henti') : '{tea} ' + T_('Teh'), pouring === 'teh' ? '#E03E36' : '#B5651D', '#FFF7E6', () => startPour('teh'), 17, 'teh');
+      btn(X(2), y[0], bw, L.bh, '{trash} ' + T_('Buang'), '#5A4A4A', '#FFF7E6', bin, 16, 'bin');
+      btn(X(0), y[1], bw, L.bh, '{sugar} ' + T_('Gula'), '#D98BB1', '#2B1D16', () => addTo('gula', '🍬'), 17, 'gula');
+      btn(X(1), y[1], bw, L.bh, '{milk} ' + T_('Susu'), '#F2E6CF', '#2B1D16', () => addTo('susu', '🥛'), 17, 'susu');
+      btn(X(2), y[1], bw, L.bh, '{ice} ' + T_('Ais'), '#9CD4EE', '#2B1D16', () => addTo('ais', '🧊'), 17, 'ais');
       btn(L.bx, y[2], L.bwid, L.bh, '↔ ' + T_('Tarik') + (st.cup && st.cup.tarik ? ' ' + st.cup.tarik : ''), '#2E9D9A', '#FFF7E6', () => addTo('tarik', '↔'), 18, 'tarik');
     };
     const drawIntro = () => {
@@ -185,7 +186,7 @@ export function playKopi(host) {
     };
     const drawEnd = () => {
       const stars = STAR_AT.filter(v => st.score >= v).length, k = card(stars >= 2 ? T_('Mantap!') : stars === 1 ? T_('Boleh la!') : T_('Cuba lagi!'), T_('Skor') + ' ' + st.score);
-      for (let i = 0; i < 3; i++) { c.fillStyle = i < stars ? '#FFC93C' : '#D9CFC0'; c.font = '800 54px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('★', k.x + k.w / 2 + (i - 1) * 62, k.y + 130); }
+      for (let i = 0; i < 3; i++) { drawIc(c, i < stars ? 'star' : 'starOff', k.x + k.w / 2 + (i - 1) * 62, k.y + 130, 58); }
       text(st.served + ' ' + T_('dihidang') + ' · ' + st.spilled + ' ' + T_('tumpah'), k.x + k.w / 2, k.y + 190, 17, '#302539');
       text(T_('Bintang pada') + ' ' + STAR_AT.join(' / '), k.x + k.w / 2, k.y + 222, 14, '#7A6A5A', 'center', 700);
       btn(k.x + 20, k.y + k.h - 70, k.w - 40, 52, T_('Teruskan'), '#B5651D', '#FFF7E6', () => finish(false), 20, 'done');

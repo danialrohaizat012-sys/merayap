@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { sfx } from './sfx.js';
 import { buildFishingBoat } from './fishboat.js';
+import { ic } from './icons.js';
 import { SEA_SPOTS, spotHint, RODS } from './fishdata.js';
 import { pickWild } from './seawild.js';
 
@@ -200,7 +201,7 @@ export function playSeaTrip(opts) {
       o.g.position.set(o.x, y, o.z); o.g.rotation.set(pitch, o.a, roll, 'YXZ');
       const dx = o.x - B.x, dz = o.z - B.z, dist = Math.hypot(dx, dz), fx = Math.sin(B.camA), fz = Math.cos(B.camA), front = (dx * fx + dz * fz) / Math.max(1, dist);
       const can = dist < 85 && front > .45 && !fishing && o.age < 55; if (can !== !camBtn.hidden) camBtn.hidden = !can;
-      if (can) camBtn.textContent = '📷 ' + T('Ambil gambar') + ' · ' + T(id);
+      if (can) camBtn.innerHTML = ic('camera', 20) + ' ' + T('Ambil gambar') + ' · ' + T(id);
       if (dist > 170 || o.age > 70) { scene.remove(o.g); wild = null; wildT = rnd(25, 55); camBtn.hidden = true; }
     };
     camBtn.onclick = () => {

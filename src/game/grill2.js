@@ -2,6 +2,7 @@
 // Pick raw food from the tray, lay it on the coals, keep the fire in the sweet spot with the fan, flip each piece, brush sambal for
 // customers who asked for it and serve the right person before their patience runs out. 3 sessions, one upgrade between sessions,
 // perfect serves build a combo multiplier. Canvas 2D, tap controls only (phone first). playGrill(host) -> Promise<{served, burnt, score, stars, quit}>
+import { richText, hasToken, drawIc } from './icons.js';
 import { t as T_ } from '../lib/i18n';
 import { sfx } from './sfx.js';
 import { fishSprites, stepOf } from './grillfish.js';
@@ -20,9 +21,9 @@ const SESSIONS = [
   { types: ['kembung', 'siakap', 'sotong', 'udang'], sauce: .6, time: 55, pat: 24, gap: 1.4, label: 'Sesi 3/3 · Malam bazar' },
 ];
 const UPGRADES = [
-  { id: 'fan', n: 'Kipas kuat', d: 'Setiap kipas tambah api lebih banyak', ic: '🪭' },
-  { id: 'pat', n: 'Pelanggan sabar', d: 'Pelanggan menunggu 35% lebih lama', ic: '😊' },
-  { id: 'coal', n: 'Bara tahan lama', d: 'Api susut perlahan', ic: '🔥' },
+  { id: 'fan', n: 'Kipas kuat', d: 'Setiap kipas tambah api lebih banyak', ic: '{fan}' },
+  { id: 'pat', n: 'Pelanggan sabar', d: 'Pelanggan menunggu 35% lebih lama', ic: '{smile}' },
+  { id: 'coal', n: 'Bara tahan lama', d: 'Api susut perlahan', ic: '{flame}' },
 ];
 const PEOPLE = [['PL', '#E8B48A'], ['MN', '#7A4A2E'], ['AY', '#C99A6E'], ['TK', '#E8B48A'], ['RZ', '#7A4A2E'], ['SF', '#C99A6E']];
 const STAR_AT = [200, 380, 560];
@@ -83,7 +84,7 @@ export function playGrill(host) {
       if (!o.sauce && h.sauce) { say('Dia tak nak sambal.'); return; }
       const base = 10 + (h.perfect ? 5 : 0) + Math.round(o.pat * 5) + (o.sauce ? 3 : 0), mult = Math.min(2, 1 + .1 * st.combo), gain = Math.round(base * mult);
       st.score += gain; st.sesScore += gain; st.served++; st.sesServed++; st.combo++; st.held = null; st.seats[i] = null; st.spawnAt = st.spawnAt || []; st.spawnT = Math.min(st.spawnT, S().gap * .5);
-      pop(cx.cx, cx.y + 20, '+' + gain + (h.perfect ? ' ★' : ''), h.perfect ? '#FFD84D' : '#9BE7B5'); sfx.coin();
+      pop(cx.cx, cx.y + 20, '+' + gain + (h.perfect ? ' {star}' : ''), h.perfect ? '#FFD84D' : '#9BE7B5'); sfx.coin();
     };
 
     // ---- layout
@@ -120,7 +121,7 @@ export function playGrill(host) {
     };
 
     // ---- draw
-    const text = (t, x, y, size, col = '#FFF7E6', align = 'center', weight = 800) => { c.fillStyle = col; c.font = `${weight} ${size}px "Baloo 2","Nunito",system-ui,sans-serif`; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(t, x, y); };
+    const text = (t, x, y, size, col = '#FFF7E6', align = 'center', weight = 800) => { c.fillStyle = col; c.font = `${weight} ${size}px "Baloo 2","Nunito",system-ui,sans-serif`; c.textAlign = align; c.textBaseline = 'middle'; if (hasToken(t)) richText(c, t, x, y, size, col, align); else c.fillText(t, x, y); };
     const btn = (x, y, w, h, label, fill, fg, fn, size = 18, id) => { rr(c, x, y, w, h, 16); c.fillStyle = fill; c.fill(); text(label, x + w / 2, y + h / 2 + 1, size, fg); regions.push({ x, y, w, h, fn, id }); };
     const draw = () => {
       fit(); layout(); regions = []; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
@@ -129,7 +130,7 @@ export function playGrill(host) {
       // HUD
       text(T_('Ikan Bakar Pok Su'), 56, 18, 12, '#FFD98A', 'left', 800); text(T_('Panggang Kilat'), 56, 38, 22, '#FFF7E6', 'left');
       rr(c, 10, 8, 38, 38, 19); c.fillStyle = 'rgba(255,255,255,.14)'; c.fill(); text('×', 29, 27, 26); regions.push({ x: 4, y: 2, w: 50, h: 50, fn: () => { if (st.phase === 'intro' || st.phase === 'end') finish(true); else { st.phase = 'confirm'; } } });
-      rr(c, W - 192, 10, 84, 32, 16); c.fillStyle = 'rgba(0,0,0,.35)'; c.fill(); text('🪙 ' + st.score, W - 150, 27, 16);
+      rr(c, W - 192, 10, 84, 32, 16); c.fillStyle = 'rgba(0,0,0,.35)'; c.fill(); text('{coin} ' + st.score, W - 150, 27, 16);
       rr(c, W - 100, 10, 88, 32, 16); c.fillStyle = st.t < 10 && st.phase === 'play' ? '#E03E36' : '#2E9D9A'; c.fill(); text(Math.max(0, Math.ceil(st.t)) + 's', W - 56, 27, 17);
       if (st.combo >= 2) { text('Combo ×' + Math.min(2, 1 + .1 * st.combo).toFixed(1), W / 2 + 20, 27, 15, '#FFD84D'); }
       if (st.phase === 'play' || st.phase === 'confirm') drawPlay();
@@ -147,8 +148,8 @@ export function playGrill(host) {
         rr(c, r.x, r.y, r.w, r.h, 18); c.fillStyle = o ? '#FFF6E2' : 'rgba(255,255,255,.07)'; c.fill();
         if (!o) { text('…', r.cx, r.y + r.h / 2, 22, 'rgba(255,255,255,.3)'); continue; }
         regions.push({ x: r.x, y: r.y, w: r.w, h: r.h, fn: () => tapSeat(i), id: 'seat' + i });
-        c.fillStyle = o.p[1]; c.beginPath(); c.arc(r.x + 26, r.y + 28, 18, 0, 7); c.fill(); text(o.p[0], r.x + 26, r.y + 29, 13, '#fff'); text(['🙂', '😐', '😠'][o.mood], r.x + 26, r.y + 56, 16);
-        drawFood(c, o.type, r.x + r.w - 40, r.y + 38, .62, cookColor(.95), cookColor(.95), false, .95); if (o.sauce) text('🌶️', r.x + r.w - 20, r.y + 16, 18);
+        c.fillStyle = o.p[1]; c.beginPath(); c.arc(r.x + 26, r.y + 28, 18, 0, 7); c.fill(); text(o.p[0], r.x + 26, r.y + 29, 13, '#fff'); drawIc(c, ['smile', 'meh', 'angry'][o.mood], r.x + 26, r.y + 56, 22);
+        drawFood(c, o.type, r.x + r.w - 40, r.y + 38, .62, cookColor(.95), cookColor(.95), false, .95); if (o.sauce) drawIc(c, 'chili', r.x + r.w - 20, r.y + 16, 22);
         text(T_(TYPES[o.type].n), r.cx + 8, r.y + r.h - 34, 13, '#302539');
         rr(c, r.x + 10, r.y + r.h - 20, r.w - 20, 10, 5); c.fillStyle = '#E9DDC7'; c.fill(); rr(c, r.x + 10, r.y + r.h - 20, Math.max(6, (r.w - 20) * o.pat), 10, 5); c.fillStyle = o.pat > .5 ? '#1FA5A0' : o.pat > .25 ? '#FFC93C' : '#E03E36'; c.fill();
       }
@@ -166,22 +167,22 @@ export function playGrill(host) {
         // ring: progress of the face on the fire; green zone when both sides are done
         const dv = clamp(bot / 1.0, 0, 1); c.lineWidth = 5; c.strokeStyle = 'rgba(255,255,255,.16)'; c.beginPath(); c.arc(r.x + 18, r.y + 18, 11, 0, 7); c.stroke(); c.strokeStyle = bot > 1.22 ? '#E03E36' : bot >= .95 ? '#6EE7A0' : '#FFC93C'; c.beginPath(); c.arc(r.x + 18, r.y + 18, 11, -Math.PI / 2, -Math.PI / 2 + dv * Math.PI * 2); c.stroke();
         let tag = null, tcol = '#FFF7E6', fcol = '#1A1B3A';
-        if (burnt) { tag = 'Hangus! Buang'; tcol = '#E03E36'; fcol = '#FFF7E6'; } else if (ready) { tag = perfect ? 'Siap · ambil ★' : 'Siap · ambil'; tcol = '#6EE7A0'; fcol = '#0E3B24'; } else if (bot >= .95) { tag = 'Balik!'; tcol = '#FFC93C'; }
+        if (burnt) { tag = 'Hangus! Buang'; tcol = '#E03E36'; fcol = '#FFF7E6'; } else if (ready) { tag = perfect ? 'Siap · ambil {star}' : 'Siap · ambil'; tcol = '#6EE7A0'; fcol = '#0E3B24'; } else if (bot >= .95) { tag = 'Balik!'; tcol = '#FFC93C'; }
         if (tag) { const pulse = ready ? 1 + Math.sin(st.anim * 8) * .04 : 1; c.save(); c.translate(r.cx, r.y + r.h - 12); c.scale(pulse, pulse); rr(c, -52, -11, 104, 22, 11); c.fillStyle = tcol; c.fill(); text(T_(tag), 0, 1, 12, fcol); c.restore(); }
-        if (bot > 1.2 && !burnt) { c.globalAlpha = .6; text('💨', r.cx + 30, r.y + 22 - (st.anim * 20 % 10), 18); c.globalAlpha = 1; }
+        if (bot > 1.2 && !burnt) { c.globalAlpha = .6; drawIc(c, 'wind', r.cx + 30, r.y + 22 - (st.anim * 20 % 10), 20); c.globalAlpha = 1; }
       }
       // heat gauge + fan
       const hy = L.heatY, hw = L.rwid - 112; text(T_('Api'), L.rx + 4, hy + 10, 12, '#FFD98A', 'left');
       rr(c, L.rx, hy + 20, hw, 20, 10); c.fillStyle = 'rgba(255,255,255,.12)'; c.fill();
       const gr = c.createLinearGradient(L.rx, 0, L.rx + hw, 0); gr.addColorStop(0, '#4F8BFF'); gr.addColorStop(.35, '#3DDC84'); gr.addColorStop(.7, '#3DDC84'); gr.addColorStop(1, '#FF5A3C'); c.save(); rr(c, L.rx, hy + 20, hw, 20, 10); c.clip(); c.fillStyle = gr; c.globalAlpha = .35; c.fillRect(L.rx, hy + 20, hw, 20); c.globalAlpha = 1; c.fillStyle = gr; c.fillRect(L.rx, hy + 20, hw * st.heat, 20); c.restore();
       c.strokeStyle = '#FFF7E6'; c.lineWidth = 3; c.beginPath(); c.moveTo(L.rx + hw * st.heat, hy + 16); c.lineTo(L.rx + hw * st.heat, hy + 44); c.stroke();
-      btn(L.rx + L.rwid - 100, hy + 2, 100, L.heatH, '🪭 ' + T_('Kipas'), st.fan > 0 ? '#FFD84D' : '#FFC93C', '#1A1B3A', tapFan, 17, 'fan');
+      btn(L.rx + L.rwid - 100, hy + 2, 100, L.heatH, '{fan} ' + T_('Kipas'), st.fan > 0 ? '#FFD84D' : '#FFC93C', '#1A1B3A', tapFan, 17, 'fan');
       // sauce + bin + held
       const sy = L.sauceY, hh = L.sauceH, held = st.held;
       rr(c, L.rx, sy, 132, hh, 16); c.fillStyle = held ? '#FFF6E2' : 'rgba(255,255,255,.08)'; c.fill();
-      if (held) { drawFood(c, held.type, L.rx + 46, sy + hh / 2, .55, cookColor(.98), cookColor(.98), false, .98); if (held.sauce) text('🌶️', L.rx + 92, sy + hh / 2, 20); if (held.perfect) text('★', L.rx + 114, sy + 14, 15, '#E8A100'); } else text(T_('Tangan kosong'), L.rx + 66, sy + hh / 2, 12, 'rgba(255,255,255,.5)');
-      btn(L.rx + 140, sy, 108, hh, '🌶️ ' + T_('Sambal'), '#D94B2B', '#FFF7E6', tapSauce, 16, 'sauce');
-      btn(L.rx + 256, sy, L.rwid - 256, hh, '🗑 ' + T_('Buang'), 'rgba(255,255,255,.14)', '#FFF7E6', tapBin, 16, 'bin');
+      if (held) { drawFood(c, held.type, L.rx + 46, sy + hh / 2, .55, cookColor(.98), cookColor(.98), false, .98); if (held.sauce) drawIc(c, 'chili', L.rx + 92, sy + hh / 2, 24); if (held.perfect) drawIc(c, 'star', L.rx + 114, sy + 14, 18); } else text(T_('Tangan kosong'), L.rx + 66, sy + hh / 2, 12, 'rgba(255,255,255,.5)');
+      btn(L.rx + 140, sy, 108, hh, '{chili} ' + T_('Sambal'), '#D94B2B', '#FFF7E6', tapSauce, 16, 'sauce');
+      btn(L.rx + 256, sy, L.rwid - 256, hh, '{trash} ' + T_('Buang'), 'rgba(255,255,255,.14)', '#FFF7E6', tapBin, 16, 'bin');
       // raw tray
       const types = S().types, tw = (L.rwid - 6 * (types.length - 1)) / types.length;
       types.forEach((tp, i) => { const x = L.rx + i * (tw + 6), y = L.trayY, on = st.sel === tp; rr(c, x, y, tw, L.trayH, 16); c.fillStyle = on ? '#FFF6E2' : 'rgba(255,255,255,.1)'; c.fill(); if (on) { c.lineWidth = 3; c.strokeStyle = '#FFC93C'; c.stroke(); } drawFood(c, tp, x + tw / 2, y + 24, .42, '#D7CFC4', '#B9AFA0', true, 0); text(T_(TYPES[tp].n), x + tw / 2, y + L.trayH - 11, 12, on ? '#302539' : '#FFF7E6'); regions.push({ x, y, w: tw, h: L.trayH, fn: () => tapRaw(tp), id: 'raw:' + tp }); });
@@ -190,7 +191,7 @@ export function playGrill(host) {
     const wrap = (t, x, y, w, lh, size, col) => { c.font = `700 ${size}px "Baloo 2","Nunito",system-ui,sans-serif`; const words = T_(t).split(' '); let line = '', yy = y; words.forEach(wd => { const test = line ? line + ' ' + wd : wd; if (c.measureText(test).width > w && line) { text(line, x, yy, size, col, 'center', 700); line = wd; yy += lh; } else line = test; }); if (line) text(line, x, yy, size, col, 'center', 700); return yy + lh; };
     const drawIntro = () => {
       const k = card(T_('Panggang Kilat'), T_('3 sesi · naik taraf antara sesi')); const lnd = W > H * 1.15; let y = k.y + (lnd ? 92 : 100);
-      [['1. Pilih makanan mentah dan letak atas bara', '🐟'], ['2. Kipas api supaya kekal hijau. Balik makanan sebelum hangus', '🪭'], ['3. Ambil bila siap, tambah sambal jika diminta, ketik pelanggan untuk hidang', '🌶️'], ['Hidang sempurna ★ dan berturut-turut untuk Combo', '🏆']].forEach(([t, ic]) => { text(ic, k.x + 34, y + 12, 24, '#000'); y = wrap(t, k.x + k.w / 2 + 16, y + 6, k.w - 100, 19, 15, '#302539') + 12; });
+      [['1. Pilih makanan mentah dan letak atas bara', '{fish}'], ['2. Kipas api supaya kekal hijau. Balik makanan sebelum hangus', '{fan}'], ['3. Ambil bila siap, tambah sambal jika diminta, ketik pelanggan untuk hidang', '{chili}'], ['Hidang sempurna {star} dan berturut-turut untuk Combo', '{trophy}']].forEach(([t, ic]) => { text(ic, k.x + 34, y + 12, 24, '#000'); y = wrap(t, k.x + k.w / 2 + 16, y + 6, k.w - 100, 19, 15, '#302539') + 12; });
       if (lnd) { const bw = (k.w - 52) / 2; btn(k.x + 20, k.y + k.h - 62, bw, 48, T_('Keluar'), '#E9DDC7', '#302539', () => finish(true), 16); btn(k.x + 32 + bw, k.y + k.h - 62, bw, 48, T_('Mula panggang'), '#E03E36', '#FFF7E6', () => { st.ses = 0; startSession(); sfx.click(); }, 19); return; }
       btn(k.x + 20, k.y + k.h - 124, k.w - 40, 52, T_('Mula panggang'), '#E03E36', '#FFF7E6', () => { st.ses = 0; startSession(); sfx.click(); }, 20); btn(k.x + 20, k.y + k.h - 62, k.w - 40, 44, T_('Keluar'), '#E9DDC7', '#302539', () => finish(true), 16);
     };
@@ -200,7 +201,7 @@ export function playGrill(host) {
     };
     const drawEnd = () => {
       const stars = STAR_AT.filter(v => st.score >= v).length, k = card(stars >= 2 ? T_('Mantap!') : stars === 1 ? T_('Boleh la!') : T_('Cuba lagi!'), T_('Skor') + ' ' + st.score);
-      for (let i = 0; i < 3; i++) { c.fillStyle = i < stars ? '#FFC93C' : '#D9CFC0'; c.font = '800 54px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('★', k.x + k.w / 2 + (i - 1) * 62, k.y + 130); }
+      for (let i = 0; i < 3; i++) { drawIc(c, i < stars ? 'star' : 'starOff', k.x + k.w / 2 + (i - 1) * 62, k.y + 130, 58); }
       text(st.served + ' ' + T_('dihidang') + ' · ' + st.burnt + ' ' + T_('hangus'), k.x + k.w / 2, k.y + 190, 17, '#302539');
       text(T_('Bintang pada') + ' ' + STAR_AT.join(' / '), k.x + k.w / 2, k.y + 222, 14, '#7A6A5A', 'center', 700);
       btn(k.x + 20, k.y + k.h - 70, k.w - 40, 52, T_('Teruskan'), '#E03E36', '#FFF7E6', () => finish(false), 20);

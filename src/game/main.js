@@ -43,6 +43,7 @@ import CHANGELOG from '../data/changelog.json';
 import { music } from './audio.js';
 import { CARS, CAR_ORDER, TRADE_IN, buildCar, stepCar, carPreview } from './drive.js';
 import { openTackle } from './tackle.js';
+import { guardEmoji } from './icons.js';
 import { queueSync, loadProgress, flushNow } from '../lib/sync';
 import { supabase, signInWithGoogle, accountInfo, signOut } from '../lib/supabase';
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
@@ -4032,6 +4033,7 @@ function renderCity(dt) {
 window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);
 updateHUD();
+guardEmoji(); // any emoji that reaches the page as text is swapped for the matching Merayap icon (see icons.js)
 requestAnimationFrame(tick);
 
 // ---- Map v2: wider roads, longer straights, re-spaced blocks ----
