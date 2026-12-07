@@ -31,7 +31,9 @@ const CSS = `
 #fdex .fdi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}#fdex .fdi div{background:#1A2748;border-radius:14px;padding:10px 12px}#fdex .fdi small{display:block;font:800 10px/1 var(--body);letter-spacing:.1em;color:#8FA0D4;text-transform:uppercase;margin-bottom:5px}#fdex .fdi b{font:800 15px/1.25 var(--body)}
 #fdex .fdi .w2{grid-column:1/3}
 #fdex .fdb{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}#fdex .fdb i{font-style:normal;background:#2B3A63;border-radius:999px;padding:4px 10px;font:800 12px/1 var(--body)}#fdex .fdb i.best{background:#FFC93C;color:#1A1B3A}
-#fdex .fdback{margin:6px 0 0;width:100%}`;
+#fdex .fdback{margin:6px 0 0;width:100%}
+@media (orientation:landscape) and (max-height:520px){#fdex .fdg{grid-template-columns:repeat(6,1fr);gap:8px}#fdex .fdc .nm{font-size:11px}#fdex .fdh{padding-top:10px;padding-bottom:4px}
+#fdex .fdd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:18px;align-content:start}#fdex .fdd>*{grid-column:2}#fdex .fdd>.fdv{grid-column:1;grid-row:1 / span 8;height:min(78vh,300px);position:sticky;top:0}}`;
 
 const thumbCache = new Map(); let sharedR = null;
 function renderer() { if (!sharedR) { sharedR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); sharedR.setSize(180, 120, false); sharedR.setClearColor(0x000000, 0); } return sharedR; }

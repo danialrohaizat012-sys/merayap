@@ -2833,6 +2833,7 @@ function cycleBait() { const have = BAIT_ORDER.filter(id => baitLeft(id) > 0), i
 function noteCatch(f) { const bk = S.flags.fishBook ||= {}, e = bk[f.n] ||= { n: 0, best: 0, zone: f.zone }; e.n++; e.best = Math.max(e.best, f.cm); }
 function overlay(id, html, onClose) { // simple full-screen panel
   document.getElementById(id)?.remove(); const el = document.createElement('div'); el.id = id; el.className = 'fpanel'; el.innerHTML = html; document.body.appendChild(el);
+  el.insertAdjacentHTML('beforeend', '<button class="fpx" data-x aria-label="Tutup">&times;</button>');
   el.addEventListener('click', e => { if (e.target.closest('[data-x]')) { el.remove(); onClose && onClose(); } }); return el;
 }
 function openFishBook() {

@@ -89,15 +89,21 @@ export function playGrill(host) {
     // ---- layout
     let L = null;
     const layout = () => {
-      const pad = 12, hudH = 54, safeTop = 0; const gap = 8;
-      const cw = (W - pad * 2 - gap * 2) / 3, ch = clamp(H * .16, 96, 132), cy = hudH + 6;
-      const trayH = 62, sauceH = 54, trayY = H - pad - trayH - 4, sauceY = trayY - sauceH - 8;
-      const heatH = 46, heatY = sauceY - heatH - 8;
-      const gy = cy + ch + 10, gh = Math.max(150, heatY - gy - 8), sw = (W - pad * 2 - gap * 2) / 3, sh = (gh - gap - 16) / 2;
-      L = { pad, gap, hudH, cw, ch, cy, trayH, trayY, sauceH, sauceY, heatH, heatY, gy, gh, sw, sh };
+      const pad = 12, hudH = 54, safeTop = 0; const gap = 8, land = W > H * 1.15;
+      const cw = (W - pad * 2 - gap * 2) / 3, ch = land ? 84 : clamp(H * .16, 96, 132), cy = hudH + 6;
+      const trayH = 62, sauceH = 54, heatH = 46;
+      if (land) { // sideways phone: the grill on the left, heat / sauce / tray stacked on the right
+        const gy = cy + ch + 8, gh = H - gy - 10, gw = Math.round(W * .56) - pad, sw = (gw - gap * 2) / 3, sh = (gh - gap - 16) / 2;
+        const rx = pad + gw + 12, rwid = W - pad - rx, heatY = gy, sauceY = heatY + heatH + 12, trayY = sauceY + sauceH + 12;
+        L = { pad, gap, hudH, cw, ch, cy, trayH, trayY, sauceH, sauceY, heatH, heatY, gy, gh, sw, sh, land, gx: pad, gw, rx, rwid, msgX: pad + gw / 2, msgY: gy + 22 };
+      } else {
+        const trayY = H - pad - trayH - 4, sauceY = trayY - sauceH - 8, heatY = sauceY - heatH - 8;
+        const gy = cy + ch + 10, gh = Math.max(150, heatY - gy - 8), sw = (W - pad * 2 - gap * 2) / 3, sh = (gh - gap - 16) / 2;
+        L = { pad, gap, hudH, cw, ch, cy, trayH, trayY, sauceH, sauceY, heatH, heatY, gy, gh, sw, sh, land, gx: pad, gw: W - pad * 2, rx: pad, rwid: W - pad * 2, msgX: W / 2, msgY: heatY - 36 };
+      }
     };
     const seatRect = i => { const x = L.pad + i * (L.cw + L.gap); return { x, y: L.cy, w: L.cw, h: L.ch, cx: x + L.cw / 2 }; };
-    const slotRect = i => { const col = i % 3, row = (i / 3) | 0, x = L.pad + col * (L.sw + L.gap), y = L.gy + 8 + row * (L.sh + L.gap); return { x, y, w: L.sw, h: L.sh, cx: x + L.sw / 2, cy: y + L.sh / 2 }; };
+    const slotRect = i => { const col = i % 3, row = (i / 3) | 0, x = L.gx + col * (L.sw + L.gap), y = L.gy + 8 + row * (L.sh + L.gap); return { x, y, w: L.sw, h: L.sh, cx: x + L.sw / 2, cy: y + L.sh / 2 }; };
 
     // ---- update
     const update = dt => {
@@ -132,7 +138,7 @@ export function playGrill(host) {
       if (st.phase === 'intro') drawIntro(); else if (st.phase === 'between') drawBetween(); else if (st.phase === 'end') drawEnd(); else if (st.phase === 'confirm') drawConfirm();
       // floating texts
       st.pops.forEach(p => { c.globalAlpha = 1 - p.t / 1.1; text(p.text, p.x, p.y - p.t * 40, 22, p.col); c.globalAlpha = 1; });
-      if (st.msgT > 0 && st.phase === 'play') { c.globalAlpha = Math.min(1, st.msgT * 2); rr(c, W / 2 - 150, L.heatY - 56, 300, 38, 14); c.fillStyle = 'rgba(10,8,22,.85)'; c.fill(); text(st.msg, W / 2, L.heatY - 36, 15); c.globalAlpha = 1; }
+      if (st.msgT > 0 && st.phase === 'play') { c.globalAlpha = Math.min(1, st.msgT * 2); rr(c, L.msgX - 150, L.msgY - 20, 300, 38, 14); c.fillStyle = 'rgba(10,8,22,.85)'; c.fill(); text(st.msg, L.msgX, L.msgY, 15); c.globalAlpha = 1; }
     };
     const drawPlay = () => {
       // customers
@@ -147,8 +153,8 @@ export function playGrill(host) {
         rr(c, r.x + 10, r.y + r.h - 20, r.w - 20, 10, 5); c.fillStyle = '#E9DDC7'; c.fill(); rr(c, r.x + 10, r.y + r.h - 20, Math.max(6, (r.w - 20) * o.pat), 10, 5); c.fillStyle = o.pat > .5 ? '#1FA5A0' : o.pat > .25 ? '#FFC93C' : '#E03E36'; c.fill();
       }
       // grill bed
-      const gx = L.pad, gw = W - L.pad * 2; rr(c, gx, L.gy, gw, L.gh, 22); c.fillStyle = '#16121D'; c.fill();
-      const glow = c.createRadialGradient(W / 2, L.gy + L.gh + 20, 10, W / 2, L.gy + L.gh, gw * .7); glow.addColorStop(0, `rgba(255,${100 + st.heat * 40},40,${.25 + st.heat * .55})`); glow.addColorStop(1, 'rgba(255,100,40,0)'); c.save(); rr(c, gx, L.gy, gw, L.gh, 22); c.clip(); c.fillStyle = glow; c.fillRect(gx, L.gy, gw, L.gh);
+      const gx = L.gx, gw = L.gw; rr(c, gx, L.gy, gw, L.gh, 22); c.fillStyle = '#16121D'; c.fill();
+      const glow = c.createRadialGradient(gx + gw / 2, L.gy + L.gh + 20, 10, gx + gw / 2, L.gy + L.gh, gw * .7); glow.addColorStop(0, `rgba(255,${100 + st.heat * 40},40,${.25 + st.heat * .55})`); glow.addColorStop(1, 'rgba(255,100,40,0)'); c.save(); rr(c, gx, L.gy, gw, L.gh, 22); c.clip(); c.fillStyle = glow; c.fillRect(gx, L.gy, gw, L.gh);
       c.fillStyle = 'rgba(120,118,140,.55)'; for (let x = gx + 10; x < gx + gw; x += 22) c.fillRect(x, L.gy, 3, L.gh); c.restore();
       for (let i = 0; i < 6; i++) {
         const r = slotRect(i), f = st.slots[i]; rr(c, r.x, r.y, r.w, r.h, 16); c.setLineDash(f ? [] : [7, 6]); c.lineWidth = 2.5; c.strokeStyle = f ? 'rgba(255,255,255,.25)' : 'rgba(255,255,255,.28)'; c.stroke(); c.setLineDash([]);
@@ -165,31 +171,32 @@ export function playGrill(host) {
         if (bot > 1.2 && !burnt) { c.globalAlpha = .6; text('💨', r.cx + 30, r.y + 22 - (st.anim * 20 % 10), 18); c.globalAlpha = 1; }
       }
       // heat gauge + fan
-      const hy = L.heatY, hw = W - L.pad * 2 - 112; text(T_('Api'), L.pad + 4, hy + 10, 12, '#FFD98A', 'left');
-      rr(c, L.pad, hy + 20, hw, 20, 10); c.fillStyle = 'rgba(255,255,255,.12)'; c.fill();
-      const gr = c.createLinearGradient(L.pad, 0, L.pad + hw, 0); gr.addColorStop(0, '#4F8BFF'); gr.addColorStop(.35, '#3DDC84'); gr.addColorStop(.7, '#3DDC84'); gr.addColorStop(1, '#FF5A3C'); c.save(); rr(c, L.pad, hy + 20, hw, 20, 10); c.clip(); c.fillStyle = gr; c.globalAlpha = .35; c.fillRect(L.pad, hy + 20, hw, 20); c.globalAlpha = 1; c.fillStyle = gr; c.fillRect(L.pad, hy + 20, hw * st.heat, 20); c.restore();
-      c.strokeStyle = '#FFF7E6'; c.lineWidth = 3; c.beginPath(); c.moveTo(L.pad + hw * st.heat, hy + 16); c.lineTo(L.pad + hw * st.heat, hy + 44); c.stroke();
-      btn(W - L.pad - 100, hy + 2, 100, L.heatH, '🪭 ' + T_('Kipas'), st.fan > 0 ? '#FFD84D' : '#FFC93C', '#1A1B3A', tapFan, 17, 'fan');
+      const hy = L.heatY, hw = L.rwid - 112; text(T_('Api'), L.rx + 4, hy + 10, 12, '#FFD98A', 'left');
+      rr(c, L.rx, hy + 20, hw, 20, 10); c.fillStyle = 'rgba(255,255,255,.12)'; c.fill();
+      const gr = c.createLinearGradient(L.rx, 0, L.rx + hw, 0); gr.addColorStop(0, '#4F8BFF'); gr.addColorStop(.35, '#3DDC84'); gr.addColorStop(.7, '#3DDC84'); gr.addColorStop(1, '#FF5A3C'); c.save(); rr(c, L.rx, hy + 20, hw, 20, 10); c.clip(); c.fillStyle = gr; c.globalAlpha = .35; c.fillRect(L.rx, hy + 20, hw, 20); c.globalAlpha = 1; c.fillStyle = gr; c.fillRect(L.rx, hy + 20, hw * st.heat, 20); c.restore();
+      c.strokeStyle = '#FFF7E6'; c.lineWidth = 3; c.beginPath(); c.moveTo(L.rx + hw * st.heat, hy + 16); c.lineTo(L.rx + hw * st.heat, hy + 44); c.stroke();
+      btn(L.rx + L.rwid - 100, hy + 2, 100, L.heatH, '🪭 ' + T_('Kipas'), st.fan > 0 ? '#FFD84D' : '#FFC93C', '#1A1B3A', tapFan, 17, 'fan');
       // sauce + bin + held
       const sy = L.sauceY, hh = L.sauceH, held = st.held;
-      rr(c, L.pad, sy, 132, hh, 16); c.fillStyle = held ? '#FFF6E2' : 'rgba(255,255,255,.08)'; c.fill();
-      if (held) { drawFood(c, held.type, L.pad + 46, sy + hh / 2, .55, cookColor(.98), cookColor(.98), false, .98); if (held.sauce) text('🌶️', L.pad + 92, sy + hh / 2, 20); if (held.perfect) text('★', L.pad + 114, sy + 14, 15, '#E8A100'); } else text(T_('Tangan kosong'), L.pad + 66, sy + hh / 2, 12, 'rgba(255,255,255,.5)');
-      btn(L.pad + 140, sy, 108, hh, '🌶️ ' + T_('Sambal'), '#D94B2B', '#FFF7E6', tapSauce, 16, 'sauce');
-      btn(L.pad + 256, sy, W - L.pad * 2 - 256, hh, '🗑 ' + T_('Buang'), 'rgba(255,255,255,.14)', '#FFF7E6', tapBin, 16, 'bin');
+      rr(c, L.rx, sy, 132, hh, 16); c.fillStyle = held ? '#FFF6E2' : 'rgba(255,255,255,.08)'; c.fill();
+      if (held) { drawFood(c, held.type, L.rx + 46, sy + hh / 2, .55, cookColor(.98), cookColor(.98), false, .98); if (held.sauce) text('🌶️', L.rx + 92, sy + hh / 2, 20); if (held.perfect) text('★', L.rx + 114, sy + 14, 15, '#E8A100'); } else text(T_('Tangan kosong'), L.rx + 66, sy + hh / 2, 12, 'rgba(255,255,255,.5)');
+      btn(L.rx + 140, sy, 108, hh, '🌶️ ' + T_('Sambal'), '#D94B2B', '#FFF7E6', tapSauce, 16, 'sauce');
+      btn(L.rx + 256, sy, L.rwid - 256, hh, '🗑 ' + T_('Buang'), 'rgba(255,255,255,.14)', '#FFF7E6', tapBin, 16, 'bin');
       // raw tray
-      const types = S().types, tw = (W - L.pad * 2 - 6 * (types.length - 1)) / types.length;
-      types.forEach((tp, i) => { const x = L.pad + i * (tw + 6), y = L.trayY, on = st.sel === tp; rr(c, x, y, tw, L.trayH, 16); c.fillStyle = on ? '#FFF6E2' : 'rgba(255,255,255,.1)'; c.fill(); if (on) { c.lineWidth = 3; c.strokeStyle = '#FFC93C'; c.stroke(); } drawFood(c, tp, x + tw / 2, y + 24, .42, '#D7CFC4', '#B9AFA0', true, 0); text(T_(TYPES[tp].n), x + tw / 2, y + L.trayH - 11, 12, on ? '#302539' : '#FFF7E6'); regions.push({ x, y, w: tw, h: L.trayH, fn: () => tapRaw(tp), id: 'raw:' + tp }); });
+      const types = S().types, tw = (L.rwid - 6 * (types.length - 1)) / types.length;
+      types.forEach((tp, i) => { const x = L.rx + i * (tw + 6), y = L.trayY, on = st.sel === tp; rr(c, x, y, tw, L.trayH, 16); c.fillStyle = on ? '#FFF6E2' : 'rgba(255,255,255,.1)'; c.fill(); if (on) { c.lineWidth = 3; c.strokeStyle = '#FFC93C'; c.stroke(); } drawFood(c, tp, x + tw / 2, y + 24, .42, '#D7CFC4', '#B9AFA0', true, 0); text(T_(TYPES[tp].n), x + tw / 2, y + L.trayH - 11, 12, on ? '#302539' : '#FFF7E6'); regions.push({ x, y, w: tw, h: L.trayH, fn: () => tapRaw(tp), id: 'raw:' + tp }); });
     };
-    const card = (title, sub) => { c.fillStyle = 'rgba(10,8,22,.78)'; c.fillRect(0, 0, W, H); const w = Math.min(W - 32, 360); rr(c, (W - w) / 2, H * .12, w, H * .72, 26); c.fillStyle = '#FFF8EA'; c.fill(); text(title, W / 2, H * .12 + 40, 30, '#302539'); if (sub) text(sub, W / 2, H * .12 + 70, 15, '#7A6A5A', 'center', 700); return { x: (W - w) / 2, y: H * .12, w, h: H * .72 }; };
+    const card = (title, sub) => { c.fillStyle = 'rgba(10,8,22,.78)'; c.fillRect(0, 0, W, H); const lnd = W > H * 1.15, w = Math.min(W - 32, lnd ? 560 : 360), y0 = lnd ? H * .05 : H * .12, hh = lnd ? H * .9 : H * .72; rr(c, (W - w) / 2, y0, w, hh, 26); c.fillStyle = '#FFF8EA'; c.fill(); text(title, W / 2, y0 + 40, 30, '#302539'); if (sub) text(sub, W / 2, y0 + 70, 15, '#7A6A5A', 'center', 700); return { x: (W - w) / 2, y: y0, w, h: hh }; };
     const wrap = (t, x, y, w, lh, size, col) => { c.font = `700 ${size}px "Baloo 2","Nunito",system-ui,sans-serif`; const words = T_(t).split(' '); let line = '', yy = y; words.forEach(wd => { const test = line ? line + ' ' + wd : wd; if (c.measureText(test).width > w && line) { text(line, x, yy, size, col, 'center', 700); line = wd; yy += lh; } else line = test; }); if (line) text(line, x, yy, size, col, 'center', 700); return yy + lh; };
     const drawIntro = () => {
-      const k = card(T_('Panggang Kilat'), T_('3 sesi · naik taraf antara sesi')); let y = k.y + 100;
+      const k = card(T_('Panggang Kilat'), T_('3 sesi · naik taraf antara sesi')); const lnd = W > H * 1.15; let y = k.y + (lnd ? 92 : 100);
       [['1. Pilih makanan mentah dan letak atas bara', '🐟'], ['2. Kipas api supaya kekal hijau. Balik makanan sebelum hangus', '🪭'], ['3. Ambil bila siap, tambah sambal jika diminta, ketik pelanggan untuk hidang', '🌶️'], ['Hidang sempurna ★ dan berturut-turut untuk Combo', '🏆']].forEach(([t, ic]) => { text(ic, k.x + 34, y + 12, 24, '#000'); y = wrap(t, k.x + k.w / 2 + 16, y + 6, k.w - 100, 19, 15, '#302539') + 12; });
+      if (lnd) { const bw = (k.w - 52) / 2; btn(k.x + 20, k.y + k.h - 62, bw, 48, T_('Keluar'), '#E9DDC7', '#302539', () => finish(true), 16); btn(k.x + 32 + bw, k.y + k.h - 62, bw, 48, T_('Mula panggang'), '#E03E36', '#FFF7E6', () => { st.ses = 0; startSession(); sfx.click(); }, 19); return; }
       btn(k.x + 20, k.y + k.h - 124, k.w - 40, 52, T_('Mula panggang'), '#E03E36', '#FFF7E6', () => { st.ses = 0; startSession(); sfx.click(); }, 20); btn(k.x + 20, k.y + k.h - 62, k.w - 40, 44, T_('Keluar'), '#E9DDC7', '#302539', () => finish(true), 16);
     };
     const drawBetween = () => {
       const k = card(T_('Sesi tamat'), T_('Skor sesi') + ' ' + st.sesScore + ' · ' + st.sesServed + ' ' + T_('dihidang')); text(T_('Pilih satu naik taraf'), k.x + k.w / 2, k.y + 110, 17, '#E03E36');
-      st.picks.forEach((u, i) => { const y = k.y + 130 + i * 84; rr(c, k.x + 16, y, k.w - 32, 74, 18); c.fillStyle = '#FFE9B8'; c.fill(); text(u.ic, k.x + 48, y + 37, 30, '#000'); text(T_(u.n), k.x + 84, y + 24, 18, '#302539', 'left'); c.font = '700 13px "Baloo 2",system-ui,sans-serif'; text(T_(u.d), k.x + 84, y + 50, 13, '#6A5A4A', 'left', 700); regions.push({ x: k.x + 16, y, w: k.w - 32, h: 74, fn: () => { st.up[u.id]++; st.ses++; startSession(); sfx.stamp(); } }); });
+      st.picks.forEach((u, i) => { const lnd = W > H * 1.15, y = k.y + (lnd ? 104 + i * 76 : 130 + i * 84); rr(c, k.x + 16, y, k.w - 32, lnd ? 68 : 74, 18); c.fillStyle = '#FFE9B8'; c.fill(); text(u.ic, k.x + 48, y + 37, 30, '#000'); text(T_(u.n), k.x + 84, y + 24, 18, '#302539', 'left'); c.font = '700 13px "Baloo 2",system-ui,sans-serif'; text(T_(u.d), k.x + 84, y + 50, 13, '#6A5A4A', 'left', 700); regions.push({ x: k.x + 16, y, w: k.w - 32, h: W > H * 1.15 ? 68 : 74, fn: () => { st.up[u.id]++; st.ses++; startSession(); sfx.stamp(); } }); });
     };
     const drawEnd = () => {
       const stars = STAR_AT.filter(v => st.score >= v).length, k = card(stars >= 2 ? T_('Mantap!') : stars === 1 ? T_('Boleh la!') : T_('Cuba lagi!'), T_('Skor') + ' ' + st.score);

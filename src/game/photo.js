@@ -17,7 +17,7 @@ const FONT = '800 {s}px "Baloo 2", "Arial Black", Arial, sans-serif';
 const CSS = `#photo{position:fixed;inset:0;z-index:70;font-family:var(--body,system-ui);color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
 #photo .phl{position:absolute;inset:0}#photo .phf{position:absolute;inset:0;pointer-events:none}
 #photo .phc{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(15,20,40,.55);font:800 12px/1 var(--body);letter-spacing:.04em;pointer-events:none}
-#photo .phx{position:absolute;right:14px;top:calc(env(safe-area-inset-top,0px) + 10px);width:42px;height:42px;border-radius:50%;border:3px solid #FFC93C;background:rgba(26,39,72,.8);color:#fff;font:800 22px/1 var(--body)}
+#photo .phx{z-index:3;position:absolute;right:14px;top:calc(env(safe-area-inset-top,0px) + 10px);width:42px;height:42px;border-radius:50%;border:3px solid #FFC93C;background:rgba(26,39,72,.8);color:#fff;font:800 22px/1 var(--body)}
 #photo .phb{position:absolute;left:0;right:0;bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(0deg,rgba(10,14,30,.82),rgba(10,14,30,0));display:flex;flex-direction:column;gap:9px}
 #photo .phr{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;align-items:center}#photo .phr::-webkit-scrollbar{display:none}
 #photo .phchip{flex:0 0 auto;border:2px solid rgba(255,255,255,.35);background:rgba(26,39,72,.7);color:#fff;border-radius:999px;padding:7px 12px;font:800 12px/1 var(--body);white-space:nowrap}
@@ -29,6 +29,7 @@ const CSS = `#photo{position:fixed;inset:0;z-index:70;font-family:var(--body,sys
 #photo .phtint{position:absolute;inset:0;pointer-events:none}
 #photo .phfp{position:absolute;inset:0;pointer-events:none;box-sizing:border-box}
 #photo .phfp.polaroid{border:14px solid #FBF8F0;border-bottom-width:64px}#photo .phfp.cop{border:10px solid #1A2748;box-shadow:inset 0 0 0 3px #FFC93C}
+@media (orientation:landscape) and (max-height:520px){#photo .phb{left:auto;width:300px;top:0;justify-content:center;padding:56px 14px 10px;background:linear-gradient(270deg,rgba(10,14,30,.88) 72%,rgba(10,14,30,0))}#photo .phc{left:calc(50% - 150px)}#photo .phshut{width:58px;height:58px}}
 #photoRes{position:fixed;inset:0;z-index:71;background:rgba(8,12,26,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;color:#fff;font-family:var(--body,system-ui)}
 #photoRes img{max-width:100%;max-height:68vh;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 #photoRes .btn.line{background:transparent;color:#fff;border-color:#fff}#photoRes .rb{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}`;
