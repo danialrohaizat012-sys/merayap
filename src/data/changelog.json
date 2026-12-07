@@ -1,5 +1,17 @@
 [
  {
+  "v": "0.232",
+  "d": "2026-12-07",
+  "t": "16:09",
+  "title": "Paparan lebih kemas",
+  "items": [
+   "Skrin utama: butang Lapor, Vendor dan Papan iklan tak lagi menutup logo Merayap di telefon kecil",
+   "Pasport: nama setiap tempat dipaparkan, bar kemajuan, butang tutup di atas, dan ketik cop yang belum dapat untuk tunjuk arah",
+   "Pemberitahuan kini muncul di bawah kad misi, bukan menutup butang di bahagian bawah",
+   "Toko Kopi Téja: keterangan sebenar, bukan teks sementara"
+  ]
+ },
+ {
   "v": "0.231",
   "d": "2026-12-07",
   "t": "16:04",

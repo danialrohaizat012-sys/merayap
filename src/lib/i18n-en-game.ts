@@ -5,6 +5,7 @@ import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
 ...BOOKS_EN,
 ...WILD_EN,
+ "Kedai kopi kampung. Siapkan kopi dan teh ikut pesanan sebelum pelanggan bosan menunggu.": "A village coffee shop. Make coffee and tea to order before customers get tired of waiting.", "Ketik cop yang belum dapat untuk tunjuk arah ke tempat itu.": "Tap a stamp you do not have yet to point the arrow to that place.", "Anak panah ditetapkan ke": "Arrow set to",
  "Harian": "Daily", "Tugasan Harian": "Daily Tasks", "Tuntut bonus": "Claim bonus", "Bonus hari ini dah diambil": "Today's bonus is claimed",
  "Tangkap 5 ekor ikan": "Catch 5 fish", "Tangkap 3 ekor ikan di laut dalam": "Catch 3 fish in the deep sea", "Hidang 8 pelanggan di Toko Kopi Téja": "Serve 8 customers at Toko Kopi Téja", "Hidang 6 pelanggan di Ikan Bakar Pok Su": "Serve 6 customers at Ikan Bakar Pok Su",
  "Habiskan 1 perlumbaan di Mos Kart": "Finish 1 race at Mos Kart", "Ambil 1 gambar dengan Mod Gambar": "Take 1 picture in Photo mode", "Ambil gambar 1 haiwan laut dari bot": "Photograph 1 sea animal from the boat", "Jual ikan di Pasar Ikan Jeti": "Sell fish at the Jetty Fish Market",

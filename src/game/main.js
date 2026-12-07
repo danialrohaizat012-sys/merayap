@@ -1107,7 +1107,7 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 // Toko Kopi Téja and Fiora Spa: generic placeholder buildings east of the stadium, until the real designs arrive
 (function () {
   const z = 46;
-  poi({ name: 'Toko Kopi Téja', kind: 'v', pos: new THREE.Vector3(30, 12, 63.9), r: 11, stamp: 'Toko Kopi Téja', sub: 'Rakan vendor', game: 'kopi', mg: 'Kopi Kilat', desc: GEN_DESC, at: [30, 67.6] });
+  poi({ name: 'Toko Kopi Téja', kind: 'v', pos: new THREE.Vector3(30, 12, 63.9), r: 11, stamp: 'Toko Kopi Téja', sub: 'Rakan vendor', game: 'kopi', mg: 'Kopi Kilat', desc: 'Kedai kopi kampung. Siapkan kopi dan teh ikut pesanan sebelum pelanggan bosan menunggu.', at: [30, 67.6] });
   vendorShop({ x: 80, z, w: 12, d: 11, h: 7, color: '#C98FA5', sgn: 'FIORA HOLISTIC WELLNESS SPA', sgnBg: '#FFF7E6', sgnFg: '#8A4A63', face: 1, awning: '#E8C4D2' });
   poi({ name: 'Fiora Holistic Wellness Spa', kind: 'v', pos: new THREE.Vector3(80, 13, z), r: 12, stamp: 'Fiora Spa', sub: 'Rakan vendor', game: 'soon', mg: 'Mini game', desc: GEN_DESC, at: [80, z + 8.5] });
 })();
@@ -3151,10 +3151,14 @@ function openPassport() {
   $('pport').innerHTML = `<div class="eyebrow">Merayap KB</div><div class="tag" style="font-size:34px">Pasport Merayap</div>
    ${PLAYER ? `<div class="pbadge">${playerLabel(PLAYER)}</div>` : ''}
    <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'} · tiba melalui ${(ARR.find(a => a.id === S.arrival) || ARR[0]).n}</div>
-   <div class="pp">${POIS.map(p => `<div class="st ${S.stamps.includes(p.stamp) ? '' : 'off'}">${S.stamps.includes(p.stamp) ? stampSVG(p.stamp) : '?'}</div>`).join('')}</div>
+   <div class="ppbar"><i style="width:${POIS.filter(q => S.stamps.includes(q.stamp)).length / POIS.length * 100}%"></i></div>
+   <div class="small">${T_('Ketik cop yang belum dapat untuk tunjuk arah ke tempat itu.')}</div>
+   <div class="pp">${POIS.map((p, i) => `<button class="stw" data-i="${i}" aria-label="${p.name}"><div class="st ${S.stamps.includes(p.stamp) ? '' : 'off'}">${S.stamps.includes(p.stamp) ? stampSVG(p.stamp) : '?'}</div><small>${p.name}</small></button>`).join('')}</div>
    <div class="small">Kota Bharu ${POIS.filter(q => S.stamps.includes(q.stamp)).length}/${POIS.length} · Jajahan lain dan negeri lain masih berkunci</div>
-   <button class="btn" id="ppClose">Tutup</button>`;
-  $('pport').hidden = false; $('ppClose').onclick = () => { $('pport').hidden = true; mode = was === 'ui' ? 'city' : was; };
+   <button class="btn" id="ppClose">Tutup</button><button class="ppx" id="ppX" aria-label="Tutup">&times;</button>`;
+  const shut = () => { $('pport').hidden = true; mode = was === 'ui' ? 'city' : was; };
+  $('pport').hidden = false; $('ppClose').onclick = shut; $('ppX').onclick = shut;
+  $('pport').querySelectorAll('.stw').forEach(b => { b.onclick = () => { const q = POIS[+b.dataset.i]; if (S.stamps.includes(q.stamp)) { sfx.click(); return; } S.wp = q.name; save(); updateHUD(); shut(); toast(T_('Anak panah ditetapkan ke') + ' ' + q.name, 3); }; });
 }
 
 /* ----- grill minigame (Ikan Bakar Pok Su): the game itself lives in grill2.js ----- */
