@@ -1871,9 +1871,11 @@ async function dressModel(g, look, danial = false) {
 function newLook(sex, watak) {
   return { sex, skin: -1, hc: -1, tc: -1, lc: -1, hj: -1, head: watak === 'pelancong' ? 'jerami' : 'none', acc: watak === 'pelancong' ? 'kamera' : 'beg', skirt: null, tunic: null, style: 'kk', cv: CB.defaultVariant('kk', sex) };
 }
+// Watak Khas: unlocked by finishing every main quest (Kenduri Besar). Single place to change the achievement.
+const spUnlocked = () => S.mission >= MAIN_N || !!S.flags.ending;
 function ensureLook() { // older saves (realistic style, separate parts) are moved to the chibi look; headwear and accessory are kept
   const o = S.look;
-  if (!o || (o.style !== 'kn' && o.style !== 'kk')) {
+  if (!o || (o.style !== 'kn' && o.style !== 'kk' && !(o.style === 'sp' && spUnlocked()))) {
     S.look = newLook(o && o.sex || 'l', S.watak);
     if (o) { if (o.head && CH.HEADWEAR[o.head]) S.look.head = o.head; if (o.acc && CH.ACCESSORIES[o.acc]) S.look.acc = o.acc; if (o.tunic && CH.TUNICS[o.tunic]) S.look.tunic = o.tunic; if (o.skirt && CH.KAIN[o.skirt]) S.look.skirt = o.skirt; }
   }
@@ -1891,7 +1893,7 @@ const lkGroup = new THREE.Group(); lookScene.add(lkGroup);
 const lookCam = new THREE.PerspectiveCamera(30, 1, .1, 100);
 let LK = null, lkTab = 'gaya', lkRot = .5, lkDrag = null, lkReturn = 'arrive', lkPrevMode = 'title', lkItems = {};
 const LKT = [['gaya', 'Rupa'], ['kulit', 'Kulit'], ['rambut', 'Rambut'], ['baju', 'Baju'], ['seluar', 'Seluar'], ['kepala', 'Kepala'], ['acc', 'Aksesori']];
-const styleItems = () => Object.entries(CB.STYLES).map(([id, n]) => ({ field: 'style', id, n }));
+const styleItems = () => Object.entries(CB.STYLES).map(([id, n]) => id === 'sp' ? { field: 'style', id, n, rare: true, hint: 'Habiskan semua Main quest (Kenduri Besar) untuk buka Watak Khas', req: spUnlocked } : { field: 'style', id, n });
 const variantItems = () => CB.VARIANTS[LK.style].filter(v => !v[2] || v[2] === LK.sex).map(([id], i) => ({ field: 'cv', id, n: 'Rupa ' + (i + 1) }));
 function renderLook(dt) {
   if (!lkDrag) lkRot += dt * .5;
@@ -3708,7 +3710,7 @@ function completeMission(m) {
   const mp = POIS.find(q => q.name === m.target); if (mp) giveStamp(mp, true);
   S.mission++; save(); updateHUD(); sfx.draw();
   if (r.bag) { if (!S.items.includes(OLD_ROD)) { S.wp = 'Ikan Bakar Pok Su'; save(); updateHUD(); } toast('Beg Merayap dibuka! Jumpa Pok Su Mat di kedai Pok Su untuk ambil joran.', 5); }
-  else if (m.k === 'Main quest 7') { S.flags.ending = true; const hc = helpCount(); if (hc) { S.kupang += hc * 50; updateHUD(); } save(); toast(hc ? 'Kenduri Besar meriah sebab bantuan kau! +' + hc * 50 + ' Pitis' : 'Kenduri Besar selesai!', 3.5); setTimeout(() => runIntro(() => { mode = 'city'; toast('Jambatan ke Tumpat masih rosak. Cerita bersambung nanti. Merayap bebas dulu.', 5); }, (helpCount() >= 2 ? ['Rempah ratus, tikar dan lampu hiasan, semua orang puas hati. Kenduri ni meriah sebab kau.'] : []).concat(ENDING), 'endingSeen'), 1800); }
+  else if (m.k === 'Main quest 7') { S.flags.ending = true; setTimeout(() => toast('Watak Khas dibuka! Pilih di Rupa > Gaya.', 4.5), 4200); const hc = helpCount(); if (hc) { S.kupang += hc * 50; updateHUD(); } save(); toast(hc ? 'Kenduri Besar meriah sebab bantuan kau! +' + hc * 50 + ' Pitis' : 'Kenduri Besar selesai!', 3.5); setTimeout(() => runIntro(() => { mode = 'city'; toast('Jambatan ke Tumpat masih rosak. Cerita bersambung nanti. Merayap bebas dulu.', 5); }, (helpCount() >= 2 ? ['Rempah ratus, tikar dan lampu hiasan, semua orang puas hati. Kenduri ni meriah sebab kau.'] : []).concat(ENDING), 'endingSeen'), 1800); }
   else toast('Quest selesai' + (r.item && S.bag ? ' · ' + r.item + ' masuk beg' : '') + '. Seterusnya: ' + curMission().t);
 }
 const BAG_SLOTS = 8;

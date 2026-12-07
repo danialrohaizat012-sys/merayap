@@ -13,15 +13,17 @@ const cache = new Map();
 const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
 const load = f => { if (!cache.has(f)) cache.set(f, loader.loadAsync(`${base}models/chibi/${f}.glb${f === 'danial' ? '?v=18' : ''}`)); return cache.get(f); };
 
-export const STYLES = { kn: 'Gaya petak', kk: 'Gaya bulat' }; // two art styles; the player's own look comes from the colour choices below
+export const STYLES = { kn: 'Gaya petak', kk: 'Gaya bulat', sp: 'Watak Khas' }; // 'sp' is an unlockable special character (see spUnlocked in main.js)
+ // two art styles; the player's own look comes from the colour choices below
 export const VARIANTS = { // [id, label, sex]: numbered looks, not named people
   kn: [['fa', 'Rupa 1', 'p'], ['fb', 'Rupa 2', 'p'], ['fc', 'Rupa 3', 'p'], ['fd', 'Rupa 4', 'p'], ['fe', 'Rupa 5', 'p'], ['ff', 'Rupa 6', 'p'],
     ['ma', 'Rupa 1', 'l'], ['mb', 'Rupa 2', 'l'], ['mc', 'Rupa 3', 'l'], ['md', 'Rupa 4', 'l'], ['me', 'Rupa 5', 'l'], ['mf', 'Rupa 6', 'l']],
   kk: [['Rogue', 'Rupa 1', 'p'], ['Mage', 'Rupa 2'], ['Rogue_Hooded', 'Rupa 3'], ['Knight', 'Rupa 4', 'l'], ['Barbarian', 'Rupa 5', 'l']],
+  sp: [['girl', 'Watak Khas']], // special_girl.glb: Free3D "GIRL TOON" by dudehtm, Personal Use licence. REMOVE before any commercial release.
 };
 export const CHAR_K = .7; // people were taller than the cars; this brings them to a believable size against roads, doors and cars
-export const CHIBI_SCALE = { kn: 3.6 * CHAR_K, kk: 3.4 * CHAR_K }; // model height is normalised to ~1.45 m first, then x this
-export const defaultVariant = (style, sex) => style === 'kn' ? (sex === 'p' ? 'fa' : 'ma') : (sex === 'p' ? 'Rogue' : 'Knight');
+export const CHIBI_SCALE = { kn: 3.6 * CHAR_K, kk: 3.4 * CHAR_K, sp: 3.4 * CHAR_K }; // model height is normalised to ~1.45 m first, then x this
+export const defaultVariant = (style, sex) => style === 'sp' ? 'girl' : style === 'kn' ? (sex === 'p' ? 'fa' : 'ma') : (sex === 'p' ? 'Rogue' : 'Knight');
 
 const M = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: .8, metalness: 0, flatShading: true }, o));
 const TARGET_H = 1.45;
@@ -81,9 +83,9 @@ function recolor(root, look) {
 export async function buildChibi(look) {
   const style = look.style, list = VARIANTS[style];
   const cv = list.some(v => v[0] === look.cv) ? look.cv : defaultVariant(style, look.sex);
-  const g = await load((style === 'kn' ? 'kn_' : 'kk_') + cv);
+  const g = await load((style === 'kn' ? 'kn_' : style === 'sp' ? 'special_' : 'kk_') + cv);
   const m = SkeletonUtils.clone(g.scene); m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-  recolor(m, look);
+  if (style !== 'sp') recolor(m, look); // the special character keeps its own textures
   const rig = animate(m, g.animations);
   const { mixer } = rig;
   mixer.update(0); m.updateMatrixWorld(true);
