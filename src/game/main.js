@@ -1549,10 +1549,14 @@ function placeNear(poiName, caption, theme) {
 (function () {
   ex(80, 190, 66, 136);
   road(130, 70, 130, 134, 11); road(135.5, 92.6, 190, 92.6, 5); // AH18 and Jln Belukar Machang 1
-  const jb = [[130, 92.4], [118, 92.7], [106, 94], [96, 98.5], [88, 106], [83, 116], [81, 128]]; // Jalan Binjai, on the north-west bank of the tali air
+  // Jalan Binjai runs on the north-west bank of the tali air: offset 7 m (lip + margin + half the road) from the canal centre line, so it never overlaps the water, and ends on the south connector street
+  const jbC = [[130, 98.5], [118, 98.8], [106, 100], [96, 104], [88, 112], [82, 122], [80, 134], [80, 146]];
+  const jb = jbC.map((q, i) => { const a0 = jbC[Math.max(0, i - 1)], b0 = jbC[Math.min(jbC.length - 1, i + 1)]; let dx = b0[0] - a0[0], dz = b0[1] - a0[1]; const l = Math.hypot(dx, dz); dx /= l; dz /= l; return [q[0] - dz * 7, q[1] + dx * 7]; }).slice(0, -1);
+  jb[0] = [130, 92.4];
+  jb[jb.length - 1][1] = 130; // stop on the connector street instead of poking past it
   for (let i = 0; i < jb.length - 1; i++) { const [ax, az] = jb[i], [bx, bz] = jb[i + 1], l = Math.hypot(bx - ax, bz - az); const r = box(l + 1, .12, 5, roadM, (ax + bx) / 2, .075, (az + bz) / 2, { cast: false }); r.rotation.y = -Math.atan2(bz - az, bx - ax); }
   box(11, .5, 8.4, '#9C968A', 130, -.4, 98.5, { cast: false }); // culvert under AH18
-  [[190, 98.5], [80, 134]].forEach(([x, z], i) => box(i ? 7.2 : .5, CANAL.depth, i ? .5 : 7.2, '#3E3C46', x + (i ? 0 : -.2), -CANAL.depth / 2, z + (i ? .3 : 0))); // pipe mouths at both ends
+  box(.5, CANAL.depth, 7.2, '#3E3C46', 190 - .2, -CANAL.depth / 2, 98.5); // pipe mouth at the east end (the canal now continues south, so no barrier at the old west end)
   // Rumah Danial: traditional Malay raised timber house (rumah tiang): stilts, steep gable roof with carved gable ends (tebar layar), porch with stairs and railing, kitchen annex, potted flowers and ducks
   const hx = 104, hz = 80, WOOD = '#9A6A43', DARK = '#5A3A22', PLANK = '#B07E52', ROOFC = '#8E3B2A';
   const prism = (w, h, len, color, cx, cy, cz) => { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(0, h); sh.lineTo(w / 2, 0); sh.closePath(); const g = new THREE.ExtrudeGeometry(sh, { depth: len, bevelEnabled: false }); const m = new THREE.Mesh(g, mat(color)); m.rotation.y = Math.PI / 2; m.position.set(cx - len / 2, cy, cz); m.castShadow = true; m.receiveShadow = true; city.add(m); return m; };
