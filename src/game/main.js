@@ -3723,14 +3723,25 @@ function openStuck() {
 function openBag() {
   const was = mode; mode = 'ui';
   const INFO = { [OLD_ROD]: ['rod', 'Untuk tali air dan paya'], 'Joran Sungai': ['rod', 'Boleh memancing di sungai'], 'Joran Laut': ['rod', 'Untuk pantai'], 'Joran Dalam': ['rod', 'Untuk laut dalam, naik bot'], Jala: ['net', 'Tebar untuk dapat umpan'], Bubu: ['trap', 'Letak di tepi air, ambil semula'], 'Lampu Kepala': ['lamp', 'Wajib memancing waktu malam'], 'Lencana Lesen': ['badge', 'Lesen memandu dalam game'], 'Lencana Kaki Rayap': ['badge', 'Ahli komuniti Kaki Rayap'], [BADGE]: ['badge', 'Setia 7 hari berturut-turut'], 'Baju Melayu Kenduri': ['shirt', 'Pakaian Kenduri Besar'], 'Kain pelikat Bazar': ['kain', 'Dari Bazar Tok Guru'], 'Kot sukarelawan': ['coat', 'Hadiah misi ambulans'], 'Peta lipat KB': ['mapi', 'Peta Kota Bharu'], 'Songkok corak wau': ['songkok', 'Songkok bercorak wau'], 'Topi graduasi': ['cap', 'Hadiah UMK'] };
-  const card = (n, icon, sub, cls = '') => `<div class="icard on ${cls}">${ic(icon, 40)}<div><b>${T_(n)}</b><small>${T_(sub)}</small></div></div>`;
-  const used = S.items.map(n => { const d = INFO[n] || ['bag', 'Barang dalam beg']; return card(n, d[0], d[1]); }).join('');
-  const bl = S.flags.bait || {}, baits = BAIT_ORDER.filter(id => id === 'cacing' || (bl[id] || 0) > 0).map(id => card(BAITS[id].n + (id === 'cacing' ? '' : ' ×' + bl[id]), 'worm', id === 'cacing' ? 'Percuma, tak habis' : 'Umpan'));
-  const fishN = S.flags.fishStock?.count || 0;
-  const cells = (used || '<div class="small">Beg kosong. Pergi kedai atau selesaikan misi.</div>') + (baits.length || fishN ? `<div class="bsec">${T_('Umpan dan hasil')}</div>` + baits.join('') + (fishN ? card(fishN + ' ' + T_('ekor ikan'), 'fish', 'Jual di Pok Su atau Pasar Ikan') : '') : '');
+  const CAT = { Alat: 'Alat', Pakaian: 'Pakaian', Lencana: 'Lencana', Umpan: 'Umpan dan ikan' };
+  const catOf = n => /^Joran|^Jala$|^Bubu$|Lampu/.test(n) ? 'Alat' : /Baju|Kain|Kot|Songkok|Topi/.test(n) ? 'Pakaian' : 'Lencana';
+  const list = S.items.map(n => { const d = INFO[n] || ['bag', 'Barang dalam beg']; return { n, icon: d[0], sub: d[1], cat: catOf(n) }; });
+  const bl = S.flags.bait || {}, fishN = S.flags.fishStock?.count || 0;
+  BAIT_ORDER.filter(id => id === 'cacing' || (bl[id] || 0) > 0).forEach(id => list.push({ n: BAITS[id].n, icon: 'worm', sub: BAITS[id].note, cat: 'Umpan', count: id === 'cacing' ? 0 : bl[id] }));
+  if (fishN) list.push({ n: 'Ikan dalam beg', icon: 'fish', sub: 'Jual di Pok Su atau Pasar Ikan.', cat: 'Umpan', count: fishN });
+  let tab = list.some(x => x.cat === 'Alat') ? 'Alat' : (list[0]?.cat || 'Alat'), sel = 0;
+  const drawInv = () => {
+    const box = $('bInv'); if (!box) return;
+    const items = list.filter(x => x.cat === tab); sel = Math.min(sel, Math.max(0, items.length - 1));
+    const slots = Array.from({ length: Math.max(8, Math.ceil(items.length / 4) * 4) }, (_, i) => items[i] ? `<button class="bs2${i === sel ? ' sel' : ''}" data-i="${i}" aria-label="${T_(items[i].n)}">${ic(items[i].icon, 38)}${items[i].count ? `<i>${items[i].count}</i>` : ''}</button>` : '<div class="bs2 empty"></div>').join('');
+    const it = items[sel];
+    box.innerHTML = `<div class="btabs">${Object.keys(CAT).map(k => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${T_(CAT[k])}</button>`).join('')}</div><div class="bgrid4">${slots}</div>
+      <div class="bdet">${it ? `${ic(it.icon, 54)}<div><b>${T_(it.n)}</b><small>${T_(it.sub)}${it.count ? ' · ×' + it.count : ''}</small></div>` : `<small>${T_('Belum ada barang di sini.')}</small>`}</div>`;
+  };
   $('bag').innerHTML = S.bag
-    ? `<div class="eyebrow">Inventori</div><div class="tag" style="font-size:32px">Beg Merayap</div><div class="bgrid">${cells}</div><div class="small">Barang dalam game sahaja · tiada nilai tunai</div><button class="btn ghost" id="bagLook">Tukar rupa</button><button class="btn" id="bagClose">Tutup</button>`
+    ? `<div class="eyebrow">Inventori</div><div class="tag" style="font-size:32px">Beg Merayap</div><div id="bInv"></div><div class="small">Barang dalam game sahaja · tiada nilai tunai</div><button class="btn ghost" id="bagLook">Tukar rupa</button><button class="btn" id="bagClose">Tutup</button>`
     : `<div class="eyebrow">Inventori</div><div class="tag" style="font-size:30px">Beg berkunci</div><div class="small">Siapkan Main quest 3 di Bazar Tok Guru untuk dapat Beg Merayap percuma.</div><button class="btn ghost" id="bagLook">Tukar rupa</button><button class="btn" id="bagClose">OK</button>`;
+  drawInv(); $('bInv') && ($('bInv').onclick = e => { const t = e.target.closest('[data-t]'), sl = e.target.closest('[data-i]'); if (t) { tab = t.dataset.t; sel = 0; drawInv(); sfx.click(); } else if (sl) { sel = +sl.dataset.i; drawInv(); sfx.click(); } });
   if (S.bag && S.items.includes(OLD_ROD)) {
     const info = document.createElement('p');
     const stock = S.flags.fishStock?.count || 0;
