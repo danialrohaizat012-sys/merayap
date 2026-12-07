@@ -3157,8 +3157,8 @@ function cockpitCam(dt) {
   const fov = W > H * 1.2 ? 62 : 70; if (cityCam.fov !== fov || cityCam.near > .2) { cityCam.fov = fov; cityCam.near = .12; cityCam.updateProjectionMatrix(); }
   cabin.userData.wheel.rotation.z = -(d.steer || 0) * 1.5;
 }
-function setCarView(fp) {
-  if (!drv) return; drv.fp = fp; try { localStorage.setItem('mk_carview', fp ? 'fp' : 'tp'); } catch (e) {}
+function setCarView(fp, persist = true) {
+  if (!drv) return; drv.fp = fp; if (persist) try { localStorage.setItem('mk_carview', fp ? 'fp' : 'tp'); } catch (e) {}
   if (fp) buildCabin(); camYaw = drv.a; if (cabin) cabin.visible = fp;
   if (!fp) { cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix(); }
 }
@@ -3171,7 +3171,8 @@ function beginDrive(sp) {
   $('app').classList.add('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false; padSync();
   drv = { T: sp.T, model: sp.model, test: !!sp.test, amb: !!sp.amb, x: sp.x, z: sp.z, a: sp.a, v: 0, thr: 0 };
   player.visible = false; playerRing.visible = false; yawTween = null; $('coach').hidden = true;
-  let fp = true; try { fp = localStorage.getItem('mk_carview') !== 'tp'; } catch (e) {} setCarView(fp);
+  let fp = true; try { fp = localStorage.getItem('mk_carview') !== 'tp'; } catch (e) {} if (sp.amb) fp = false; // the ambulance has no cockpit of its own: always start behind it, and do not overwrite the car-view preference
+  setCarView(fp, !sp.amb);
   sfx.engine.start(); sfx.click();
 }
 // shared clean-up when a drive ends (parked car or driving test)
@@ -3248,7 +3249,7 @@ function rescueStart(poi, done) {
   AMB.run = { poi, done, stage: 'go', left: RESCUE_TIME, spot, bay, pivot, mark, done0: false, hudT: 0, t: 0 };
   $('app').classList.add('amb'); $('ambHud').hidden = false;
   beginDrive({ T: CARS.ambulance, model, x: bay.x, z: bay.z, a: 0, amb: true });
-  setCarView(false); sfx.siren.start();
+  setCarView(false, false); sfx.siren.start();
   toast('Ikut anak panah ke pesakit. Berhenti dekat dia untuk angkut. Siren dah dipasang.', 5);
 }
 function rescueEnd(ok, why) {
@@ -3326,14 +3327,14 @@ function carUI(dt) {
     else if (myCar && oc && Math.hypot(player.position.x - carPose.x, player.position.z - carPose.z) < 5.5 && !nearPOI) { show = true; label = 'Naik kereta'; }
   }
   carPrompt = show; $('carBtn').hidden = !show; if (show && $('carBtn').dataset.l !== label) { $('carBtn').dataset.l = label; $('carBtn').textContent = T_(label); }
-  $('hornBtn').hidden = !drv; $('viewBtn').hidden = !drv; $('carSpd').hidden = !drv;
+  $('hornBtn').hidden = !drv; $('viewBtn').hidden = !drv || !!drv.amb; $('carSpd').hidden = !drv;
   if (drv && (spdT -= dt) <= 0) { spdT = .12; $('carSpd').textContent = Math.round(Math.abs(drv.v) * 3.2) + ' km/j'; }
   { const nc = Math.hypot(player.position.x - 193, player.position.z - 145) < 14; cafeRoof.forEach(m => { m.opacity += ((nc ? .14 : 1) - m.opacity) * Math.min(1, dt * 5); }); }
   garageRoof.forEach(m => { const near = Math.hypot(player.position.x - GARAGE.x, player.position.z - GARAGE.z) < 16; m.opacity += ((near ? .12 : 1) - m.opacity) * Math.min(1, dt * 5); });
 }
 $('carBtn').onclick = () => { if (drv?.amb) rescueEnd(false, 'Misi dihentikan.'); else if (drv?.test) endDriveTest(false, 'Ujian dihentikan.'); else if (drv) leaveCar(); else enterCar(); };
 $('hornBtn').onclick = () => sfx.horn();
-$('viewBtn').onclick = () => { if (drv) setCarView(!drv.fp); };
+$('viewBtn').onclick = () => { if (!drv) return; if (drv.amb) { toast('Ambulans guna pandangan belakang.', 2); return; } setCarView(!drv.fp); }; // inside the ambulance body the cockpit camera sees only its own walls
 window.addEventListener('keydown', e => { if (mode !== 'city') return; if (e.key.toLowerCase() === 'f' || (e.key === ' ' && drv)) { if (drv?.test) return; if (drv) leaveCar(); else if (carPrompt) enterCar(); } if (e.key.toLowerCase() === 'h' && drv) sfx.horn(); if (e.key.toLowerCase() === 'v' && drv) setCarView(!drv.fp); });
 
 function openCarShop() {
