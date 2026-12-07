@@ -3221,13 +3221,13 @@ function setWalkView(n) {
 }
 setWalkView(wv);
 // ---- HRPZ ambulance rescue: drive the ambulance to an injured person, pick them up, bring them back to the hospital bay ----
-const RESCUE_TIME = 240, RESCUE_SPOTS = [[-40, 6], [18, -26], [30, 52], [74, 14], [64, 88], [-12, 96], [96, -18]]; // roadside candidates in old-layout coordinates, mapped at run time
+const RESCUE_TIME = 240, RESCUE_SPOTS = [[-40, 6], [18, -26], [30, 52], [64, 88], [-12, 96], [96, -18]]; // roadside candidates in old-layout coordinates, mapped at run time
 function rescueBay() { if (!AMB.bay) { const q = AMB.model.position; AMB.bay = { x: q.x, z: q.z, a: 0 }; } return AMB.bay; }
 function rescuePickSpot(bay) {
   const c = RESCUE_SPOTS.map(([x, z]) => { const m = w2(x, z); return { x: m[0], z: m[1] }; }).filter(q => Math.hypot(q.x - bay.x, q.z - bay.z) > 50);
   for (let tries = 0; tries < 20 && c.length; tries++) {
     const q = c.splice((Math.random() * c.length) | 0, 1)[0];
-    for (const [ox, oz] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [5, 5], [-5, -5], [5, -5], [-5, 5]]) { if (!blockedFootprint(q.x + ox, q.z + oz, 1.6, 1.6)) return { x: q.x + ox, z: q.z + oz }; }
+    for (const [ox, oz] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [5, 5], [-5, -5], [5, -5], [-5, 5]]) { if (!blockedFootprint(q.x + ox, q.z + oz, 3, 3) && [0, 1.57].every(h => !carBlocked(q.x + ox, q.z + oz, h))) return { x: q.x + ox, z: q.z + oz }; }
   }
   return { x: bay.x + 60, z: bay.z };
 }
