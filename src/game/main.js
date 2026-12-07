@@ -929,8 +929,7 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
   const fas = new THREE.Mesh(new THREE.PlaneGeometry(26, 4.16), new THREE.MeshBasicMaterial({ map: ft })); fas.position.set(x, 6.6, fz + .36); city.add(fas); box(26.4, 4.3, .4, INK, x, 6.6, fz + .12);
   box(26, 3.3, .2, '#17191D', x, 3.7, z - 3.2, { cast: false }); // dark interior wall
   for (const dx of [-8, 0, 8]) box(5, .14, .35, '#FFFFFF', x + dx, 4.35, fz - .4, { cast: false, emissive: '#FFFFFF' });
-  box(.7, 4.6, .7, WHITEC, x - 12.6, 2.3, fz + .4); box(.5, 4.6, .5, '#E8E5DC', x - .4, 2.3, fz + .1); // white columns
-  { const pole = new THREE.Mesh(new THREE.CylinderGeometry(.22, .28, 11, 8), mat('#6B6256')); pole.position.set(x - 2.6, 5.5, fz + .9); pole.castShadow = true; city.add(pole); }
+  box(.7, 4.6, .7, WHITEC, x - 12.6, 2.3, fz + .4); // white corner column (no column mid-opening, it blocked the view of the cars)
   // cars: red one deep in the shed, four parked nose-out in the lot
   [[x + 3.5, z - 0.8, 'myvi', '#C8262C', 0, 1], [x - 8.2, fz + 6.2, 'myvi', '#6FA84B', .18, 0], [x - 3.2, fz + 6.8, 'axia', '#B9BCC5', -.1, 0], [x + 2.6, fz + 6.4, 'axia', '#F2C230', .08, 0], [x + 8.2, fz + 6.9, 'axia', '#B9BCC5', -.2, 0]]
     .forEach(([cx, cz, t, c, yaw, dark]) => { const cr = nationalCar(t, c); cr.position.set(cx, 0, cz); cr.rotation.y = -Math.PI / 2 + yaw; if (dark) cr.scale.setScalar(.95); city.add(cr); });
