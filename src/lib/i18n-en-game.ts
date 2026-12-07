@@ -17,6 +17,8 @@ export const EN_GAME: Record<string, string> = {
  "Ikan dalam beg": "Fish in bag",
  "Dibuka tidak lama lagi di Min House Camp.": "Opening soon at Min House Camp.", "Dianjurkan oleh": "Organised by", "Pilih aktiviti": "Choose an activity", "Dayung di sungai, kutip bintang, jauhi batang kayu. Malam: kelip-kelip.": "Paddle the river, collect stars, avoid logs. At night: fireflies.", "Redah lumpur dan bukit, ikut pos semak.": "Tear through mud and hills, hit the checkpoints.", "Bela, kahwinkan dan lahirkan warna baru.": "Raise, pair and breed new colours.", "Ikan Guppy": "Guppy",
  "Main": "Play",
+ "Pandangan: Dalam": "View: First person",
+ "Pandangan: Luar": "View: Behind",
  "Dayung kiri": "Paddle left",
  "Dayung kanan": "Paddle right",
  "Irama!": "Rhythm!",

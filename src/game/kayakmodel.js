@@ -84,5 +84,6 @@ export function buildKayak(o = {}) {
   };
   sync();
   const setHull = m => { hull.material = m; };
-  return { root, hull, paddle, setHull, sync, P };
+  const setFirstPerson = on => { P.visible = !on; arms.forEach(a => { a.m.visible = a.h.visible = !on; }); };
+  return { root, hull, paddle, setHull, sync, P, setFirstPerson };
 }
