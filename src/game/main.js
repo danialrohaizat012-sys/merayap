@@ -2211,7 +2211,9 @@ function wakafWait() {
   if (wait <= 0) return null; const h = Math.floor(wait / 60), m = Math.round(wait % 60), en = getLang() === 'en';
   return T_('Kenduri Besar di Wakaf Che Yeh buka dalam') + ' ' + (h ? h + (en ? ' h ' : ' j ') : '') + m + ' min';
 }
+const isFounder = () => PLAYER?.title === 'Pengasas'; // Pengasas accounts: test helpers (unlimited Pitis, Kenduri open any time). Pitis has no cash value.
 function updateHUD() {
+  if (isFounder() && S.kupang < 999999) { S.kupang = 999999; save(); }
   const guided = firstFishingGuide();
   $('app').classList.toggle('first-fishing', !!guided);
   if (mode === 'city' || mode === 'ui' || mode === 'fishing') {
@@ -3016,6 +3018,7 @@ function closeSheet() { $('sheet').hidden = true; }
 function closeAll() { if ($('danialClose') && !$('talk').hidden) $('danialClose').click(); closeSheet(); $('pport').hidden = true; if (mode === 'ui') mode = 'city'; }
 function shopStatus(p) {
   const hr = p.hours; if (!hr) return null; const t = myMinutes();
+  if (p.name === 'Wakaf Che Yeh' && isFounder()) return { open: true, kind: 'on', msg: 'Buka sekarang (Pengasas)' };
   for (const [a, b] of hr.breaks || []) if (t >= a && t < b) return { open: false, kind: 'brk', msg: 'Rehat azan · sambung ' + fmtMin(b) };
   if (t >= hr.from && t < hr.to) return { open: true, kind: 'on', msg: 'Buka sekarang · hingga ' + fmtMin(hr.to) };
   return { open: false, kind: 'off', msg: (t < hr.from ? 'Tutup · buka ' : 'Tutup · buka esok ') + fmtMin(hr.from) };
