@@ -1,1 +1,3 @@
 trawler.glb: derived from "fishing boat 2" (OBJ from a free CGTrader download supplied by the project owner). Licence to be re-checked on the model page before public launch. The original ocean plane and missing .tga texture are not used; colours are painted by scripts/build-boat.mjs.
+
+scooter.glb: derived from "es.obj" (retro electric scooter, free CGTrader download supplied by the project owner). Licence to be re-checked on the model page before public launch. Textures dropped; colours baked per vertex, body paint is a separate recolourable mesh (scripts/build-scooter.mjs).
