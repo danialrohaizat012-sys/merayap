@@ -422,7 +422,7 @@ box(24, 2.8, 1, '#8F8B82', riverX(-74), -1.3, -74.4); box(25, .5, 1.6, '#B9B4A8'
   const seaHole = [[-125, 76], [245, 76], [245, 108], [-125, 108]]; // shape y = -z, so z from -76 down to -108
   [riverCh.hole, canalCh.hole, seaHole].forEach(h => { const pa = new THREE.Path(); h.forEach((q, i) => i ? pa.lineTo(q[0], q[1]) : pa.moveTo(q[0], q[1])); sh.holes.push(pa); });
   const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
-  const ground = new THREE.Mesh(g, worldDetail(mat('#B4D77E'), 'grass', 9)); ground.receiveShadow = true; city.add(ground);
+  const ground = new THREE.Mesh(g, worldDetail(mat('#B4D77E'), 'grass', 9)); ground.receiveShadow = true; ground.userData.fin = true; city.add(ground); // fin: its river/canal holes are already in final coordinates, map v2 must not move it
 })();
 // Beach: flat sand at the road edge, then a slope into the sea (the ground is cut away at z < -76); wet sand darkens toward the water.
 (function () {
@@ -1037,6 +1037,7 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
   poi({ name: 'Gelanggang Seni', kind: 'l', pos: new THREE.Vector3(67, 9, 58.5), r: 13, stamp: 'Gelanggang Seni', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Pentas seni dan budaya Kelantan: wau bulan, wayang kulit dan silat. Persembahan akan dibuka tidak lama lagi.', at: [67, 65.3] });
   // Tambatan Diraja, modelled on photos: yellow-and-white gateway arches (cartouche pediment, fluted pilasters, gold lettering) at the head of a balustraded jetty
   // over the river, a smaller twin arch at the far end, plus the peach clock tower with terracotta hip roofs and a silver ribbed dome beside it. Arches face the river (west).
+  const _c0 = city.children.length, _k0 = colliders.length, _e0 = excl.length; // everything below moves as one rigid piece in map v2
   const x = -39.3, z = 51; ex(x - 10.5, x + 5, z - 8, z + 17);
   const YL = '#E3C44E', WT = '#F4F1E6', GOLDT = '#B8923A', DECK = '#B5A58E', PEACH = '#E9B98E', TERRA = '#C25B3A';
   const archGate = (ax, az, w, h, sh, depth) => { // gate in the plane x = ax (axis along x), centred on z = az; width w along z
@@ -1086,6 +1087,8 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
   addCol(x + 1.2, z + 6.2, 6.4, .5);
   addCol(x + 1.2, z - 4.15, 1.8, 1.6); addCol(x + 1.2, z + 4.15, 1.8, 1.6); addCol(x - 10.6, z - 2.5, 1.3, 1.1); addCol(x - 10.6, z + 2.5, 1.3, 1.1); addCol(x - 4.8, z - 3.05, 11, .6); addCol(x - 4.8, z + 3.05, 11, .6);
   poi({ name: 'Tambatan Diraja', kind: 'l', pos: new THREE.Vector3(x, 10, z), r: 12, stamp: 'Tambatan Diraja', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Tambatan di tepi Sungai Kelantan. Bangunan generik buat sementara. Cerita dan aktiviti akan dibuka tidak lama lagi.', at: [x + 7.5, z] });
+  for (let i = _c0; i < city.children.length; i++) city.children[i].userData.rigid = [-3, 18];
+  city.userData.rigidCols = [_k0, colliders.length, _e0, excl.length];
 })();
 // Toko Kopi Téja and Fiora Spa: generic placeholder buildings east of the stadium, until the real designs arrive
 (function () {
@@ -1444,7 +1447,8 @@ fillBlock(-26, 6, -4, 28); fillBlock(14, 46, -4, 28);
 for (let x = 58; x <= 90; x += 11) [-62, 80, 90].forEach(z => { if (!isEx(x, z)) house(x, z); });
 for (let x = 58; x <= 90; x += 11) if (!isEx(x, -58)) house(x, -58);
 // west bank kampung (Tumpat direction) + riverbank palms
-for (let i = 0; i < 7; i++) { const hx = -82 + (i % 2) * 12, hz = -60 + i * 22; if (!isEx(hx, hz)) house(hx, hz); }
+// houses 2 and 3 are moved clear of the bridge ramps
+for (let i = 0; i < 7; i++) { const hx = -82 + (i % 2) * 12, hz = i === 2 ? -26 : i === 3 ? 15 : -60 + i * 22; if (!isEx(hx, hz)) house(hx, hz); }
 for (let z = -70; z < 100; z += 9) { palm(riverX(z) + 12 + Math.random() * 2, z + Math.random() * 3); palm(riverX(z) - 12 - Math.random() * 2, z + Math.random() * 3); }
 for (let x = -90; x < 95; x += 8) palm(x + Math.random() * 3, -74 - Math.random() * 3);
 for (let i = 0; i < 26; i++) { const x = -44 + Math.random() * 8, z = -66 + Math.random() * 160; if (!isEx(x, z)) tree(x, z); }
@@ -2662,10 +2666,10 @@ $('nZoom').onclick = () => {
   } zoom = zoom > 1.2 ? .7 : zoom < .9 ? 1 : 1.5; };
 
 function spawn(id) {
-  if (S.flags.homeDone) { const [hx, hz] = w2(95.5, 91); player.position.set(hx, 0, hz); player.rotation.y = Math.PI; return; } // respawn in front of Danial's house
+  if (S.flags.homeDone) { const [hx, hz] = nearestWalkable(...w2(95.5, 91)); player.position.set(hx, 0, hz); player.rotation.y = Math.PI; return; } // respawn in front of Danial's house
   const p = POIS.find(q => q.spawn === id) || POIS.find(q => q.spawn === 'ecrl');
   const at = S.mission === 0 && S.flags.kstAsk && !S.flags.kstDone ? POIS.find(q => q.name === 'Ikan Bakar Pok Su').at : p.at;
-  player.position.set(at[0], 0, at[1]); player.rotation.y = 0;
+  { const [fx0, fz0] = nearestWalkable(at[0], at[1]); player.position.set(fx0, 0, fz0); } player.rotation.y = 0;
 }
 
 /* ----- input ----- */
@@ -2917,7 +2921,7 @@ function runKart(net, opts = {}) {
     onExit: res => {
       raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); player.position.set(94, 0, 63);
       if (res && res.reward) { S.kupang += res.reward; const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp, true); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
-      if (opts.danial) { const [hx, hz] = w2(95.5, 91); player.position.set(hx, 0, hz); player.rotation.y = Math.PI; goCity(); homeScene(!!(res && res.beat)); return; }
+      if (opts.danial) { const [hx, hz] = nearestWalkable(...w2(95.5, 91)); player.position.set(hx, 0, hz); player.rotation.y = Math.PI; goCity(); homeScene(!!(res && res.beat)); return; }
       if (res && res.again && !net) { mode = 'city'; runKart(); return; }
       if (/[?&]lumba\b/.test(location.search)) { location.reload(); return; }
       goCity();
@@ -3132,6 +3136,12 @@ function endGrill(quit) {
 /* ================= loop ================= */
 const clock = new THREE.Clock(); let time = 0;
 const tmpV = new THREE.Vector3();
+// nearest walkable spot to (x, z): respawns and teleports never leave the player inside a wall, a fence or the river
+function nearestWalkable(x, z) {
+  if (!blockedFootprint(x, z, .6, .6)) return [x, z];
+  for (let r = .6; r <= 14; r += .6) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r; if (!blockedFootprint(nx, nz, .6, .6)) return [nx, nz]; }
+  return [x, z];
+}
 function blockedFootprint(x, z, rx, rz) {
   if (x - rx < -96.1 || z - rz < -83.5 || x + rx > 203 || z + rz > EXT_Z) return true;
   if (x + rx > 111.1 && !(x - rx > 95 && z - rz > 90)) return true; // east of the city only the Pasir Tumboh spur is open
@@ -3346,7 +3356,7 @@ function driveFrame(dt) {
   const imp = stepCar(d, d.T, { thr, steer: d.steer, hb }, dt, carBlocked); skidMarks(d, dt);
   if (imp > 6 && carHit <= 0) { carHit = .35; sfx.click(); if (d.test) testPenalty(2, 'Melanggar!'); if (d.amb && AMB.run) { AMB.run.left -= 8; toast(T_('Langgar! -8 saat'), 1.6); } }
   carHit -= dt; d.thr = thr;
-  player.position.set(d.x, 0, d.z); if (!d.test) { carPose.x = d.x; carPose.z = d.z; carPose.a = d.a; }
+  { const [ex0, ez0] = nearestWalkable(d.x, d.z); player.position.set(ex0, 0, ez0); } if (!d.test) { carPose.x = d.x; carPose.z = d.z; carPose.a = d.a; }
   if (d.test) testTick(dt);
   if (d.amb) rescueTick(dt);
   { const myCar = d.model; myCar.position.set(d.x, bridgeHeight(d.x, d.z), d.z); myCar.rotation.y = -d.a; myCar.rotation.z = -(d.steer || 0) * Math.min(1, Math.abs(d.v) / d.T.max) * .05; }
@@ -3861,11 +3871,11 @@ const WORLD2 = (function () {
   const OX = [-30, 10, 50], OZ = [-48, -8, 32, 70], SX = [-3, 3, 9, 15], SZ = [0, 6, 12, 18, 24], HALF = 4, NEWW = 14;
   const ramp = (v, R, S) => { for (let k = 0; k < R.length; k++) { if (v < R[k] - HALF) return S[k]; if (v < R[k] + HALF) return S[k] + (S[k + 1] - S[k]) * (v - (R[k] - HALF)) / (2 * HALF); } return S[R.length]; };
   const fixed = (x, z) => x < -47; // river corridor and west bank keep their place
-  const bridgeWin = (x, z) => x < -33.5 && z > -18 && z < 2; // the bridge only slides along with its street
+  const bridgeWin = (x, z) => x < -33.5 && x > bridgeX - 27 && z > -18 && z < 2; // the whole bridge (ramps, deck, barrier) slides along with its street
   const RIGID = [[10, -48, 15]]; // the roundabout and clock tower move as one piece
   const map = (x, z) => {
+    if (bridgeWin(x, z)) return [x, z + 9]; // before `fixed`: the deck and west ramp sit inside the river corridor
     if (fixed(x, z)) return [x, z];
-    if (bridgeWin(x, z)) return [x, z + 9];
     for (const [rx, rz, rr] of RIGID) if (Math.hypot(x - rx, z - rz) < rr) return [x + ramp(rx, OX, SX), z + ramp(rz, OZ, SZ)];
     if (x >= 94 && z < 66) return [x + 15, z + 18];  // Mos Kart and the east strip
     if (x >= 80 && z >= 66) return [x + 15, z + 24]; // Pasir Tumboh
@@ -3885,14 +3895,17 @@ const WORLD2 = (function () {
     }
     if (o.isLight && !o.isPointLight) return;
     if (o.userData.fin) return;
+    if (o.userData.rigid) { o.position.x += o.userData.rigid[0]; o.position.z += o.userData.rigid[1]; return; }
     bb.setFromObject(o); if (bb.isEmpty() || !isFinite(bb.min.x)) { if (!o.isLight) return; }
     let cx = o.position.x, cz = o.position.z;
     if (!bb.isEmpty() && isFinite(bb.min.x)) { bb.getSize(sz); cx = (bb.min.x + bb.max.x) / 2; cz = (bb.min.z + bb.max.z) / 2; if ((sz.x > 64 || sz.z > 64) && !((cx >= 94 && cz < 66) || (cx >= 80 && cz >= 66))) { log.push(o.type + ' ' + [bb.min.x, bb.max.x, bb.min.z, bb.max.z].map(Math.round)); return; } }
     const [nx, nz] = map(cx, cz); o.position.x += nx - cx; o.position.z += nz - cz;
   });
   // 3. data that lives in world coordinates
-  colliders.forEach(c => { const [nx, nz] = map((c[0] + c[1]) / 2, (c[2] + c[3]) / 2), hx = (c[1] - c[0]) / 2, hz = (c[3] - c[2]) / 2; c[0] = nx - hx; c[1] = nx + hx; c[2] = nz - hz; c[3] = nz + hz; });
-  excl.forEach(e => { const [nx, nz] = map((e[0] + e[1]) / 2, (e[2] + e[3]) / 2), hx = (e[1] - e[0]) / 2, hz = (e[3] - e[2]) / 2; e[0] = nx - hx; e[1] = nx + hx; e[2] = nz - hz; e[3] = nz + hz; });
+  const RC = city.userData.rigidCols || [0, 0, 0, 0];
+  colliders.forEach((c, i) => { const [nx, nz] = (i >= RC[0] && i < RC[1]) ? [(c[0] + c[1]) / 2 - 3, (c[2] + c[3]) / 2 + 18] : map((c[0] + c[1]) / 2, (c[2] + c[3]) / 2), hx = (c[1] - c[0]) / 2, hz = (c[3] - c[2]) / 2; c[0] = nx - hx; c[1] = nx + hx; c[2] = nz - hz; c[3] = nz + hz; });
+  excl.forEach((e, i) => { const [nx, nz] = (i >= RC[2] && i < RC[3]) ? [(e[0] + e[1]) / 2 - 3, (e[2] + e[3]) / 2 + 18] : map((e[0] + e[1]) / 2, (e[2] + e[3]) / 2), hx = (e[1] - e[0]) / 2, hz = (e[3] - e[2]) / 2; e[0] = nx - hx; e[1] = nx + hx; e[2] = nz - hz; e[3] = nz + hz; });
+  (city.userData.ducks || []).forEach(d => { const [nx, nz] = map(d.userData.cx, d.userData.cz); d.userData.cx = nx; d.userData.cz = nz; }); // the yard ducks follow the house
   [treePts, palmPts].forEach(a => a.forEach(p => { const [nx, nz] = map(p[0], p[1]); p[0] = nx; p[1] = nz; }));
   POIS.concat([GARAGE]).forEach(q => {
     if (q.pos) { const [nx, nz] = map(q.pos.x, q.pos.z); q.pos.x = nx; q.pos.z = nz; }
@@ -4008,4 +4021,4 @@ function anglersTick(t) { ANGLERS.forEach(a => { const d = Math.sin(t * 1.7 + a.
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
