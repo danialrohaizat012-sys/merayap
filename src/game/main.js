@@ -2141,7 +2141,7 @@ function npcScene({ who, text, npc, buttons, end }) { // buttons: [[label, 'line
     el.querySelectorAll('button').forEach(b => b.onclick = () => { endNpcScene(); buttons[+b.dataset.i][2](); });
   };
   runIntro(after, chunkLines(text), 'ns_' + who, { city: true, who, voice: voiceOf(who) });
-  $('introSkip').onclick = () => { $('intro').hidden = true; $('intro').classList.remove('city'); IS.talk = false; after(); };
+  tapOnce($('introSkip'), () => { $('intro').hidden = true; $('intro').classList.remove('city'); IS.talk = false; after(); });
 }
 function npcSceneCam(dt) {
   const s = nsc, P = player.position, G = s.npc.position, land = W > H * 1.2, d = s.d, sg = s.cb.sg, gap = Math.hypot(G.x - P.x, G.z - P.z);
@@ -2346,6 +2346,8 @@ async function introStageStart() {
 }
 function introStageStop() { if (IS.raf) cancelAnimationFrame(IS.raf); IS.raf = 0; if (IS.r) { IS.r.dispose(); IS.r.forceContextLoss(); IS.r = null; } const cv = $('introCv'); if (cv) cv.style.display = 'none'; const img = $('introImg'); if (img) img.style.display = ''; }
 let introImg = null;
+let tapTs = 0;
+function tapOnce(el, fn) { el.onclick = null; el.onpointerup = null; const g = e => { const n = performance.now(); if (n - tapTs < 350) return; tapTs = n; e && e.stopPropagation && e.stopPropagation(); fn(); }; el.onpointerup = g; el.onclick = g; }
 function runIntro(done, lines = INTRO, flag = 'introSeen', opts = {}) {
   const inCity = !!opts.city; $('introWho').textContent = opts.who || 'Danial'; $('intro').hidden = false; $('intro').classList.toggle('city', inCity); mode = 'ui'; joy.hidden = true; joyId = null; let i = 0, busy = false, ended = false;
   const img = $('introImg'); if (!inCity) { if (introImg) img.src = introImg; else snapLook(null, true, 560).then(u => { if (u) { introImg = u; img.src = u; } }); introStageStart(); }
@@ -2354,8 +2356,9 @@ function runIntro(done, lines = INTRO, flag = 'introSeen', opts = {}) {
     const t = $('introText'); busy = true; img.classList.add('talk'); IS.talk = true; IS.gest = 'auto';
     typeInto(t, lines[i], opts.voice || 52, () => { busy = false; img.classList.remove('talk'); IS.talk = false; });
   };
-  $('introBox').onclick = () => { sfx.unlock(); const t = $('introText'); if (busy) { t._fin && t._fin(); return; } i++; if (i >= lines.length) finish(); else say(); };
-  $('introSkip').onclick = finish; say();
+  // pointerup + click (de-duplicated): iOS sometimes drops the click after a drive-pad touch, which left this box unresponsive
+  const adv = () => { sfx.unlock(); const t = $('introText'); if (busy) { t._fin && t._fin(); return; } i++; if (i >= lines.length) finish(); else say(); };
+  tapOnce($('introBox'), adv); tapOnce($('introSkip'), finish); say();
 }
 /* ---------------- first arrival: Danial runs up to the player, then the greeting starts ---------------- */
 let welcome = null; const wcV = new THREE.Vector3(), wcL = new THREE.Vector3(), wcT = new THREE.Vector3(), WSTOP = 7.5;
@@ -4037,4 +4040,4 @@ function anglersTick(t) { ANGLERS.forEach(a => { const d = Math.sin(t * 1.7 + a.
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { licenceResult, startGrill, startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { startTalk, rescueEnd, licenceResult, startGrill, startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
