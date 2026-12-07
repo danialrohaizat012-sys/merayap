@@ -3238,13 +3238,13 @@ function startBoatTrip(p) {
 }
 function startKayak() {
   mode = 'ui'; joy.hidden = true; joyId = null;
-  playKayak({ hour: fishCtx().hour, best: S.flags.kayakBest || 0 }).then(r => {
+  playKayak({ hour: fishCtx().hour, best: S.flags.kayakBest || 0, col: S.flags.kayakCol }).then(r => {
     if (r.quit) { mode = 'city'; return; }
-    const base = { emas: 110, perak: 80, gangsa: 55 }[r.medal] || 30, rp = runPay(S, 'kayak', Math.min(150, base + r.stars * 2)), pb = !S.flags.kayakBest || r.finalTime < S.flags.kayakBest;
-    if (pb) S.flags.kayakBest = r.finalTime; S.kupang += rp.pay; dAdd('kayak', 1); const pp = POIS.find(q => q.name === 'Min House Camp'); if (pp) giveStamp(pp, true); save(); updateHUD(); sfx.coin();
+    const base = { emas: 110, perak: 80, gangsa: 55 }[r.medal] || 30, rp = runPay(S, 'kayak', Math.min(170, base + r.stars * 2 + [40, 20, 10, 0][r.place - 1])), pb = !S.flags.kayakBest || r.finalTime < S.flags.kayakBest;
+    if (pb) S.flags.kayakBest = r.finalTime; S.flags.kayakCol = r.col; if (r.place === 1) S.flags.kayakWins = (S.flags.kayakWins || 0) + 1; S.kupang += rp.pay; dAdd('kayak', 1); const pp = POIS.find(q => q.name === 'Min House Camp'); if (pp) giveStamp(pp, true); save(); updateHUD(); sfx.coin();
     if (rp.half) setTimeout(() => toast(T_('Pusingan ke-4 dan seterusnya hari ini: ganjaran separuh.'), 4), 700);
     $('result').innerHTML = `<div class="stars"></div><div style="font:800 46px/1.05 var(--display);color:var(--gold);text-shadow:0 4px 0 var(--red-d)">${r.medal ? T_('Pingat') + ' ' + T_(r.medal[0].toUpperCase() + r.medal.slice(1)) : T_('Tamat!')}</div>
-      <div class="small">Kayak · ${r.finalTime.toFixed(1)} s · ${r.stars} ${T_('bintang')}${pb ? ' · ' + T_('Rekod baru!') : ''}</div><div class="small">${T_('Dianjurkan oleh')} Projek Paseto</div>
+      <div class="small">Kayak · ${T_('Kedudukan')} ${r.place}/4 · ${r.finalTime.toFixed(1)} s · ${r.stars} ${T_('bintang')}${pb ? ' · ' + T_('Rekod baru!') : ''}</div><div class="small">${T_('Dianjurkan oleh')} Projek Paseto</div>
       <div class="pill" style="font-size:24px;padding:8px 16px">+${rp.pay} Pitis</div>
       <div class="col"><button class="btn" id="rCont">${T_('Sambung merayap')}</button><button class="btn ghost" id="rAgain">${T_('Main lagi')}</button></div>`;
     $('result').hidden = false; $('rCont').onclick = () => { $('result').hidden = true; mode = 'city'; }; $('rAgain').onclick = () => { $('result').hidden = true; startKayak(); };

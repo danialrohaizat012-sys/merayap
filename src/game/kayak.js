@@ -8,6 +8,7 @@ import { pasetoBannerTex } from './minhouse.js';
 import { t as T_ } from '../lib/i18n';
 import { sfx } from './sfx.js';
 
+export const KAYAK_COLS = [['Merah jambu', '#E83E9A'], ['Pelangi', 'rainbow'], ['Kuning', '#F2B032'], ['Hijau', '#2FBF7A']];
 const L = 420, CP = [90, 180, 270, 360]; // course length (m) and checkpoint distances
 export const KAYAK_MEDALS = { emas: 108, perak: 128, gangsa: 155 }; // final time (s) thresholds
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -21,7 +22,7 @@ const WATER_F = `varying vec3 vW; uniform float uTime; uniform vec3 uTint; unifo
 void main(){ vec3 V = normalize(cameraPosition - vW);
   vec2 p = vW.xz; float n = sin(p.x*1.7+uTime*1.4)*.5 + sin(p.y*1.3-uTime*1.1)*.5 + sin((p.x+p.y)*3.1+uTime*2.3)*.25;
   vec3 N = normalize(vec3(cos(p.x*1.7+uTime*1.4)*.12 + cos((p.x+p.y)*3.1+uTime*2.3)*.06, 1., cos(p.y*1.3-uTime*1.1)*.12));
-  float f = pow(1. - max(dot(V, N), 0.), 3.); vec3 col = mix(uTint, uSky, clamp(f*.9+.12, 0., 1.));
+  float f = pow(1. - max(dot(V, N), 0.), 3.); vec3 col = mix(uTint, uSky, clamp(f*.7+.06, 0., 1.));
   vec3 R = reflect(-V, N); col += pow(max(dot(R, normalize(uSun)), 0.), 90.) * .7;
   col += vec3(.05,.07,.06) * smoothstep(.55, 1., n*.5+.5);
   float bd = length(p - uBoat); col = mix(col, vec3(1.), smoothstep(2.6, 0., bd) * .12 * (.5+.5*sin(bd*4.-uTime*5.)));
@@ -38,10 +39,10 @@ export function playKayak(opts = {}) {
     const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; root.appendChild(cv);
     const hud = document.createElement('div'); hud.style.cssText = 'position:absolute;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)';
     hud.innerHTML = `<style>#kayak .kb{pointer-events:auto;position:absolute;bottom:calc(22px + env(safe-area-inset-bottom));width:min(42vw,170px);height:min(42vw,170px);max-height:24vh;border-radius:50%;border:4px solid #fff;background:rgba(255,201,60,.9);color:#1A1B3A;font:900 22px var(--display,system-ui);text-shadow:none;display:flex;align-items:center;justify-content:center;flex-direction:column;box-shadow:0 8px 0 rgba(0,0,0,.25);touch-action:none}#kayak .kb:active,#kayak .kb.on{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.25)}#kayak .kb small{font:700 12px var(--body,system-ui)}#kayak .pill{background:rgba(10,18,48,.72);border:2px solid rgba(255,255,255,.7);border-radius:999px;padding:6px 14px;font:800 15px var(--body,system-ui)}#kayak .card{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,380px);background:#FFF7E6;color:#1A1B3A;border:4px solid #1A1B3A;border-radius:24px;padding:18px;text-align:center;text-shadow:none;box-shadow:0 10px 0 rgba(0,0,0,.3)}#kayak .card h2{margin:0 0 6px;font:900 28px var(--display,system-ui)}#kayak .card p{margin:6px 0;font:700 14px/1.35 var(--body,system-ui)}#kayak .card button{pointer-events:auto;margin-top:10px;min-height:48px;padding:0 22px;border-radius:16px;border:3px solid #1A1B3A;background:#FFC93C;font:900 18px var(--display,system-ui);color:#1A1B3A}#kayak .card button.line{background:#fff}#kayak .big{position:absolute;left:0;right:0;top:34%;text-align:center;font:900 88px var(--display,system-ui)}#kayak .tip{position:absolute;left:0;right:0;top:34%;text-align:center;font:900 30px var(--display,system-ui);opacity:0;transition:opacity .25s}</style>
-      <div style="position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:8px;justify-content:space-between;align-items:flex-start"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill" id="kT">0.0 s</span><span class="pill" id="kS">0</span><span class="pill" id="kH">0</span></div><button id="kX" style="pointer-events:auto;width:44px;height:44px;border-radius:50%;border:3px solid #fff;background:rgba(10,18,48,.72);color:#fff;font:900 20px system-ui">&#10005;</button></div>
+      <div style="position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:8px;justify-content:space-between;align-items:flex-start"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill" id="kT">0.0 s</span><span class="pill" id="kS">0</span><span class="pill" id="kH">0</span><span class="pill" id="kRk">1/4</span></div><button id="kX" style="pointer-events:auto;width:44px;height:44px;border-radius:50%;border:3px solid #fff;background:rgba(10,18,48,.72);color:#fff;font:900 20px system-ui">&#10005;</button></div>
       <div style="position:absolute;left:14px;right:14px;top:calc(62px + env(safe-area-inset-top))"><div style="height:10px;border-radius:6px;background:rgba(0,0,0,.35);overflow:hidden"><i id="kP" style="display:block;height:100%;width:0;background:#FFC93C"></i></div></div>
       <div style="position:absolute;left:18px;right:18px;bottom:calc(min(42vw,170px) + 38px);max-height:0"></div>
-      <div id="kBig" class="big"></div><div id="kTip" class="tip"></div>
+      <div id="kSp" style="position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 48%,rgba(255,255,255,0) 45%,rgba(255,255,255,.35) 100%)"></div><div id="kBig" class="big"></div><div id="kTip" class="tip"></div>
       <div style="position:absolute;left:50%;transform:translateX(-50%);bottom:calc(min(24vh,170px) + 34px + env(safe-area-inset-bottom));width:min(60vw,240px)"><div style="height:12px;border-radius:7px;background:rgba(0,0,0,.4);overflow:hidden;border:2px solid rgba(255,255,255,.6)"><i id="kSt" style="display:block;height:100%;width:100%;background:#4BE08A"></i></div></div>
       <button class="kb" id="kL" style="left:14px">&#8592;<small>${T_('Dayung kiri')}</small></button><button class="kb" id="kR" style="right:14px">&#8594;<small>${T_('Dayung kanan')}</small></button><div id="kCard"></div>`;
     root.appendChild(hud); document.body.appendChild(root);
@@ -66,7 +67,7 @@ export function playKayak(opts = {}) {
     // (water is wide; banks cover its outer parts)
     for (let i = 0; i < N; i++) { const a = i * 2; wi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wg.setIndex(wi);
-    const wu = { uTime: { value: 0 }, uTint: { value: new THREE.Color(night ? '#2A2216' : dusk ? '#7A5A3A' : '#8A6A45') }, uSky: { value: new THREE.Color(skyC[1]).lerp(new THREE.Color('#9CC8E8'), .35) }, uFog: { value: new THREE.Color(skyC[1]) }, uSun: { value: new THREE.Vector3(-.3, .6, -.7) }, uBoat: { value: new THREE.Vector2(0, 0) } };
+    const wu = { uTime: { value: 0 }, uTint: { value: new THREE.Color(night ? '#2A2216' : dusk ? '#7A5A3A' : '#9A6F3F') }, uSky: { value: new THREE.Color(skyC[1]).lerp(new THREE.Color('#9CC8E8'), .35) }, uFog: { value: new THREE.Color(skyC[1]) }, uSun: { value: new THREE.Vector3(-.3, .6, -.7) }, uBoat: { value: new THREE.Vector2(0, 0) } };
     const water = new THREE.Mesh(wg, new THREE.ShaderMaterial({ uniforms: wu, vertexShader: WATER_V, fragmentShader: WATER_F, transparent: true, depthWrite: false })); water.renderOrder = 3; water.frustumCulled = false; scene.add(water);
     for (const s of [-1, 1]) {
       const pos = [], col = [], idx = []; const g1 = new THREE.Color('#7CB04A'), g2 = new THREE.Color(night ? '#2E5A2E' : '#5E9A3E'), mud = new THREE.Color('#7A5A38');
@@ -89,11 +90,20 @@ export function playKayak(opts = {}) {
     const reedM = M(night ? '#3A6A2E' : '#6FA03A', { side: THREE.DoubleSide }), reedG = new THREE.PlaneGeometry(.12, 1.4);
     for (let i = 0; i < 260; i++) { const z = R(25, -L - 20), s = rnd() < .5 ? -1 : 1, r = new THREE.Mesh(reedG, reedM); r.position.set(cx(z) + s * (hw(z) - R(.6, 1.8)), .4, z); r.rotation.set(R(-.15, .15), R(0, 3), R(-.2, .2)); world.add(r); }
 
+    const nipM = M(night ? '#2E6A36' : '#4E9A3E', { side: THREE.DoubleSide }), nipG = new THREE.PlaneGeometry(.45, 2.6, 1, 3);
+    for (let z = 22; z > -L - 30; z -= 7) for (const s of [-1, 1]) { if (rnd() < .3) continue; const x = cx(z) + s * (hw(z) + R(-.2, 1.6)); for (let k = 0; k < 7; k++) { const f = new THREE.Mesh(nipG, nipM); f.position.set(x, 1.0, z); f.rotation.set(R(-.9, -.3), k * .9, R(-.3, .3)); f.rotation.order = 'YXZ'; world.add(f); } }
     // ---------------- banners (Projek Paseto)
     const banner = (x, y, z, w, h, line, rot = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: pasetoBannerTex({ line }), side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = rot; world.add(m); return m; };
     const post = (x, h, z) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.14, .18, h, 6), M('#3A3A44')); p.position.set(x, h / 2, z); world.add(p); };
     const gate = (z, line, big) => { const c = cx(z), w = hw(z) + 2.4; post(c - w, 7, z); post(c + w, 7, z); const bw = w * 2 + .4, bh = Math.min(3.8, bw * .31), b = banner(c, 5.0, z, bh * 3.2, bh, line); const bar = new THREE.Mesh(new THREE.BoxGeometry(bw + .4, .25, .25), M('#3A3A44')); bar.position.set(c, 7, z); world.add(bar); if (big) { for (let i = 0; i < 14; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(.3, .6, 3), new THREE.MeshBasicMaterial({ color: ['#E03E36', '#FFC93C', '#2F8FD8', '#2FBF7A'][i % 4] })); f.rotation.x = Math.PI; f.position.set(c - w + i * (w * 2 / 13), 6.6 - Math.sin(i / 13 * Math.PI) * .5, z + .1); world.add(f); } } return b; };
-    gate(-6, 'MIN HOUSE CAMP · KAYAK', true); gate(-L, 'TAHNIAH · GARISAN TAMAT', true);
+    const pavilion = z => { const c = cx(z), w = hw(z) + 2.4, bw = w * 2 + 3; // like the real camp: black posts, grey gable roof, blue trusses, yellow lettering, blue pontoon floats
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, 6, 6), M('#1D1D22')); p.position.set(c + sx * w, 3, z + sz * 1.6); world.add(p); }
+      for (const sz of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(bw + 2, .16, 2.4), M('#59636C')); r.position.set(c, 6.4, z + sz * 1.0); r.rotation.x = sz * .3; world.add(r); const f = new THREE.Mesh(new THREE.BoxGeometry(bw + 2.2, .3, .2), M('#CFC8A8')); f.position.set(c, 6.0, z + sz * 2.0); world.add(f); }
+      for (let i = 0; i <= 6; i++) { const t = new THREE.Mesh(new THREE.BoxGeometry(.14, .14, 3.2), M('#3B8FD8')); t.position.set(c - w + i * (w * 2 / 6), 5.9, z); world.add(t); }
+      const lt = new THREE.Mesh(new THREE.PlaneGeometry(9, 9 / 5), new THREE.MeshBasicMaterial({ map: (() => { const cc = document.createElement('canvas'); cc.width = 1024; cc.height = 205; const g = cc.getContext('2d'); g.fillStyle = 'rgba(42,111,181,.0)'; g.fillRect(0, 0, 1024, 205); g.fillStyle = '#FFD43B'; g.strokeStyle = '#8A6A00'; g.lineWidth = 6; g.font = '900 150px "Baloo 2",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText('MIN HOUSE CAMP', 512, 108); g.fillText('MIN HOUSE CAMP', 512, 108); const t = new THREE.CanvasTexture(cc); t.colorSpace = THREE.SRGBColorSpace; return t; })(), transparent: true, side: THREE.DoubleSide })); lt.position.set(c, 6.1, z + 1.7); world.add(lt);
+      banner(c, 4.7, z + 1.65, 6.4, 2.0, 'KAYAK · ATV · IKAN GUPPY');
+      for (let i = 0; i < 6; i++) { const pf = new THREE.Mesh(new THREE.BoxGeometry(2.4, .3, 2.4), M('#2F6FD0')); pf.position.set(c + (i % 2 ? 1 : -1) * (w - 1.2) + (i > 3 ? 0 : 0), .02, z - 4 - Math.floor(i / 2) * 2.6); world.add(pf); } };
+    pavilion(-16); gate(-L, 'TAHNIAH · GARISAN TAMAT', true);
     for (const z of [-60, -150, -240, -330]) { const s = z % 2 ? 1 : -1, x = cx(z) + s * (hw(z) + 2.6); post(x - 4.1, 4.4, z); post(x + 4.1, 4.4, z); banner(x, 3.1, z - .1, 8.2, 2.6, 'KAYAK · ATV · IKAN GUPPY'); }
 
     // ---------------- course: checkpoints (buoy gates), logs, rocks, hyacinth patches, stars
@@ -125,18 +135,35 @@ export function playKayak(opts = {}) {
 
     // ---------------- the kayak + paddler (cute, simple)
     const boat = new THREE.Group(); world.add(boat);
-    const hull = new THREE.Mesh(new THREE.CapsuleGeometry(.42, 2.6, 4, 12), M('#E83E9A', { flatShading: false, roughness: .45 })); hull.rotation.x = Math.PI / 2; hull.scale.set(1, 1, .55); hull.position.y = .18; boat.add(hull);
+    const rainbowTex = () => { const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d'); ['#F2D030', '#9B4FD0', '#2F8FD8', '#2FBF7A'].forEach((col, i) => { g.fillStyle = col; g.fillRect(i * 16, 0, 16, 8); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t; };
+    const hullMat = col => col === 'rainbow' ? new THREE.MeshStandardMaterial({ map: rainbowTex(), roughness: .45 }) : M(col, { flatShading: false, roughness: .45 });
+    let kcol = KAYAK_COLS.find(k => k[0] === opts.col) || KAYAK_COLS[0];
+    const hull = new THREE.Mesh(new THREE.CapsuleGeometry(.42, 2.6, 4, 12), hullMat(kcol[1])); hull.rotation.x = Math.PI / 2; hull.scale.set(1, 1, .55); hull.position.y = .18; boat.add(hull);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(.34, .06, 6, 14), M('#1A1B3A')); rim.rotation.x = Math.PI / 2; rim.position.set(0, .42, .1); boat.add(rim);
     const bow = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 8), M('#E03E36')); bow.rotation.x = -Math.PI / 2; bow.position.set(0, .22, -1.85); boat.add(bow);
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.26, .38, 4, 10), M('#E36A2E', { flatShading: false })); torso.position.set(0, .8, .1); boat.add(torso);
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.26, .38, 4, 10), M('#FF6A1A', { flatShading: false })); torso.position.set(0, .8, .1); boat.add(torso);
     const head = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), M('#E8B58A', { flatShading: false })); head.position.set(0, 1.35, .1); boat.add(head);
     const hat = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M('#FFC93C', { flatShading: false })); hat.position.set(0, 1.4, .1); boat.add(hat);
     const paddle = new THREE.Group(); const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.6, 6), M('#8A5A3A')); shaft.rotation.z = Math.PI / 2; paddle.add(shaft);
     for (const s of [-1, 1]) { const bl = new THREE.Mesh(new THREE.BoxGeometry(.5, .04, .22), M(s < 0 ? '#E03E36' : '#2F8FD8')); bl.position.set(s * 1.3, 0, 0); paddle.add(bl); }
     paddle.position.set(0, .95, -.1); boat.add(paddle);
     const boatLamp = night ? new THREE.PointLight('#FFD98A', 14, 16, 1.6) : null; if (boatLamp) { boatLamp.position.set(0, 1.6, -1.2); boat.add(boatLamp); }
+
+    // ---------------- rivals: three AI paddlers (so there is a race, a podium and someone to beat)
+    const RV = [['Kak Min', '#2FBF7A', 'rainbow', 4.18], ['Abang Pe', '#F2B032', '#F2B032', 3.92], ['Wan', '#2F8FD8', '#2F8FD8', 3.68]].map((d, i) => {
+      const g = new THREE.Group(); const hl = new THREE.Mesh(new THREE.CapsuleGeometry(.42, 2.6, 4, 12), hullMat(d[2])); hl.rotation.x = Math.PI / 2; hl.scale.set(1, 1, .55); hl.position.y = .18; g.add(hl);
+      const bd = new THREE.Mesh(new THREE.CapsuleGeometry(.26, .38, 4, 10), M('#FF6A1A', { flatShading: false })); bd.position.set(0, .8, .1); g.add(bd);
+      const hd = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), M('#D9A074', { flatShading: false })); hd.position.set(0, 1.35, .1); g.add(hd);
+      const ht = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(d[1], { flatShading: false })); ht.position.set(0, 1.4, .1); g.add(ht);
+      const pd = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.6, 6), M('#8A5A3A')); pd.rotation.z = Math.PI / 2; pd.position.set(0, .95, -.1); g.add(pd);
+      world.add(g); return { g, pd, name: d[0], spd: d[3], x: cx(4) + [-4.6, 3.2, -1.6][i], z: 4, v: 0, lane: [-4.6, 3.2, -1.6][i], laneT: [-4.6, 3.2, -1.6][i], ph: i * 2.1, finT: null, h: 0 };
+    });
     // wake rings
     const wakes = []; for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(.5, .62, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0, depthWrite: false })); m.renderOrder = 4; m.visible = false; scene.add(m); wakes.push({ m, t: 9 }); }
+
+    const SPN = 48, spg = new THREE.BufferGeometry(), spp = new Float32Array(SPN * 3), spv = new Float32Array(SPN * 3), spl = new Float32Array(SPN); for (let i = 0; i < SPN; i++) spp[i * 3 + 1] = -9;
+    spg.setAttribute('position', new THREE.BufferAttribute(spp, 3)); const sprayPts = new THREE.Points(spg, new THREE.PointsMaterial({ color: '#FFFFFF', size: .16, transparent: true, opacity: .9, depthWrite: false })); sprayPts.frustumCulled = false; scene.add(sprayPts); let spi = 0;
+    const drops = (x, y, z, n) => { for (let k = 0; k < n; k++) { const i = spi++ % SPN; spp[i * 3] = x; spp[i * 3 + 1] = y; spp[i * 3 + 2] = z; spv[i * 3] = (Math.random() - .5) * 2.4; spv[i * 3 + 1] = 1.6 + Math.random() * 2; spv[i * 3 + 2] = (Math.random() - .5) * 2.4; spl[i] = 1; } };
     let wk = 0; const splash = (x, z) => { const w = wakes[wk++ % wakes.length]; w.t = 0; w.m.position.set(x, .06, z); w.m.visible = true; };
 
     // ---------------- state
@@ -152,7 +179,7 @@ export function playKayak(opts = {}) {
       if (S.stam < .08) k *= .5;
       S.vF += 1.5 * k; S.yaw += -side * .7 * k; S.stam = Math.max(0, S.stam - .075); S.last = side; S.lastT = S.t; S.side = side; S.paddleA = 1;
       sfx.click && sfx.click(); const f = [Math.sin(S.h), -Math.cos(S.h)]; splash(S.x + f[0] * .2 - side * Math.cos(S.h) * 1.2, S.z + f[1] * .2 - side * Math.sin(S.h) * 1.2);
-      if (note) tip(note, '#FFE27A');
+      drops(S.x - side * Math.cos(S.h) * 1.3, .1, S.z - side * Math.sin(S.h) * 1.3, 9); if (note) tip(note, '#FFE27A');
     }
     // NOTE: a left stroke (side -1) turns the boat to the right; heading h>0 faces +x. yaw += side*? so left stroke -> h increases:
     const bindBtn = (id, side) => { const b = $(id); const dn = e => { e.preventDefault(); b.classList.add('on'); stroke(side); }, up = () => b.classList.remove('on'); b.addEventListener('pointerdown', dn); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up); };
@@ -163,14 +190,18 @@ export function playKayak(opts = {}) {
     $('kX').onclick = () => { if (S.phase === 'go') { S.phase = 'pause'; card(`<h2>${T_('Jeda')}</h2><p>${T_('Keluar dari trek kayak?')}</p><button id="cRes">${T_('Sambung')}</button> <button class="line" id="cQ">${T_('Keluar')}</button>`); $('cRes').onclick = () => { $('kCard').innerHTML = ''; S.phase = 'go'; }; $('cQ').onclick = quit; } else quit(); };
     function card(html) { $('kCard').innerHTML = `<div class="card">${html}</div>`; }
     const best = opts.best || 0;
-    const showIntro = () => card(`<h2>${T_('Kayak Kampung Pulau')}</h2><p>${T_('Ketuk Kiri dan Kanan berselang-seli untuk dayung lurus. Dayung kiri pusing ke kanan.')}</p><p>${T_('Elak kayu dan batu, ambil bintang, lalui pintu pos. Stamina habis? Rehat sekejap.')}</p>${best ? `<p><b>${T_('Terbaik')}: ${best.toFixed(1)} s</b></p>` : ''}<p style="font-size:12px;opacity:.7">${T_('Dianjurkan oleh')} Projek Paseto</p><button id="cGo">${T_('Mula')}</button> <button class="line" id="cQ">${T_('Keluar')}</button>`);
-    showIntro(); $('cGo').onclick = () => { $('kCard').innerHTML = ''; S.phase = 'count'; S.cd = 3.2; }; $('cQ').onclick = quit;
+    const showIntro = () => { card(`<h2>${T_('Kayak Kampung Pulau')}</h2><p>${T_('Ketuk Kiri dan Kanan berselang-seli untuk dayung lurus. Dayung kiri pusing ke kanan.')}</p><p>${T_('Elak kayu dan batu, ambil bintang, lalui pintu pos. Stamina habis? Rehat sekejap.')}</p>${best ? `<p><b>${T_('Terbaik')}: ${best.toFixed(1)} s</b></p>` : ''}<div style="display:flex;gap:8px;justify-content:center;margin:8px 0" id="cCols">${KAYAK_COLS.map(k => `<button data-k="${k[0]}" aria-label="${k[0]}" style="min-height:0;width:44px;height:44px;border-radius:50%;margin:0;padding:0;border:4px solid ${k[0] === kcol[0] ? '#1A1B3A' : '#fff'};background:${k[1] === 'rainbow' ? 'conic-gradient(#F2D030,#9B4FD0,#2F8FD8,#2FBF7A,#F2D030)' : k[1]}"></button>`).join('')}</div><p style="font-size:12px;opacity:.7">${T_('Dianjurkan oleh')} Projek Paseto</p><button id="cGo">${T_('Mula')}</button> <button class="line" id="cQ">${T_('Keluar')}</button>`); bindIntro(); };
+    const bindIntro = () => {
+      $('cCols').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kcol = KAYAK_COLS.find(q => q[0] === b.dataset.k); hull.material = hullMat(kcol[1]); showIntro(); };
+      $('cGo').onclick = () => { $('kCard').innerHTML = ''; S.phase = 'count'; S.cd = 3.2; }; $('cQ').onclick = quit;
+    };
+    showIntro();
 
     function finish() {
       S.phase = 'end'; const finalT = S.t + S.hits * 2, medal = finalT <= KAYAK_MEDALS.emas ? 'emas' : finalT <= KAYAK_MEDALS.perak ? 'perak' : finalT <= KAYAK_MEDALS.gangsa ? 'gangsa' : '';
-      const res = { quit: false, time: S.t, hits: S.hits, stars: S.stars, finalTime: finalT, medal };
+      const place = 1 + RV.filter(r => r.finT != null && r.finT < S.t).length; const res = { quit: false, time: S.t, hits: S.hits, stars: S.stars, finalTime: finalT, medal, place, col: kcol[0] };
       const col = { emas: '#FFC93C', perak: '#C9D3DE', gangsa: '#D08A4A' }[medal] || '#9AA3B5';
-      card(`<h2>${medal ? T_('Pingat') + ' ' + T_(medal[0].toUpperCase() + medal.slice(1)) : T_('Tamat!')}</h2><div style="width:64px;height:64px;border-radius:50%;margin:6px auto;background:${col};border:4px solid #1A1B3A"></div><p><b>${finalT.toFixed(1)} s</b> · ${T_('masa')} ${S.t.toFixed(1)} + ${S.hits} ${T_('perlanggaran')} × 2 s</p><p>${T_('Bintang')}: ${S.stars}/${stars.length}${best && finalT < best ? ' · <b>' + T_('Rekod baru!') + '</b>' : ''}</p><p style="font-size:12px;opacity:.7">${T_('Dianjurkan oleh')} Projek Paseto</p><button id="cOk">${T_('Teruskan')}</button>`);
+      card(`<h2>${medal ? T_('Pingat') + ' ' + T_(medal[0].toUpperCase() + medal.slice(1)) : T_('Tamat!')}</h2><div style="width:64px;height:64px;border-radius:50%;margin:6px auto;background:${col};border:4px solid #1A1B3A"></div><p><b>${finalT.toFixed(1)} s</b> · ${T_('masa')} ${S.t.toFixed(1)} + ${S.hits} ${T_('perlanggaran')} × 2 s</p><p style="font:900 20px var(--display)">${T_('Kedudukan')} ${place}/4</p><p>${T_('Bintang')}: ${S.stars}/${stars.length}${best && finalT < best ? ' · <b>' + T_('Rekod baru!') + '</b>' : ''}</p><p style="font-size:12px;opacity:.7">${T_('Dianjurkan oleh')} Projek Paseto</p><button id="cOk">${T_('Teruskan')}</button>`);
       $('cOk').onclick = () => done(res);
     }
 
@@ -178,7 +209,7 @@ export function playKayak(opts = {}) {
     const cam = { p: new THREE.Vector3(), l: new THREE.Vector3() };
     function frame(now) {
       raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; wu.uTime.value += dt;
-      if (opts.auto && S.phase === 'go') { // headless test pilot: alternate strokes, steer toward the centre line ahead
+      if ((opts.auto || (import.meta.env && import.meta.env.DEV && window.__kayakAuto)) && S.phase === 'go') { // headless test pilot: alternate strokes, steer toward the centre line ahead
         S._a = (S._a || 0) - dt; if (S._a <= 0) { S._a = .42; const ahead = cx(S.z - 12), want = Math.atan2(ahead - S.x, 12), err = want - S.h; stroke(err > .02 ? -1 : err < -.02 ? 1 : (S._s = -(S._s || 1))); } }
       if (S.phase === 'count') { S.cd -= dt; const n = Math.ceil(S.cd); $('kBig').textContent = S.cd > 0 ? (n > 0 ? String(n) : '') : T_('Dayung!'); if (S.cd <= 0) { S.phase = 'go'; setTimeout(() => { if ($('kBig')) $('kBig').textContent = ''; }, 700); } }
       if (S.phase === 'go') {
@@ -196,12 +227,18 @@ export function playKayak(opts = {}) {
         if (Math.abs(off) > w) { S.x = c + Math.sign(off) * w; S.vF *= .55; S.yaw += -Math.sign(off) * .5; if (S.bump <= 0) { S.bump = .5; S.shake = .3; sfx.error && sfx.error(); } }
         S.bump -= dt;
         // obstacles
-        for (const o of obst) { if (o.hit) continue; const dx = S.x - o.x, dz = S.z - o.z; if (dx * dx + dz * dz < o.r * o.r) { if (o.kind === 'weed') { S.slow = .6; } else { o.hit = true; S.hits++; S.vF *= .3; S.shake = .45; S.yaw += (dx > 0 ? -1 : 1) * .5; tip(T_('Aduh! +2 s'), '#FF8A80'); sfx.error && sfx.error(); } } }
+        for (const o of obst) { if (o.hit) continue; const dx = S.x - o.x, dz = S.z - o.z; if (dx * dx + dz * dz < o.r * o.r) { if (o.kind === 'weed') { S.slow = .6; } else { o.hit = true; S.hits++; S.vF *= .3; S.shake = .45; S.yaw += (dx > 0 ? -1 : 1) * .5; tip(T_('Aduh! +2 s'), '#FF8A80'); sfx.error && sfx.error(); drops(S.x, .3, S.z, 16); try { navigator.vibrate && navigator.vibrate(40); } catch (e) { /* no haptics */ } } } }
         for (const s of stars) if (!s.got) { const dx = S.x - s.x, dz = S.z - s.z; if (dx * dx + dz * dz < 1.7) { s.got = true; s.m.visible = false; S.stars++; sfx.coin && sfx.coin(); } }
         for (const g of gates) if (!g.done && S.z < g.z) { g.done = true; g.ring.material.color.set('#7CFFB0'); S.cp++; tip(`${T_('Pos')} ${S.cp}/${gates.length} · ${S.t.toFixed(1)} s`, '#7CFFB0'); sfx.coin && sfx.coin(); }
         if (S.z < -L) finish();
-      } else if (S.phase === 'end') { S.vF *= Math.exp(-1.2 * dt); S.x += Math.sin(S.h) * S.vF * dt; S.z -= Math.cos(S.h) * S.vF * dt; }
+        // rivals
+        RV.forEach(r => { if (r.finT == null) { r.v += (r.spd * (1 + .06 * Math.sin(S.t * .9 + r.ph)) - r.v) * Math.min(1, dt * 1.2); r.z -= r.v * dt; if (r.z < -L) { r.finT = S.t; } let dodge = 0; for (const o of obst) { if (o.z < r.z && o.z > r.z - 11 && o.kind !== 'weed' && Math.abs(cx(o.z) + r.laneT - o.x) < 2.3) dodge = (o.x - (cx(o.z) + r.laneT) > 0 ? -1 : 1) * 2.8; } r.laneT = clamp(r.lane + dodge + Math.sin(S.t * .4 + r.ph) * 1.2, -(hw(r.z) - 1.6), hw(r.z) - 1.6); } r.x += (cx(r.z) + r.laneT - r.x) * Math.min(1, dt * 2.5); r.h = Math.atan2(cx(r.z - 1) - cx(r.z), 1); });
+      } else if (S.phase === 'end') {
+        RV.forEach(r => { if (r.z > -L - 12) { r.v *= .995; r.z -= r.v * dt; r.x += (cx(r.z) - r.x) * Math.min(1, dt * 2); r.h = Math.atan2(cx(r.z - 1) - cx(r.z), 1); } }); S.vF *= Math.exp(-1.2 * dt); S.x += Math.sin(S.h) * S.vF * dt; S.z -= Math.cos(S.h) * S.vF * dt; }
       // visuals
+      RV.forEach(r => { r.g.position.set(r.x, Math.sin(wu.uTime.value * 1.5 + r.ph) * .03, r.z); r.g.rotation.y = -r.h; r.pd.rotation.set(0, 0, Math.sin(wu.uTime.value * 3.2 + r.ph) * .5); });
+      for (let i = 0; i < SPN; i++) if (spl[i] > 0) { spl[i] -= dt * 1.4; spv[i * 3 + 1] -= 9 * dt; spp[i * 3] += spv[i * 3] * dt; spp[i * 3 + 1] += spv[i * 3 + 1] * dt; spp[i * 3 + 2] += spv[i * 3 + 2] * dt; if (spp[i * 3 + 1] < 0 || spl[i] <= 0) { spp[i * 3 + 1] = -9; spl[i] = 0; } } spg.attributes.position.needsUpdate = true;
+      { const rk = 1 + RV.filter(r => r.finT != null || r.z < S.z).length; if (S.phase === 'go') S.rank = rk; $('kRk').textContent = (S.rank || 4) + '/4'; $('kSp').style.opacity = clamp((S.vF - 3) / 5, 0, .8); camera.fov += ((camera.aspect < .75 ? 66 : 52) + clamp(S.vF - 2, 0, 5) * 1.6 - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
       boat.position.set(S.x, Math.sin(wu.uTime.value * 1.6) * .03, S.z); boat.rotation.y = -S.h; boat.rotation.z = -S.yaw * .12; wu.uBoat.value.set(S.x, S.z);
       S.paddleA = Math.max(0, S.paddleA - dt * 2.4); paddle.rotation.set(0, 0, S.side * (Math.sin(S.paddleA * Math.PI) * .75)); paddle.rotation.y = S.side * S.paddleA * .5;
       for (const w of wakes) if (w.m.visible) { w.t += dt; const k = w.t / 1.1; w.m.scale.setScalar(1 + k * 3.2); w.m.material.opacity = (1 - k) * .55; if (k >= 1) w.m.visible = false; }
