@@ -1178,14 +1178,14 @@ async function kartVenue(st, pts, tan, W2, cx, cz, pv, L) {
   try {
     const FACE = Math.PI; // Kenney fronts look +Z; "ry" turns a prop toward the direction it should face
     // grandstand beside the start straight (south side, facing the track); pit garages in the paddock row south of the whole circuit
-    for (let i = 0; i < 4; i++) kPut(city, i % 2 ? 'grandStandAwning' : 'grandStandCovered', { x: st.x + 4 + i * 5, z: st.z + W2 + 11, s: 5, ry: FACE });
+    for (let i = 0; i < 4; i++) kPut(city, i % 2 ? 'grandStandAwning' : 'grandStandCovered', { x: st.x + 10 + i * 5, z: st.z + W2 + 11, s: 5, ry: FACE });
     for (let i = 0; i < 6; i++) { kPut(city, 'pitsOffice', { x: L.pitX + i * 5.2, z: L.pitZ, s: 5, ry: FACE }); kPut(city, i % 2 ? 'pitsOfficeRoof' : 'pitsOffice', { x: L.pitX + i * 5.2, z: L.pitZ, s: 5, ry: FACE }); }
-    addCol(L.pitX + 13, L.pitZ, 32, 4.6); addCol(st.x + 14, st.z + W2 + 11, 22, 4.6);
+    addCol(L.pitX + 13, L.pitZ, 32, 4.6); addCol(st.x + 20, st.z + W2 + 11, 22, 4.6);
     // start gate: the Kenney arch is 1.87 wide and its centre sits off the model origin, so place it by its centre (it spans across the track)
-    { const as = (W2 + 1.8) * 2 / 1.87; kPut(city, 'overheadRoundColored', { x: st.x, z: st.z, s: as, ry: -Math.PI / 2 }); }
+    { const as = (W2 + 1.8) * 2 / 1.87; kPut(city, 'overheadRoundColored', { x: st.x + 6, z: st.z, s: as, ry: -Math.PI / 2 }); }
     // marshal posts (the banner towers) stand on the grass beside the track, never on it
-    { const i0 = 40, p0 = pts[i0], t0 = tan[i0]; [-1, 1].forEach((sd, i) => { const mx = p0.x - t0.z * sd * (W2 + 6.5), mz = p0.z + t0.x * sd * (W2 + 6.5); kPut(city, 'bannerTowerRed', { x: mx, z: mz, s: 5, ry: sd > 0 ? 0 : Math.PI }); kPut(city, 'flagCheckers', { x: st.x - 1.2 + i * 2.4, z: st.z - W2 - 3.7, s: 5 }); }); }
-    ['flagRed', 'flagGreen', 'flagRed', 'flagGreen'].forEach((f, i) => kPut(city, f, { x: st.x + 6 + i * 5, z: st.z - W2 - 4.4, s: 5 }));
+    { const i0 = 40, p0 = pts[i0], t0 = tan[i0]; [-1, 1].forEach((sd, i) => { const mx = p0.x - t0.z * sd * (W2 + 6.5), mz = p0.z + t0.x * sd * (W2 + 6.5); kPut(city, 'bannerTowerRed', { x: mx, z: mz, s: 5, ry: sd > 0 ? 0 : Math.PI }); kPut(city, 'flagCheckers', { x: st.x + 4.8 + i * 2.4, z: st.z - W2 - 3.7, s: 5 }); }); }
+    ['flagRed', 'flagGreen', 'flagRed', 'flagGreen'].forEach((f, i) => kPut(city, f, { x: st.x + 12 + i * 5, z: st.z - W2 - 4.4, s: 5 }));
     // counter office at the end of the road: office + roof, awning tent, display karts, pylons, billboard
     kPut(city, 'pitsOffice', { x: cx - 3, z: cz, s: 5, ry: 0 }); kPut(city, 'pitsOfficeRoof', { x: cx - 3, z: cz, s: 5, ry: 0 });
     kPut(city, 'tentLong', { x: cx + 3.2, z: cz + 2, s: 5, ry: 0 });
@@ -1203,7 +1203,7 @@ async function kartVenue(st, pts, tan, W2, cx, cz, pv, L) {
         for (const sd of [-1, 1]) {
           const p = pts[i], t = tan[i], bx = p.x - t.z * sd * (W2 + 1.9), bz = p.z + t.x * sd * (W2 + 1.9);
           if (pts.some((q, j) => Math.min(Math.abs(j - i), pts.length - Math.abs(j - i)) > 40 && Math.hypot(q.x - bx, q.z - bz) < W2 + 2.6)) continue;
-          if (Math.hypot(bx - st.x, bz - st.z) < 9) continue;
+          if (Math.hypot(bx - st.x - 6, bz - st.z) < 9) continue;
           spots.push([bx, bz, bend ? ((i >> 1) % 2 ? '#E03E36' : '#F4F1E8') : '#2A2A30', i]);
         }
       }
@@ -1211,7 +1211,7 @@ async function kartVenue(st, pts, tan, W2, cx, cz, pv, L) {
       spots.forEach(([x, z, col, i], k) => { for (let h = 0; h < 2; h++) { o.position.set(x + (h ? .05 : 0), .17 + h * .3, z + (h ? .04 : 0)); o.rotation.set(0, i * 1.7 + h, 0); o.scale.set(1, 1, 1); o.updateMatrix(); im.setMatrixAt(k * 2 + h, o.matrix); im.setColorAt(k * 2 + h, c.set(col)); } });
       im.castShadow = false; im.receiveShadow = false; city.add(im);
     }
-    for (let i = 0; i < pts.length; i += 60) { const p = pts[i], t = tan[i], sd = i % 120 ? 1 : -1, lx = p.x - t.z * sd * (W2 + 3.4), lz = p.z + t.x * sd * (W2 + 3.4); if (!pts.some((q, j) => Math.abs(j - i) > 30 && Math.hypot(q.x - lx, q.z - lz) < W2 + 4.5)) kPut(city, 'lightPostModern', { x: lx, z: lz, s: 6, ry: Math.atan2(t.x * sd, t.z * sd) }); }
+    for (let i = 0; i < pts.length; i += 60) { const p = pts[i], t = tan[i], sd = i % 120 ? 1 : -1, lx = p.x - t.z * sd * (W2 + 5.4), lz = p.z + t.x * sd * (W2 + 5.4); if (!pts.some((q, j) => Math.abs(j - i) > 30 && Math.hypot(q.x - lx, q.z - lz) < W2 + 6.5)) kPut(city, 'lightPostModern', { x: lx, z: lz, s: 6, ry: Math.atan2(t.x * sd, t.z * sd) }); }
   } catch (e) { console.warn('kart venue', e); }
 }
 const karts = []; let kartPath = null;
@@ -1254,9 +1254,9 @@ const kartAdBays = [[150, -65], [175, -65], [200, -65], [225, -65]]; // along th
   [-1, 1].forEach(sd => { ribbon(sd * W2, sd * (W2 + 1), .33, i => (Math.floor(i / 2) % 2 ? '#3B82F6' : '#FFC93C')); ribbon(sd * (W2 - .6), sd * (W2 - .2), .34, () => '#F4F1E8'); });
   // start / finish at the plan's start point, heading east
   const st = ctrl[0];
-  for (let r = 0; r < 2; r++) for (let q = 0; q < 12; q++) box(.7, .04, W2 * 2 / 12, (q + r) % 2 ? '#F4F1E8' : '#1A1B3A', st.x + r * .7 - .35, .37, st.z - W2 + W2 / 12 + q * W2 / 6, { cast: false });
-  sign('MULA / TAMAT', '#FFC93C', '#1A1B3A', st.x - .9, 7.4, st.z, 8, -Math.PI / 2); sign('MULA / TAMAT', '#FFC93C', '#1A1B3A', st.x + 1.9, 7.4, st.z, 8, Math.PI / 2);
-  for (let i = 0; i < 6; i++) { box(2.4, .03, 1.2, '#F4F1E8', st.x - 4 - Math.floor(i / 2) * 4, .22, st.z + (i % 2 ? 1.8 : -1.8), { cast: false }); } // grid boxes behind the line
+  for (let r = 0; r < 2; r++) for (let q = 0; q < 12; q++) box(.7, .04, W2 * 2 / 12, (q + r) % 2 ? '#F4F1E8' : '#1A1B3A', st.x + 6 + r * .7 - .35, .37, st.z - W2 + W2 / 12 + q * W2 / 6, { cast: false });
+  sign('MULA / TAMAT', '#FFC93C', '#1A1B3A', st.x + 5.1, 7.4, st.z, 8, -Math.PI / 2); sign('MULA / TAMAT', '#FFC93C', '#1A1B3A', st.x + 7.9, 7.4, st.z, 8, Math.PI / 2);
+  for (let i = 0; i < 4; i++) { box(2.4, .03, 1.2, '#F4F1E8', st.x + 3.4 - Math.floor(i / 2) * 3.2, .22, st.z + (i % 2 ? 1.8 : -1.8), { cast: false }); } // grid boxes behind the line
   // club pavilion (blue roof, yellow stripes) just south of the start straight
   const pv = new THREE.Vector3(st.x + 7, 0, st.z + 7);
   // trees and palms around the track, never on it
