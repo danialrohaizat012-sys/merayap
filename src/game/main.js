@@ -4395,5 +4395,63 @@ function openFishMarket() {
   for (let i = 0; i < 5; i++) add(new THREE.SphereGeometry(.16, 7, 5), M(i % 2 ? '#FF8A1F' : '#F5F2E6', .5), JX - 1.1 + i * .25, .62, -80); add(new THREE.BoxGeometry(.7, .45, .5), M('#2F8FC4'), JX + 1, .68, -85);
   poi({ name: 'Jeti Kuala Besar', kind: 'l', pos: new THREE.Vector3(JX, 4, -76), r: 13, stamp: 'Jeti Kuala Besar', sub: 'Bot nelayan · Laut dalam', game: 'boat', mg: 'Naik bot nelayan', desc: 'Jeti nelayan di tepi pantai. Naik bot, pandu ke tempat memancing di laut: muara, unjam, tukun dan karang. Joran Laut ke tempat dekat, Joran Dalam ke laut jauh. Tambang 100 Pitis. Lokasi dan reka bentuk jeti ialah rekaan permainan.', at: [JX, -73] });
 })();
+// ---- riverfront + Mos Kart entrance (final coordinates, built after the map remap) ----
+(function buildRiverfront() {
+  let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const blocked = [[14, 42], [58, 88], [96, 124]]; // z ranges where Pok Su, Tambatan Diraja and KB Mall already own the east bank
+  const freeE = z => Math.abs(z - BZ) > 16 && !blocked.some(b => z > b[0] && z < b[1]);
+  const freeW = z => Math.abs(z - BZ) > 22;
+  const O = new THREE.Object3D();
+  const inst = (geo, material, list, cast = false) => { if (!list.length) return; const im = new THREE.InstancedMesh(geo, material, list.length); list.forEach((f, i) => { O.position.set(0, 0, 0); O.rotation.set(0, 0, 0); O.scale.set(1, 1, 1); f(O); O.updateMatrix(); im.setMatrixAt(i, O.matrix); }); im.castShadow = cast; city.add(im); };
+  // reeds (rumput lalang) and cattails on both banks, rocks at the water line
+  const blade = [], head = [], rocks = [];
+  for (let z = -68; z <= 250; z += 2.6) for (const side of [-1, 1]) {
+    if (side > 0 ? !freeE(z) : !freeW(z)) continue; if (rn() < .35) continue;
+    const bx = riverX(z) + side * (8.2 + rn() * 1.6), by = -1.1 + (rn() * .3);
+    for (let k = 0; k < 4; k++) { const ox = (rn() - .5) * 1.1, oz = (rn() - .5) * 1.1, h = 1 + rn() * 1.1, tilt = (rn() - .5) * .35, ry = rn() * 3, cat = rn() < .3; blade.push(o => { o.position.set(bx + ox, by + h * .5, z + oz); o.scale.set(1, h, 1); o.rotation.set(tilt, ry, tilt); }); if (cat) head.push(o => { o.position.set(bx + ox, by + h * .95, z + oz); }); }
+    if (rn() < .45) { const r = .35 + rn() * .5, rx = riverX(z) + side * (7.6 + rn() * 1.2), rz = z + rn(), r1 = rn(), r2 = rn() * 6, r3 = rn() * .5; rocks.push(o => { o.position.set(rx, -1.3 + r * .2, rz); o.scale.set(r * 1.3, r * .75, r); o.rotation.set(r1, r2, r3); }); }
+  }
+  inst(new THREE.ConeGeometry(.07, 1, 4), new THREE.MeshStandardMaterial({ color: '#7FA83A', roughness: 1, flatShading: true }), blade);
+  inst(new THREE.CylinderGeometry(.09, .09, .5, 5), new THREE.MeshStandardMaterial({ color: '#6B4A2B', roughness: 1, flatShading: true }), head);
+  inst(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#8C8678', roughness: 1, flatShading: true }), rocks, true);
+  // timber landing stages (pangkalan) with a moored sampan beside each
+  const wood = '#8A6A44', woodD = '#5E4630', glow = new THREE.MeshBasicMaterial({ color: '#FFE9A8' });
+  const bulb = (x, y, z, r = .2) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), glow); b.position.set(x, y, z); city.add(b); };
+  const sampan = (x, z, ry, col) => {
+    const sh = new THREE.Shape(); sh.moveTo(-3.2, 0); sh.quadraticCurveTo(-2, .75, 0, .75); sh.quadraticCurveTo(2, .75, 3.2, 0); sh.quadraticCurveTo(2, -.75, 0, -.75); sh.quadraticCurveTo(-2, -.75, -3.2, 0);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: .55, bevelEnabled: false }); g.rotateX(Math.PI / 2); // plan in x/z, hull hangs downward
+    const b = new THREE.Group(); const hull = new THREE.Mesh(g, mat(col)); hull.position.y = .55; hull.castShadow = true; b.add(hull);
+    const inner = new THREE.Mesh(new THREE.BoxGeometry(4.6, .06, .9), mat('#C9A878')); inner.position.y = .3; b.add(inner);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.8, .08, 1.1), mat('#E8D9B0')); roof.position.set(.4, 1.3, 0); b.add(roof);
+    [-.8, .8].forEach(k => { const pst = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 1, 5), mat(woodD)); pst.position.set(.4 + k, .8, 0); b.add(pst); });
+    b.position.set(x, -1.2, z); b.rotation.y = ry; city.add(b); return b;
+  };
+  const stage = (side, z, len = 4.2) => { // side -1 west bank, +1 east bank; the deck reaches over the slope toward the water
+    const rx = riverX(z), x0 = rx + side * 11.4, x1 = rx + side * (11.4 - len), cx = (x0 + x1) / 2;
+    box(len, .14, 2.2, wood, cx, .28, z);
+    for (let i = 0; i < len; i += .7) box(.06, .02, 2.2, woodD, x1 + side * i, .36, z, { cast: false });
+    for (const k of [-1, 1]) { box(.18, 2, .18, woodD, x1, -.7, z + k * 1.05); box(.18, 1.5, .18, woodD, cx, -.45, z + k * 1.05); }
+    box(.12, 1.2, .12, woodD, x1, 1, z + 1.05); bulb(x1, 1.7, z + 1.05, .16);
+    sampan(rx + side * 5.2, z + 2.6, Math.PI / 2 + (rn() - .5) * .25, ['#1FA5A0', '#B5543A', '#E8B13A', '#3A6EA8'][Math.floor(rn() * 4)]);
+  };
+  [[-1, -52], [-1, 12], [-1, 36], [-1, 120], [1, -36]].forEach(([sdn, z]) => { if (sdn > 0 ? freeE(z) : freeW(z)) stage(sdn, z); });
+  // east-bank promenade in the free stretches: pale path, timber rail on the slope side, lamps and benches
+  for (const [z0, z1] of [[-62, -17]]) {
+    for (let z = z0; z < z1; z += 3) { const xa = riverX(z) + 11.1, xb = riverX(z + 3) + 11.1, zm = z + 1.5, len = Math.hypot(xb - xa, 3), ang = -Math.atan2(xb - xa, 3), k = Math.round((z - z0) / 3);
+      const pth = box(2.6, .1, len + .1, '#CFC9B8', (xa + xb) / 2 + 1.7, .06, zm, { cast: false }); pth.rotation.y = ang;
+      const rl = box(.12, .12, len + .05, woodD, (xa + xb) / 2, .85, zm, { cast: false }); rl.rotation.y = ang; box(.14, .9, .14, woodD, xa, .45, z, { cast: false });
+      if (k % 4 === 1) { const lx = (xa + xb) / 2 + 2.9; box(.1, 3.2, .1, '#2F2F3A', lx, 1.6, zm); bulb(lx, 3.3, zm); }
+      if (k % 6 === 4) { const bx = (xa + xb) / 2 + 3.2; box(.5, .1, 1.7, wood, bx, .5, zm); box(.1, .5, 1.7, wood, bx + .22, .75, zm); box(.1, .5, .1, woodD, bx, .25, zm - .7); box(.1, .5, .1, woodD, bx, .25, zm + .7); }
+    }
+  }
+  // ---- Mos Kart entrance: arch over the road from town, lamps along it and direction signs on the way ----
+  const RZ = 91, RW = 7, archX = 121; // road centre z (old z = 67 street after map v2), half width, arch position
+  for (const k of [-1, 1]) { box(1.1, 6.4, 1.1, '#C2410C', archX, 3.2, RZ + k * (RW + 1.6)); box(1.5, .5, 1.5, '#1A1B3A', archX, .25, RZ + k * (RW + 1.6)); }
+  box(1.4, 1.1, 2 * (RW + 1.6) + 1.6, '#1A1B3A', archX, 6.7, RZ);
+  { const pn = sign('LITAR MOS KART', '#C2410C', '#FFFFFF', archX - .78, 6.7, RZ, 10); pn.rotation.y = -Math.PI / 2; } // faces the traffic coming from town (west)
+  for (let i = 0; i < 9; i++) box(.7, .7, 1.4, i % 2 ? '#F4F1E8' : '#E03E36', archX + .05, 7.45, RZ - 8 + i * 2, { cast: false }); // chequered flag band
+  for (let x = 108; x <= 150; x += 14) for (const k of [-1, 1]) { const lz = RZ + k * (RW + .9); box(.12, 4.2, .12, '#2F2F3A', x, 2.1, lz); box(.9, .1, .1, '#2F2F3A', x, 4.2, lz - k * .4); bulb(x, 4.1, lz - k * .8, .22); }
+  for (const [sx, tx] of [[62, 'MOS KART →'], [97, 'MOS KART →']]) signPost(tx, '#C2410C', '#FFFFFF', sx, 4.4, RZ - RW - 1.8, 9);
+})();
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
 if (import.meta.env.DEV) window.__mk = { startKayak, startAtv, startGuppy, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
