@@ -1,5 +1,6 @@
 // Story quest minigames (2D, light on phones). playMini(kind) resolves { win, bonus } when the player finishes or quits.
 import { sfx } from './sfx.js';
+import { startSapu3D } from './sapu3d.js';
 //   pasar: tap the groceries Mek Nab ordered as they slide past      sapu: sweep leaves into the bin with your finger
 //   litar: rotate wire tiles so power reaches every lamp              talam: serve the right dish to each guest before they lose patience
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -124,60 +125,9 @@ const GAMES = {
   },
 
   sapu: {
-    // Yard-clean sweep in the spirit of Yard Sweep / Leaf Cleanup Simulator: sort leaves from litter, telegraphed wind gusts, blower power-up, 3 rounds.
-    title: 'Halaman Masjid Muhammadi', intro: 'Halaman masjid kotor! Gosok jari untuk sapu DAUN ke tong hijau. SAMPAH (tin, plastik) tak boleh disapu: seret ke tong sampah. Awas angin! Sapu cepat berturut-turut untuk dapat Tiup. 3 pusingan.', time: 95,
-    start(ctx) {
-      const { stage, hud, win, lose } = ctx; const cv = document.createElement('canvas'); stage.append(cv); const c = cv.getContext('2d');
-      const ROUNDS = [{ lv: 20, lt: 2, gap: 8 }, { lv: 28, lt: 3, gap: 6.5 }, { lv: 36, lt: 4, gap: 5.2 }];
-      let W = 0, H = 0, dead = false, left = 95, round = 0, wind = 6, gust = 0, gustDir = 1, banner = 0, bannerTxt = '', extra = 0, meter = 0, comboT = 0, tiup = 0;
-      const fit = () => { W = cv.width = stage.clientWidth; H = cv.height = stage.clientHeight; }; fit();
-      const leaves = [], litter = [], cols = ['#C98A2B', '#E0A63A', '#8A5A1E', '#6FA33A', '#D8642E'], emo = ['🥫', '🛍️', '🧃', '🍾', '📦'];
-      const mk = (x, y) => leaves.push({ x, y, vx: 0, vy: 0, a: rnd(0, 6.28), s: rnd(11, 17), c: pick(cols), in: false, pop: 0 });
-      const leafBin = () => ({ x: W - 128, y: H - 86, w: 116, h: 74 }), trashBin = () => ({ x: 12, y: H - 86, w: 100, h: 74 });
-      const startRound = () => { const R = ROUNDS[round]; extra = 0; leaves.length = 0; litter.length = 0; for (let i = 0; i < R.lv; i++) mk(rnd(30, W - 30), rnd(70, H * .66)); for (let i = 0; i < R.lt; i++) litter.push({ x: rnd(50, W - 50), y: rnd(90, H * .6), e: pick(emo), in: false, pop: 0, drag: false }); wind = R.gap; banner = 1.4; bannerTxt = 'Pusingan ' + (round + 1) + '/3'; };
-      startRound();
-      const bt = document.createElement('button'); bt.className = 'sp-tiup'; bt.hidden = true; bt.textContent = '💨 Tiup!'; stage.append(bt);
-      bt.onclick = () => { if (meter < 5 || dead) return; meter = 0; tiup = .9; buzz([20, 30, 40]); };
-      let ptr = null, pv = { x: 0, y: 0 }, grab = null;
-      const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-      cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); ptr = pos(e); pv = { x: 0, y: 0 }; grab = null; for (const t of litter) if (!t.in && Math.hypot(t.x - ptr.x, t.y - ptr.y) < 40) { grab = t; t.drag = true; buzz(10); break; } };
-      cv.onpointermove = e => { if (!ptr) return; const p = pos(e); pv = { x: p.x - ptr.x, y: p.y - ptr.y }; ptr = p; if (grab) { grab.x = p.x; grab.y = p.y; } };
-      cv.onpointerup = cv.onpointercancel = () => { if (grab) { grab.drag = false; const t = trashBin(); if (grab.x > t.x && grab.x < t.x + t.w && grab.y > t.y - 10 && grab.y < t.y + t.h) { grab.in = true; buzz(20); } grab = null; } ptr = null; pv = { x: 0, y: 0 }; };
-      const loop = dt => {
-        if (dead) return; left -= dt; fit(); if (banner > 0) banner -= dt; comboT -= dt; if (comboT <= 0 && meter > 0) meter = Math.max(0, meter - dt * .6);
-        const lb = leafBin(), tb = trashBin(), R = ROUNDS[round];
-        wind -= dt; if (wind <= 1.4 && gust <= 0) { gust = 1.4; gustDir = Math.random() < .5 ? -1 : 1; }
-        if (gust > 0) { gust -= dt; if (gust <= 0) { wind = R.gap; leaves.forEach(l => { if (!l.in) { l.vx += gustDir * rnd(150, 230); l.vy += rnd(-70, 70); } }); if (extra < 6) { for (let i = 0; i < 2; i++) { mk(gustDir > 0 ? rnd(10, 60) : W - rnd(10, 60), rnd(80, H * .5)); extra++; } } } }
-        if (tiup > 0) { tiup -= dt; for (const l of leaves) if (!l.in) { const dx = lb.x + lb.w / 2 - l.x, dy = lb.y - l.y; const d = Math.hypot(dx, dy) || 1; l.vx += dx / d * 900 * dt; l.vy += dy / d * 900 * dt; } }
-        for (const l of leaves) {
-          if (l.in) { l.pop += dt; continue; }
-          if (ptr && !grab) { const dx = l.x - ptr.x, dy = l.y - ptr.y, d = Math.hypot(dx, dy); if (d < 52) { const f = (1 - d / 52); l.vx += pv.x * 14 * f + (dx / (d || 1)) * 140 * f; l.vy += pv.y * 14 * f + (dy / (d || 1)) * 140 * f; l.a += f * .3; } }
-          l.x += l.vx * dt; l.y += l.vy * dt; const fr = Math.pow(.04, dt); l.vx *= fr; l.vy *= fr;
-          if (l.x < 8) { l.x = 8; l.vx = Math.abs(l.vx) * .5; } if (l.x > W - 8) { l.x = W - 8; l.vx = -Math.abs(l.vx) * .5; } if (l.y < 8) { l.y = 8; l.vy = Math.abs(l.vy) * .5; } if (l.y > H - 8) { l.y = H - 8; l.vy = -Math.abs(l.vy) * .5; }
-          if (l.x > tb.x && l.x < tb.x + tb.w && l.y > tb.y && l.y < tb.y + tb.h) { l.y = tb.y - 6; l.vy = -Math.abs(l.vy) * .6 - 40; } // the litter bin does not take leaves
-          if (l.x > lb.x && l.x < lb.x + lb.w && l.y > lb.y && l.y < lb.y + lb.h) { l.in = true; buzz(12); if (comboT > 0) meter = Math.min(5, meter + 1); else meter = Math.max(meter, 1); comboT = 1.6; }
-        }
-        for (const t of litter) if (t.in) t.pop += dt;
-        const leavesLeft = leaves.filter(l => !l.in).length, litterLeft = litter.filter(t => !t.in).length;
-        if (!leavesLeft && !litterLeft && banner <= 0) { round++; if (round >= ROUNDS.length) { dead = true; win(left > 25 ? 30 : 0); return; } startRound(); }
-        bt.hidden = meter < 5;
-        // draw
-        c.clearRect(0, 0, W, H); c.fillStyle = '#C9B98A'; c.fillRect(0, 0, W, H);
-        c.fillStyle = 'rgba(0,0,0,.06)'; for (let y = 0; y < H; y += 46) for (let x = (y / 46 % 2) * 23; x < W; x += 46) c.fillRect(x, y, 22, 22);
-        c.fillStyle = '#2F7D4F'; c.fillRect(lb.x, lb.y, lb.w, lb.h); c.fillStyle = '#4FA574'; c.fillRect(lb.x - 6, lb.y - 8, lb.w + 12, 14); c.fillStyle = '#FFF7E6'; c.font = '800 17px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.fillText('TONG DAUN', lb.x + lb.w / 2, lb.y + 44);
-        c.fillStyle = '#4F5B74'; c.fillRect(tb.x, tb.y, tb.w, tb.h); c.fillStyle = '#7C89A6'; c.fillRect(tb.x - 6, tb.y - 8, tb.w + 12, 14); c.fillStyle = '#FFF7E6'; c.fillText('SAMPAH', tb.x + tb.w / 2, tb.y + 44);
-        for (const l of leaves) { if (l.in && l.pop > .4) continue; c.save(); c.translate(l.x, l.in ? lb.y + 6 - l.pop * 30 : l.y); c.rotate(l.a); c.globalAlpha = l.in ? Math.max(0, 1 - l.pop * 2.4) : 1; c.fillStyle = l.c; c.beginPath(); c.ellipse(0, 0, l.s, l.s * .5, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.moveTo(-l.s, 0); c.lineTo(l.s, 0); c.stroke(); c.restore(); }
-        c.font = '30px sans-serif'; c.textBaseline = 'middle'; for (const t of litter) { if (t.in && t.pop > .4) continue; c.globalAlpha = t.in ? Math.max(0, 1 - t.pop * 2.4) : 1; if (t.drag) { c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(t.x, t.y + 22, 16, 6, 0, 0, 7); c.fill(); } c.fillText(t.e, t.x, t.y - (t.drag ? 10 : 0)); c.globalAlpha = 1; } c.textBaseline = 'alphabetic';
-        if (ptr && !grab) { c.fillStyle = 'rgba(255,247,230,.25)'; c.beginPath(); c.arc(ptr.x, ptr.y, 46, 0, 7); c.fill(); c.strokeStyle = '#8A5A1E'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(ptr.x, ptr.y); c.lineTo(ptr.x + 22, ptr.y + 38); c.stroke(); }
-        // combo meter + wind telegraph
-        c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(12, 12, 120, 12); c.fillStyle = meter >= 5 ? '#FFC93C' : '#7AE2FF'; c.fillRect(12, 12, 120 * meter / 5, 12); c.fillStyle = '#FFF7E6'; c.font = '800 12px "Baloo 2",sans-serif'; c.textAlign = 'left'; c.fillText('TIUP', 138, 23);
-        if (gust > 0) { c.save(); c.globalAlpha = .55 + .4 * Math.sin(gust * 16); c.fillStyle = '#E03E36'; c.font = '800 28px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.fillText(gustDir > 0 ? 'ANGIN  ➡➡' : '⬅⬅  ANGIN', W / 2, 70); c.restore(); }
-        if (banner > 0) { c.save(); c.globalAlpha = Math.min(1, banner * 2); c.fillStyle = 'rgba(10,16,48,.7)'; c.fillRect(0, H * .4, W, 70); c.fillStyle = '#FFF7E6'; c.font = '800 36px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.fillText(bannerTxt, W / 2, H * .4 + 48); c.restore(); }
-        hud.textContent = '🍂 ' + (leavesLeft + litterLeft) + ' · ' + (round + 1) + '/3 · ' + Math.ceil(Math.max(0, left)) + 's';
-        if (left <= 0) { dead = true; lose('Masa habis. Halaman masih kotor!'); }
-      };
-      return { loop, stop() { dead = true; } };
-    },
+    // 3D yard sweep in the mosque forecourt (see sapu3d.js)
+    title: 'Halaman Masjid Muhammadi', intro: 'Halaman masjid kotor! Sentuh dan seret jari di halaman untuk berjalan dan menyapu DAUN ke tong hijau. SAMPAH (tin, plastik) tak boleh disapu: seret ke tong sampah. Awas angin! Sapu cepat berturut-turut untuk dapat Tiup. 3 pusingan.', time: 95,
+    start(ctx) { const g = startSapu3D(ctx); if (import.meta.env.DEV) window.__sapu = g; return g; },
   },
 
   litar: {
