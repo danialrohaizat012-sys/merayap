@@ -9,7 +9,7 @@
 // Bites buzz the phone where the browser allows it (Android); iOS has no vibration so the screen also flashes and shakes.
 import * as THREE from 'three';
 import { sfx } from './sfx.js';
-import { ZONES, RODS, speciesOf, pickFish as pickZoneFish } from './fishdata.js';
+import { ZONES, RODS, speciesOf, pickFish as pickZoneFish, baitLikes, daypart, SEASONS } from './fishdata.js';
 import { buildFish, preloadFish } from './fishmodels.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -19,7 +19,9 @@ const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} };
 const ZC = {
   tali: { sky: ['#7EC8F0', '#EAF6E8'], tint: '#3F9E86', clear: .3, depth: 1.3, bed: '#8C7A52', fishN: 9, windMax: 2.2, current: 0, chop: 1, vis: 1, maxZ: -12, yRange: [-.3, -.95], label: 'Air jernih · angin lemah' },
   sungai: { sky: ['#FF9E5E', '#FFE3B0'], tint: '#6E8450', clear: .78, depth: 3.4, bed: '#4A4030', fishN: 8, windMax: 4.2, current: .28, chop: 1.6, vis: .8, maxZ: -14, yRange: [-.5, -2.6], label: 'Air keruh · arus dan angin' },
+  paya: { sky: ['#9CC9A0', '#E6EBC8'], tint: '#4E6A3A', clear: .86, depth: 1.1, bed: '#4A4A2A', fishN: 9, windMax: 1.4, current: 0, chop: .5, vis: .55, maxZ: -11, yRange: [-.25, -.8], label: 'Air tenang berlumpur · rumpai' },
   laut: { sky: ['#F28E6A', '#FFE6B0'], tint: '#1F86B2', clear: .42, depth: 7, bed: '#2D6F7F', fishN: 8, windMax: 7, current: .18, chop: 3.2, vis: .9, maxZ: -16, yRange: [-1, -5], label: 'Air dalam · ombak dan angin kuat' },
+  dalam: { sky: ['#5A7FA8', '#E8D2B0'], tint: '#124C78', clear: .4, depth: 11, bed: '#14405E', fishN: 8, windMax: 8.5, current: .22, chop: 4, vis: .85, maxZ: -17, yRange: [-1.5, -8], label: 'Laut dalam · ombak besar dari bot' },
 };
 const VIS = 1.35; // fish are drawn a little larger than life so they read on a phone
 const WINDNAME = ['Tenang', 'Lemah', 'Sederhana', 'Kuat', 'Sangat kuat'];
@@ -79,7 +81,7 @@ function makeLine(n, r, color, opacity = 1) {
 export function startFishing(opts) {
   if (opts.need && opts.have >= opts.need) { opts.onDone?.(); return; }
   preloadFish();
-  const zoneName = ZONES[opts.zone] ? opts.zone : 'Sungai Kelantan', rod = opts.rod || RODS.lama, ZID = ZONES[zoneName].id, ZCFG = ZC[ZID];
+  const zoneName = ZONES[opts.zone] ? opts.zone : 'Sungai Kelantan', rod = opts.rod || RODS.lama, ZID = ZONES[zoneName].id, ZCFG = ZC[ZID], SEA = ZID === 'laut' || ZID === 'dalam', ctxNow = () => (opts.ctx ? opts.ctx() : null);
 
   // ---------- DOM overlay
   const root = document.createElement('div'); root.id = 'fishing'; root.className = 'f3d';
@@ -91,7 +93,8 @@ export function startFishing(opts) {
   document.body.appendChild(root);
   const $ = id => root.querySelector('#' + id), cv = root.querySelector('canvas');
   const msg = s => { $('fMsg').innerHTML = s; }, act = (label, fn) => { const b = $('fAct'); b.hidden = !label; b.textContent = label || ''; b.onclick = fn || null; };
-  let have = opts.have || 0; const count = () => { $('fCount').textContent = `${opts.title || 'Ikan'} ${have}/${opts.need || '∞'}`; }; count();
+  let have = opts.have || 0; const envLine = () => { const c = ctxNow(); return c ? `${daypart(c.hour)} · ${SEASONS[c.season].n}` : ''; };
+  const count = () => { $('fCount').innerHTML = `${opts.title || 'Ikan'} ${have}/${opts.need || '∞'}${envLine() ? `<small style="display:block;font:700 11px/1.2 var(--body);opacity:.85">${envLine()}</small>` : ''}`; }; count();
   const first = () => opts.firstCatch && have === 0;
 
   // ---------- three.js
@@ -108,7 +111,7 @@ export function startFishing(opts) {
   const waterU = { uTime: { value: 0 }, uChop: { value: ZCFG.chop }, uTint: { value: new THREE.Color(ZCFG.tint) }, uSky: { value: new THREE.Color(ZCFG.sky[1]).lerp(new THREE.Color('#9CC8E8'), .4) }, uFog: { value: FOG }, uClear: { value: ZCFG.clear }, uSun: { value: new THREE.Vector3(-.4, .5, -.8) }, uRip: { value: Array.from({ length: 5 }, () => new THREE.Vector3(0, 0, -1)) } };
   const water = new THREE.Mesh(new THREE.PlaneGeometry(220, 220, 90, 90).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: waterU, vertexShader: WATER_V, fragmentShader: WATER_F, transparent: true, depthWrite: false }));
   water.position.set(0, 0, -100); water.renderOrder = 5; scene.add(water);
-  const bed = new THREE.Mesh(new THREE.PlaneGeometry(220, 220).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: bedTexture(ZCFG.bed), color: new THREE.Color('#ffffff').multiplyScalar(ZID === 'laut' ? .55 : .8) }));
+  const bed = new THREE.Mesh(new THREE.PlaneGeometry(220, 220).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: bedTexture(ZCFG.bed), color: new THREE.Color('#ffffff').multiplyScalar(SEA ? .55 : .8) }));
   bed.position.set(0, -ZCFG.depth, -100); scene.add(bed);
   const clouds = [];
   const stuff = new THREE.Group(); scene.add(stuff); // plants, stones, bank, trees
@@ -120,18 +123,18 @@ export function startFishing(opts) {
     for (let i = 0; i < 26; i++) { const side = i % 2 ? 1 : -1, x = side * (1.2 + Math.random() * 3.2), h = .9 + Math.random() * 1.1, r = new THREE.Mesh(new THREE.PlaneGeometry(.08, h), reedM); r.position.set(x, h / 2, -.1 + Math.random() * .6); r.rotation.set(rnd(-.12, .12), rnd(-.6, .6), rnd(-.12, .12)); stuff.add(r); }
   }
   { // underwater: stones and weeds, scaled to the depth
-    const sm = mat(ZID === 'laut' ? '#3C7F8C' : '#6B6256'), wm = mat(ZID === 'sungai' ? '#6B7A3A' : '#3F8A4A', { side: THREE.DoubleSide });
+    const sm = mat(SEA ? '#3C7F8C' : '#6B6256'), wm = mat(ZID === 'sungai' ? '#6B7A3A' : ZID === 'paya' ? '#5C8A32' : '#3F8A4A', { side: THREE.DoubleSide });
     for (let i = 0; i < 40; i++) { const s = rnd(.12, .5), st = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), sm); st.position.set(rnd(-14, 14), -ZCFG.depth + s * .3, rnd(-2, ZCFG.maxZ - 2)); st.scale.y = rnd(.5, .9); stuff.add(st); }
     for (let i = 0; i < 70; i++) { const h = rnd(.4, Math.min(1.4, ZCFG.depth * .7)), x = rnd(-13, 13), z = rnd(-2, ZCFG.maxZ - 2), pl = new THREE.Mesh(new THREE.PlaneGeometry(.12, h), wm); pl.position.set(x, -ZCFG.depth + h / 2, z); pl.rotation.set(rnd(-.15, .15), rnd(0, 3), rnd(-.2, .2)); stuff.add(pl); }
   }
   { // far shore, scenery per zone
     const g = new THREE.Group(); stuff.add(g);
     const treeGeo = new THREE.ConeGeometry(2.2, 6, 6), trunkGeo = new THREE.CylinderGeometry(.25, .35, 2, 5), tm = mat('#2F6B3A'), tr = mat('#6B4A2E');
-    const nearShore = ZID === 'sungai' ? -26 : -46, n = ZID === 'laut' ? 0 : 34;
+    const nearShore = ZID === 'sungai' ? -26 : -46, n = SEA ? 0 : 34;
     for (let i = 0; i < n; i++) { const x = rnd(-60, 60), z = nearShore - rnd(0, 10), s = rnd(.7, 1.5), t = new THREE.Mesh(treeGeo, tm), k = new THREE.Mesh(trunkGeo, tr); t.position.set(x, 4.2 * s, z); t.scale.setScalar(s); k.position.set(x, 1 * s, z); k.scale.setScalar(s); g.add(t, k); }
-    if (ZID !== 'laut') { const land = new THREE.Mesh(new THREE.BoxGeometry(160, 1, 40), mat(ZID === 'tali' ? '#9CCB5A' : '#4E7A3A')); land.position.set(0, -.2, nearShore - 20); g.add(land); const hill = new THREE.Mesh(new THREE.SphereGeometry(40, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat('#4E8A5C')); hill.scale.set(2.4, .55, 1); hill.position.set(-10, 0, nearShore - 50); g.add(hill);
+    if (!SEA) { const land = new THREE.Mesh(new THREE.BoxGeometry(160, 1, 40), mat(ZID === 'tali' ? '#9CCB5A' : '#4E7A3A')); land.position.set(0, -.2, nearShore - 20); g.add(land); const hill = new THREE.Mesh(new THREE.SphereGeometry(40, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat('#4E8A5C')); hill.scale.set(2.4, .55, 1); hill.position.set(-10, 0, nearShore - 50); g.add(hill);
       const hx = ZID === 'tali' ? 14 : -16, hz = nearShore + 2, wall = new THREE.Mesh(new THREE.BoxGeometry(7, 3.4, 5), mat('#EDE3C8')), roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.4, 4), mat('#B33A2A')); wall.position.set(hx, 2, hz); roof.position.set(hx, 4.9, hz); roof.rotation.y = Math.PI / 4; g.add(wall, roof); }
-    else { for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(5, 1.1, 1.6), mat(['#E03E36', '#FFC93C', '#2B5A8A'][i])); b.position.set(-20 + i * 22, .3, -48 - i * 8); g.add(b); const c = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.3, 1.4), mat('#FFF7E6')); c.position.set(-20 + i * 22 - .8, 1.2, -48 - i * 8); g.add(c); } }
+    else if (ZID === 'laut') { for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(5, 1.1, 1.6), mat(['#E03E36', '#FFC93C', '#2B5A8A'][i])); b.position.set(-20 + i * 22, .3, -48 - i * 8); g.add(b); const c = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.3, 1.4), mat('#FFF7E6')); c.position.set(-20 + i * 22 - .8, 1.2, -48 - i * 8); g.add(c); } }
     const cloudT = softTexture((c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
     for (let i = 0; i < 6; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudT, transparent: true, opacity: .9, depthWrite: false, fog: false })); sp.scale.set(rnd(26, 44), rnd(8, 12), 1); sp.position.set(rnd(-60, 60), rnd(24, 40), -90); sp.userData.v = rnd(.1, .4); g.add(sp); clouds.push(sp); }
   }
@@ -165,7 +168,7 @@ export function startFishing(opts) {
   const fishes = []; let visitor = null, ripples = [], baitNow = 'cacing', power = .5;
   const bounds = () => ({ x0: -7.5, x1: 7.5, z0: -2.6, z1: ZCFG.maxZ - 1 });
   function newFish(bait, near) {
-    let f = pickZoneFish(zoneName, bait, .5);
+    let f = pickZoneFish(zoneName, bait, .5, ctxNow());
     if (first() && f.pull > .66) { const easy = speciesOf(zoneName).find(q => q.pull <= .66) || speciesOf(zoneName)[0]; f = { ...easy, cm: easy.min + 4, value: Math.round(easy.v * .7) }; }
     const m = buildFish(f.n), b = bounds(), len = Math.max(.24, f.cm / 100 * VIS);
     const o = { f, m, len, x: rnd(b.x0, b.x1), z: rnd(b.z0 - 1, near ? -6 : b.z1), y: rnd(ZCFG.yRange[0], ZCFG.yRange[1]), hdg: rnd(0, 6.28), sp: rnd(.25, .6), wp: null, wt: 0, state: 'wander', cool: rnd(0, 3), nib: 0, nibT: 0, t: 0 };
@@ -224,9 +227,9 @@ export function startFishing(opts) {
     act('Lontar semula', () => toIdle());
   }
   function win() {
-    const o = fight.o; state = 'caught'; st = 0; have++; count(); sfx.fish(); buzz([80, 40, 80, 40, 160]); caught = o; opts.onCatch?.(o.f); fight = null; $('fSteer').hidden = true;
+    const o = fight.o, wasNew = !!(opts.isNew && opts.isNew(o.f)); state = 'caught'; st = 0; have++; count(); sfx.fish(); buzz([80, 40, 80, 40, 160]); caught = o; opts.onCatch?.(o.f); fight = null; $('fSteer').hidden = true;
     const f = o.f, c = $('fCard'); c.hidden = false;
-    c.innerHTML = `<div class="fn" style="color:${f.c}">${f.n}</div><div class="fs">${f.cm} cm${f.rare ? ' · <b>JARANG</b>' : ''}</div><div class="fv">${opts.storedCatch ? 'Masuk beg · jual di Pok Su' : '+' + f.value + ' Pitis'}</div>`;
+    c.innerHTML = `${wasNew ? '<div class="fs" style="color:#FFC93C"><b>BARU DALAM BUKU IKAN!</b></div>' : ''}<div class="fn" style="color:${f.c}">${f.n}</div><div class="fs">${f.cm} cm${f.rare ? ' · <b>JARANG</b>' : ''}</div><div class="fv">${opts.storedCatch ? 'Masuk beg · jual di Pok Su' : '+' + f.value + ' Pitis'}</div>`;
     caught.fromX = o.x; caught.fromZ = o.z; caught.fromY = o.y; lineA.visible = lineB.visible = false; floatG.visible = hookM.visible = false;
     msg(''); act(opts.need && have >= opts.need ? 'Selesai' : 'Pancing lagi', afterCatch);
   }
@@ -311,7 +314,7 @@ export function startFishing(opts) {
     // lure: with bait in the water, a fish that can see it swims over
     if (state === 'wait' && !visitor) {
       let best = null, bd = 1e9;
-      for (const o of fishes) { if (o.state !== 'wander' || o.cool > 0) continue; const f = o.f; let R = 3.2 * ZCFG.vis * (1 - wind.str * .035); if (baitNow === 'udang' && f.prawn) R *= 1.7; if (baitNow === 'anak' && (f.pred || f.rare)) R *= 1.7; if (first()) R *= 2.2;
+      for (const o of fishes) { if (o.state !== 'wander' || o.cool > 0) continue; const f = o.f; let R = 3.2 * ZCFG.vis * (1 - wind.str * .035); if (baitLikes(f, baitNow) || (baitNow === 'anak' && f.rare)) R *= 1.7; if (first()) R *= 2.2;
         const d = Math.hypot(o.x - flt.x, o.z - flt.z); if (d < R && d < bd) { bd = d; best = o; } }
       if (best && Math.random() < dtSafe * 1.2) { best.state = 'seek'; visitor = best; }
       else if (st > 7 && !best) { // nothing close: after a while the nearest fish drifts over anyway

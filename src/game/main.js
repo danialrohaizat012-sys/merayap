@@ -23,11 +23,12 @@ import { mountStats, startPresence } from '../lib/stats';
 import { initI18n, getLang, setLang, t as T_ } from '../lib/i18n';
 import { playGrill } from './grill2.js';
 import { mergeStatic } from './staticmerge.js';
+import { openFishDex } from './fishdex.js';
 import { EN_GAME, PAT_GAME } from '../lib/i18n-en-game';
 initI18n(EN_GAME, PAT_GAME); mountStats(); startPresence();
 import { sfx, ambience } from './sfx.js';
 const startFishing = lazy(() => import('./fishing.js'), 'startFishing');
-import { RODS, ROD_ORDER, BAITS, BAIT_ORDER, ZONES, ZONE_ORDER, SPECIES, canFish } from './fishdata.js';
+import { RODS, ROD_ORDER, BAITS, BAIT_ORDER, ZONES, ZONE_ORDER, SPECIES, canFish, seasonOf } from './fishdata.js';
 import { startRace } from './kart.js';
 import { openLobby } from './kartnet.js';
 const playFps = lazy(() => import('./fps.js'), 'playFps');
@@ -43,6 +44,7 @@ const fmt = n => n.toLocaleString('en-US');
 
 /* ---------------- save ---------------- */
 // Garaj Danial: carport beside Rumah Danial, open to the east so the car rolls out onto AH18. Not a passport place, only a navigation target.
+const PAYA = { name: 'Paya Kampung', kind: 'l', x: 122, z: 205, r: 9, at: [122, 216], pos: new THREE.Vector3(122, 4, 205) }; // swamp pond for fishing (south of the town)
 const GARAGE = { name: 'Garaj Danial', kind: 'l', x: 117.2, z: 79.5, at: [122.5, 79.5], r: 12 }; GARAGE.pos = new THREE.Vector3(GARAGE.x, 6, GARAGE.z);
 const garageRoof = [], cafeRoof = []; // roof materials, faded when the player is close
 // driving-test course on the east road beside JPJ, final (map v2) coordinates; Malaysia drives on the left: eastbound = north lane, westbound = south lane
@@ -2766,6 +2768,7 @@ function kstAsk() {
 }
 const OLD_ROD = 'Joran Lama';
 function fishingWater({ x, z }) {
+  if (Math.hypot(x - PAYA.x, z - PAYA.z) < PAYA.r + 5.5) return 'Paya';
   if (canalDist(x, z) < CANAL.half + 4.5) return 'Tali Air';
   if (bridgeHeight(x, z) > 0) return null;
   if (z >= -72 && z <= 96 && Math.abs(x - riverX(z)) <= 23) return 'Sungai Kelantan';
@@ -2775,7 +2778,9 @@ function fishingWater({ x, z }) {
 }
 
 // ---- rods, baits, fish book
-const ROD_ITEM = { lama: OLD_ROD, sungai: 'Joran Sungai', laut: 'Joran Laut' };
+const ROD_ITEM = { lama: OLD_ROD, sungai: 'Joran Sungai', laut: 'Joran Laut', dalam: 'Joran Dalam' };
+// fishing context: Malaysia hour and season (shapes what bites)
+const fishCtx = () => { const my = new Date(Date.now() + 8 * 3600e3); return { hour: myMinutes() / 60, season: seasonOf(my.getUTCMonth()) }; };
 const ownedRods = () => ROD_ORDER.filter(id => S.items.includes(ROD_ITEM[id]));
 const rodFor = zone => ROD_ORDER.slice().reverse().map(id => RODS[id]).find(r => S.items.includes(ROD_ITEM[r.id]) && canFish(r.id, zone)) || null;
 const baitLeft = id => id === 'cacing' ? Infinity : (S.flags.bait?.[id] || 0);
@@ -2788,17 +2793,16 @@ function overlay(id, html, onClose) { // simple full-screen panel
   el.addEventListener('click', e => { if (e.target.closest('[data-x]')) { el.remove(); onClose && onClose(); } }); return el;
 }
 function openFishBook() {
-  const was = mode; mode = 'ui'; const bk = S.flags.fishBook || {}, total = SPECIES.length, got = SPECIES.filter(s => bk[s.n]).length;
-  const body = ZONE_ORDER.map(z => `<h5>${z}</h5>` + SPECIES.filter(s => s.zone === z).map(s => { const e = bk[s.n]; return `<div class="frow ${e ? '' : 'off'}"><i style="background:${e ? s.c : '#3B3F5C'}"></i><b>${e ? s.n : '???'}</b>${s.rare ? '<em>JARANG</em>' : ''}<span>${e ? 'Terbesar ' + e.best + ' cm · ' + e.n + ' ekor' : 'Belum dapat'}</span></div>`; }).join('')).join('');
-  const el = overlay('fbook', `<div class="fpc"><div class="eyebrow">Buku Ikan</div><div class="tag" style="font-size:30px">${got} / ${total} jenis</div><div class="fpl">${body}</div><button class="btn" data-x>Tutup</button></div>`, () => { mode = was === 'ui' ? 'city' : was; });
+  const was = mode; mode = 'ui';
+  openFishDex({ S, ctx: fishCtx, T: T_, onClose: () => { mode = was === 'ui' ? 'city' : was; } });
 }
 function openFishShop() {
   const was = mode; mode = 'ui'; closeSheet();
   const draw = () => {
-    const rods = ['sungai', 'laut'].map(id => { const r = RODS[id], own = S.items.includes(ROD_ITEM[id]); return `<div class="frow"><b>${r.n}</b><span>${r.note}</span>${own ? '<em>Dah ada</em>' : `<button class="btn line" data-buy="rod:${id}" ${S.kupang < r.price ? 'disabled' : ''}>${r.price} Pitis</button>`}</div>`; }).join('');
-    const baits = ['udang', 'anak'].map(id => { const b = BAITS[id]; return `<div class="frow"><b>${b.n} ×${b.pack}</b><span>${b.note} Ada: ${baitLeft(id)}</span><button class="btn line" data-buy="bait:${id}" ${S.kupang < b.price ? 'disabled' : ''}>${b.price} Pitis</button></div>`; }).join('');
+    const rods = ['sungai', 'laut', 'dalam'].map(id => { const r = RODS[id], own = S.items.includes(ROD_ITEM[id]); return `<div class="frow"><b>${r.n}</b><span>${r.note}</span>${own ? '<em>Dah ada</em>' : `<button class="btn line" data-buy="rod:${id}" ${S.kupang < r.price ? 'disabled' : ''}>${r.price} Pitis</button>`}</div>`; }).join('');
+    const baits = BAIT_ORDER.filter(id => id !== 'cacing').map(id => { const b = BAITS[id]; return `<div class="frow"><b>${b.n} ×${b.pack}</b><span>${b.note} Ada: ${baitLeft(id)}</span><button class="btn line" data-buy="bait:${id}" ${S.kupang < b.price ? 'disabled' : ''}>${b.price} Pitis</button></div>`; }).join('');
     const stock = S.flags.fishStock?.count ? `<button class="btn" data-sell>Jual ${S.flags.fishStock.count} ekor ikan · +${S.flags.fishStock.value} Pitis</button>` : '<div class="small">Tiada ikan untuk dijual.</div>';
-    el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Kedai Pancing · Pok Su</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div><h5>Joran</h5><div class="fpl">${rods}</div><h5>Umpan</h5><div class="fpl">${baits}</div>${stock}<button class="btn ghost" data-book>Buku Ikan</button><button class="btn" data-x>Tutup</button>`;
+    el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Kedai Pancing · Pok Su</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div><h5>Joran</h5><div class="fpl">${rods}</div><h5>Umpan</h5><div class="fpl">${baits}</div>${stock}<button class="btn line" data-wp>Tunjuk arah ke Paya Kampung</button><button class="btn ghost" data-book>Buku Ikan</button><button class="btn" data-x>Tutup</button>`;
   };
   const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; }); draw();
   el.addEventListener('click', e => {
@@ -2806,6 +2810,7 @@ function openFishShop() {
     if (b) { const [kind, id] = b.dataset.buy.split(':'), price = kind === 'rod' ? RODS[id].price : BAITS[id].price; if (S.kupang < price) return; S.kupang -= price; if (kind === 'rod') S.items.push(ROD_ITEM[id]); else { (S.flags.bait ||= {})[id] = (S.flags.bait[id] || 0) + BAITS[id].pack; S.flags.baitSel = id; } save(); updateHUD(); sfx.coin(); draw(); }
     if (sell) { const { count = 0, value = 0 } = S.flags.fishStock || {}; if (!count) return; delete S.flags.fishStock; S.kupang += value; save(); updateHUD(); sfx.coin(); toast(`Jual ${count} ekor ikan · +${value} Pitis`); draw(); }
     if (e.target.closest('[data-book]')) { el.remove(); openFishBook(); }
+    if (e.target.closest('[data-wp]')) { S.wp = PAYA.name; save(); updateHUD(); toast('Anak panah ditetapkan ke Paya Kampung.', 3); }
   });
 }
 function kstTrade() {
@@ -2837,19 +2842,24 @@ function kstTrade() {
 function startKstFishing(free, preview = false) {
   const water = free ? fishingWater(player.position) : null;
   if (free && !preview && (!S.bag || !S.items.includes(OLD_ROD) || !water)) {
-    toast('Bawa joran ke tali air, tebing sungai atau pantai untuk memancing.');
+    toast('Bawa joran ke tali air, paya, tebing sungai atau pantai untuk memancing.');
     return;
   }
   if (free && !preview && !rodFor(water)) {
-    toast(water === 'Pantai' ? 'Pantai perlukan Joran Laut. Beli di kedai Pok Su.' : water === 'Sungai Kelantan' ? 'Sungai perlukan Joran Sungai. Beli di kedai Pok Su. Joran Lama sesuai di tali air.' : 'Tiada joran sesuai.', 5);
+    toast(water === 'Pantai' ? 'Pantai perlukan Joran Laut. Beli di kedai Pok Su.' : water === 'Sungai Kelantan' ? 'Sungai perlukan Joran Sungai. Beli di kedai Pok Su. Joran Lama sesuai di tali air dan paya.' : 'Tiada joran sesuai.', 5);
+    return;
+  }
+  if (free && !preview && water === 'Pantai' && !startKstFishing._boat && rodFor('Laut Dalam')) { // a rod for the deep sea: offer the fishing boat
+    mode = 'ui'; const el = overlay('fchoose', `<div class="fpc"><div class="eyebrow">Pantai Cahaya Bulan</div><div class="tag" style="font-size:28px">Pancing di mana?</div><div class="small" style="max-width:320px">Bot nelayan bawa kau ke laut dalam. Ikan lebih besar, ombak lebih kuat. Tambang 100 Pitis.</div><button class="btn" data-go="shore">Pancing di pantai</button><button class="btn red" data-go="deep" ${S.kupang < 100 ? 'disabled' : ''}>Naik bot · 100 Pitis</button><button class="btn ghost" data-x>Batal</button></div>`, () => { mode = 'city'; });
+    el.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; el.remove(); mode = 'city'; startKstFishing._boat = true; startKstFishing._deep = g.dataset.go === 'deep'; if (startKstFishing._deep) { S.kupang -= 100; save(); updateHUD(); } startKstFishing(true, false); startKstFishing._boat = startKstFishing._deep = false; });
     return;
   }
   $('coach').hidden = true;
   mode = 'fishing'; joy.hidden = true; joyId = null;
   const quest = !free && S.flags.kstAsk && !S.flags.kstDone;
-  const zone = quest ? 'Sungai Kelantan' : (water || 'Sungai Kelantan'), rod = quest ? RODS.lama : (rodFor(zone) || RODS.lama);
-  startFishing({ zone, rod, bait: baitNow, baitLabel, cycleBait, onCast: id => { if (id !== 'cacing' && S.flags.bait?.[id] > 0) { S.flags.bait[id]--; save(); } },
-    firstCatch: quest && !S.flags.kstFish, need: quest ? KST_NEED : 0, have: quest ? (S.flags.kstFish || 0) : 0, title: quest ? 'Untuk Pok Su' : water || 'Memancing',
+  const zone = quest ? 'Sungai Kelantan' : (startKstFishing._deep ? 'Laut Dalam' : (water || 'Sungai Kelantan')), rod = quest ? RODS.lama : (rodFor(zone) || RODS.lama);
+  startFishing({ zone, rod, ctx: fishCtx, isNew: f => !S.flags.fishBook?.[f.n], bait: baitNow, baitLabel, cycleBait, onCast: id => { if (id !== 'cacing' && S.flags.bait?.[id] > 0) { S.flags.bait[id]--; save(); } },
+    firstCatch: quest && !S.flags.kstFish, need: quest ? KST_NEED : 0, have: quest ? (S.flags.kstFish || 0) : 0, title: quest ? 'Untuk Pok Su' : zone || 'Memancing',
     storedCatch: free && !preview,
     onCatch: f => {
       if (preview) return;
@@ -3117,7 +3127,7 @@ function collide(x, z) {
 }
 
 /* ---------------- Cars: Abe Din Auto showroom, Garaj Danial, driving ---------------- */
-const wpFind = n => POIS.find(p => p.name === n) || (n === GARAGE.name ? GARAGE : null);
+const wpFind = n => POIS.find(p => p.name === n) || (n === GARAGE.name ? GARAGE : n === PAYA.name ? PAYA : null);
 let myCar = null, drv = null, carPrompt = false, carHit = 0, spdT = 0;
 const carPose = { x: GARAGE.x, z: GARAGE.z, a: 0 }; // where the car is parked right now (resets to the garage on a fresh load)
 const ownedCar = () => (S.flags.car && CARS[S.flags.car.type] ? S.flags.car : null);
@@ -4041,5 +4051,19 @@ function anglersTick(t) { ANGLERS.forEach(a => { const d = Math.sin(t * 1.7 + a.
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
+// Paya Kampung: a still, weedy pond with reeds and lily pads, a plank jetty and a sign (fishing zone 'Paya')
+(function () {
+  const { x, z, r } = PAYA, g = new THREE.Group(); g.position.set(x, 0, z); city.add(g);
+  const water = new THREE.Mesh(new THREE.CircleGeometry(r, 28), new THREE.MeshStandardMaterial({ color: '#3F5A34', roughness: .35, metalness: .1, transparent: true, opacity: .93 })); water.rotation.x = -Math.PI / 2; water.position.y = .06; water.scale.set(1.12, 1, .9); g.add(water);
+  const mud = new THREE.Mesh(new THREE.RingGeometry(r * .9, r * 1.05, 28), new THREE.MeshStandardMaterial({ color: '#5A4630', roughness: 1 })); mud.rotation.x = -Math.PI / 2; mud.position.y = .04; mud.scale.set(1.12, 1, .9); g.add(mud);
+  const reedM = new THREE.MeshStandardMaterial({ color: '#7A9A3A', roughness: .9, flatShading: true }), headM = new THREE.MeshStandardMaterial({ color: '#8A6A3A', roughness: .9 }), padM = new THREE.MeshStandardMaterial({ color: '#4F8A3C', roughness: .8, side: THREE.DoubleSide }), flM = new THREE.MeshStandardMaterial({ color: '#F4B6D2', roughness: .6 });
+  for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2 + (i % 3) * .05, d = r * (.9 + (i % 4) * .05), hgt = 1.4 + (i % 5) * .3; const rd = new THREE.Mesh(new THREE.CylinderGeometry(.03, .05, hgt, 4), reedM); rd.position.set(Math.cos(a) * d * 1.12, hgt / 2, Math.sin(a) * d * .9); rd.rotation.set((i % 3 - 1) * .12, 0, (i % 4 - 1.5) * .1); g.add(rd); if (i % 3 === 0) { const hd = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .4, 5), headM); hd.position.set(rd.position.x, hgt + .1, rd.position.z); g.add(hd); } }
+  for (let i = 0; i < 18; i++) { const a = i * 2.4, d = 1.5 + (i * 7 % 6), pad = new THREE.Mesh(new THREE.CircleGeometry(.5 + (i % 3) * .12, 10), padM); pad.rotation.x = -Math.PI / 2; pad.position.set(Math.cos(a) * d, .09, Math.sin(a) * d * .8); g.add(pad); if (i % 5 === 0) { const f = new THREE.Mesh(new THREE.SphereGeometry(.16, 7, 5), flM); f.position.set(pad.position.x, .22, pad.position.z); g.add(f); } }
+  { const wood = new THREE.MeshStandardMaterial({ color: '#8A6038', roughness: .9, flatShading: true }); for (let i = 0; i < 7; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(.5, .1, 1.6), wood); pl.position.set(-r * 1.12 - 1.2 + i * .55, .22, 0); g.add(pl); } for (const zz of [-.75, .75]) for (const xx of [-r * 1.12 - 1.2, -r * 1.12 + 1.9]) { const po = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, .9, 5), wood); po.position.set(xx, .2, zz); g.add(po); } }
+  { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 160; const c = cv.getContext('2d'); c.fillStyle = '#2F5A3A'; c.fillRect(0, 0, 512, 160); c.strokeStyle = '#F4E2B0'; c.lineWidth = 8; c.strokeRect(8, 8, 496, 144); c.fillStyle = '#FFF2C8'; c.font = '800 66px sans-serif'; c.textAlign = 'center'; c.fillText('PAYA KAMPUNG', 256, 80); c.font = '700 36px sans-serif'; c.fillStyle = '#BFE6A8'; c.fillText('Haruan · Belut · Udang Galah', 256, 130);
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.31), new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide })); sg.position.set(0, 2.4, r * .9 + 3.4); g.add(sg);
+    for (const xx of [-1.9, 1.9]) { const po = new THREE.Mesh(new THREE.CylinderGeometry(.1, .12, 2.6, 6), new THREE.MeshStandardMaterial({ color: '#6B4A2E', roughness: 1 })); po.position.set(xx, 1.3, r * .9 + 3.4); g.add(po); } }
+  colliders.push([x - 7.5, x + 7.5, z - 6.5, z + 6.5]);
+})();
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
-if (import.meta.env.DEV) window.__mk = { startTalk, rescueEnd, licenceResult, startGrill, startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };

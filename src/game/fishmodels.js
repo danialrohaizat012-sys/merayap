@@ -50,6 +50,24 @@ const SP = {
     col: ['#2E5476', '#B8C9D6', '#F2F5F7', '#1C3650'], pat: 'spots', scale: 1, tail: 'lunate', tailH: .24, dorsal: [.32, .55, .055, 'spiny'], dorsal2: [.62, .72, .035], anal: [.62, .74, .035, 'small'], finlets: [.76, .93], pelvic: .035, pec: .06, eye: .026 },
   'Todak': { ht: [[0, .002], [.28, .008], [.36, .032], [.6, .04], [.9, .028], [1, .018]], hb: [[0, .002], [.28, .008], [.36, .03], [.6, .036], [.9, .024], [1, .016]], w: [[0, .002], [.28, .008], [.36, .03], [.6, .036], [.9, .02], [1, .008]],
     col: ['#2A6C7E', '#BFD8DA', '#F6F8F6', '#1A4C5C'], pat: 'plain', scale: 1, tail: 'fork', tailH: .12, dorsal: [.74, .92, .05, 'small'], anal: [.7, .88, .045, 'small'], pelvic: .02, pec: .03, eye: .022, beak: true },
+  'Sebarau': { ht: [[0, .005], [.1, .05], [.3, .09], [.6, .085], [.88, .045], [1, .03]], hb: [[0, .004], [.1, .045], [.3, .08], [.6, .07], [.88, .04], [1, .028]], w: [[0, .004], [.1, .04], [.35, .06], [.8, .035], [1, .012]],
+    col: ['#4A5E48', '#A9B8A0', '#EFF2EA', '#1F2A1E'], pat: 'bands', scale: 1, tail: 'fork', tailH: .2, tailCol: '#B8543A', dorsal: [.32, .55, .08, 'spiny'], anal: [.62, .8, .05, 'small'], pelvic: .08, pec: .08, eye: .03 },
+  'Lais': { ht: [[0, .005], [.12, .05], [.35, .07], [.65, .055], [.9, .035], [1, .025]], hb: [[0, .004], [.12, .04], [.35, .055], [.65, .045], [.9, .03], [1, .022]], w: [[0, .01], [.12, .075], [.35, .08], [.7, .045], [1, .012]],
+    col: ['#4F5446', '#8C917A', '#D8D9C6', '#363A2E'], pat: 'mottle', scale: 0, tail: 'fork', tailH: .13, dorsal: [.3, .4, .06, 'small'], anal: [.38, .95, .07, 'long'], pelvic: .05, pec: .07, barbels: 4, flat: true, eye: .016 },
+  'Sembilang': { ht: [[0, .005], [.1, .035], [.3, .05], [.7, .045], [1, .02]], hb: [[0, .004], [.1, .035], [.3, .05], [.7, .045], [1, .02]], w: [[0, .01], [.1, .045], [.3, .05], [.7, .035], [1, .01]],
+    col: ['#2E2620', '#5C4A3C', '#C9B79A', '#E8D8B0'], pat: 'stripes2', scale: 0, tail: 'point', tailH: .03, dorsal: [.3, .45, .05, 'small'], anal: [.4, 1, .04, 'long'], pelvic: .04, pec: .06, barbels: 4, eye: .014 },
+  'Bawal': { ht: [[0, .005], [.1, .1], [.35, .26], [.6, .22], [.88, .09], [1, .04]], hb: [[0, .004], [.1, .09], [.35, .24], [.6, .2], [.88, .08], [1, .035]], w: [[0, .004], [.1, .03], [.4, .045], [.8, .025], [1, .01]],
+    col: ['#7A8A94', '#D6DEE2', '#F4F6F6', '#5A6A74'], pat: 'plain', scale: 1, tail: 'fork', tailH: .22, dorsal: [.35, .78, .1, 'sail'], anal: [.4, .8, .1, 'sail'], pelvic: .02, pec: .09, eye: .03 },
+  'Kerapu': { ht: [[0, .01], [.1, .07], [.3, .13], [.6, .12], [.88, .07], [1, .05]], hb: [[0, .008], [.1, .065], [.3, .12], [.6, .1], [.88, .06], [1, .045]], w: [[0, .01], [.1, .06], [.35, .085], [.75, .055], [1, .02]],
+    col: ['#5A3A24', '#9A6C48', '#D8BC96', '#2A1810'], pat: 'spots', scale: 1, tail: 'round', tailH: .16, dorsal: [.25, .88, .08, 'spiny'], anal: [.62, .88, .06, 'small'], pelvic: .1, pec: .1, eye: .026 },
+  'Jenahak': { ht: [[0, .005], [.1, .07], [.3, .14], [.6, .13], [.88, .06], [1, .035]], hb: [[0, .004], [.1, .06], [.3, .12], [.6, .11], [.88, .05], [1, .03]], w: [[0, .004], [.1, .045], [.35, .065], [.8, .035], [1, .012]],
+    col: ['#9A2A22', '#D4584A', '#F4D6CC', '#6A1814'], pat: 'plain', scale: 1, tail: 'fork', tailH: .24, tailCol: '#C23A2E', dorsal: [.28, .85, .09, 'spiny'], anal: [.62, .82, .06, 'small'], pelvic: .09, pec: .1, eye: .034 },
+  // soft-bodied and shelled catches are built by buildCreature() below
+  'Udang Galah': { creature: 'prawn', col: '#4F7FA0', claw: '#2E6FB5', claws: true, big: true },
+  'Udang Harimau': { creature: 'prawn', col: '#B8895A', stripe: '#3A2A1A' },
+  'Ketam Bakau': { creature: 'crab', col: '#5E4A2E', claw: '#B8572A' },
+  'Sotong Katak': { creature: 'squid', col: '#C99A86', spot: '#7A3A2A' },
+  'Sotong Kurita': { creature: 'octopus', col: '#A8584A', spot: '#5A2418' },
   'Pari': { ray: true, col: ['#6B5A44', '#8A7658', '#F0E8D8', '#4A3D2C'] },
 };
 const GENERIC = SP['Selar'];
@@ -188,6 +206,7 @@ export const preloadFish = () => loadReal();
 
 /** returns { root, U } : root is a Group with the fish (nose +x, length ~1). Call update(dt) each frame; U.amp/spd set swim intensity. */
 export function buildFish(name) {
+  if (SP[name] && SP[name].creature) return buildCreature(name, SP[name]);
   const sp = SP[name] || GENERIC, U = { t: { value: Math.random() * 9 }, amp: { value: .03 }, spd: { value: 7 } };
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const api = { root, body, U, name, depthTint: [], update(dt, speed) { U.t.value += dt; U.spd.value = 5 + speed * 7; U.amp.value = .018 + Math.min(1, speed) * .05; }, tint(c) { api.depthTint.forEach(m => m.color.copy(m.userData.base).multiply(c)); } };
@@ -227,3 +246,60 @@ export function buildFish(name) {
   return api;
 }
 export const FISH_NAMES = Object.keys(SP);
+
+// ---------- prawns, crabs, squid and octopus: small articulated models built from primitives (nose +x, length ~1)
+function buildCreature(name, sp) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); const tints = []; let ph = Math.random() * 9;
+  const reg = m => { m.userData.base = m.color.clone(); tints.push(m); return m; };
+  const mt = (c, o = {}) => reg(mk(c, Object.assign({ roughness: .5, flatShading: true }, o)));
+  const ell = (rx, ry, rz, m, x = 0, y = 0, z = 0, par = body, seg = 10) => { const e = new THREE.Mesh(new THREE.SphereGeometry(1, seg, Math.max(6, seg - 2)), m); e.scale.set(rx, ry, rz); e.position.set(x, y, z); par.add(e); return e; };
+  const cyl = (r0, r1, len, m, par = body) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, 6), m); c.rotation.z = Math.PI / 2; c.position.x = len / 2; const g = new THREE.Group(); g.add(c); par.add(g); return g; }; // lies along +x from the group's origin
+  const eyeM = () => reg(mk('#0E0E0E', { roughness: .15 }));
+  const anim = [];
+  if (sp.creature === 'prawn') {
+    const bm = mt(sp.col), sm = sp.stripe ? mt(sp.stripe) : bm, cm = mt(sp.claw || sp.col);
+    ell(.17, .075, .08, bm, .27, 0, 0); // carapace
+    const ros = new THREE.Mesh(new THREE.ConeGeometry(.02, .15, 5), bm); ros.rotation.z = -Math.PI / 2; ros.position.set(.47, .05, 0); body.add(ros);
+    const ab = new THREE.Group(); ab.position.set(.12, 0, 0); body.add(ab); let x = 0, y = 0;
+    for (let i = 0; i < 6; i++) { const r = .075 - i * .0085, seg = ell(.07, r, r * .95, i % 2 && sp.stripe ? sm : bm, x, y, 0, ab, 8); x -= .085; y -= (i < 3 ? .006 : -.004) ; void seg; }
+    const fan = new THREE.Group(); fan.position.set(x - .02, y, 0); ab.add(fan); for (const z of [-.04, 0, .04]) { const f = ell(.07, .008, .028, sp.stripe ? sm : bm, -.04, 0, z, fan, 6); f.rotation.y = z * 4; }
+    for (const z of [-1, 1]) { ell(.02, .02, .02, eyeM(), .4, .06, z * .05, body, 6); const an = cyl(.004, .002, .6, bm); an.position.set(.42, .045, z * .03); an.rotation.y = -z * .35; an.rotation.z = .1; anim.push(t => { an.rotation.y = -z * (.35 + Math.sin(t * 3 + z) * .1); }); }
+    const legs = []; for (let i = 0; i < 5; i++) for (const z of [-1, 1]) { const lg = cyl(.006, .003, .12, bm); lg.position.set(.34 - i * .045, -.05, z * .045); lg.rotation.z = -1.15; lg.rotation.y = z * -.5; legs.push([lg, i, z]); }
+    anim.push(t => legs.forEach(([lg, i, z]) => { lg.rotation.x = Math.sin(t * 9 + i * .9) * .35 * z; }));
+    if (sp.claws) for (const z of [-1, 1]) { const arm = cyl(.014, .01, .42, cm); arm.position.set(.4, -.01, z * .08); arm.rotation.y = -z * .18; const h = ell(.06, .028, .02, cm, .45, 0, 0, arm, 8); const f = new THREE.Mesh(new THREE.ConeGeometry(.012, .09, 5), cm); f.rotation.z = -Math.PI / 2; f.position.set(.52, 0, 0); arm.add(f); anim.push(t => { arm.rotation.y = -z * (.18 + Math.sin(t * 2 + z) * .06); }); void h; }
+    anim.push(t => { ab.rotation.z = Math.sin(t * 5) * .08; });
+    body.position.x = -.08;
+  } else if (sp.creature === 'crab') {
+    const bm = mt(sp.col), cm = mt(sp.claw), lm = mt(sp.col);
+    const shell = ell(.26, .085, .34, bm, 0, 0, 0, body, 12); shell.rotation.y = Math.PI / 2; // wider than long
+    ell(.2, .04, .26, mt('#7A6240'), 0, .06, 0, body, 10);
+    for (const z of [-1, 1]) {
+      ell(.018, .018, .018, eyeM(), .24, .12, z * .1, body, 6);
+      const arm = new THREE.Group(); arm.position.set(.2, 0, z * .28); body.add(arm); const a1 = cyl(.035, .03, .2, cm, arm); a1.rotation.y = -z * .5 + .3; const hand = ell(.1, .06, .045, cm, .2, 0, 0, a1, 8); const f1 = new THREE.Mesh(new THREE.ConeGeometry(.03, .14, 5), cm); f1.rotation.z = -Math.PI / 2; f1.position.set(.32, .02, 0); a1.add(f1); const f2 = f1.clone(); f2.position.set(.32, -.02, 0); f2.scale.set(.8, 1, .8); a1.add(f2); anim.push(t => { a1.rotation.y = -z * .5 + .3 + Math.sin(t * 2.2 + z) * .15; f1.rotation.z = -Math.PI / 2 + Math.sin(t * 4 + z) * .1; }); void hand;
+      for (let i = 0; i < 4; i++) { const lg = cyl(.018, .01, .24, lm); lg.position.set(.12 - i * .1, -.02, z * .3); lg.rotation.y = z * (Math.PI / 2 - .35 + i * .12); lg.rotation.z = -.35; anim.push(t => { lg.rotation.z = -.35 + Math.sin(t * 8 + i * 1.3 + z) * .2; }); }
+    }
+    body.position.set(.02, .02, 0);
+  } else if (sp.creature === 'squid') {
+    const bm = mt(sp.col), fm = mt(sp.col, { transparent: true, opacity: .9 }), dm = mt(sp.spot);
+    const mantle = new THREE.Group(); mantle.position.x = -.06; body.add(mantle); ell(.34, .13, .15, bm, -.2, 0, 0, mantle, 12);
+    for (let i = 0; i < 9; i++) ell(.02, .012, .012, dm, -.38 + (i % 3) * .1, .1 + (i % 2) * .01, (i % 3 - 1) * .06, mantle, 5);
+    for (const z of [-1, 1]) { const fin = ell(.26, .012, .1, fm, -.22, 0, z * .15, mantle, 10); anim.push(t => { fin.rotation.x = z * Math.sin(t * 6) * .35; fin.position.y = Math.sin(t * 6 + 1) * .01; }); }
+    ell(.09, .08, .09, bm, .18, 0, 0, body, 10);
+    for (const z of [-1, 1]) { const e = ell(.045, .045, .03, mt('#E8E0C0', { roughness: .2 }), .2, .02, z * .085, body, 8); ell(.022, .022, .018, eyeM(), .22, .02, z * .105, e.parent, 6).position.set(.22, .02, z * .11); }
+    const arms = []; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, g = cyl(.02, .004, .22, bm); g.position.set(.24, Math.sin(a) * .05, Math.cos(a) * .05); g.rotation.y = -Math.cos(a) * .3; g.rotation.z = Math.sin(a) * .3; arms.push([g, a]); }
+    for (const z of [-1, 1]) { const g = cyl(.012, .008, .4, bm); g.position.set(.25, 0, z * .02); g.rotation.y = -z * .12; arms.push([g, z * 3]); }
+    anim.push(t => { arms.forEach(([g, a]) => { g.rotation.y += (Math.sin(t * 3 + a) * .004); }); mantle.scale.set(1 + Math.sin(t * 4) * .03, 1 - Math.sin(t * 4) * .06, 1 - Math.sin(t * 4) * .06); });
+  } else { // octopus: round mantle in front, eight arms trailing behind
+    const bm = mt(sp.col), dm = mt(sp.spot);
+    ell(.17, .2, .17, bm, .1, .03, 0, body, 12); ell(.11, .1, .12, bm, -.02, .0, 0, body, 10);
+    for (let i = 0; i < 7; i++) ell(.015, .012, .012, dm, .06 + (i % 3) * .06, .2, (i % 3 - 1) * .07, body, 5);
+    for (const z of [-1, 1]) { const e = ell(.045, .045, .03, mt('#E8E0C0', { roughness: .2 }), .06, .0, z * .1, body, 8); void e; ell(.02, .02, .016, eyeM(), .09, .0, z * .125, body, 6); }
+    const chains = []; for (let i = 0; i < 8; i++) { const base = (i / 8 - .5) * Math.PI * .9, root2 = new THREE.Group(); root2.position.set(-.06, -.04, Math.sin(base) * .1); root2.rotation.y = Math.PI + base * .35; body.add(root2); let par = root2, r = .035; const links = [];
+      for (let k = 0; k < 6; k++) { const g = new THREE.Group(); g.position.x = k ? .085 : 0; par.add(g); const sp2 = ell(.055, r, r, bm, .04, 0, 0, g, 6); void sp2; r *= .82; links.push(g); par = g; } chains.push({ links, i }); }
+    anim.push(t => chains.forEach(({ links, i }) => links.forEach((g, k) => { g.rotation.z = Math.sin(t * 3.2 - k * .7 + i) * .28 - .06; g.rotation.y = Math.cos(t * 2.4 - k * .6 + i * 1.7) * .18; })));
+    body.position.x = .1;
+  }
+  const api = { root, body, name, U: { t: { value: ph }, amp: { value: 0 }, spd: { value: 0 } }, depthTint: tints, update(dt, speed) { ph += dt * (1 + speed * 1.6); anim.forEach(f => f(ph)); },
+    tint(c) { tints.forEach(m => m.color.copy(m.userData.base).multiply(c)); } };
+  return api;
+}
