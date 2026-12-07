@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { nationalCar } from './traffic.js';
+import { packCar } from './packcars.js';
 
 // Cars sold at Abe Din Auto. Pitis only (no cash value). Generic body shapes, no badges.
 export const CARS = {
@@ -8,12 +9,23 @@ export const CARS = {
   saga: { n: 'Sedan Keluarga', note: 'Laju di jalan lurus, stereng lebih berat.', price: 1100, max: 33, acc: 17, turn: 1.85, colors: ['#F5F5F2', '#A8ADB4', '#1E2530', '#C8262C'] },
   x50: { n: 'SUV Kompak', note: 'Paling laju dan paling gah. Tinggi, nampak jauh.', price: 1800, max: 37, acc: 19, turn: 1.7, colors: ['#2D5FA8', '#F5F5F2', '#1E2530', '#C8262C', '#7A8791'] },
 };
+// Low-poly pack cars (see packcars.js). glb: colour -> model; the colour swatches pick the model. Generic names, no brands.
+const pack = (id, o) => { CARS[id] = Object.assign({ colors: Object.keys(o.glb) }, o); };
+pack('klasik', { n: 'Sedan Klasik', note: 'Sedan lama yang bergaya. Santai dan stabil.', price: 900, max: 30, acc: 16, turn: 1.95, glb: { '#2E7D4F': 'klasik_hijau' } });
+pack('jip_lama', { n: 'Jip Lama', note: 'Tinggi dan tegap. Sesuai jalan kampung.', price: 1400, max: 31, acc: 16.5, turn: 1.8, glb: { '#A8ADB4': 'jip_lama_kelabu', '#1F3A52': 'jip_lama_biru' } });
+pack('pik4', { n: 'Pikap 4x4', note: 'Kasar dan bertenaga. Enam warna.', price: 2300, max: 33, acc: 18, turn: 1.7, glb: { '#2D5FA8': 'pik4_biru', '#E8782A': 'pik4_oren', '#E8B13A': 'pik4_kuning', '#4A4D52': 'pik4_kelabu', '#2FB34A': 'pik4_hijau', '#2A9AA0': 'pik4_teal' } });
+pack('coupe', { n: 'Coupe Sport', note: 'Rendah dan laju. Stereng tajam.', price: 2400, max: 38, acc: 19, turn: 2.1, glb: { '#E8782A': 'coupe_oren', '#E8C22A': 'coupe_baji' } });
+pack('jip4', { n: 'Jip 4x4 Gagah', note: 'Besar, berat dan gah. Susah dibawa masuk lorong sempit.', price: 2500, max: 34, acc: 18.5, turn: 1.65, glb: { '#C8262C': 'jip4_merah', '#F5F5F2': 'jip4_putih' } });
+pack('muscle', { n: 'Muscle Klasik', note: 'Pecutan ganas, paling laju. Perlu tangan yang mantap.', price: 3400, max: 41, acc: 20, turn: 2.0, glb: { '#2A9AA0': 'muscle_teal', '#2E8B57': 'muscle_hijau', '#24425F': 'muscle_biru', '#8E1F3F': 'muscle_merah' } });
 // Not for sale: the HRPZ rescue ambulance (heavier, a little slower than a hatchback, steadier)
 CARS.ambulance = { n: 'Ambulans', note: '', price: 0, max: 30, acc: 14, turn: 1.9, colors: ['#F7F7F4'] };
-export const CAR_ORDER = ['axia', 'myvi', 'saga', 'x50'];
+export const CAR_ORDER = ['axia', 'myvi', 'klasik', 'saga', 'jip_lama', 'x50', 'pik4', 'coupe', 'jip4', 'muscle'];
 export const TRADE_IN = .5; // old car returns half its price in Pitis when you swap
 
-export const buildCar = (type, color) => nationalCar(type, color);
+export const buildCar = (type, color) => {
+  const T = CARS[type]; if (T && T.glb) { const c = packCar(T.glb[color] || Object.values(T.glb)[0]); if (c) return c; return nationalCar('myvi', '#A8ADB4'); } // grey hatchback until the pack has loaded
+  return nationalCar(type, color);
+};
 
 // Arcade driving. d = { x, z, a, v } with heading a: forward = (cos a, sin a) on (x, z); the model's front is +x, so group.rotation.y = -a.
 // input = { thr: -1..1, steer: -1..1 (positive = right) }. blocked(x, z, a) tells whether the car would overlap something there.

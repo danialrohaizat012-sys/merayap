@@ -43,6 +43,7 @@ const playFps = lazy(() => import('./fps.js'), 'playFps');
 import CHANGELOG from '../data/changelog.json';
 import { music } from './audio.js';
 import { CARS, CAR_ORDER, TRADE_IN, buildCar, stepCar, carPreview } from './drive.js';
+import { loadPack } from './packcars.js';
 import { openTackle } from './tackle.js';
 import { guardEmoji, ic } from './icons.js';
 import { buildMinHouse } from './minhouse.js';
@@ -1739,7 +1740,7 @@ for (let i = 0; i < 3; i++) {
 const traffic = setupTraffic(cars, npcs, blockedFootprint);
 let copsDressed = false;
 function dressCops() { // upgrade the patrol and pedestrian cylinders to the chibi character models once the city is entered
-  if (copsDressed) return; copsDressed = true; loadSedans(cars);
+  if (copsDressed) return; copsDressed = true; loadSedans(cars); loadPack('traffic').then(() => loadSedans(cars)).catch(() => {});
   const done = (g, slow) => ok => { if (ok) { const r = g.userData.rig; if (r.actions.Walk) r.actions.Walk.timeScale = slow; r.play('Walk', .1); } };
   // police: Kenney's uniformed officer (Che Mat) already wears a cap; the others get our cap and a hi-vis vest
   const cops = [{ style: 'kn', cv: 'mc', head: 'none' }, { style: 'kn', cv: 'fa', head: 'topi_polis' }, { style: 'kn', cv: 'ma', head: 'topi_polis' }];
@@ -3386,6 +3387,7 @@ function refreshMyCar(toGarage) {
   if (myCar) { city.remove(myCar); myCar = null; }
   if (!oc) return;
   if (toGarage) { carPose.x = GARAGE.x; carPose.z = GARAGE.z; carPose.a = 0; }
+  if (CARS[oc.type].glb && !refreshMyCar.pk) { refreshMyCar.pk = true; loadPack('shop').then(() => refreshMyCar()).catch(() => {}); }
   myCar = new THREE.Group(); myCar.add(buildCar(oc.type, oc.color)); setCarPlate(myCar, S.flags.plate); city.add(myCar); placeMyCar();
 }
 function placeMyCar() { if (!myCar) return; myCar.position.set(carPose.x, bridgeHeight(carPose.x, carPose.z), carPose.z); myCar.rotation.y = -carPose.a; }
@@ -3625,8 +3627,8 @@ function openCarShop() {
     const T = CARS[type], oc = ownedCar(), refund = oc ? Math.round(CARS[oc.type].price * TRADE_IN) : 0, cost = Math.max(0, T.price - refund);
     const same = oc && oc.type === type && oc.color === color, can = S.kupang >= cost;
     const tabs = CAR_ORDER.map(id => `<button class="ctab ${id === type ? 'on' : ''}" data-t="${id}">${CARS[id].n}</button>`).join('');
-    const sw = T.colors.map(c => `<button class="csw ${c === color ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="Warna"></button>`).join('');
-    const bars = (v, lo, hi) => { const n = Math.round(1 + 4 * (v - lo) / (hi - lo)); return '<i class="bar">' + '<b></b>'.repeat(n) + '</i>'; };
+    const sw = T.colors.length < 2 ? '' : T.colors.map(c => `<button class="csw ${c === color ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="Warna"></button>`).join('');
+    const bars = (v, lo, hi) => { const n = Math.max(1, Math.min(5, Math.round(1 + 4 * (v - lo) / (hi - lo)))); return '<i class="bar">' + '<b></b>'.repeat(n) + '</i>'; };
     el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Abe Din Auto · Bilik Pameran</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div>
       <canvas id="cvCar" class="cvcar"></canvas>
       <div class="ctabs">${tabs}</div>
@@ -3641,7 +3643,7 @@ function openCarShop() {
       <button class="btn ghost" data-x>Tutup</button>`;
     carPreview(renderer, el.querySelector('#cvCar'), type, color);
   };
-  draw();
+  draw(); loadPack('shop').then(() => { if (el.isConnected) draw(); }).catch(() => {}); // the pack cars appear as soon as their file has loaded
   el.addEventListener('click', e => {
     const t = e.target.closest('[data-t]'), c = e.target.closest('[data-c]');
     if (t) { type = t.dataset.t; color = CARS[type].colors[0]; pend = false; sfx.click(); draw(); return; }

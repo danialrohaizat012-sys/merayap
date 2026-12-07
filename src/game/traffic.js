@@ -1,3 +1,4 @@
+import { packCar } from './packcars.js';
 import { BoxGeometry, CanvasTexture, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Shape, SRGBColorSpace, Vector3 } from 'three';
 
 // Malaysian national-car look-alikes (hatchback, sedan, compact SUV) built from side-profile extrusions. Generic shapes, no badges or logos. Front of the car is +x, length 4.4.
@@ -68,9 +69,9 @@ export function buildAmbulance() {
   g.userData.lights(0);
   return g;
 }
-const MIX = ['myvi', 'saga', 'x50', 'axia', 'myvi', 'saga', 'x50', 'myvi', 'axia', 'saga'];
+const MIX = ['sedan_maroon', 'myvi', 'pickup_yellow', 'saga', 'sedan_navy', 'x50', 'sedan_black', 'axia', 'pickup_green', 'myvi']; // names that are not national-car types come from the low-poly pack
 export function loadSedans(cars) {
-  cars.forEach((car, i) => { const t = MIX[i % MIX.length], sh = SHADES[t]; car.clear(); car.add(nationalCar(t, sh[(i * 3 + 1) % sh.length])); });
+  cars.forEach((car, i) => { const t = MIX[i % MIX.length], sh = SHADES[t] || SHADES.myvi; car.clear(); car.add((!SHADES[t] && packCar(t)) || nationalCar(SHADES[t] ? t : 'myvi', sh[(i * 3 + 1) % sh.length])); });
 }
 
 // Left-hand approaches connect to clockwise arcs, with return turns away from the island.
