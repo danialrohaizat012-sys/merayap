@@ -14,7 +14,7 @@ const L = 420, CP = [90, 180, 270, 360]; // course length (m) and checkpoint dis
 export const KAYAK_MEDALS = { emas: 108, perak: 128, gangsa: 155 }; // final time (s) thresholds
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
-const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+export const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const cx = z => { const d = -z; return 9 * Math.sin(d / 52) + 5 * Math.sin(d / 21 + 1.3) * clamp(d / 40, 0, 1); }; // river centre line x at z
 const hw = z => lerp(8.6, 6.2, clamp(-z / L, 0, 1)); // half width
 
@@ -36,12 +36,12 @@ void main(){ vec3 V = normalize(cameraPosition - vW); vec2 p = vW.xz;
   float bd = length(p - uBoat); col = mix(col, vec3(1.), smoothstep(2.6, 0., bd) * .12 * (.5+.5*sin(bd*4.-uTime*5.)));
   col = mix(col, uFog, smoothstep(50., 170., dist)); gl_FragColor = vec4(col, .96); }`;
 
-function skyTex(a, b) { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, a); gr.addColorStop(.6, b); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
-function cumulusTex() { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); const r = mulberry(7);
+export function skyTex(a, b) { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, a); gr.addColorStop(.6, b); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+export function cumulusTex() { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); const r = mulberry(7);
   for (let i = 0; i < 16; i++) { const x = 40 + r() * 176, y = 70 - Math.sin(i / 15 * Math.PI) * 18 + r() * 8, rad = 20 + r() * 22; const gr = g.createRadialGradient(x, y - rad * .25, rad * .1, x, y, rad); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.7, 'rgba(250,252,255,.95)'); gr.addColorStop(1, 'rgba(235,242,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); }
   g.globalCompositeOperation = 'source-atop'; const sh = g.createLinearGradient(0, 60, 0, 112); sh.addColorStop(0, 'rgba(160,185,225,0)'); sh.addColorStop(1, 'rgba(150,175,215,.75)'); g.fillStyle = sh; g.fillRect(0, 0, 256, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
-function glowTex(r, g2, b) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 1, 32, 32, 32); gr.addColorStop(0, `rgba(${r},${g2},${b},1)`); gr.addColorStop(.3, `rgba(${r},${g2},${b},.5)`); gr.addColorStop(1, `rgba(${r},${g2},${b},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+export function glowTex(r, g2, b) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 1, 32, 32, 32); gr.addColorStop(0, `rgba(${r},${g2},${b},1)`); gr.addColorStop(.3, `rgba(${r},${g2},${b},.5)`); gr.addColorStop(1, `rgba(${r},${g2},${b},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 
 export function playKayak(opts = {}) {
   return new Promise(resolve => {

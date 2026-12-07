@@ -12,6 +12,7 @@ export const POOL = [
   { id: 'kopi', g: 1, k: 'kopi', need: 8, r: 60, t: 'Hidang 8 pelanggan di Toko Kopi Téja' },
   { id: 'grill', g: 1, k: 'grill', need: 6, r: 60, t: 'Hidang 6 pelanggan di Ikan Bakar Pok Su' },
   { id: 'kayak', g: 1, k: 'kayak', need: 1, r: 70, t: 'Habiskan 1 trek kayak di Min House Camp' },
+  { id: 'atv', g: 1, k: 'atv', need: 1, r: 70, t: 'Habiskan 1 trek ATV di Min House Camp' },
   { id: 'kart', g: 1, k: 'kart', need: 1, r: 70, t: 'Habiskan 1 perlumbaan di Mos Kart' },
   { id: 'photo', g: 2, k: 'photo', need: 1, r: 50, t: 'Ambil 1 gambar dengan Mod Gambar' },
   { id: 'sight', g: 2, k: 'sight', need: 1, r: 80, t: 'Ambil gambar 1 haiwan laut dari bot' },
