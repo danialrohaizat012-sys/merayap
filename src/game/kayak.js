@@ -5,6 +5,7 @@
 // playKayak({ hour, best, auto }) -> Promise<{ quit, time, hits, stars, finalTime, medal }>. No wall-clock cheating surface: rewards are small Pitis only.
 import * as THREE from 'three';
 import { pasetoBannerTex } from './minhouse.js';
+import { buildKayak } from './kayakmodel.js';
 import { t as T_ } from '../lib/i18n';
 import { sfx } from './sfx.js';
 
@@ -138,25 +139,13 @@ export function playKayak(opts = {}) {
     const rainbowTex = () => { const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d'); ['#F2D030', '#9B4FD0', '#2F8FD8', '#2FBF7A'].forEach((col, i) => { g.fillStyle = col; g.fillRect(i * 16, 0, 16, 8); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t; };
     const hullMat = col => col === 'rainbow' ? new THREE.MeshStandardMaterial({ map: rainbowTex(), roughness: .45 }) : M(col, { flatShading: false, roughness: .45 });
     let kcol = KAYAK_COLS.find(k => k[0] === opts.col) || KAYAK_COLS[0];
-    const hull = new THREE.Mesh(new THREE.CapsuleGeometry(.42, 2.6, 4, 12), hullMat(kcol[1])); hull.rotation.x = Math.PI / 2; hull.scale.set(1, 1, .55); hull.position.y = .18; boat.add(hull);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(.34, .06, 6, 14), M('#1A1B3A')); rim.rotation.x = Math.PI / 2; rim.position.set(0, .42, .1); boat.add(rim);
-    const bow = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 8), M('#E03E36')); bow.rotation.x = -Math.PI / 2; bow.position.set(0, .22, -1.85); boat.add(bow);
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.26, .38, 4, 10), M('#FF6A1A', { flatShading: false })); torso.position.set(0, .8, .1); boat.add(torso);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), M('#E8B58A', { flatShading: false })); head.position.set(0, 1.35, .1); boat.add(head);
-    const hat = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M('#FFC93C', { flatShading: false })); hat.position.set(0, 1.4, .1); boat.add(hat);
-    const paddle = new THREE.Group(); const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.6, 6), M('#8A5A3A')); shaft.rotation.z = Math.PI / 2; paddle.add(shaft);
-    for (const s of [-1, 1]) { const bl = new THREE.Mesh(new THREE.BoxGeometry(.5, .04, .22), M(s < 0 ? '#E03E36' : '#2F8FD8')); bl.position.set(s * 1.3, 0, 0); paddle.add(bl); }
-    paddle.position.set(0, .95, -.1); boat.add(paddle);
+    const kb = buildKayak({ mat: hullMat(kcol[1]), cap: '#FFC93C' }); boat.add(kb.root); const paddle = kb.paddle;
     const boatLamp = night ? new THREE.PointLight('#FFD98A', 14, 16, 1.6) : null; if (boatLamp) { boatLamp.position.set(0, 1.6, -1.2); boat.add(boatLamp); }
 
     // ---------------- rivals: three AI paddlers (so there is a race, a podium and someone to beat)
-    const RV = [['Kak Min', '#2FBF7A', 'rainbow', 4.18], ['Abang Pe', '#F2B032', '#F2B032', 3.92], ['Wan', '#2F8FD8', '#2F8FD8', 3.68]].map((d, i) => {
-      const g = new THREE.Group(); const hl = new THREE.Mesh(new THREE.CapsuleGeometry(.42, 2.6, 4, 12), hullMat(d[2])); hl.rotation.x = Math.PI / 2; hl.scale.set(1, 1, .55); hl.position.y = .18; g.add(hl);
-      const bd = new THREE.Mesh(new THREE.CapsuleGeometry(.26, .38, 4, 10), M('#FF6A1A', { flatShading: false })); bd.position.set(0, .8, .1); g.add(bd);
-      const hd = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), M('#D9A074', { flatShading: false })); hd.position.set(0, 1.35, .1); g.add(hd);
-      const ht = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(d[1], { flatShading: false })); ht.position.set(0, 1.4, .1); g.add(ht);
-      const pd = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.6, 6), M('#8A5A3A')); pd.rotation.z = Math.PI / 2; pd.position.set(0, .95, -.1); g.add(pd);
-      world.add(g); return { g, pd, name: d[0], spd: d[3], x: cx(4) + [-4.6, 3.2, -1.6][i], z: 4, v: 0, lane: [-4.6, 3.2, -1.6][i], laneT: [-4.6, 3.2, -1.6][i], ph: i * 2.1, finT: null, h: 0 };
+    const RV = [['Kak Min', '#2FBF7A', 'rainbow', 4.18, '#D9A074', '#2A1A12'], ['Abang Pe', '#F2B032', '#F2B032', 3.92, '#C48A60', '#111111'], ['Wan', '#2F8FD8', '#2F8FD8', 3.68, '#E8B58A', '#7A4A22']].map((d, i) => {
+      const k = buildKayak({ mat: hullMat(d[2]), skin: d[4], hair: d[5], cap: d[1], shirt: d[1], blade: ['#E03E36', '#2F8FD8', '#2FBF7A'][i] }); const g = k.root;
+      world.add(g); return { g, k, pd: k.paddle, name: d[0], spd: d[3], x: cx(4) + [-4.6, 3.2, -1.6][i], z: 4, v: 0, lane: [-4.6, 3.2, -1.6][i], laneT: [-4.6, 3.2, -1.6][i], ph: i * 2.1, finT: null, h: 0 };
     });
     // wake rings
     const wakes = []; for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(.5, .62, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0, depthWrite: false })); m.renderOrder = 4; m.visible = false; scene.add(m); wakes.push({ m, t: 9 }); }
@@ -192,7 +181,7 @@ export function playKayak(opts = {}) {
     const best = opts.best || 0;
     const showIntro = () => { card(`<h2>${T_('Kayak Kampung Pulau')}</h2><p>${T_('Ketuk Kiri dan Kanan berselang-seli untuk dayung lurus. Dayung kiri pusing ke kanan.')}</p><p>${T_('Elak kayu dan batu, ambil bintang, lalui pintu pos. Stamina habis? Rehat sekejap.')}</p>${best ? `<p><b>${T_('Terbaik')}: ${best.toFixed(1)} s</b></p>` : ''}<div style="display:flex;gap:8px;justify-content:center;margin:8px 0" id="cCols">${KAYAK_COLS.map(k => `<button data-k="${k[0]}" aria-label="${k[0]}" style="min-height:0;width:44px;height:44px;border-radius:50%;margin:0;padding:0;border:4px solid ${k[0] === kcol[0] ? '#1A1B3A' : '#fff'};background:${k[1] === 'rainbow' ? 'conic-gradient(#F2D030,#9B4FD0,#2F8FD8,#2FBF7A,#F2D030)' : k[1]}"></button>`).join('')}</div><p style="font-size:12px;opacity:.7">${T_('Dianjurkan oleh')} Projek Paseto</p><button id="cGo">${T_('Mula')}</button> <button class="line" id="cQ">${T_('Keluar')}</button>`); bindIntro(); };
     const bindIntro = () => {
-      $('cCols').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kcol = KAYAK_COLS.find(q => q[0] === b.dataset.k); hull.material = hullMat(kcol[1]); showIntro(); };
+      $('cCols').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kcol = KAYAK_COLS.find(q => q[0] === b.dataset.k); kb.setHull(hullMat(kcol[1])); showIntro(); };
       $('cGo').onclick = () => { $('kCard').innerHTML = ''; S.phase = 'count'; S.cd = 3.2; }; $('cQ').onclick = quit;
     };
     showIntro();
@@ -236,11 +225,11 @@ export function playKayak(opts = {}) {
       } else if (S.phase === 'end') {
         RV.forEach(r => { if (r.z > -L - 12) { r.v *= .995; r.z -= r.v * dt; r.x += (cx(r.z) - r.x) * Math.min(1, dt * 2); r.h = Math.atan2(cx(r.z - 1) - cx(r.z), 1); } }); S.vF *= Math.exp(-1.2 * dt); S.x += Math.sin(S.h) * S.vF * dt; S.z -= Math.cos(S.h) * S.vF * dt; }
       // visuals
-      RV.forEach(r => { r.g.position.set(r.x, Math.sin(wu.uTime.value * 1.5 + r.ph) * .03, r.z); r.g.rotation.y = -r.h; r.pd.rotation.set(0, 0, Math.sin(wu.uTime.value * 3.2 + r.ph) * .5); });
+      RV.forEach(r => { r.g.position.set(r.x, Math.sin(wu.uTime.value * 1.5 + r.ph) * .03, r.z); r.g.rotation.y = -r.h; r.pd.rotation.set(0, 0, Math.sin(wu.uTime.value * 3.2 + r.ph) * .5); r.k.sync(); });
       for (let i = 0; i < SPN; i++) if (spl[i] > 0) { spl[i] -= dt * 1.4; spv[i * 3 + 1] -= 9 * dt; spp[i * 3] += spv[i * 3] * dt; spp[i * 3 + 1] += spv[i * 3 + 1] * dt; spp[i * 3 + 2] += spv[i * 3 + 2] * dt; if (spp[i * 3 + 1] < 0 || spl[i] <= 0) { spp[i * 3 + 1] = -9; spl[i] = 0; } } spg.attributes.position.needsUpdate = true;
       { const rk = 1 + RV.filter(r => r.finT != null || r.z < S.z).length; if (S.phase === 'go') S.rank = rk; $('kRk').textContent = (S.rank || 4) + '/4'; $('kSp').style.opacity = clamp((S.vF - 3) / 5, 0, .8); camera.fov += ((camera.aspect < .75 ? 66 : 52) + clamp(S.vF - 2, 0, 5) * 1.6 - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
       boat.position.set(S.x, Math.sin(wu.uTime.value * 1.6) * .03, S.z); boat.rotation.y = -S.h; boat.rotation.z = -S.yaw * .12; wu.uBoat.value.set(S.x, S.z);
-      S.paddleA = Math.max(0, S.paddleA - dt * 2.4); paddle.rotation.set(0, 0, S.side * (Math.sin(S.paddleA * Math.PI) * .75)); paddle.rotation.y = S.side * S.paddleA * .5;
+      S.paddleA = Math.max(0, S.paddleA - dt * 2.4); paddle.rotation.set(0, S.side * S.paddleA * .35, S.side * (Math.sin(S.paddleA * Math.PI) * .6)); kb.sync();
       for (const w of wakes) if (w.m.visible) { w.t += dt; const k = w.t / 1.1; w.m.scale.setScalar(1 + k * 3.2); w.m.material.opacity = (1 - k) * .55; if (k >= 1) w.m.visible = false; }
       stars.forEach(s => { if (!s.got) { s.m.rotation.y += dt * 2; s.m.position.y = .85 + Math.sin(wu.uTime.value * 2 + s.z) * .1; } });
       if (fireflies) { const p = fireflies.pts.geometry.attributes.position; fireflies.b.forEach((f, i) => { f[3] += dt; p.array[i * 3] = f[0] + Math.sin(f[3] * .7 + i) * .8; p.array[i * 3 + 1] = f[1] + Math.sin(f[3] * 1.3 + i * 2) * .4; }); p.needsUpdate = true; fireflies.pts.material.opacity = .7 + Math.sin(wu.uTime.value * 3) * .25; }
@@ -248,7 +237,7 @@ export function playKayak(opts = {}) {
       const fx2 = Math.sin(S.h), fz2 = -Math.cos(S.h), sp = clamp(S.vF / 7, 0, 1);
       const tp = new THREE.Vector3(S.x - fx2 * (6.2 + sp * 1.2), 2.9 + sp * .3, S.z - fz2 * (6.2 + sp * 1.2)), tl = new THREE.Vector3(S.x + fx2 * 8, .6, S.z + fz2 * 8);
       if (!cam.init) { cam.p.copy(tp); cam.l.copy(tl); cam.init = true; } cam.p.lerp(tp, 1 - Math.exp(-5 * dt)); cam.l.lerp(tl, 1 - Math.exp(-8 * dt));
-      camera.position.copy(cam.p); if (S.shake > 0) { S.shake -= dt; camera.position.x += (Math.random() - .5) * S.shake * .5; camera.position.y += (Math.random() - .5) * S.shake * .4; } camera.lookAt(cam.l);
+      camera.position.copy(cam.p); if (S.shake > 0) { S.shake -= dt; camera.position.x += (Math.random() - .5) * S.shake * .5; camera.position.y += (Math.random() - .5) * S.shake * .4; } camera.lookAt(cam.l); if (import.meta.env && import.meta.env.DEV && window.__kcam) { camera.position.set(S.x + window.__kcam[0], window.__kcam[1], S.z + window.__kcam[2]); camera.lookAt(S.x, .5, S.z); }
       // HUD
       $('kT').textContent = S.t.toFixed(1) + ' s'; $('kS').textContent = '★ ' + S.stars; $('kH').textContent = '⚠ ' + S.hits; $('kP').style.width = clamp(-S.z / L * 100, 0, 100) + '%';
       const st = $('kSt'); st.style.width = Math.round(S.stam * 100) + '%'; st.style.background = S.stam > .5 ? '#4BE08A' : S.stam > .2 ? '#FFC93C' : '#FF5A4A';
