@@ -68,6 +68,47 @@ const SP = {
   'Ketam Bakau': { creature: 'crab', col: '#5E4A2E', claw: '#B8572A' },
   'Sotong Katak': { creature: 'squid', col: '#C99A86', spot: '#7A3A2A' },
   'Sotong Kurita': { creature: 'octopus', col: '#A8584A', spot: '#5A2418' },
+  // ---- more Malaysian species (freshwater, then sea)
+  'Seluang': { ht: [[0, .005], [.08, .045], [.35, .085], [.6, .08], [.88, .04], [1, .03]], hb: [[0, .004], [.08, .04], [.35, .075], [.6, .065], [.88, .035], [1, .028]], w: [[0, .004], [.1, .03], [.4, .04], [.8, .022], [1, .01]],
+    col: ['#7C8A8C', '#C9D2D4', '#F2F4F4', '#2A2E30'], pat: 'stripes2', scale: 1, tail: 'fork', tailH: .22, dorsal: [.4, .58, .07, 'small'], anal: [.62, .78, .05, 'small'], pelvic: .05, pec: .06, eye: .04 },
+  'Tilapia': { ht: [[0, .006], [.08, .08], [.3, .16], [.6, .15], [.88, .07], [1, .04]], hb: [[0, .004], [.08, .07], [.3, .14], [.6, .12], [.88, .06], [1, .035]], w: [[0, .004], [.1, .045], [.4, .065], [.8, .035], [1, .012]],
+    col: ['#4A5A46', '#8C9A78', '#E6DCC6', '#2E3A2A'], pat: 'bands', scale: 1, tail: 'round', tailH: .2, dorsal: [.25, .9, .09, 'spiny'], anal: [.6, .82, .06, 'spiny'], pelvic: .1, pec: .1, eye: .03 },
+  'Betok': { ht: [[0, .006], [.1, .07], [.35, .12], [.6, .115], [.88, .07], [1, .04]], hb: [[0, .004], [.1, .06], [.35, .1], [.6, .095], [.88, .06], [1, .035]], w: [[0, .004], [.1, .04], [.4, .06], [.8, .035], [1, .012]],
+    col: ['#6A5A2E', '#A08A4A', '#D8C898', '#2A2210'], pat: 'blotch', scale: 1, tail: 'round', tailH: .2, dorsal: [.3, .9, .07, 'spiny'], anal: [.55, .9, .06, 'spiny'], pelvic: .08, pec: .09, eye: .035 },
+  'Kalui': { ht: [[0, .006], [.08, .09], [.3, .2], [.6, .19], [.88, .09], [1, .04]], hb: [[0, .004], [.08, .08], [.3, .17], [.6, .16], [.88, .08], [1, .035]], w: [[0, .004], [.1, .05], [.4, .07], [.8, .04], [1, .012]],
+    col: ['#5E6048', '#9A9A72', '#D8D2B0', '#3A3A28'], pat: 'bands', scale: 1, tail: 'round', tailH: .2, dorsal: [.5, .92, .07, 'small'], anal: [.28, .92, .09, 'long'], pelvic: .22, filament: true, pec: .08, eye: .03 },
+  'Pelaga': { ht: [[0, .005], [.08, .05], [.3, .09], [.6, .08], [.88, .045], [1, .03]], hb: [[0, .004], [.08, .045], [.3, .08], [.6, .07], [.88, .04], [1, .028]], w: [[0, .004], [.1, .03], [.4, .04], [.8, .025], [1, .01]],
+    col: ['#8A2A4A', '#C8486A', '#E8A0B0', '#3A1020'], pat: 'plain', scale: 1, tail: 'round', tailH: .42, tailCol: '#C02050', dorsal: [.5, .9, .15, 'sail'], anal: [.3, .92, .14, 'sail'], pelvic: .22, filament: true, pec: .08, eye: .045, finCol: '#D8305A' },
+  'Jelawat': { ht: [[0, .006], [.08, .07], [.3, .15], [.6, .14], [.88, .07], [1, .04]], hb: [[0, .004], [.08, .06], [.3, .12], [.6, .11], [.88, .06], [1, .035]], w: [[0, .004], [.1, .045], [.4, .065], [.8, .035], [1, .012]],
+    col: ['#7A6A3A', '#D2BC78', '#F2E8C0', '#B04A2A'], pat: 'scales', scale: 1, tail: 'fork', tailH: .24, tailCol: '#C8502A', dorsal: [.32, .5, .1, 'sail'], anal: [.62, .78, .05, 'small'], pelvic: .1, pec: .1, eye: .03, finCol: '#D8683A' },
+  'Siluk': { ht: [[0, .01], [.08, .06], [.3, .1], [.6, .1], [.88, .06], [1, .04]], hb: [[0, .008], [.08, .06], [.3, .11], [.6, .1], [.88, .06], [1, .04]], w: [[0, .006], [.1, .04], [.4, .05], [.8, .03], [1, .012]],
+    col: ['#8A6A24', '#D6B25A', '#F2E2A8', '#4A3410'], pat: 'scales', scale: 1, tail: 'round', tailH: .12, dorsal: [.62, .95, .07, 'long'], anal: [.45, .95, .06, 'long'], pelvic: .08, pec: .14, barbels: 2, eye: .03, flatHead: true },
+  'Selayang': { ht: [[0, .005], [.1, .05], [.32, .08], [.6, .075], [.88, .035], [1, .022]], hb: [[0, .004], [.1, .045], [.32, .07], [.6, .065], [.88, .03], [1, .02]], w: [[0, .004], [.1, .04], [.35, .055], [.8, .03], [1, .01]],
+    col: ['#4A7A8C', '#A8C8D2', '#F2F6F6', '#1E3C4A'], pat: 'plain', scale: 1, tail: 'fork', tailH: .2, dorsal: [.3, .5, .06, 'spiny'], dorsal2: [.55, .7, .05], anal: [.6, .76, .04, 'small'], finlets: [.74, .9], pelvic: .05, pec: .07, eye: .045, gillSpot: true },
+  'Cencaru': { ht: [[0, .005], [.1, .06], [.32, .1], [.6, .09], [.88, .042], [1, .026]], hb: [[0, .004], [.1, .055], [.32, .09], [.6, .078], [.88, .038], [1, .024]], w: [[0, .004], [.1, .04], [.35, .052], [.8, .03], [1, .01]],
+    col: ['#4A6A7C', '#A8C2CC', '#F0F4F4', '#2A4658'], pat: 'plain', scale: 1, tail: 'fork', tailH: .2, dorsal: [.32, .5, .07, 'spiny'], dorsal2: [.55, .82, .05], anal: [.58, .84, .05, 'small'], pelvic: .05, pec: .08, eye: .035, gillSpot: true },
+  'Parang': { ht: [[0, .004], [.1, .04], [.3, .06], [.6, .055], [.88, .03], [1, .02]], hb: [[0, .004], [.1, .035], [.3, .05], [.6, .045], [.88, .028], [1, .018]], w: [[0, .004], [.1, .03], [.4, .04], [.8, .022], [1, .008]],
+    col: ['#6A7E8C', '#C2CED4', '#F4F6F6', '#2A3A46'], pat: 'plain', scale: 1, tail: 'fork', tailH: .2, dorsal: [.4, .55, .04, 'small'], anal: [.6, .78, .05, 'long'], pelvic: .02, pec: .05, eye: .03 },
+  'Gelama': { ht: [[0, .005], [.1, .055], [.32, .1], [.6, .09], [.88, .045], [1, .03]], hb: [[0, .004], [.1, .05], [.32, .09], [.6, .075], [.88, .04], [1, .028]], w: [[0, .004], [.1, .04], [.4, .055], [.8, .03], [1, .01]],
+    col: ['#8A7A52', '#CDB98A', '#F2E8CC', '#5A4A2A'], pat: 'plain', scale: 1, tail: 'round', tailH: .15, dorsal: [.28, .9, .065, 'long'], anal: [.66, .82, .04, 'small'], pelvic: .06, pec: .07, eye: .035 },
+  'Sebelah': { ht: [[0, .006], [.08, .08], [.3, .17], [.6, .16], [.88, .09], [1, .04]], hb: [[0, .004], [.08, .07], [.3, .15], [.6, .14], [.88, .08], [1, .035]], w: [[0, .004], [.1, .02], [.4, .03], [.8, .02], [1, .008]],
+    col: ['#7A6A48', '#A89A72', '#E8E0CC', '#4A3A22'], pat: 'mottle', scale: 0, tail: 'round', tailH: .14, dorsal: [.08, .95, .05, 'long'], anal: [.3, .95, .05, 'long'], pelvic: 0, pec: .05, eye: .04 },
+  'Duri': { ht: [[0, .006], [.1, .055], [.3, .085], [.6, .075], [.85, .045], [1, .035]], hb: [[0, .004], [.1, .045], [.3, .065], [.6, .055], [.85, .04], [1, .03]], w: [[0, .01], [.1, .07], [.3, .075], [.6, .05], [1, .014]],
+    col: ['#46525E', '#7C8896', '#D4D8DC', '#2A323A'], pat: 'plain', scale: 0, tail: 'fork', tailH: .2, dorsal: [.3, .4, .1, 'spiny'], anal: [.55, .85, .07, 'small'], pelvic: .06, pec: .12, barbels: 4, eye: .02 },
+  'Kerisi': { ht: [[0, .005], [.1, .06], [.3, .1], [.6, .09], [.88, .04], [1, .025]], hb: [[0, .004], [.1, .055], [.3, .09], [.6, .075], [.88, .035], [1, .022]], w: [[0, .004], [.1, .04], [.35, .055], [.8, .03], [1, .01]],
+    col: ['#C8708A', '#E8A4B4', '#F8E4E4', '#E8C437'], pat: 'stripes2', scale: 1, tail: 'fork', tailH: .24, tailCol: '#E8A0A0', dorsal: [.28, .8, .07, 'spiny'], anal: [.6, .78, .05, 'small'], pelvic: .07, pec: .08, eye: .04 },
+  'Buntal': { ht: [[0, .01], [.06, .1], [.3, .2], [.6, .2], [.9, .1], [1, .04]], hb: [[0, .008], [.06, .09], [.3, .18], [.6, .18], [.9, .09], [1, .04]], w: [[0, .01], [.06, .09], [.3, .19], [.6, .18], [.9, .08], [1, .03]],
+    col: ['#7A6A3A', '#B8A46A', '#F2EAD0', '#3A2E14'], pat: 'spots', scale: 0, tail: 'round', tailH: .12, dorsal: [.72, .82, .06, 'small'], anal: [.72, .82, .05, 'small'], pelvic: 0, pec: .08, eye: .05 },
+  'Ikan Merah': { ht: [[0, .005], [.1, .07], [.3, .13], [.6, .12], [.88, .06], [1, .035]], hb: [[0, .004], [.1, .06], [.3, .11], [.6, .1], [.88, .05], [1, .03]], w: [[0, .004], [.1, .045], [.35, .065], [.8, .035], [1, .012]],
+    col: ['#B03A30', '#D8584A', '#F4C8C0', '#6A1812'], pat: 'plain', scale: 1, tail: 'fork', tailH: .22, tailCol: '#C4483A', dorsal: [.28, .85, .09, 'spiny'], anal: [.62, .8, .06, 'small'], pelvic: .09, pec: .1, eye: .04 },
+  'Tuna Sirip Kuning': { ht: [[0, .005], [.1, .07], [.3, .12], [.55, .12], [.85, .045], [1, .02]], hb: [[0, .004], [.1, .065], [.3, .11], [.55, .1], [.85, .04], [1, .018]], w: [[0, .004], [.1, .06], [.35, .09], [.75, .05], [1, .012]],
+    col: ['#10203C', '#5878A0', '#F0F2F0', '#0A1428'], pat: 'plain', scale: 1, tail: 'lunate', tailH: .32, dorsal: [.3, .45, .1, 'sail'], dorsal2: [.52, .66, .1], anal: [.56, .7, .09, 'sail'], finlets: [.72, .92], pelvic: .05, pec: .14, eye: .03, finCol: '#E8C437' },
+  'Layar': { ht: [[0, .003], [.22, .015], [.3, .045], [.55, .06], [.88, .035], [1, .02]], hb: [[0, .003], [.22, .015], [.3, .045], [.55, .06], [.88, .035], [1, .02]], w: [[0, .003], [.22, .012], [.3, .03], [.55, .04], [.88, .02], [1, .008]],
+    col: ['#1C3A66', '#6A8AB0', '#E6ECF0', '#0C1C3A'], pat: 'bands', scale: 1, tail: 'lunate', tailH: .26, dorsal: [.3, .82, .2, 'sail'], anal: [.7, .82, .04, 'small'], pelvic: .12, pec: .08, eye: .02, beak: true, finCol: '#2A52A0' },
+  'Yu Karang': { ht: [[0, .004], [.1, .04], [.3, .07], [.6, .06], [.88, .035], [1, .02]], hb: [[0, .004], [.1, .035], [.3, .06], [.6, .05], [.88, .03], [1, .02]], w: [[0, .006], [.1, .04], [.3, .07], [.65, .045], [1, .012]],
+    col: ['#6A7078', '#A8B0B6', '#EEF0F0', '#10161A'], pat: 'plain', scale: 0, tail: 'fork', tailH: .3, tailCol: '#2A3036', dorsal: [.36, .5, .12, 'sail'], dorsal2: [.7, .78, .03], anal: [.72, .8, .04, 'small'], pelvic: .06, pec: .18, eye: .015, finCol: '#3A424A' },
+  'Ketam Renjong': { creature: 'crab', col: '#4A7FA8', claw: '#3A6A98', spiky: true },
+  'Udang Karang': { creature: 'prawn', col: '#3E7A5A', stripe: '#E8D8A8', lobster: true, big: true },
   'Pari': { ray: true, col: ['#6B5A44', '#8A7658', '#F0E8D8', '#4A3D2C'] },
 };
 const GENERIC = SP['Selar'];
@@ -263,16 +304,18 @@ function buildCreature(name, sp) {
     const ab = new THREE.Group(); ab.position.set(.12, 0, 0); body.add(ab); let x = 0, y = 0;
     for (let i = 0; i < 6; i++) { const r = .075 - i * .0085, seg = ell(.07, r, r * .95, i % 2 && sp.stripe ? sm : bm, x, y, 0, ab, 8); x -= .085; y -= (i < 3 ? .006 : -.004) ; void seg; }
     const fan = new THREE.Group(); fan.position.set(x - .02, y, 0); ab.add(fan); for (const z of [-.04, 0, .04]) { const f = ell(.07, .008, .028, sp.stripe ? sm : bm, -.04, 0, z, fan, 6); f.rotation.y = z * 4; }
-    for (const z of [-1, 1]) { ell(.02, .02, .02, eyeM(), .4, .06, z * .05, body, 6); const an = cyl(.004, .002, .6, bm); an.position.set(.42, .045, z * .03); an.rotation.y = -z * .35; an.rotation.z = .1; anim.push(t => { an.rotation.y = -z * (.35 + Math.sin(t * 3 + z) * .1); }); }
+    for (const z of [-1, 1]) { ell(.02, .02, .02, eyeM(), .4, .06, z * .05, body, 6); const an = cyl(sp.lobster ? .012 : .004, .002, sp.lobster ? 1.05 : .6, bm); an.position.set(.42, .045, z * .03); an.rotation.y = -z * .35; an.rotation.z = .1; anim.push(t => { an.rotation.y = -z * (.35 + Math.sin(t * 3 + z) * .1); }); }
     const legs = []; for (let i = 0; i < 5; i++) for (const z of [-1, 1]) { const lg = cyl(.006, .003, .12, bm); lg.position.set(.34 - i * .045, -.05, z * .045); lg.rotation.z = -1.15; lg.rotation.y = z * -.5; legs.push([lg, i, z]); }
     anim.push(t => legs.forEach(([lg, i, z]) => { lg.rotation.x = Math.sin(t * 9 + i * .9) * .35 * z; }));
     if (sp.claws) for (const z of [-1, 1]) { const arm = cyl(.014, .01, .42, cm); arm.position.set(.4, -.01, z * .08); arm.rotation.y = -z * .18; const h = ell(.06, .028, .02, cm, .45, 0, 0, arm, 8); const f = new THREE.Mesh(new THREE.ConeGeometry(.012, .09, 5), cm); f.rotation.z = -Math.PI / 2; f.position.set(.52, 0, 0); arm.add(f); anim.push(t => { arm.rotation.y = -z * (.18 + Math.sin(t * 2 + z) * .06); }); void h; }
     anim.push(t => { ab.rotation.z = Math.sin(t * 5) * .08; });
+    if (sp.lobster) body.scale.set(1, 1.8, 1.8);
     body.position.x = -.08;
   } else if (sp.creature === 'crab') {
     const bm = mt(sp.col), cm = mt(sp.claw), lm = mt(sp.col);
     const shell = ell(.26, .085, .34, bm, 0, 0, 0, body, 12); shell.rotation.y = Math.PI / 2; // wider than long
     ell(.2, .04, .26, mt('#7A6240'), 0, .06, 0, body, 10);
+    if (sp.spiky) for (const z of [-1, 1]) { const sp2 = new THREE.Mesh(new THREE.ConeGeometry(.03, .14, 5), bm); sp2.rotation.x = z * Math.PI / 2; sp2.position.set(0, 0, z * .4); body.add(sp2); }
     for (const z of [-1, 1]) {
       ell(.018, .018, .018, eyeM(), .24, .12, z * .1, body, 6);
       const arm = new THREE.Group(); arm.position.set(.2, 0, z * .28); body.add(arm); const a1 = cyl(.035, .03, .2, cm, arm); a1.rotation.y = -z * .5 + .3; const hand = ell(.1, .06, .045, cm, .2, 0, 0, a1, 8); const f1 = new THREE.Mesh(new THREE.ConeGeometry(.03, .14, 5), cm); f1.rotation.z = -Math.PI / 2; f1.position.set(.32, .02, 0); a1.add(f1); const f2 = f1.clone(); f2.position.set(.32, -.02, 0); f2.scale.set(.8, 1, .8); a1.add(f2); anim.push(t => { a1.rotation.y = -z * .5 + .3 + Math.sin(t * 2.2 + z) * .15; f1.rotation.z = -Math.PI / 2 + Math.sin(t * 4 + z) * .1; }); void hand;

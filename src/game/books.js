@@ -25,6 +25,8 @@ const RAW = [
     P('Tali Air', 'Tali Air', [
       ['Air cetek, dasar nampak. Puyu dan sepat siam sentiasa ada, jadi sesuai untuk belajar.', 'The water is shallow and you can see the bottom. Puyu and sepat siam are always around, so it is good for learning.'],
       ['Sepat siam suka dedak. Cacing sudah cukup untuk puyu.', 'Sepat siam like dedak. Worms are enough for puyu.'],
+      ['Seluang berkawan dekat permukaan siang hari. Betok boleh memanjat tebing. Tilapia makan apa sahaja.', 'Seluang school near the surface by day. Betok can climb banks. Tilapia eat almost anything.'],
+      ['Cari pelaga waktu pagi. Ia kecil dan cantik, tetapi jarang.', 'Look for pelaga in the morning. It is small and pretty, but rare.'],
     ]),
     P('Paya Kampung', 'Paya Kampung', [
       ['Paya ada di Paya Kampung. Air tenang berlumpur dan penuh rumpai.', 'The paya is at Paya Kampung. The water is calm, muddy and full of reeds.'],
@@ -32,12 +34,14 @@ const RAW = [
       ['Keli dan sembilang keluar dari petang hingga pagi. Umpan udang menarik mereka.', 'Keli and sembilang come out from evening to morning. Udang bait attracts them.'],
       ['Belut bersembunyi dalam lumpur dan hanya keluar waktu malam. Ia jarang, jadi bersabar.', 'Belut hide in the mud and only come out at night. They are rare, so be patient.'],
       ['Udang galah keluar waktu malam. Cacing dan dedak menarik mereka.', 'Udang galah come out at night. Worms and dedak attract them.'],
+      ['Kalui besar dan suka dedak. Siluk (arowana) sangat jarang, dilindungi dan dilepaskan semula.', 'Kalui are big and like dedak. Siluk (arowana) is very rare, protected and released back.'],
     ]),
   ]),
   B('Sungai Kelantan dan Tengkujuh', 'Sungai Kelantan and Tengkujuh', '#2B5E7E', [
     P('Memancing di sungai', 'Fishing in the river', [
       ['Sungai Kelantan perlukan Joran Sungai. Tebing curam, air keruh dan ikan lebih besar.', 'The Sungai Kelantan needs a Joran Sungai. The banks are steep, the water is muddy and the fish are bigger.'],
       ['Lampam dan patin ada sepanjang tahun. Lampam suka dedak, patin suka umpan udang.', 'Lampam and patin are there all year. Lampam like dedak, patin like udang bait.'],
+      ['Jelawat bersisik emas naik bila air bertambah. Cuba dedak waktu Tengkujuh.', 'Golden-scaled jelawat come up when the water rises. Try dedak in Tengkujuh.'],
     ]),
     P('Musim Tengkujuh', 'The Tengkujuh season', [
       ['Tengkujuh ialah musim hujan dari November hingga Mac. Sungai dan paya penuh, laut bergelora.', 'Tengkujuh is the rainy season from November to March. Rivers and the paya are full and the sea is rough.'],
@@ -56,12 +60,17 @@ const RAW = [
       ['Kembung dan bawal lebih banyak waktu musim kering. Bawal paling aktif pagi hingga tengah hari.', 'Kembung and bawal are more common in the dry season. Bawal are most active from morning to midday.'],
       ['Waktu malam udang harimau dan sotong katak keluar. Cahaya malam menarik sotong.', 'At night udang harimau and sotong katak come out. Night light draws the sotong.'],
       ['Ketam bakau suka sotong dan udang. Jangan biar ia menyepit tali.', 'Ketam bakau like sotong and udang. Do not let them pinch the line.'],
+      ['Selayang dan cencaru berkawan dekat pantai. Parang bergigi taring, gunakan anak ikan.', 'Selayang and cencaru school near the shore. Parang have fangs, use anak ikan.'],
+      ['Gelama berbunyi di dasar berlumpur waktu malam. Sebelah berpura di pasir. Hati-hati dengan sengat ikan duri dan jangan makan buntal.', 'Gelama drum on muddy bottoms at night. Sebelah hide in the sand. Watch the stings of ikan duri and never eat buntal.'],
+      ['Ketam renjong biru suka sotong dan udang. Kerisi merah jambu mencari makan di pasir.', 'Blue ketam renjong like sotong and udang. Pink kerisi feed on the sand.'],
     ]),
     P('Laut Dalam', 'The deep sea', [
       ['Laut Dalam perlukan Joran Dalam dan bot nelayan. Tambang bot ialah 100 Pitis.', 'The deep sea needs a Joran Dalam and a fishing boat. The boat fare is 100 Pitis.'],
       ['Kerapu hidup dekat karang dan suka sotong umpan. Cuba waktu pagi.', 'Kerapu live near the reef and like sotong bait. Try in the morning.'],
       ['Jenahak merah menyala dan suka sotong atau udang.', 'Jenahak are bright red and like sotong or udang.'],
+      ['Ikan merah suka sotong atau udang. Udang karang keluar waktu malam dari celah karang.', 'Ikan merah like sotong or udang. Udang karang come out of the reef gaps at night.'],
       ['Tenggiri dan todak jarang sekali. Gunakan anak ikan atau sotong dan bawa banyak umpan.', 'Tenggiri and todak are very rare. Use anak ikan or sotong and bring plenty of bait.'],
+      ['Tuna sirip kuning dan layar di laut terbuka. Layar paling aktif pagi di musim kering. Yu karang keluar waktu malam.', 'Yellowfin tuna and layar live in the open sea. Layar are most active in the dry-season morning. Yu karang come out at night.'],
     ]),
   ]),
   B('Waktu dan Musim', 'Time and Season', '#6B4A9A', [
