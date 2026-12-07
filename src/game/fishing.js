@@ -420,7 +420,7 @@ export function startFishing(opts) {
     else if (state === 'caught' && caught) {
       const k = clamp(st / 1.1, 0, 1), e = 1 - Math.pow(1 - k, 3), o = caught, r = o.m.root; scene.updateMatrixWorld(); camera.getWorldDirection(tmp);
       const up3 = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), D = 1.5, dst = tmp.clone().multiplyScalar(D).add(camera.position).add(up3.clone().multiplyScalar(.1));
-      const vw = 2 * D * Math.tan(camera.fov * Math.PI / 360) * camera.aspect, tl = clamp(Math.min(vw * .62, 1.0), .3, 1.0);
+      const vw = 2 * D * Math.tan(camera.fov * Math.PI / 360) * camera.aspect, tl = clamp(Math.min(vw * .62, 1.0), .3, 1.0) / (o.m.span || 1); // span: wide models (Jenggo with its long claws) shrink so nothing is cropped
       spin += spinV * dt; spinV *= Math.pow(.04, dt); caughtLight.position.copy(dst).add(up3.clone().multiplyScalar(.6)).addScaledVector(tmp, -.5);
       r.position.set(lerp(o.fromX, dst.x, e), lerp(o.fromY, dst.y, e) + Math.sin(k * Math.PI) * .8 + (k >= 1 ? Math.sin(st * 1.7) * .018 : 0), lerp(o.fromZ, dst.z, e));
       r.scale.setScalar(lerp(o.len, tl, e)); r.rotation.set(0, lerp(o.hdg, 0, e) + Math.sin(st * .9) * .3 + spin, Math.sin(st * 6) * .12 * (1 - e) + .1 * e); o.m.update(dt, 1.2 - e * .5);

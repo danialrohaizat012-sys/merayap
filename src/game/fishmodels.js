@@ -396,5 +396,6 @@ function buildCreature(name, sp) {
   }
   const api = { root, body, name, U: { t: { value: ph }, amp: { value: 0 }, spd: { value: 0 } }, depthTint: tints, update(dt, speed) { ph += dt * (1 + speed * 1.6); anim.forEach(f => f(ph)); },
     tint(c) { tints.forEach(m => m.color.copy(m.userData.base).multiply(c)); } };
+  if (sp.jenggo) api.span = 1.55; // claws reach ~2x the body length
   return api;
 }
