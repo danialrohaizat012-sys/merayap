@@ -27,6 +27,7 @@ import { BOOKS } from './books.js';
 import { playKopi } from './kopi.js';
 import { playSeaTrip } from './seatrip.js';
 import { startPhoto } from './photo.js';
+import { daily, taskOf, dailyAdd, ready, readyCount, allDone, claim, claimBonus, runPay, marketLeft, marketUse, MKT_QUOTA, RUNS_FULL, ALL_BONUS, BADGE, myDay } from './daily.js';
 import { buildFishingBoat } from './fishboat.js';
 import { openFishDex } from './fishdex.js';
 import { playJala, baitYield, BAIT_LABEL } from './fishtools.js';
@@ -63,6 +64,8 @@ try { const raw = localStorage.getItem(SAVE_KEY); if (raw) S = Object.assign(S, 
 function storeProgress() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
 }
+const dAdd = (k, n = 1) => { if (dailyAdd(S, k, n)) { save(); dailyDot(); } };
+const dailyDot = () => { const e = document.getElementById('dDot'); if (!e) return; const n = readyCount(S); e.hidden = !n; e.textContent = n; };
 const save = () => { S.updated_at = new Date().toISOString(); storeProgress(); queueSync(S); };
 // Google login also controls gameplay access during the closed beta.
 let PLAYER = null; // { player_no, title } once signed in with Google
@@ -2219,7 +2222,7 @@ function updateHUD() {
   $('app').classList.toggle('first-fishing', !!guided);
   if (mode === 'city' || mode === 'ui' || mode === 'fishing') {
     $('nav').hidden = false;
-    $('mini').hidden = !miniOpen;
+    $('mini').hidden = !miniOpen; dailyDot();
   }
   $('kupang').textContent = fmt(S.kupang); $('ppN').textContent = POIS.filter(q => S.stamps.includes(q.stamp)).length + '/' + POIS.length;
   const m = curMission();
@@ -2665,6 +2668,25 @@ $('nKB').onclick = () => { if (mode === 'state') enterCity(); };
 })();
 $('ppBtn').onclick = openPassport;
 $('nView').onclick = () => { if (mode !== 'city' || drv) { toast(T_('Tukar pandangan semasa berjalan di bandar.'), 2.4); return; } setWalkView((wv + 1) % 3); toast(T_(WV_NAMES[wv]) + (wv ? ' · ' + T_('seret skrin untuk pusing') : ''), 2.4); };
+// Tugasan Harian panel (daily.js)
+function openDaily() {
+  if (mode !== 'city') { toast(T_('Tugasan Harian boleh dibuka semasa berjalan di bandar.'), 2.4); return; }
+  const was = mode; mode = 'ui';
+  const draw = () => {
+    const st = daily(S), sk = S.flags.dstreak || { n: 0, last: '' }, live = sk.last === myDay() || sk.last === myDay(-1) ? sk.n : 0;
+    const rows = st.ids.map(id => { const t = taskOf(id), p = st.prog[id] || 0; return `<div class="frow"><b>${T_(t.t)}</b><span>${p}/${t.need} · +${t.r} Pitis</span>${st.claimed[id] ? '<em>Siap</em>' : ready(S, id) ? `<button class="btn red" data-c="${id}">${T_('Tuntut')}</button>` : ''}</div>`; }).join('');
+    const bonus = allDone(S) ? (st.bonus ? `<em>${T_('Bonus hari ini dah diambil')}</em>` : `<button class="btn red" data-b>${T_('Tuntut bonus')} +${ALL_BONUS} Pitis</button>`) : `<div class="small">${T_('Siapkan ketiga-tiganya untuk bonus')} +${ALL_BONUS} Pitis. ${T_('Hari ke-3 dan ke-7 berturut-turut dapat lebih.')}</div>`;
+    el.querySelector('.fpc').innerHTML = `<div class="eyebrow">${T_('Tugasan Harian')}</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div>
+      <div class="fpl">${rows}</div>${bonus}<div class="small">${T_('Berturut-turut')}: ${live} ${T_('hari')} · ${T_('Hari ke-7 dapat')} ${T_(BADGE)}</div><div class="small">${T_('Tugasan baru setiap hari, ikut waktu Malaysia.')}</div><button class="btn" data-x>${T_('Tutup')}</button>`;
+  };
+  const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; dailyDot(); }); draw();
+  el.addEventListener('click', e => {
+    const c = e.target.closest('[data-c]'), b = e.target.closest('[data-b]');
+    if (c) { const r = claim(S, c.dataset.c); if (r) { S.kupang += r.pay; save(); updateHUD(); sfx.coin(); toast(`+${r.pay} Pitis`); draw(); } }
+    if (b) { const r = claimBonus(S); if (r) { S.kupang += r.pay; save(); updateHUD(); sfx.coin(); toast(`+${r.pay} Pitis` + (r.badge ? ' · ' + T_(BADGE) : '') + ` · ${r.streak} ${T_('hari berturut-turut')}`, 4); draw(); } }
+  });
+}
+$('nDaily').onclick = openDaily;
 // Mod Gambar: photo mode (photo.js). Freezes the walk (mode 'ui'), hides the HUD, orbit camera + time of day + filter + frame, then save or share.
 let photoHook = null, photoShot = null;
 $('nPhoto').onclick = () => {
@@ -2673,7 +2695,7 @@ $('nPhoto').onclick = () => {
   ui.forEach(e => { e.style.visibility = 'hidden'; }); playerRing.visible = false;
   startPhoto({ T: T_, player: () => ({ x: player.position.x, y: player.position.y, z: player.position.z, yaw: cityYaw }),
     place: () => { let best = null, bd = 45; for (const q of POIS) { if (!q.pos) continue; const d = Math.hypot(q.pos.x - player.position.x, q.pos.z - player.position.z); if (d < bd) { bd = d; best = q; } } return best ? best.name : 'Kota Bharu'; },
-    setCamHook: f => { photoHook = f; }, requestShot: f => { photoShot = f; }, time: { get: () => myMinutes(), set: v => { timeOverride = v; skyT = 0; } },
+    onShot: () => dAdd('photo', 1), setCamHook: f => { photoHook = f; }, requestShot: f => { photoShot = f; }, time: { get: () => myMinutes(), set: v => { timeOverride = v; skyT = 0; } },
     onClose: () => { timeOverride = prevT; skyT = 0; mode = 'city'; ui.forEach(e => { e.style.visibility = ''; }); playerRing.visible = true; } });
 };
 $('nZoom').onclick = () => {
@@ -2915,7 +2937,7 @@ function startKstFishing(free, preview = false) {
     storedCatch: free && !preview,
     onCatch: f => {
       if (preview) return;
-      S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; noteCatch(f); if (zone === 'Tali Air') { const tp = POIS.find(q => q.name === 'Tali Air Pasir Tumboh'); if (tp) giveStamp(tp, true); }
+      S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; noteCatch(f); dAdd('fish', 1); if (sea) dAdd('sea', 1); if (zone === 'Tali Air') { const tp = POIS.find(q => q.name === 'Tali Air Pasir Tumboh'); if (tp) giveStamp(tp, true); }
       if (quest) {
         S.flags.kstFish = (S.flags.kstFish || 0) + 1;
         S.kupang += f.value;
@@ -2979,7 +3001,7 @@ function runKart(net, opts = {}) {
     onFrame: me => { sun.position.set(me.x - 40, 80, me.z + 30); sun.target.position.set(me.x, 0, me.z); },
     onExit: res => {
       raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); { const [kx, kz] = nearestWalkable(...w2(94, 63)); player.position.set(kx, 0, kz); }
-      if (res && res.reward) { S.kupang += res.reward; const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp, true); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
+      if (res && res.reward) { S.kupang += res.reward; dAdd('kart', 1); const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp, true); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
       if (opts.danial) { const [hx, hz] = nearestWalkable(...w2(95.5, 91)); player.position.set(hx, 0, hz); player.rotation.y = Math.PI; goCity(); homeScene(!!(res && res.beat)); return; }
       if (res && res.again && !net) { mode = 'city'; runKart(); return; }
       if (/[?&]lumba\b/.test(location.search)) { location.reload(); return; }
@@ -3143,7 +3165,7 @@ function startBoatTrip(p) {
   S.kupang -= 100; giveStamp(p, true); save(); updateHUD();
   $('coach').hidden = true; mode = 'ui'; joy.hidden = true; joyId = null;
   playSeaTrip({ ctx: fishCtx, T: T_, fuel: 100, ownedRod: () => owned() || 'lama',
-    onSight: id => { const b = S.flags.sights ||= {}, fresh = !b[id]; b[id] = { n: (b[id]?.n || 0) + 1, t: Date.now() }; if (fresh) S.kupang += 30; save(); updateHUD(); return fresh; },
+    onSight: id => { const b = S.flags.sights ||= {}, fresh = !b[id]; b[id] = { n: (b[id]?.n || 0) + 1, t: Date.now() }; if (fresh) S.kupang += 30; dAdd('sight', 1); save(); updateHUD(); return fresh; },
     fishAt: spot => new Promise(res => { startKstFishing._sea = { spot, done: res }; startKstFishing(true, false); startKstFishing._sea = null; }) })
     .then(r => { mode = 'city'; updateHUD(); toast(r.reason === 'fuel' ? 'Minyak habis. Bot ditarik pulang ke jeti.' : r.reason === 'quit' ? 'Kau balik ke jeti.' : 'Selamat pulang ke Jeti Kuala Besar.', 3.5); });
 }
@@ -3154,7 +3176,7 @@ function startKopi(p) {
 function endKopi(p, r) {
   $('kopi').hidden = true;
   if (r.quit && r.served === 0) { mode = 'city'; return; }
-  const stars = r.stars, reward = Math.min(160, r.served * 5 + stars * 25);
+  const stars = r.stars, rp = runPay(S, 'kopi', Math.min(160, r.served * 5 + stars * 25)), reward = rp.pay; dAdd('kopi', r.served); if (rp.half) setTimeout(() => toast(T_('Pusingan ke-4 dan seterusnya hari ini: ganjaran separuh.'), 4), 700);
   S.kupang += reward; giveStamp(p, true); save(); updateHUD();
   const star = on => `<svg width="${on ? 64 : 50}" height="${on ? 64 : 50}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" fill="${on ? '#FFC93C' : '#33356B'}" stroke="${on ? '#C8871B' : '#4A4C8A'}" stroke-width="1.2"/></svg>`;
   $('result').innerHTML = `<div class="stars">${star(stars >= 1)}${star(stars >= 2)}${star(stars >= 3)}</div>
@@ -3173,7 +3195,7 @@ function startGrill(p) {
 function endGrill(p, r) {
   $('grill').hidden = true; const g = { p, served: r.served, burnt: r.burnt };
   if (r.quit && g.served === 0) { mode = 'city'; return; }
-  const stars = r.stars, reward = Math.min(160, g.served * 5 + stars * 25);
+  const stars = r.stars, rp = runPay(S, 'grill', Math.min(160, g.served * 5 + stars * 25)), reward = rp.pay; dAdd('grill', g.served); if (rp.half) setTimeout(() => toast(T_('Pusingan ke-4 dan seterusnya hari ini: ganjaran separuh.'), 4), 700);
   S.kupang += reward; giveStamp(g.p, true); if (S.mission === 0) S.mission = 1; save(); updateHUD();
   const star = on => `<svg width="${on ? 64 : 50}" height="${on ? 64 : 50}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" fill="${on ? '#FFC93C' : '#33356B'}" stroke="${on ? '#C8871B' : '#4A4C8A'}" stroke-width="1.2"/></svg>`;
   $('result').innerHTML = `<div class="stars">${star(stars >= 1)}${star(stars >= 2)}${star(stars >= 3)}</div>
@@ -4172,18 +4194,20 @@ function fishMarketRate() {
   let m = 1.05 + h * .2; if (c.season === 'hujan') { m += .15; notes.push('Tengkujuh: nelayan kurang turun ke laut, harga naik.'); } if (c.hour >= 6 && c.hour < 11) { m += .1; notes.push('Waktu pagi: ikan segar dapat harga lebih.'); }
   return { m: Math.round(m * 100) / 100, notes };
 }
+// Price bonus applies to the first MKT_QUOTA fish a day; the rest sell at the plain value.
+const marketPay = (count, value, m) => { if (!count) return 0; const b = Math.min(count, marketLeft(S)); return Math.round(value * (b / count) * m + value * ((count - b) / count)); };
 function openFishMarket() {
   const was = mode; mode = 'ui';
   const draw = () => {
-    const { m, notes } = fishMarketRate(), st = S.flags.fishStock || { count: 0, value: 0 }, pay = Math.round(st.value * m);
+    const { m, notes } = fishMarketRate(), st = S.flags.fishStock || { count: 0, value: 0 }, pay = marketPay(st.count, st.value, m);
     el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Pasar Ikan Jeti</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div>
-      <h5>Harga hari ini</h5><div class="frow"><b>×${m.toFixed(2)}</b><span>${notes.length ? notes.join(' ') : 'Harga biasa pasar. Cuba datang waktu pagi atau musim Tengkujuh.'}</span></div>
+      <h5>Harga hari ini</h5><div class="frow"><b>×${m.toFixed(2)}</b><span>${notes.length ? notes.join(' ') : 'Harga biasa pasar. Cuba datang waktu pagi atau musim Tengkujuh.'}</span></div><div class="small">${T_('Kuota harga bonus hari ini')}: ${marketLeft(S)}/${MKT_QUOTA} ${T_('ekor')}</div>
       ${st.count ? `<button class="btn" data-sell>Jual ${st.count} ekor ikan · ${st.value} → +${pay} Pitis</button>` : '<div class="small">Tiada ikan untuk dijual. Pancing dahulu di laut atau di sungai.</div>'}
       <button class="btn ghost" data-book>Buku Ikan</button><button class="btn" data-x>Tutup</button>`;
   };
   const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; }); draw();
   el.addEventListener('click', e => {
-    if (e.target.closest('[data-sell]')) { const { count = 0, value = 0 } = S.flags.fishStock || {}; if (!count) return; const pay = Math.round(value * fishMarketRate().m); delete S.flags.fishStock; S.kupang += pay; save(); updateHUD(); sfx.coin(); toast(`Jual ${count} ekor ikan · +${pay} Pitis`); draw(); }
+    if (e.target.closest('[data-sell]')) { const { count = 0, value = 0 } = S.flags.fishStock || {}; if (!count) return; const m = fishMarketRate().m, pay = marketPay(count, value, m); marketUse(S, Math.min(count, marketLeft(S))); dAdd('market', 1); delete S.flags.fishStock; S.kupang += pay; save(); updateHUD(); sfx.coin(); toast(`Jual ${count} ekor ikan · +${pay} Pitis`); draw(); }
     if (e.target.closest('[data-book]')) { el.remove(); openFishBook(); }
   });
 }

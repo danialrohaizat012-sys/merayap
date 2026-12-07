@@ -104,6 +104,7 @@ export function startPhoto(o) {
   $('.phshut').onclick = () => {
     st.cap = (o.place() || 'Kota Bharu') + ' · ' + hhmm(st.time);
     flash.classList.add('on'); setTimeout(() => flash.classList.remove('on'), 90);
+    o.onShot && o.onShot();
     o.requestShot(src => { try { result(compose(src)); } catch (e) { /* the browser refused the canvas */ } });
   };
   return { close, state: st };

@@ -1,0 +1,14 @@
+export const RUNS_FULL: number, MKT_QUOTA: number, ALL_BONUS: number, BADGE: string;
+export const POOL: { id: string; g: number; k: string; need: number; r: number; t: string }[];
+export function myDay(off?: number): string;
+export function daily(S: any): { d: string; ids: string[]; prog: Record<string, number>; claimed: Record<string, boolean>; bonus: boolean };
+export function taskOf(id: string): { id: string; g: number; k: string; need: number; r: number; t: string };
+export function dailyAdd(S: any, k: string, n?: number): boolean;
+export function ready(S: any, id: string): boolean;
+export function readyCount(S: any): number;
+export function allDone(S: any): boolean;
+export function claim(S: any, id: string): { pay: number } | null;
+export function claimBonus(S: any): { pay: number; badge: boolean; streak: number } | null;
+export function runPay(S: any, kind: string, base: number): { pay: number; half: boolean; n: number };
+export function marketLeft(S: any): number;
+export function marketUse(S: any, n: number): void;

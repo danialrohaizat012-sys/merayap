@@ -363,6 +363,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 }
 .stat{display:inline-flex;align-self:flex-start;gap:6px;align-items:center;border-radius:999px;padding:6px 11px;font:800 12.5px/1 var(--body)}
 .stat.on{background:#D9F7E4;color:#0F6F4A}.stat.off{background:#FFE3DF;color:#8E1F1A}.stat.brk{background:#FFF0C2;color:#7A4A0E}
+#dDot[hidden]{display:none}
 .newdot{display:inline-block;margin-left:8px;background:var(--red);color:#fff;border-radius:999px;padding:4px 8px;font:900 11px/1 var(--body);letter-spacing:.1em;vertical-align:middle}
 #whatsnew{background:var(--night);justify-content:flex-start;gap:12px;overflow-y:auto;padding-top:calc(env(safe-area-inset-top,0px) + 22px);z-index:50}
 #whatsnew .wn{width:min(520px,100%);text-align:left;display:flex;flex-direction:column;gap:10px}
@@ -422,6 +423,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
     <button id="nKB" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/></svg>Kota Bharu</button>
     <button id="nSnd" aria-label="Muzik"></button>
     <button id="nView"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Pandang atas</span></button>
+    <button id="nDaily" aria-label="Tugasan Harian"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg><span>Harian</span><span id="dDot" class="newdot" hidden></span></button>
     <button id="nPhoto" aria-label="Mod Gambar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Gambar</span></button>
     <button id="nZoom"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5M8 11h6M11 8v6"/></svg>Zum</button>
   </nav>

@@ -5,6 +5,12 @@ import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
 ...BOOKS_EN,
 ...WILD_EN,
+ "Harian": "Daily", "Tugasan Harian": "Daily Tasks", "Tuntut bonus": "Claim bonus", "Bonus hari ini dah diambil": "Today's bonus is claimed",
+ "Tangkap 5 ekor ikan": "Catch 5 fish", "Tangkap 3 ekor ikan di laut dalam": "Catch 3 fish in the deep sea", "Hidang 8 pelanggan di Toko Kopi Téja": "Serve 8 customers at Toko Kopi Téja", "Hidang 6 pelanggan di Ikan Bakar Pok Su": "Serve 6 customers at Ikan Bakar Pok Su",
+ "Habiskan 1 perlumbaan di Mos Kart": "Finish 1 race at Mos Kart", "Ambil 1 gambar dengan Mod Gambar": "Take 1 picture in Photo mode", "Ambil gambar 1 haiwan laut dari bot": "Photograph 1 sea animal from the boat", "Jual ikan di Pasar Ikan Jeti": "Sell fish at the Jetty Fish Market",
+ "Siapkan ketiga-tiganya untuk bonus": "Finish all three for a bonus", "Hari ke-3 dan ke-7 berturut-turut dapat lebih.": "The 3rd and 7th days in a row pay more.", "Berturut-turut": "Streak", "hari": "days", "hari berturut-turut": "days in a row", "Hari ke-7 dapat": "Day 7 gives",
+ "Lencana Setia 7 Hari": "7-Day Loyalty Badge", "Tugasan baru setiap hari, ikut waktu Malaysia.": "New tasks every day, on Malaysia time.", "Tugasan Harian boleh dibuka semasa berjalan di bandar.": "Daily Tasks open while you walk in the city.",
+ "Pusingan ke-4 dan seterusnya hari ini: ganjaran separuh.": "Run 4 and later today: half the reward.", "Kuota harga bonus hari ini": "Bonus-price quota today", "ekor": "fish",
  "Gambar": "Photo", "Mod Gambar": "Photo mode", "MOD GAMBAR": "PHOTO MODE", "seret untuk pusing, cubit untuk zum": "drag to turn, pinch to zoom", "Jarak": "Distance", "Waktu": "Time",
  "Asal": "Original", "Hangat": "Warm", "Sejuk": "Cool", "Senja": "Dusk", "Hitam putih": "Black & white", "Tiada": "None", "Polaroid": "Polaroid", "Cop Merayap": "Merayap Cop",
  "Simpan": "Save", "Ambil lagi": "Take another", "Tekan lama pada gambar kalau butang Simpan tak berfungsi.": "Press and hold the picture if the Save button does not work.",
