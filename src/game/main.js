@@ -4007,7 +4007,7 @@ function ambTick(dt) {
 }
 /* ---------------- minimap ---------------- */
 const mini = $('miniC'), mctx = mini.getContext('2d');
-const MB = { x0: -96, x1: 205, z0: -90, z1: 258 };
+const MB = { x0: -96, x1: 290, z0: -90, z1: 350 }; // must cover every POI (Kompleks Belia x 262, Min House Camp z 330)
 let miniOpen = false, frameN = 0;
 try { miniOpen = localStorage.getItem('merayap_mini') === '1'; } catch (e) {}
 function setMini(open) {
