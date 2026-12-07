@@ -3,6 +3,14 @@ import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
 import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
+"Beli plat baharu di JPJ": "Buy a new plate at JPJ",
+"Dikunci": "Locked",
+"Dalam bidaan": "In auction",
+"Habis": "Sold out",
+"Belum ada plat. Beli satu di bawah.": "No plates yet. Buy one below.",
+"Tiada plat dalam bidaan sekarang.": "No plates up for auction right now.",
+"Plat dijual melalui bidaan. Pemain lain akan nampak masa nyata.": "Plate listed for auction. Other players see it in real time.",
+"Bidaan dibatalkan.": "Auction cancelled.",
 'Buka dalam Chrome atau Safari': 'Open in Chrome or Safari',
 'Google tak benarkan log masuk dalam aplikasi ini (TikTok, Instagram, Facebook). Salin pautan di bawah, lalu buka dalam Chrome atau Safari.': "Google doesn't allow sign-in inside this app (TikTok, Instagram, Facebook). Copy the link below, then open it in Chrome or Safari.",
 'Salin pautan': 'Copy link',
@@ -1563,6 +1571,8 @@ export const EN_GAME: Record<string, string> = {
 };
 
 export const PAT_GAME: [RegExp, (...m: string[]) => string][] = [
+  [new RegExp("^\\s*Pitis \u00b7 (\\d) huruf, (\\d) nombor$"), (a, b) => ` Pitis \u00b7 ${a} letter${a === '1' ? '' : 's'}, ${b} digit${b === '1' ? '' : 's'}`],
+  [new RegExp("^Semua plat Kelantan bermula dengan D\\..*Komisen JPJ (\\d+)% daripada harga jualan semula\\. Pitis tiada nilai tunai\\.$"), (a) => `All Kelantan plates start with D. The fewer letters and digits, the pricier; the cheapest is 3 letters + 3 digits. JPJ issues plates in sequence (D 2, D 3 ... then DA 1, DB 1 ...). Maximum 5 plates per player. Plates can be resold to other players by auction (24 hours; a last-minute bid adds 1 minute). JPJ commission ${a}% of the resale price. Pitis have no cash value.`],
   [new RegExp("^(\\d+) Pitis tersedia$"), a => `${a} Pitis available`],
   [new RegExp("^Plat (.+) jadi milik kau!$"), a => `Plate ${a} is yours!`],
   [new RegExp("^Bida sekurang-kurangnya (\\d+) Pitis\\.$"), a => `Bid at least ${a} Pitis.`],
