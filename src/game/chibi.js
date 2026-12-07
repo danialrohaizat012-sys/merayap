@@ -135,8 +135,21 @@ export async function buildChibi(look) {
   }
   const ac = look.acc, ym = (shoulder + waist) / 2;
   if (ac === 'cermin') { [-.36, .36].forEach(x => put(mk(new THREE.BoxGeometry(r * .5, r * .34, r * .06), '#1A1B3A', hx + x * r, hy + r * .05, faceZ + r * .02), headBone)); put(mk(new THREE.BoxGeometry(r * .22, r * .06, r * .06), '#1A1B3A', hx, hy + r * .12, faceZ + r * .02), headBone); }
-  else if (ac === 'beg') put(mk(new THREE.BoxGeometry(bw * 1.7, (shoulder - waist) * .95, bw * .7), '#B5543A', tcx, ym, bb.min.z - bw * .25), torsoBone);
-  else if (ac === 'beg_merayap') { put(mk(new THREE.BoxGeometry(bw * 1.8, (shoulder - waist) * 1.0, bw * .75), '#FFC93C', tcx, ym, bb.min.z - bw * .25), torsoBone); put(mk(new THREE.BoxGeometry(bw * 1.85, (shoulder - waist) * .3, bw * .8), '#E03E36', tcx, ym + (shoulder - waist) * .3, bb.min.z - bw * .25), torsoBone); }
+  else if (ac === 'beg' || ac === 'beg_merayap') { // rounded school-style backpack: ellipsoid body, lid, front pocket, buckle, shoulder straps, top handle
+    const bh = shoulder - waist, gold = ac === 'beg_merayap', main = gold ? '#FFC93C' : '#B5543A', lid = gold ? '#E03E36' : '#8A3A28', pock = gold ? '#FFE27A' : '#D9805F', strap = gold ? '#C8341F' : '#6B2A1E';
+    const bz = bb.min.z - bw * .3, ell = (w, h, d, col, x, y, z) => { const e = mk(new THREE.SphereGeometry(1, 16, 12), col, x, y, z); e.scale.set(w, h, d); return e; };
+    put(ell(bw * .82, bh * .5, bw * .4, main, tcx, ym + bh * .02, bz), torsoBone);
+    put(ell(bw * .85, bh * .22, bw * .44, lid, tcx, ym + bh * .27, bz - bw * .01), torsoBone);
+    put(ell(bw * .5, bh * .2, bw * .26, pock, tcx, ym - bh * .08, bz - bw * .3), torsoBone);
+    put(mk(new THREE.BoxGeometry(bw * .2, bw * .14, bw * .08), '#FFD34A', tcx, ym + bh * .08, bz - bw * .47), torsoBone);
+    put(mk(new THREE.TorusGeometry(bw * .17, bw * .035, 6, 12, Math.PI), strap, tcx, ym + bh * .62, bz, [0, 0, 0]), torsoBone);
+    if (gold) put(mk(new THREE.CylinderGeometry(bw * .13, bw * .13, bw * .06, 10), '#E03E36', tcx, ym - bh * .17, bz - bw * .62, [Math.PI / 2, 0, 0]), torsoBone);
+    for (const sx of [-1, 1]) { // straps: over the shoulder, then down the chest
+      put(mk(new THREE.BoxGeometry(bw * .17, bw * .07, bb.max.z - bb.min.z + bw * .5), strap, tcx + sx * bw * .55, shoulder - bh * .04, (bb.max.z + bb.min.z) / 2 - bw * .1), torsoBone);
+      put(mk(new THREE.BoxGeometry(bw * .17, bh * .5, bw * .07), strap, tcx + sx * bw * .55, shoulder - bh * .3, bb.max.z + bw * .05), torsoBone);
+    }
+    put(mk(new THREE.BoxGeometry(bw * 1.1, bw * .07, bw * .06), strap, tcx, shoulder - bh * .4, bb.max.z + bw * .09), torsoBone);
+  }
   else if (ac === 'kamera') { const bh = shoulder - waist; put(mk(new THREE.BoxGeometry(bw * .08, bh * .95, bw * 2.05), '#26272E', tcx, ym, tcz, [0, 0, .55]), torsoBone); put(mk(new THREE.BoxGeometry(bw * .75, bw * .5, bw * .4), '#26272E', tcx + bw * .55, waist + bh * .12, bb.max.z + bw * .12), torsoBone); put(mk(new THREE.CylinderGeometry(bw * .17, bw * .17, bw * .12, 10), '#9AA0AF', tcx + bw * .55, waist + bh * .12, bb.max.z + bw * .36, [Math.PI / 2, 0, 0]), torsoBone); }
   else if (ac === 'selempang') put(mk(new THREE.BoxGeometry(bw * .22, (shoulder - waist) * 1.4, bw * 2.3), '#E03E36', tcx, ym, tcz, [0, 0, .7]), torsoBone);
   else if (ac === 'lencana_lesen') put(mk(new THREE.BoxGeometry(bw * .3, bw * .3, bw * .1), '#FFC93C', tcx + bw * .5, shoulder - (shoulder - waist) * .25, bb.max.z + bw * .06), torsoBone);

@@ -327,6 +327,10 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 #mini .mh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mini .mh button{border:0;background:rgba(255,255,255,.12);color:var(--cream);width:26px;height:26px;border-radius:8px;font:800 13px/1 var(--body);cursor:pointer}
 #mapBtn.on{background:var(--gold);color:var(--ink)}
+.bgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(440px,100%);max-height:46vh;overflow:auto;text-align:left}
+.icard{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:16px;border:2px solid rgba(255,247,230,.22);background:rgba(255,201,60,.1);min-width:0}
+.icard .mic{flex:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}.icard div{min-width:0}.icard b{display:block;font:800 13px/1.15 var(--body);overflow-wrap:anywhere}.icard small{display:block;margin-top:2px;font:600 11px/1.2 var(--body);opacity:.72}
+.bsec{grid-column:1/-1;margin-top:6px;font:800 11px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;opacity:.65}
 .bslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(420px,100%)}
 #bag{z-index:45}
 .bslot{height:72px;min-width:0;overflow:hidden;border-radius:16px;border:3px dashed rgba(255,247,230,.3);display:flex;align-items:center;justify-content:center;padding:6px;text-align:center}
