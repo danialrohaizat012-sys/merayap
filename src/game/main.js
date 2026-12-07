@@ -8,6 +8,7 @@ import { setupTraffic, loadSedans, nationalCar, roundaboutRoute, LANES, buildAmb
 // Heavy, rarely-needed modules load on demand so the first screen stays light on cheap phones.
 const lazy = (load, name) => (...a) => load().then(m => m[name](...a)).catch(e => { console.warn('lazy load failed', e); try { toast('Tak dapat muat permainan. Semak sambungan internet, kemudian cuba lagi.'); } catch (_) {} mode = 'city'; return { win: false }; });
 const openPenalties = lazy(() => import('./penalties.js'), 'openPenalties');
+const playBatik = lazy(() => import('./batik.js'), 'playBatik');
 const playMini = lazy(() => import('./minigames.js'), 'playMini');
 import { propMat, airlinerGeo, terminalGeo, towerGeo, groundVehicleGeo, shophouseGeo, houseGeo, palmGeo, rainTreeGeo, mangoGeo } from './props3d.js';
 import { put as kPutRaw } from './kartprops.js';
@@ -1083,7 +1084,7 @@ poi({ name: 'KB Tackle', kind: 'l', pos: new THREE.Vector3(48, 8, 105), r: 9, st
         [-.85, .85].forEach((dx, k) => { const ts = new THREE.Mesh(new THREE.ConeGeometry(.12, .7, 6), mat(k ? '#8E4FC0' : '#F2A83B')); ts.rotation.x = Math.PI; ts.position.set(ex2 + dx, 1.05, 62.35); city.add(ts); }); }); }
     [[56.2, 65.2], [78, 56.3]].forEach(([px, pz]) => { box(.62, .7, .62, '#F4F2EC', px, .35, pz); const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(.5, 0), mat('#3E8E4A')); lf.position.set(px, .95, pz); lf.scale.y = 1.2; city.add(lf); });
   }
-  poi({ name: 'Gelanggang Seni', kind: 'l', pos: new THREE.Vector3(67, 9, 58.5), r: 13, stamp: 'Gelanggang Seni', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Pentas seni dan budaya Kelantan: wau bulan, wayang kulit dan silat. Akan ada bengkel kraf: batik, wau dan makanan tradisional. Dibuka tidak lama lagi.', at: [67, 65.3] });
+  poi({ name: 'Gelanggang Seni', kind: 'l', pos: new THREE.Vector3(67, 9, 58.5), r: 13, stamp: 'Gelanggang Seni', sub: 'Bengkel Batik dibuka', game: 'seni', mg: 'Bengkel Batik', desc: 'Pentas seni dan budaya Kelantan: wau bulan, wayang kulit dan silat. Cuba Bengkel Batik: lukis lilin, celup warna dan dapat kain untuk avatar. Wau dan makanan tradisional menyusul.', at: [67, 65.3] });
   // Tambatan Diraja, modelled on photos: yellow-and-white gateway arches (cartouche pediment, fluted pilasters, gold lettering) at the head of a balustraded jetty
   // over the river, a smaller twin arch at the far end, plus the peach clock tower with terracotta hip roofs and a silver ribbed dome beside it. Arches face the river (west).
   const _c0 = city.children.length, _k0 = colliders.length, _e0 = excl.length; // everything below moves as one rigid piece in map v2
@@ -1878,7 +1879,7 @@ function ensureLook() { // older saves (realistic style, separate parts) are mov
   }
   return S.look;
 }
-function buildPlayer() { ensureLook(); dressInto(player, defaultLook(S.watak)); dressModel(player, S.look, isDanial()); }
+function buildPlayer() { applyBatik(); ensureLook(); dressInto(player, defaultLook(S.watak)); dressModel(player, S.look, isDanial()); }
 
 // wardrobe screen: its own little scene, shown before the first arrival and from the bag
 const lookScene = new THREE.Scene(); lookScene.background = new THREE.Color('#2B1650');
@@ -3092,7 +3093,7 @@ function openSheet(p) {
     ${p.name === 'KB Mall' ? '<div id="mallCatalog"></div>' : p.mg ? `<div class="mg"><div class="coin" style="width:46px;height:46px;font-size:18px;border-radius:14px">&#9654;</div><div><div style="font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">${p.isEvent ? 'Acara' : 'Minigame'}</div><div style="font:800 19px/1.15 var(--display)">${p.mg}</div><div style="font:700 13px/1.35 var(--body);color:var(--muted)">${p.desc}</div></div></div>` : `<div style="font:700 15px/1.45 var(--body);color:#5A4E6E">Mercu tanda Kota Bharu. Singgah untuk dapat cop dalam Pasport Merayap.</div>`}
     <div style="font:700 13.5px/1.3 var(--body);color:#5A4E6E">Cop pasport: <b style="color:var(--ink)">${has ? 'Dah dapat' : 'Belum dapat'}</b></div>
     ${p.name === 'Ikan Bakar Pok Su' && !S.flags.kstDone ? `<button class="btn red" id="fishBtn">${S.flags.kstAsk ? 'Pancing ikan (' + (S.flags.kstFish || 0) + '/' + KST_NEED + ')' : 'Pok Su Mat nak jumpa kau'}</button>` : ''}
-    ${p.mg ? `<button class="btn ${p.name === 'Ikan Bakar Pok Su' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'penalties' ? 'Buka acara stadium' : p.game === 'grill' || p.game === 'kopi' ? 'Main sekarang' : p.game === 'boat' ? 'Naik bot · 100 Pitis' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Lumba sekarang' : p.game === 'fps' ? 'Main Arena Meney' : p.game === 'fishspot' ? 'Memancing di sini' : p.game === 'cars' ? 'Masuk bilik pameran' : p.game === 'tackle' ? 'Masuk kedai' : 'Main (akan datang)'}</button>` : ''}
+    ${p.mg ? `<button class="btn ${p.name === 'Ikan Bakar Pok Su' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'penalties' ? 'Buka acara stadium' : p.game === 'grill' || p.game === 'kopi' ? 'Main sekarang' : p.game === 'boat' ? 'Naik bot · 100 Pitis' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Lumba sekarang' : p.game === 'fps' ? 'Main Arena Meney' : p.game === 'fishspot' ? 'Memancing di sini' : p.game === 'cars' ? 'Masuk bilik pameran' : p.game === 'tackle' ? 'Masuk kedai' : p.game === 'seni' ? 'Masuk Bengkel Batik' : 'Main (akan datang)'}</button>` : ''}
     ${p.game === 'kart' ? '<button class="btn line" id="kartNet">Lumba dengan kawan (online)</button>' : ''}
     ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
     ${p.name === 'Ikan Bakar Pok Su' && (S.flags.kstDone || S.bag) && !S.items.includes(OLD_ROD) ? `<button class="btn line" id="kstTrade">${S.bag ? 'Ambil Joran Lama' : 'Tanya Pok Su Mat tentang joran'}</button>` : ''}
@@ -3105,7 +3106,7 @@ function openSheet(p) {
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
   if (p.name === 'KB Mall') showMall($('mallCatalog'));
-  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { giveStamp(p, true); openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'kopi') { closeSheet(); startKopi(p); } else if (p.game === 'boat') { closeSheet(); startBoatTrip(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'fps') { closeSheet(); runFps(); } else if (p.game === 'kart') { closeSheet(); runKart(); } else if (p.game === 'fishspot') { closeSheet(); startKstFishing(true); } else if (p.game === 'cars') { closeSheet(); openCarShop(); } else if (p.game === 'tackle') { closeSheet(); startTackle(p); } else if (p.game === 'camp') { closeSheet(); giveStamp(p, true); openCamp(); } else toast(p.mg + ' akan dibuka dalam beta.'); };
+  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { giveStamp(p, true); openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'kopi') { closeSheet(); startKopi(p); } else if (p.game === 'boat') { closeSheet(); startBoatTrip(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'fps') { closeSheet(); runFps(); } else if (p.game === 'kart') { closeSheet(); runKart(); } else if (p.game === 'fishspot') { closeSheet(); startKstFishing(true); } else if (p.game === 'cars') { closeSheet(); openCarShop(); } else if (p.game === 'tackle') { closeSheet(); startTackle(p); } else if (p.game === 'camp') { closeSheet(); giveStamp(p, true); openCamp(); } else if (p.game === 'seni') { closeSheet(); giveStamp(p, true); startBatik(); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
   if ($('wallBtn')) $('wallBtn').onclick = () => { closeSheet(); openWall(); };
@@ -3255,6 +3256,23 @@ function startKayak() {
       <div class="pill" style="font-size:24px;padding:8px 16px">+${rp.pay} Pitis</div>
       <div class="col"><button class="btn" id="rCont">${T_('Sambung merayap')}</button><button class="btn ghost" id="rAgain">${T_('Main lagi')}</button></div>`;
     $('result').hidden = false; $('rCont').onclick = () => { $('result').hidden = true; mode = 'city'; }; $('rAgain').onclick = () => { $('result').hidden = true; startKayak(); };
+  });
+}
+function applyBatik() { const b = S.flags.batik; if (b && CH.KAIN.batik_sendiri) { CH.KAIN.batik_sendiri.color = b.c1; CH.KAIN.batik_sendiri.trim = b.c2; } }
+function startBatik() {
+  mode = 'ui'; joy.hidden = true; joyId = null;
+  playBatik().then(r => {
+    if (!r.done) { mode = 'city'; return; }
+    const rp = runPay(S, 'batik', [0, 40, 60, 90][r.stars]); S.kupang += rp.pay; dAdd('batik', 1);
+    const first = !S.flags.batik; S.flags.batik = { c1: r.c1, c2: r.c2, motif: r.motif, best: Math.max(r.score, (S.flags.batik && S.flags.batik.best) || 0) };
+    const it = CH.KAIN.batik_sendiri.item; if (!S.items.includes(it)) S.items.push(it); applyBatik(); save(); updateHUD(); sfx.coin();
+    if (rp.half) setTimeout(() => toast(T_('Pusingan ke-4 dan seterusnya hari ini: ganjaran separuh.'), 4), 700);
+    $('result').innerHTML = `<div class="stars"></div><div style="font:800 40px/1.05 var(--display);color:var(--gold);text-shadow:0 4px 0 var(--red-d)">${T_('Kain siap!')}</div>
+      <div class="small">${T_('Bengkel Batik')} · ${r.score}/100 · ${r.stars} ${T_('bintang')}</div>
+      <div class="pill" style="font-size:24px;padding:8px 16px">+${rp.pay} Pitis</div>
+      <div class="small">${first ? T_('Kain batik rekaan kau boleh dipakai: buka Rupa kau, tab Seluar, Kain.') : T_('Kain batik kau dikemas kini dengan rekaan baru.')}</div>
+      <div class="col"><button class="btn" id="rCont">${T_('Sambung merayap')}</button><button class="btn ghost" id="rAgain">${T_('Main lagi')}</button></div>`;
+    $('result').hidden = false; $('rCont').onclick = () => { $('result').hidden = true; mode = 'city'; }; $('rAgain').onclick = () => { $('result').hidden = true; startBatik(); };
   });
 }
 function startAtv() {

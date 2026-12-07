@@ -25,6 +25,7 @@ export const KAIN = {
   batik_kain: { n: 'Kain batik', color: '#B5543A', trim: '#FFC93C' },
   skirt: { n: 'Skirt panjang', color: '#8E5BD6', trim: null },
   pelikat_bazar: { n: 'Kain pelikat Bazar', color: '#7A1F2B', trim: '#FFC93C', rare: true, hint: 'Hadiah Main quest 3 (Bazar Tok Guru)', item: 'Kain pelikat Bazar' },
+  batik_sendiri: { n: 'Kain batik rekaan kau', color: '#27348B', trim: '#E3A82A', rare: true, hint: 'Buat di Bengkel Batik (Gelanggang Seni)', item: 'Kain batik rekaan kau' },
   songket: { n: 'Kain songket', color: '#E8B13A', trim: '#7A1F2B', rare: true, price: 1200, hint: 'Beli dengan Pitis', item: 'Kain songket' },
 };
 export const HEADWEAR = {
