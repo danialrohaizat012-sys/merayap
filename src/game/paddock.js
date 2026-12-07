@@ -97,12 +97,12 @@ export function openPaddock(env) {
       <div class="pd-sw">${COLOURS.map(([c, need], i) => `<button data-i="${i}" class="${c === club.col ? 'on' : ''} ${need > rk ? 'lock' : ''}" style="background:${c}" aria-label="${T('Warna kart')} ${i + 1}"></button>`).join('')}</div>
       <div class="pd-row"><button class="pd-n" id="pdDn" aria-label="-">&minus;</button><span>${T('Nombor kart')} <b style="font:800 22px var(--display);color:var(--gold)">${club.num}</b></span><button class="pd-n" id="pdUp" aria-label="+">+</button></div>
       <div class="pd-row"><button class="btn" id="pdTa">${T('Time Attack')}</button><button class="btn red" id="pdRace">${T('Ke grid')}</button></div>
-      <div class="pd-row"><button class="btn line" id="pdNet" style="font-size:16px;height:44px">${T('Lumba dengan kawan (online)')}</button><button class="btn line" id="pdClose" style="font-size:16px;height:44px">${T('Keluar')}</button></div>`;
+      ${env.onOpen ? `<div class="pd-row"><button class="btn line" id="pdOpen" style="font-size:16px;height:44px">${T('Open Race (bawa kenderaan sendiri)')}</button></div>` : ''}<div class="pd-row"><button class="btn line" id="pdNet" style="font-size:16px;height:44px">${T('Lumba dengan kawan (online)')}</button><button class="btn line" id="pdClose" style="font-size:16px;height:44px">${T('Keluar')}</button></div>`;
       body.querySelectorAll('.pd-sw button').forEach(b => b.onclick = () => { const [c, need] = COLOURS[+b.dataset.i]; if (need > rk) { env.toast(T('Naik pangkat ') + T(RANKS[need][0]) + T(' untuk buka warna ini'), 3); return; } club.col = c; env.save(); applyColour(); render(); });
       const step = d => { club.num = ((club.num - 1 + d + 99) % 99) + 1; env.save(); render(); };
       body.querySelector('#pdDn').onclick = () => step(-1); body.querySelector('#pdUp').onclick = () => step(1);
       body.querySelector('#pdRace').onclick = () => { close(); env.onRace(); }; body.querySelector('#pdTa').onclick = () => { close(); env.onTimeAttack(); };
-      body.querySelectorAll('.pd-tabs button').forEach(b => b.onclick = () => { period = b.dataset.p; render(); }); board(); body.querySelector('#pdNet').onclick = () => { close(); env.onOnline(); };
+      body.querySelectorAll('.pd-tabs button').forEach(b => b.onclick = () => { period = b.dataset.p; render(); }); board(); body.querySelector('#pdNet').onclick = () => { close(); env.onOnline(); }; if (env.onOpen) body.querySelector('#pdOpen').onclick = () => { close(); env.onOpen(); };
     }
     const c = body.querySelector('#pdClose'); if (c) c.onclick = () => { close(); env.onClose(); };
   };

@@ -1540,6 +1540,7 @@ export const EN_GAME: Record<string, string> = {
  "Tuan rumah dah keluar.": "The host has left.",
  "Bilik penuh.": "The room is full.",
  "Lumba dengan kawan (online)": "Race with friends (online)",
+ "Open Race (bawa kenderaan sendiri)": "Open Race (bring your own vehicle)",
  "Pautan affiliate Merayap. Pembelian dibuat di laman penjual dan Merayap mungkin menerima komisen.": "Merayap affiliate link. Purchases are made on the seller's site and Merayap may receive a commission.",
  "Rak KB Mall belum diisi. Singgah lagi nanti.": "The KB Mall shelf is empty for now. Check back later.",
  "Stadium Kota Bharu · 30 Nov – 6 Dis 2026": "Kota Bharu Stadium · 30 Nov – 6 Dec 2026",

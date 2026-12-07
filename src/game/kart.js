@@ -66,6 +66,8 @@ function bananaMesh() { const g = new THREE.Group(); const m = mat('#FFD93C'); f
 function wauMesh() { const g = new THREE.Group(); const k = new THREE.Mesh(new THREE.OctahedronGeometry(.8, 0), mat('#E03E36', { emissive: '#E03E36', emissiveIntensity: .35 })); k.scale.set(1, 1.5, .25); k.position.y = 1.4; g.add(k); const k2 = new THREE.Mesh(new THREE.OctahedronGeometry(.45, 0), mat('#FFC93C')); k2.scale.set(1, 1.4, .3); k2.position.y = 1.4; g.add(k2); for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.BoxGeometry(.5, .08, .2), mat(i % 2 ? '#7AE2FF' : '#FF7AD9')); t.position.set(-.8 - i * .5, 1.1 - i * .08, 0); g.add(t); } return g; }
 function boxMesh() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#7AE2FF'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#FFF7E6'; x.lineWidth = 8; x.strokeRect(4, 4, 120, 120); x.fillStyle = '#1A1B3A'; x.font = '800 96px "Baloo 2",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: .92 })); }
 
+// Open Race: the player's own car or scooter replaces the kart; scaled to the circuit, no spinning wheels (empty list keeps the frame loop happy)
+function vehicleRacer(v) { const g = new THREE.Group(), m = v.make(); m.scale.setScalar(v.scale || .8); g.add(m); const rd = m.children[0] && m.children[0].userData.rider; if (rd) rd.visible = true; g.userData.wheels = []; return g; }
 /** env: { scene, path:{pts,tan,N,ds,W2}, look, buildDriver(look, isPlayer)->Promise<{root,rig}|null>, botLooks[], onFrame(pos), onExit(result) } */
 export function startRace(env) {
   const { scene, path } = env, N = path.N, pts = path.pts, tan = path.tan, W2 = path.W2;
@@ -79,14 +81,14 @@ export function startRace(env) {
   const lapMarks = [], lapsMs = []; let lapSeen = -1; let countdown = -1, raceT = 0, shake = 0, fovT = 60, done = false, wrongT = 0; const finishOrder = [];
   const net = env.net || null, myId = net ? net.id : 'me', racers = []; let me = null;
   const mk = (spec, gridIdx, gridLat) => {
-    const k = buildKart(spec.color, spec.num || 7), a = at(gridIdx, gridLat); k.position.set(a.x, TRACK_Y, a.z); group.add(k);
+    const k = spec.isPlayer && env.vehicle ? vehicleRacer(env.vehicle) : buildKart(spec.color, spec.num || 7), a = at(gridIdx, gridLat); k.position.set(a.x, TRACK_Y, a.z); group.add(k);
     const r = { id: spec.id, name: spec.name, k, isPlayer: !!spec.isPlayer, remote: !!spec.remote, skill: spec.skill || .9, x: a.x, z: a.z, h: a.h, v: 0, idx: gridIdx, lat: gridLat, prog: gridIdx - N, lap: -1, last: gridIdx, spin: 0, boost: 0, item: null, itemT: 5 + Math.random() * 8, lapT: [], finished: false, finT: 0, rig: null, rival: !!spec.rival, wrong: 0, lt: gridLat, tx: a.x, tz: a.z, th: a.h, tv: 0, tprog: gridIdx - N, look: spec.look };
     racers.push(r); return r;
   };
   const gridStart = N - 7, slots = [[gridStart, -1.8], [gridStart + 5, 1.8], [gridStart - 5, -1.8], [gridStart, 1.8]];
   if (net) net.players.forEach((pl, i) => { const mine = pl.id === net.id, r = mk({ id: pl.id, name: mine ? 'Kau' : pl.nick, color: pl.color, num: 7 + i * 4, isPlayer: mine, remote: !mine && (!pl.bot || !net.isHost), skill: BOTS[i % 3].skill, look: pl.look }, slots[i][0], slots[i][1]); if (mine) me = r; });
   else { me = mk({ id: 'me', name: 'Kau', color: env.kartColor || '#E03E36', num: env.kartNum || 7, isPlayer: true, look: env.look }, slots[0][0], slots[0][1]); (env.timeAttack ? [] : BOTS).forEach((b0, i) => { const b = i === 0 && env.rival ? env.rival : b0; mk({ id: 'bot' + (i + 1), name: b.n, color: b.c, num: i === 0 && env.rival ? 1 : 11 + i * 4, skill: b.skill, rival: i === 0 && !!env.rival, look: env.botLooks[i % env.botLooks.length] }, slots[i + 1][0], slots[i + 1][1]); }); }
-  Promise.all(racers.map((r, i) => env.buildDriver(r.look || env.botLooks[i % env.botLooks.length], r.isPlayer, r.rival).then(d => { if (!d) return; d.root.position.set(-.3, -.1, 0); d.root.rotation.y = Math.PI / 2; d.root.scale.multiplyScalar(1.1); r.k.add(d.root); r.rig = d.rig; }).catch(() => {})));
+  Promise.all(racers.map((r, i) => r.isPlayer && env.vehicle ? Promise.resolve() : env.buildDriver(r.look || env.botLooks[i % env.botLooks.length], r.isPlayer, r.rival).then(d => { if (!d) return; d.root.position.set(-.3, -.1, 0); d.root.rotation.y = Math.PI / 2; d.root.scale.multiplyScalar(1.1); r.k.add(d.root); r.rig = d.rig; }).catch(() => {})));
 
   // ---- item boxes, hazards, missiles
   const boxes = []; (env.timeAttack ? [] : [N * .08, N * .3, N * .55, N * .8]).forEach(i0 => [-2.4, 0, 2.4].forEach(l => { const m = boxMesh(), a = at(i0, l); m.position.set(a.x, 1.2, a.z); group.add(m); boxes.push({ m, i: i0, lat: l, t: 0 }); }));
@@ -167,13 +169,13 @@ export function startRace(env) {
     if (useMotion) { phiS += (phi - phiS) * Math.min(1, dt * 12); const dz = .07, full = .42, x = Math.abs(phiS) < dz ? 0 : Math.min(1, (Math.abs(phiS) - dz) / (full - dz)); s = Math.sign(phiS) * Math.pow(x, 1.3); } // 4 to 24 degrees of tilt, eased, with a smoothed signal
     if (touchL || keys['a'] || keys['arrowleft']) s -= 1; if (touchR || keys['d'] || keys['arrowright']) s += 1; s = Math.max(-1, Math.min(1, s));
     steerIn += (s - steerIn) * Math.min(1, dt * 9);
-    const onTrack = Math.abs(r.lat) < W2 + .75, vmax = (onTrack ? VMAX : 8) + (r.boost > 0 ? 9 : 0);
+    const onTrack = Math.abs(r.lat) < W2 + .75, pm = env.vehicle ? env.vehicle.mul : 1, vmax = (onTrack ? VMAX * pm : 8) + (r.boost > 0 ? 9 : 0);
     if (r.spin > 0) { r.spin -= dt; r.h += dt * 6; r.v *= 1 - dt * 1.4; }
     else {
-      if (started) { if (brake) r.v -= 26 * dt; else r.v += (r.v < vmax ? 11 + (r.boost > 0 ? 16 : 0) : -9) * dt; }
+      if (started) { if (brake) r.v -= 26 * dt; else r.v += (r.v < vmax ? (11 * (env.vehicle ? env.vehicle.acc : 1)) + (r.boost > 0 ? 16 : 0) : -9) * dt; }
       r.v = Math.max(0, r.v); if (!onTrack && r.v > vmax) r.v -= 14 * dt;
-      { const ix = ((r.idx % N) + N) % N, kk = Math.max(curv[ix], curv[(ix + 8) % N], curv[(ix + 16) % N]), cap = (VMAX + 1) / (1 + kk * 5.2); if (r.boost <= 0 && r.v > cap) r.v -= Math.min(r.v - cap, 12 * dt); } // gentle auto-brake before tight corners
-      const turn = 3.1 * steerIn * Math.min(1, r.v / 6) * Math.max(.45, 1.15 - r.v / 40); r.h += turn * dt; r.v -= Math.abs(steerIn) * r.v * .18 * dt;
+      { const ix = ((r.idx % N) + N) % N, kk = Math.max(curv[ix], curv[(ix + 8) % N], curv[(ix + 16) % N]), cap = (VMAX * pm + 1) / (1 + kk * 5.2); if (r.boost <= 0 && r.v > cap) r.v -= Math.min(r.v - cap, 12 * dt); } // gentle auto-brake before tight corners
+      const turn = 3.1 * (env.vehicle ? env.vehicle.turn : 1) * steerIn * Math.min(1, r.v / 6) * Math.max(.45, 1.15 - r.v / 40); r.h += turn * dt; r.v -= Math.abs(steerIn) * r.v * .18 * dt;
     }
     r.x += Math.cos(r.h) * r.v * dt; r.z += Math.sin(r.h) * r.v * dt;
   }
@@ -227,7 +229,7 @@ export function startRace(env) {
     clook.set(me.x + cf.x * 6, 1.4, me.z + cf.z * 6); cam.lookAt(clook); fovT = me.boost > 0 ? 74 : 58 + me.v * .12; cam.fov += (fovT - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
     env.onFrame && env.onFrame(me);
     // hud
-    const rk = rankOf(me); $('rPos').textContent = env.timeAttack ? 'TA' : rk + '/' + racers.length; $('rLap').textContent = 'Pusingan ' + Math.min(LAPS, Math.max(1, me.lap + 1)) + '/' + LAPS + (env.timeAttack && lapsMs.length ? ' · Terbaik ' + formatTime(Math.min(...lapsMs) / 1000) : ''); $('rTime').textContent = formatTime(me.finished ? me.finT : raceT); $('rSp').style.width = Math.min(100, me.v / (VMAX + 9) * 100) + '%'; $('rSp').style.background = me.boost > 0 ? '#FF7AD9' : '#FFC93C';
+    const rk = rankOf(me); $('rPos').textContent = env.timeAttack ? 'TA' : rk + '/' + racers.length; $('rLap').textContent = 'Pusingan ' + Math.min(LAPS, Math.max(1, me.lap + 1)) + '/' + LAPS + (env.timeAttack && lapsMs.length ? ' · Terbaik ' + formatTime(Math.min(...lapsMs) / 1000) : ''); $('rTime').textContent = formatTime(me.finished ? me.finT : raceT); $('rSp').style.width = Math.min(100, me.v / (VMAX * (env.vehicle ? env.vehicle.mul : 1) + 9) * 100) + '%'; $('rSp').style.background = me.boost > 0 ? '#FF7AD9' : '#FFC93C';
     sfx.engineSet(me.v, me.boost > 0);
     // wrong way
     const tt = tan[me.idx || 0]; const dotp = Math.cos(me.h) * tt.x + Math.sin(me.h) * tt.z; if (started && dotp < -.3 && me.v > 4) { wrongT += dt; if (wrongT > 1.2) say('ARAH SALAH! Pusing balik', 600); if (wrongT > 1.8) { const ta = Math.atan2(tt.z, tt.x); me.h += wrap(ta - me.h) * Math.min(1, dt * 2.5); } } else wrongT = 0;
@@ -244,7 +246,7 @@ export function startRace(env) {
     }
     const rest = racers.filter(r => !r.finished).sort((a, b) => b.prog - a.prog);
     const finishers = [...finishOrder].sort((a, b) => a.finT - b.finT || a.id.localeCompare(b.id));
-    const order = finishers.concat(rest), place = order.indexOf(me) + 1, rv = order.find(r => r.rival), beat = rv ? order.indexOf(me) < order.indexOf(rv) : place === 1, reward = [0, 150, 100, 60, 30][place] || 30;
+    const order = finishers.concat(rest), place = order.indexOf(me) + 1, rv = order.find(r => r.rival), beat = rv ? order.indexOf(me) < order.indexOf(rv) : place === 1, reward = env.vehicle ? 0 : [0, 150, 100, 60, 30][place] || 30;
     lastRes = { place, reward, beat }; const el = $('rRes'); el.hidden = false; $('rL').style.display = 'none'; $('rR').style.display = 'none';
     el.innerHTML = `<div class="eyebrow">Keputusan</div><div class="tag" style="font-size:44px">${place === 1 ? 'Juara!' : place === 2 ? 'Tempat kedua' : place === 3 ? 'Tempat ketiga' : 'Tempat keempat'}</div><ol class="rlist">${order.map((r, i) => `<li class="${r === me ? 'me' : ''}"><b>${i + 1}</b>${r.name}<span>${r.finished ? formatTime(r.finT) : 'belum tamat'}</span></li>`).join('')}</ol><div class="pill" style="font-size:22px"><span class="coin">P</span>+${reward} pitis</div><div class="col">${net || env.noAgain ? '' : '<button class="btn" id="rAgain">Lumba lagi</button>'}<button class="btn ghost" id="rDone">Keluar</button></div>`;
     el.querySelector('#rDone').onclick = () => stop({ place, reward, beat }); const ag = el.querySelector('#rAgain'); if (ag) ag.onclick = () => stop({ place, reward, beat, again: true });

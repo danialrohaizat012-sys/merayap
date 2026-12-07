@@ -3074,25 +3074,30 @@ async function submitTa(res, setMsg) { // Time Attack: the best lap goes to the 
 }
 function enterPaddock() { // Mos Kart: the Paddock Club first, the grid from there
   if (!kartPath || raceCtl) return; mode = 'ui'; joy.hidden = true; joyId = null;
-  import('./paddock.js').then(m => m.openPaddock({ club: clubState(), save, toast, onRace: () => { mode = 'city'; runKart(); }, onOnline: () => { mode = 'city'; runKartOnline(); }, onTimeAttack: () => { mode = 'city'; runKart(null, { timeAttack: true }); }, onClose: () => { mode = 'city'; joy.hidden = false; } })).catch(() => { mode = 'city'; runKart(); });
+  import('./paddock.js').then(m => m.openPaddock({ club: clubState(), save, toast, onRace: () => { mode = 'city'; runKart(); }, onOnline: () => { mode = 'city'; runKartOnline(); }, onTimeAttack: () => { mode = 'city'; runKart(null, { timeAttack: true }); }, onOpen: ownedCar() ? () => { mode = 'city'; runKart(null, { open: true }); } : null, onClose: () => { mode = 'city'; joy.hidden = false; } })).catch(() => { mode = 'city'; runKart(); });
 }
 function runKartOnline() {
   if (!kartPath || raceCtl) return; mode = 'ui'; joy.hidden = true; joyId = null; const look = ensureLook();
   openLobby({ nick: S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Pemain'), look, onStart: net => { mode = 'city'; runKart(net); }, onClose: () => { mode = 'city'; } });
 }
+// Open Race: the owned car or scooter, with speed/handling scaled to the circuit (unranked, no Pitis)
+function openVehicle() {
+  const oc = ownedCar(); if (!oc) return null; const T = CARS[oc.type];
+  return { make: () => buildCar(oc.type, oc.color), mul: Math.max(.85, Math.min(1.45, .85 + (T.max - 26) * .0215)), acc: Math.max(.9, Math.min(1.5, T.acc / 16)), turn: Math.max(.8, Math.min(1.3, T.turn / 2.05)), scale: T.bike ? 1 : oc.type === 'formula' ? .65 : .72 };
+}
 function runKart(net, opts = {}) {
   if (!kartPath || raceCtl) return; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = 'none'; } mode = 'kart'; joy.hidden = true; joyId = null; wantLandscape();
   player.visible = false; playerRing.visible = false; npcs.forEach(n => { n.visible = false; }); karts.forEach(k => { k.visible = false; });
   ['hud', 'nav', 'mini', 'compass', 'prompt', 'hint'].forEach(id => { const e = $(id); if (e) e.hidden = true; }); cityLabels.forEach(l => l.el.style.display = 'none'); copLabels.forEach(l => l.el.style.display = 'none');
-  raceCtl = startRace({ net, scene: city, path: kartPath, look: ensureLook(), kartColor: clubState().col, kartNum: clubState().num, timeAttack: !!opts.timeAttack, onTaResult: submitTa, botLooks: KART_BOTS, rival: opts.danial ? { n: 'Danial', c: '#A7FF1B', skill: 1 } : null, noAgain: !!opts.danial, buildDriver: async (look, isPlayer, rival) => { try { const c = await ((isPlayer && isDanial()) || rival ? CB.buildDanial() : CB.buildChibi(look)); return { root: c.root, rig: c.rig }; } catch (e) { return null; } },
+  raceCtl = startRace({ net, scene: city, path: kartPath, look: ensureLook(), kartColor: clubState().col, kartNum: clubState().num, timeAttack: !!opts.timeAttack, vehicle: opts.open ? openVehicle() : null, onTaResult: submitTa, botLooks: KART_BOTS, rival: opts.danial ? { n: 'Danial', c: '#A7FF1B', skill: 1 } : null, noAgain: !!opts.danial, buildDriver: async (look, isPlayer, rival) => { try { const c = await ((isPlayer && isDanial()) || rival ? CB.buildDanial() : CB.buildChibi(look)); return { root: c.root, rig: c.rig }; } catch (e) { return null; } },
     onFrame: me => { sun.position.set(me.x - 40, 80, me.z + 30); sun.target.position.set(me.x, 0, me.z); },
     onExit: res => {
       raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); { const [kx, kz] = nearestWalkable(...w2(94, 63)); player.position.set(kx, 0, kz); }
       if (res && res.ta) { if (res.again) { mode = 'city'; runKart(null, { timeAttack: true }); return; } goCity(); enterPaddock(); return; }
-      if (res && res.place && !opts.danial) { const cl = clubState(); cl.races++; if (res.place === 1) cl.wins++; cl.best = cl.best ? Math.min(cl.best, res.place) : res.place; if (!net) save(); }
+      if (res && res.place && !opts.danial && !opts.open) { const cl = clubState(); cl.races++; if (res.place === 1) cl.wins++; cl.best = cl.best ? Math.min(cl.best, res.place) : res.place; if (!net) save(); }
       if (res && res.reward) { S.kupang += res.reward; dAdd('kart', 1); const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp, true); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
       if (opts.danial) { const [hx, hz] = nearestWalkable(...w2(95.5, 91)); player.position.set(hx, 0, hz); player.rotation.y = Math.PI; goCity(); homeScene(!!(res && res.beat)); return; }
-      if (res && res.again && !net) { mode = 'city'; runKart(); return; }
+      if (res && res.again && !net) { mode = 'city'; runKart(null, opts.open ? { open: true } : {}); return; }
       if (/[?&]lumba\b/.test(location.search)) { location.reload(); return; }
       goCity();
     } });
