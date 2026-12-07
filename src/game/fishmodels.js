@@ -328,10 +328,10 @@ function buildCreature(name, sp) {
       const arm = new THREE.Group(); arm.position.set(.36, -.03, z * .075); arm.rotation.y = -z * .2; arm.rotation.z = -.05; body.add(arm);
       const seg = (len, r0, r1, par, mat = blue, spines = 0) => { const g = cyl(r0, r1, len, mat, par); for (let k = 0; k < spines; k++) { const s2 = new THREE.Mesh(new THREE.ConeGeometry(r0 * .45, r0 * 1.6, 4), blueD); s2.position.set(len * (.12 + .78 * k / Math.max(1, spines - 1)), r0 * 1.1, 0); s2.rotation.z = 0; g.add(s2); const s3 = s2.clone(); s3.position.y = -r0 * 1.1; s3.rotation.z = Math.PI; g.add(s3); } return g; };
       const joint = (par, px) => { const j = ell(.02, .02, .02, white, px, 0, 0, par, 6); return j; };
-      const merus = seg(.4 * CL, .024, .02, arm, blue, 9); joint(merus, .4 * CL);
-      const carp = seg(.16 * CL, .02, .017, merus, blue, 4); carp.position.x = .4 * CL; carp.rotation.y = z * .12; joint(carp, .16 * CL);
-      const palm = seg(.34 * CL, .026, .02, carp, blue, 11); palm.position.x = .16 * CL; ell(.15 * CL, .032, .03, blue, .15 * CL, 0, 0, palm, 8); ell(.01, .034, .032, white, .005, 0, 0, palm, 6);
-      for (const f of [-1, 1]) { const fg = new THREE.Mesh(new THREE.ConeGeometry(.013, .1 * CL, 5), white); fg.rotation.z = -Math.PI / 2; fg.position.set(.34 * CL + .04, f * .008, 0); palm.add(fg); }
+      const merus = seg(.4 * CL, .036, .03, arm, blue, 9); joint(merus, .4 * CL);
+      const carp = seg(.16 * CL, .03, .026, merus, blue, 4); carp.position.x = .4 * CL; carp.rotation.y = z * .12; joint(carp, .16 * CL);
+      const palm = seg(.34 * CL, .04, .032, carp, blue, 11); palm.position.x = .16 * CL; ell(.16 * CL, .05, .045, blue, .16 * CL, 0, 0, palm, 10); ell(.012, .05, .046, white, .005, 0, 0, palm, 6);
+      for (const f of [-1, 1]) { const fg = new THREE.Mesh(new THREE.ConeGeometry(.02, .16 * CL, 6), blue); fg.rotation.z = -Math.PI / 2 - f * .08; fg.position.set(.34 * CL + .06, f * .016, 0); palm.add(fg); const tp = new THREE.Mesh(new THREE.ConeGeometry(.007, .04, 5), white); tp.rotation.z = -Math.PI / 2; tp.position.set(.34 * CL + .16 * CL, f * .006, 0); palm.add(tp); }
       anim.push(t => { arm.rotation.y = -z * (.2 + Math.sin(t * 1.4 + z) * .05); carp.rotation.z = Math.sin(t * 1.4 + z * 1.7) * .05; });
     }
     anim.push(t => { ab.rotation.z = Math.sin(t * 3.5) * .06; });
