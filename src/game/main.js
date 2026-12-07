@@ -47,6 +47,7 @@ import { guardEmoji, ic } from './icons.js';
 import { buildMinHouse } from './minhouse.js';
 import { playKayak } from './kayak.js';
 import { playAtv } from './atv.js';
+import { openGuppy } from './guppy.js';
 import { queueSync, loadProgress, flushNow } from '../lib/sync';
 import { supabase, signInWithGoogle, accountInfo, signOut } from '../lib/supabase';
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
@@ -2927,7 +2928,7 @@ function openCamp() {
   const was = mode; mode = 'ui';
   const A = [['kayak', 'Kayak', 'Dayung di sungai, kutip bintang, jauhi batang kayu. Malam: kelip-kelip.', 'kayak'], ['atv', 'ATV', 'Redah lumpur dan bukit, ikut pos semak.', 'atv'], ['guppy', 'Ikan Guppy', 'Bela, kahwinkan dan lahirkan warna baru.', 'guppy']];
   const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; });
-  const open = id => { const f = { kayak: startKayak, atv: startAtv }[id]; if (f) { el.remove(); f(); } else toast(T_('Dibuka tidak lama lagi di Min House Camp.'), 3); };
+  const open = id => { const f = { kayak: startKayak, atv: startAtv, guppy: startGuppy }[id]; if (f) { el.remove(); f(); } else toast(T_('Dibuka tidak lama lagi di Min House Camp.'), 3); };
   el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Min House Camp</div><div class="tag" style="font-size:30px">${T_('Pilih aktiviti')}</div><div class="small">${T_('Dianjurkan oleh')} Projek Paseto</div><div class="fpl">${A.map(a => `<div class="frow"><div style="display:flex;gap:12px;align-items:center">${ic(a[0], 44)}<div><b style="display:block">${T_(a[1])}</b><span style="display:block">${T_(a[2])}</span></div></div><button class="btn red" data-a="${a[3]}">${T_('Main')}</button></div>`).join('')}</div><button class="btn" data-x>${T_('Tutup')}</button>`;
   el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) open(b.dataset.a); });
 }
@@ -3264,6 +3265,11 @@ function startAtv() {
       <div class="col"><button class="btn" id="rCont">${T_('Sambung merayap')}</button><button class="btn ghost" id="rAgain">${T_('Main lagi')}</button></div>`;
     $('result').hidden = false; $('rCont').onclick = () => { $('result').hidden = true; mode = 'city'; }; $('rAgain').onclick = () => { $('result').hidden = true; startAtv(); };
   });
+}
+function startGuppy() {
+  mode = 'ui'; joy.hidden = true; joyId = null;
+  openGuppy({ S, save, toast, T_, gain: n => { S.kupang += n; updateHUD(); save(); }, spend: n => { S.kupang -= n; updateHUD(); save(); }, onCare: () => dAdd('guppy', 1), onClose: () => { mode = 'city'; updateHUD(); },
+    stamp: () => { const pp = POIS.find(q => q.name === 'Min House Camp'); if (pp) giveStamp(pp, true); } });
 }
 function startKopi(p) {
   mode = 'ui'; $('kopi').hidden = false;
@@ -4365,4 +4371,4 @@ function openFishMarket() {
   poi({ name: 'Jeti Kuala Besar', kind: 'l', pos: new THREE.Vector3(JX, 4, -76), r: 13, stamp: 'Jeti Kuala Besar', sub: 'Bot nelayan · Laut dalam', game: 'boat', mg: 'Naik bot nelayan', desc: 'Jeti nelayan di tepi pantai. Naik bot, pandu ke tempat memancing di laut: muara, unjam, tukun dan karang. Joran Laut ke tempat dekat, Joran Dalam ke laut jauh. Tambang 100 Pitis. Lokasi dan reka bentuk jeti ialah rekaan permainan.', at: [JX, -73] });
 })();
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
-if (import.meta.env.DEV) window.__mk = { startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { startKayak, startAtv, startGuppy, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
