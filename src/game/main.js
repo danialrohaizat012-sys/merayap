@@ -419,9 +419,9 @@ const canalCh = channel({ pts: CANAL.pts, half: CANAL.half, depth: CANAL.depth, 
 PREMAPPED = false;
 box(24, 2.8, 1, '#8F8B82', riverX(-74), -1.3, -74.4); box(25, .5, 1.6, '#B9B4A8', riverX(-74), .1, -74.4); // river barrage at the north end
 (function () {
-  const sh = new THREE.Shape(); sh.moveTo(-130, -350); sh.lineTo(350, -350); sh.lineTo(350, 110); sh.lineTo(-130, 110); sh.lineTo(-130, -350);
-  const seaHole = [[-125, 76], [245, 76], [245, 108], [-125, 108]]; // shape y = -z, so z from -76 down to -108
-  [riverCh.hole, canalCh.hole, seaHole].forEach(h => { const pa = new THREE.Path(); h.forEach((q, i) => i ? pa.lineTo(q[0], q[1]) : pa.moveTo(q[0], q[1])); sh.holes.push(pa); });
+  // shape y = -z: the ground simply ends at the shoreline z = -76 (no sea hole, so no stray strip of grass is left in the water)
+  const sh = new THREE.Shape(); sh.moveTo(-130, -350); sh.lineTo(350, -350); sh.lineTo(350, 76); sh.lineTo(-130, 76); sh.lineTo(-130, -350);
+  [riverCh.hole, canalCh.hole].forEach(h => { const pa = new THREE.Path(); h.forEach((q, i) => i ? pa.lineTo(q[0], q[1]) : pa.moveTo(q[0], q[1])); sh.holes.push(pa); });
   const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
   const ground = new THREE.Mesh(g, worldDetail(mat('#B4D77E'), 'grass', 9)); ground.receiveShadow = true; ground.userData.fin = true; city.add(ground); // fin: its river/canal holes are already in final coordinates, map v2 must not move it
 })();
