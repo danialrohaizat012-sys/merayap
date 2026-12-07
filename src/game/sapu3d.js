@@ -63,17 +63,17 @@ function buildMosque(scene) {
 function buildChar() {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const mt = (c) => new THREE.MeshLambertMaterial({ color: c });
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(.42, .5, 1, 10), mt('#2E9D5B')); torso.position.y = .85; body.add(torso); // baju melayu
-  const legs = new THREE.Mesh(new THREE.CylinderGeometry(.34, .36, .5, 10), mt('#2F3A56')); legs.position.y = .25; body.add(legs);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 10), mt('#E3B48A')); head.position.y = 1.7; body.add(head);
-  const songkok = new THREE.Mesh(new THREE.CylinderGeometry(.34, .38, .32, 12), mt('#1F1F24')); songkok.position.y = 2.02; body.add(songkok);
-  for (const sx of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 6), mt('#1B1B22')); eye.position.set(sx * .15, 1.72, .38); body.add(eye); }
+  const fb = []; const torso = new THREE.Mesh(new THREE.CylinderGeometry(.42, .5, 1, 10), mt('#2E9D5B')); fb.push(torso); torso.position.y = .85; body.add(torso); // baju melayu
+  const legs = new THREE.Mesh(new THREE.CylinderGeometry(.34, .36, .5, 10), mt('#2F3A56')); legs.position.y = .25; body.add(legs); fb.push(legs);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 10), mt('#E3B48A')); head.position.y = 1.7; body.add(head); fb.push(head);
+  const songkok = new THREE.Mesh(new THREE.CylinderGeometry(.34, .38, .32, 12), mt('#1F1F24')); songkok.position.y = 2.02; body.add(songkok); fb.push(songkok);
+  for (const sx of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 6), mt('#1B1B22')); eye.position.set(sx * .15, 1.72, .38); body.add(eye); fb.push(eye); }
   // arms reach forward to hold the broom; the broom swings from the shoulder pivot
   const pivot = new THREE.Group(); pivot.position.set(0, 1.15, .35); body.add(pivot);
   const handle = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 2.2, 6), mt('#8A5A1E')); handle.position.set(0, -.5, .7); handle.rotation.x = Math.PI / 2 - .85; pivot.add(handle);
   const head2 = new THREE.Mesh(new THREE.BoxGeometry(1.2, .12, .5), mt('#D9B24A')); head2.position.set(0, -1.18, 1.45); head2.rotation.x = .12; pivot.add(head2);
-  for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .8, 6), mt('#2E9D5B')); arm.position.set(sx * .36, 0, .3); arm.rotation.x = Math.PI / 2 - .5; pivot.add(arm); }
-  root.userData = { body, pivot }; return root;
+  for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .8, 6), mt('#2E9D5B')); arm.position.set(sx * .36, 0, .3); arm.rotation.x = Math.PI / 2 - .5; pivot.add(arm); fb.push(arm); }
+  root.userData = { body, pivot, fb }; return root;
 }
 
 function leafBinMesh(parent) {
@@ -123,7 +123,15 @@ export function startSapu3D(ctx) {
   [-6, -2, 2, 6].forEach(px => bx(scene, 2.2, .5, .8, '#4C9A52', px, .25, 4.6));
 
   // player
-  const me = buildChar(); scene.add(me); const P = { x: 0, z: 8.5, a: Math.PI, tx: null, tz: null, walk: 0, vx: 0, vz: 0, fx: 0, fz: 1 }; me.position.set(P.x, 0, P.z);
+  const me = buildChar(); scene.add(me);
+  // the player's own avatar replaces the plain placeholder once its model has loaded; the placeholder stays if that fails
+  let rig = null, rigAct = '';
+  const lookOpt = ctx.opts && ctx.opts.look;
+  if (lookOpt) import('./chibi.js').then(async CB => {
+    const c = await (ctx.opts.danial ? CB.buildDanial() : CB.buildChibi(lookOpt)); if (dead) return;
+    const mg = new THREE.Group(); c.root.rotation.y = 0; mg.add(c.root); mg.scale.setScalar(CB.CHIBI_SCALE[ctx.opts.danial ? 'kk' : lookOpt.style] * .78);
+    me.userData.body.add(mg); me.userData.fb.forEach(o => { o.visible = false; }); rig = c.rig; try { rig.play('Idle', .1); rigAct = 'Idle'; } catch (e) { rig = null; }
+  }).catch(e => console.warn('[merayap] sapu avatar failed, keeping the placeholder', e)); const P = { x: 0, z: 8.5, a: Math.PI, tx: null, tz: null, walk: 0, vx: 0, vz: 0, fx: 0, fz: 1 }; me.position.set(P.x, 0, P.z);
 
   // leaves: one instanced mesh
   const MAXL = 80, lg = new THREE.PlaneGeometry(.78, .42); lg.rotateX(-Math.PI / 2);
@@ -187,6 +195,7 @@ export function startSapu3D(ctx) {
     for (const b of [LEAF_BIN, TRASH_BIN]) if (inRect(b, P.x, P.z, .6)) { P.z = b.z - b.d / 2 - .6; } // bins are solid
     const ta = Math.atan2(P.fx, P.fz); let da = ta - P.a; da = Math.atan2(Math.sin(da), Math.cos(da)); P.a += da * Math.min(1, dt * 12);
     me.position.set(P.x, Math.abs(Math.sin(P.walk)) * (moving ? .08 : 0), P.z); me.rotation.y = P.a; P.walk += dt * (moving ? 14 : 0);
+    if (rig) { const want = moving ? 'Walk' : 'Idle'; if (want !== rigAct) { try { rig.play(want, .12); rigAct = want; } catch (e) {} } rig.mixer.update(dt); }
     me.userData.pivot.rotation.z = moving ? Math.sin(P.walk) * .35 : 0; me.userData.body.rotation.z = moving ? Math.sin(P.walk) * .04 : 0;
     const bcx = P.x + Math.sin(P.a) * 1.75, bcz = P.z + Math.cos(P.a) * 1.75, BR = 1.55;
     // blower: leaves fly to the green bin

@@ -1910,9 +1910,14 @@ function renderLook(dt) {
     renderer.render(lookScene, lookCam);
     return;
   }
-  lookCam.aspect = W / H; lookCam.fov = land ? 34 : 30;
-  lookCam.position.set(0, land ? 4.0 : 5.0, land ? 12.5 : 27); lookCam.lookAt(0, 2.6, 0);
-  lookCam.setViewOffset(W, H, land ? W * .25 : 0, land ? 0 : H * .24, W, H); lookCam.updateProjectionMatrix();
+  // fit the whole figure (feet to hat) into the part of the screen the settings panel leaves free, so the body is never hidden behind it
+  const panel = $('look').querySelector('.lk-panel'), pw = panel ? panel.offsetWidth : 0, ph = panel ? panel.offsetHeight : 0;
+  const previewW = land ? Math.max(1, W - pw) : W, previewH = land ? H : Math.max(1, H - ph);
+  lookCam.fov = 32; lookCam.aspect = W / H;
+  const FIG_H = 5.6, FIG_W = 5.2, tanH = Math.tan(THREE.MathUtils.degToRad(lookCam.fov / 2));
+  const distance = Math.max(FIG_H * H / previewH, FIG_W * H / previewW) / (2 * tanH);
+  lookCam.position.set(0, 2.2 + distance * .1, distance); lookCam.lookAt(0, 2.2, 0);
+  lookCam.setViewOffset(W, H, land ? pw / 2 : 0, land ? 0 : ph / 2, W, H); lookCam.updateProjectionMatrix();
   renderer.render(lookScene, lookCam);
 }
 const tunicItems = () => Object.entries(CH.TUNICS).map(([id, t]) => ({ field: 'tunic', id, n: t.n, c: t.color, rare: !!t.rare, hint: t.hint, price: t.price, item: t.item, req: t.rare ? (t.perintis ? () => PLAYER && PLAYER.title !== 'Pemain' : () => has(t.item)) : null }));
@@ -2048,7 +2053,7 @@ function startTask(index, place) {
   if (task && task.index === index) { toast(T.hint, 4); return true; }
   if (T.mini) {
     clearTask(); $('coach').hidden = true; mode = 'ui'; joy.hidden = true; joyId = null;
-    playMini(T.mini).then(r => { mode = 'city'; if (r.win && S.mission === index) finishQuest(index, r.bonus); });
+    playMini(T.mini, { look: S.look, danial: isDanial() }).then(r => { mode = 'city'; if (r.win && S.mission === index) finishQuest(index, r.bonus); });
     return true;
   }
   clearTask();
