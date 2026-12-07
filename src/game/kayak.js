@@ -57,7 +57,7 @@ export function playKayak(opts = {}) {
       <div style="position:absolute;left:18px;right:18px;bottom:calc(min(30vw,130px) + 30px);max-height:0"></div>
       <div id="kSp" style="position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 48%,rgba(255,255,255,0) 45%,rgba(255,255,255,.35) 100%)"></div><div id="kBig" class="big"></div><div id="kTip" class="tip"></div>
       <div style="position:absolute;left:50%;transform:translateX(-50%);bottom:calc(min(16vh,130px) + 28px + env(safe-area-inset-bottom));width:min(60vw,240px)"><div style="height:12px;border-radius:7px;background:rgba(0,0,0,.4);overflow:hidden;border:2px solid rgba(255,255,255,.6)"><i id="kSt" style="display:block;height:100%;width:100%;background:#4BE08A"></i></div></div>
-      <button class="kb" id="kL" style="left:14px">&#8592;<small>${T_('Dayung kiri')}</small></button><button class="kb" id="kR" style="right:14px">&#8594;<small>${T_('Dayung kanan')}</small></button><button id="kV" aria-label="view" style="pointer-events:auto;position:absolute;right:12px;top:calc(78px + env(safe-area-inset-top));height:40px;padding:0 14px;border-radius:999px;border:3px solid #fff;background:rgba(10,18,48,.72);color:#fff;font:800 13px var(--body,system-ui)"></button><div id="kCard"></div>`;
+      <button class="kb" id="kL" style="left:14px">&#8592;<small>${T_('Dayung kiri')}</small></button><button class="kb" id="kR" style="right:14px">&#8594;<small>${T_('Dayung kanan')}</small></button><div id="kCard"></div>`;
     root.appendChild(hud); document.body.appendChild(root);
     const $ = id => hud.querySelector('#' + id);
 
@@ -217,9 +217,7 @@ export function playKayak(opts = {}) {
     const quit = () => done({ quit: true });
     $('kX').onclick = () => { if (S.phase === 'go') { S.phase = 'pause'; card(`<h2>${T_('Jeda')}</h2><p>${T_('Keluar dari trek kayak?')}</p><button id="cRes">${T_('Sambung')}</button> <button class="line" id="cQ">${T_('Keluar')}</button>`); $('cRes').onclick = () => { $('kCard').innerHTML = ''; S.phase = 'go'; }; $('cQ').onclick = quit; } else quit(); };
     function card(html) { $('kCard').innerHTML = `<div class="card">${html}</div>`; }
-    let fpv = false; try { fpv = localStorage.getItem('kayakFpv') === '1'; } catch (e) { /* no storage */ }
-    const setView = () => { kb.setFirstPerson(fpv); $('kV').textContent = fpv ? T_('Pandangan: Dalam') : T_('Pandangan: Luar'); cam.init = false; try { localStorage.setItem('kayakFpv', fpv ? '1' : '0'); } catch (e) { /* no storage */ } };
-    $('kV').onclick = () => { fpv = !fpv; setView(); };
+    const fpv = true; // first person only: paddle and hands in view, no third-person camera
     const best = opts.best || 0, fmt = t => Math.floor(t / 60) + ':' + String(Math.round(t % 60)).padStart(2, '0');
     const showIntro = () => { card(`<h2>${T_('Kayak Kampung Pulau')}</h2><p>${T_('Ketuk Kiri dan Kanan berselang-seli untuk dayung lurus. Dayung kiri pusing ke kanan.')}</p><p>${T_('Elak kayu dan batu, ambil bintang, lalui pintu pos. Stamina habis? Rehat sekejap.')}</p><p style="font-size:13px">${T_('Sasaran')}: ${T_('Emas')} ≤ ${fmt(KAYAK_MEDALS.emas)} · ${T_('Perak')} ≤ ${fmt(KAYAK_MEDALS.perak)} · ${T_('Gangsa')} ≤ ${fmt(KAYAK_MEDALS.gangsa)}</p>${best ? `<p><b>${T_('Terbaik')}: ${best.toFixed(1)} s</b></p>` : ''}<div style="display:flex;gap:8px;justify-content:center;margin:8px 0" id="cCols">${KAYAK_COLS.map(k => `<button data-k="${k[0]}" aria-label="${k[0]}" style="min-height:0;width:44px;height:44px;border-radius:50%;margin:0;padding:0;border:4px solid ${k[0] === kcol[0] ? '#1A1B3A' : '#fff'};background:${k[1] === 'rainbow' ? 'conic-gradient(#F2D030,#9B4FD0,#2F8FD8,#2FBF7A,#F2D030)' : k[1]}"></button>`).join('')}</div><button id="cGo">${T_('Mula')}</button> <button class="line" id="cQ">${T_('Keluar')}</button>`); bindIntro(); };
     const bindIntro = () => {
@@ -237,7 +235,7 @@ export function playKayak(opts = {}) {
     }
 
     // ---------------- loop
-    const cam = { p: new THREE.Vector3(), l: new THREE.Vector3() }; setView();
+    const cam = { p: new THREE.Vector3(), l: new THREE.Vector3() }; kb.setFirstPerson(true); cam.init = false;
     function frame(now) {
       raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; wu.uTime.value += dt;
       if ((opts.auto || (import.meta.env && import.meta.env.DEV && window.__kayakAuto)) && S.phase === 'go') { // headless test pilot: alternate strokes, steer toward the centre line ahead
@@ -286,7 +284,7 @@ export function playKayak(opts = {}) {
       const tp = new THREE.Vector3(S.x - fx2 * (6.2 + sp * 1.2), 2.9 + sp * .3, S.z - fz2 * (6.2 + sp * 1.2)), tl = new THREE.Vector3(S.x + fx2 * 8, .6, S.z + fz2 * 8);
       if (fpv) { tp.set(S.x - fx2 * .15, 1.08 + Math.sin(wu.uTime.value * 1.6) * .02, S.z - fz2 * .15); tl.set(S.x + fx2 * 10, .55, S.z + fz2 * 10); cam.p.copy(tp); cam.l.copy(tl); cam.init = true; }
       if (!cam.init) { cam.p.copy(tp); cam.l.copy(tl); cam.init = true; } if (!fpv) { cam.p.lerp(tp, 1 - Math.exp(-5 * dt)); cam.l.lerp(tl, 1 - Math.exp(-8 * dt)); }
-      camera.position.copy(cam.p); if (S.shake > 0) { S.shake -= dt; camera.position.x += (Math.random() - .5) * S.shake * .5; camera.position.y += (Math.random() - .5) * S.shake * .4; } camera.lookAt(cam.l); if (import.meta.env && import.meta.env.DEV && window.__kcam) { camera.position.set(S.x + window.__kcam[0], window.__kcam[1], S.z + window.__kcam[2]); camera.lookAt(S.x, .5, S.z); }
+      camera.position.copy(cam.p); if (S.shake > 0) { S.shake -= dt; camera.position.x += (Math.random() - .5) * S.shake * .5; camera.position.y += (Math.random() - .5) * S.shake * .4; } camera.lookAt(cam.l); if (import.meta.env && import.meta.env.DEV) window.__kdbg = { kb, camera, boat }; { const fv = window.innerHeight > window.innerWidth ? 80 : 66; if (camera.fov !== fv) { camera.fov = fv; camera.updateProjectionMatrix(); } } if (import.meta.env && import.meta.env.DEV && window.__kcam) { camera.position.set(S.x + window.__kcam[0], window.__kcam[1], S.z + window.__kcam[2]); camera.lookAt(S.x, .5, S.z); }
       // HUD
       $('kT').textContent = S.t.toFixed(1) + ' s'; $('kS').textContent = '★ ' + S.stars; $('kH').textContent = '⚠ ' + S.hits; $('kP').style.width = clamp(-S.z / L * 100, 0, 100) + '%'; $('kD').style.left = clamp(-S.z / L * 100, 0, 100) + '%'; RV.forEach((r, i) => { $('kD' + i).style.left = clamp(-r.z / L * 100, 0, 100) + '%'; });
       const st = $('kSt'); st.style.width = Math.round(S.stam * 100) + '%'; st.style.background = S.stam > .5 ? '#4BE08A' : S.stam > .2 ? '#FFC93C' : '#FF5A4A';

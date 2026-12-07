@@ -1,6 +1,6 @@
 // Low-poly car pack (CGTrader "low poly cars vol 01" by ilkhom23, Royalty Free): a few cars for NPC traffic, the rest sold at Abe Din Auto.
 // Built by scripts/build-pack-cars.cjs into two GLBs (each car is one mesh sharing a colour-palette texture). Cars face +x, stand on y = 0.
-import { Group, Mesh, BoxGeometry, SphereGeometry, MeshStandardMaterial } from 'three';
+import { Group, Mesh, BoxGeometry, SphereGeometry, CylinderGeometry, Vector3, MeshStandardMaterial } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export const TRAFFIC_KEYS = ['sedan_maroon', 'sedan_navy', 'sedan_black', 'pickup_yellow', 'pickup_green'];
@@ -39,5 +39,9 @@ export function scooterCar(color, riderColor = '#2D5FA8') {
   rider.add(B(.28, .5, .36, riderColor, -.36, 1.08, 0)); // torso
   const head = new Mesh(new SphereGeometry(.2, 10, 8), new MeshStandardMaterial({ color: '#F4F4F2', roughness: .4 })); head.position.set(-.26, 1.5, 0); rider.add(head); // helmet
   for (const z of [-1, 1]) { rider.add(B(.62, .14, .16, '#2A2D3A', -.15, .78, z * .17)); rider.add(B(.14, .56, .15, '#2A2D3A', .13, .48, z * .2)); rider.add(B(.5, .12, .12, riderColor, -.05, 1.1, z * .32)); } // thighs, shins, arms
-  rider.visible = false; g.add(rider); g.userData.rider = rider; return g;
+  rider.visible = false; g.add(rider); g.userData.rider = rider;
+  // first-person hands: forearms from the shoulders to the grips (x +.5, y 1.1, z +-.33), shown instead of the whole rider
+  const hands = new Group(), skin = new MeshStandardMaterial({ color: '#C98F66', roughness: .8 }), sleeve = new MeshStandardMaterial({ color: riderColor, roughness: .85 }), glove = new MeshStandardMaterial({ color: '#1B1D24', roughness: .7 });
+  for (const z of [-1, 1]) { const sh = new Vector3(-.12, 1.28, z * .22), hd = new Vector3(.5, 1.1, z * .33), d = hd.clone().sub(sh), l = d.length(); const arm = new Mesh(new CylinderGeometry(.045, .05, l, 8), sleeve); arm.position.copy(sh).addScaledVector(d, .5); arm.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), d.normalize()); const gl = new Mesh(new SphereGeometry(.07, 10, 8), glove); gl.position.copy(hd); gl.scale.set(1.2, .9, 1); hands.add(arm, gl); }
+  void skin; hands.visible = false; g.add(hands); g.userData.hands = hands; return g;
 }

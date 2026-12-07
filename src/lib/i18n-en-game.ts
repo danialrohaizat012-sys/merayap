@@ -102,8 +102,6 @@ export const EN_GAME: Record<string, string> = {
  "Kembali ke trek +3 s": "Back on track +3 s",
  "Salah arah!": "Wrong way!",
  "Gas automatik (lebih mudah)": "Auto throttle (easier)",
- "Pandangan: Dalam": "View: First person",
- "Pandangan: Luar": "View: Behind",
  "Dayung kiri": "Paddle left",
  "Dayung kanan": "Paddle right",
  "Irama!": "Rhythm!",

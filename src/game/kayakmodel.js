@@ -68,7 +68,7 @@ export function buildKayak(o = {}) {
   const bladeM = M(o.blade || '#F2C21B', { roughness: .45 });
   [[-1, 0], [1, 1.4]].forEach(([s, tw]) => { const b = new THREE.Mesh(bg, bladeM); b.position.set(s * 1.08, 0, 0); b.rotation.x = tw; paddle.add(b); const col = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .06, 8), black); col.rotation.z = Math.PI / 2; col.position.set(s * .86, 0, 0); paddle.add(col); });
   for (const s of [-1, 1]) { const g = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .1, 8), M('#8A8E99', { roughness: .9 })); g.rotation.z = Math.PI / 2; g.position.set(s * .4, 0, 0); paddle.add(g); }
-  paddle.position.set(0, cy + .56, cz - .22); boat.add(paddle);
+  paddle.position.set(0, cy + .6, cz - .8); boat.add(paddle); // held up and forward so the hands are in view from the first-person camera
 
   // arms: upper limb capsule from shoulder to the hand on the paddle; hands are skin spheres
   const arm = () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.055, .05, 1, 8), shirtM); const h = new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 6), skinM); boat.add(m, h); return { m, h }; };
@@ -76,7 +76,7 @@ export function buildKayak(o = {}) {
   const sync = () => {
     paddle.updateMatrix();
     [-1, 1].forEach((s, i) => {
-      const hand = tmp.set(s * .42, 0, 0).applyMatrix4(paddle.matrix).clone();
+      const hand = tmp.set(s * .2, 0, 0).applyMatrix4(paddle.matrix).clone();
       const sh = new THREE.Vector3(s * .24, cy - .02 + .56, cz + .08 + .02);
       dir.copy(hand).sub(sh); const l = dir.length(); const a = arms[i];
       a.m.position.copy(sh).addScaledVector(dir, .5); a.m.scale.set(1, l, 1); a.m.quaternion.setFromUnitVectors(up, dir.normalize()); a.h.position.copy(hand);
@@ -84,6 +84,6 @@ export function buildKayak(o = {}) {
   };
   sync();
   const setHull = m => { hull.material = m; };
-  const setFirstPerson = on => { P.visible = !on; arms.forEach(a => { a.m.visible = a.h.visible = !on; }); };
-  return { root, hull, paddle, setHull, sync, P, setFirstPerson };
+  const setFirstPerson = on => { P.visible = !on; }; // first person hides the paddler's body but keeps the arms and hands on the paddle in view
+  return { root, hull, paddle, setHull, sync, P, setFirstPerson, arms };
 }

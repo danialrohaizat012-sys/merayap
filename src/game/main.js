@@ -3419,6 +3419,12 @@ function buildCabin() {
 function cockpitCam(dt) {
   const d = drv, c = Math.cos(d.a), sn = Math.sin(d.a), y0 = bridgeHeight(d.x, d.z);
   let dy = d.a - camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); camYaw += dy * Math.min(1, dt * 16);
+  if (d.T.bike) { // bikes: eyes just above the bars, only the hands on the grips in view
+    cityCam.position.set(d.x - c * .38, y0 + 1.55, d.z - sn * .38);
+    cityCam.lookAt(cityCam.position.x + Math.cos(camYaw), cityCam.position.y - .16, cityCam.position.z + Math.sin(camYaw)); cityCam.rotateZ(-(d.steer || 0) * Math.min(1, Math.abs(d.v) / d.T.max) * .09);
+    const fv = W > H * 1.2 ? 66 : 86; if (cityCam.fov !== fv || cityCam.near > .2) { cityCam.fov = fv; cityCam.near = .1; cityCam.updateProjectionMatrix(); }
+    const hh = d.model && d.model.children[0] && d.model.children[0].userData.hands; if (hh) hh.rotation.y = -(d.steer || 0) * .3; return;
+  }
   cityCam.position.set(d.x + c * .1 - sn * .4, y0 + 1.38, d.z + sn * .1 + c * .4);
   cityCam.lookAt(cityCam.position.x + Math.cos(camYaw), cityCam.position.y - .1 - d.thr * .03, cityCam.position.z + Math.sin(camYaw)); cityCam.rotateZ(-(d.steer || 0) * Math.min(1, Math.abs(d.v) / d.T.max) * .045);
   const fov = W > H * 1.2 ? 62 : 70; if (cityCam.fov !== fov || cityCam.near > .2) { cityCam.fov = fov; cityCam.near = .12; cityCam.updateProjectionMatrix(); }
@@ -3426,7 +3432,8 @@ function cockpitCam(dt) {
 }
 function setCarView(fp, persist = true) {
   if (!drv) return; drv.fp = fp; if (persist) try { localStorage.setItem('mk_carview', fp ? 'fp' : 'tp'); } catch (e) {}
-  if (fp) buildCabin(); camYaw = drv.a; if (cabin) cabin.visible = fp;
+  const bk = drv.T && drv.T.bike, m0 = drv.model && drv.model.children[0], rd = m0 && m0.userData.rider, hd = m0 && m0.userData.hands; if (rd) rd.visible = !fp && !!bk; if (hd) hd.visible = !!fp && !!bk;
+  if (fp && !bk) buildCabin(); camYaw = drv.a; if (cabin) cabin.visible = fp && !bk;
   if (!fp) { cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix(); }
 }
 function enterCar() {
@@ -3438,14 +3445,13 @@ function beginDrive(sp) {
   $('app').classList.add('driving'); applyCtl(false); tiltBase = null; if (CTL === 'tilt') tiltStart(); DP.steer = 0; DP.gas = DP.brk = DP.drift = false; padSync();
   drv = { T: sp.T, model: sp.model, test: !!sp.test, amb: !!sp.amb, x: sp.x, z: sp.z, a: sp.a, v: 0, thr: 0 };
   player.visible = false; playerRing.visible = false; yawTween = null; $('coach').hidden = true;
-  const rd = sp.model && sp.model.children[0] && sp.model.children[0].userData.rider; if (rd) rd.visible = true; // bikes show their rider
-  let fp = true; try { fp = localStorage.getItem('mk_carview') !== 'tp'; } catch (e) {} if (sp.amb || (sp.T && sp.T.bike)) fp = false; // the ambulance has no cockpit of its own: always start behind it, and do not overwrite the car-view preference
-  setCarView(fp, !sp.amb);
+  let fp = true; try { fp = localStorage.getItem('mk_carview') !== 'tp'; } catch (e) {} if (sp.amb) fp = false; if (sp.T && sp.T.bike) fp = true; // the ambulance has no cockpit of its own: always start behind it, and do not overwrite the car-view preference
+  setCarView(fp, !sp.amb && !(sp.T && sp.T.bike));
   sfx.engine.start(); sfx.click();
 }
 // shared clean-up when a drive ends (parked car or driving test)
 function stopDriving() {
-  const d = drv; drv = null; { const rd = d && d.model && d.model.children[0] && d.model.children[0].userData.rider; if (rd) rd.visible = false; } tiltStop(); $('app').classList.remove('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false;
+  const d = drv; drv = null; { const m1 = d && d.model && d.model.children[0], rd = m1 && m1.userData.rider, hd = m1 && m1.userData.hands; if (rd) rd.visible = false; if (hd) { hd.visible = false; hd.rotation.y = 0; } } tiltStop(); $('app').classList.remove('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false;
   if (cabin) cabin.visible = false; cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix();
   sfx.engine.stop(); jdx = jdy = 0; $('carSpd').hidden = true; $('hornBtn').hidden = true; $('viewBtn').hidden = true; $('ctlBtn').hidden = true; $('stuckBtn').hidden = true;
   player.visible = true; playerRing.visible = true; return d;
