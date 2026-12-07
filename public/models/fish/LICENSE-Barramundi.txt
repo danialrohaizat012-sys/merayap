@@ -1,2 +1,3 @@
 Barramundi Fish (glTF Sample Assets, Khronos Group): Creative Commons Zero v1.0 Universal.
 Textures downsized to JPEG for the game.
+jenggo.glb: derived from a langoustine (Nephrops norvegicus) OBJ scan supplied by the project owner. Source licence NOT yet confirmed: confirm before public launch. Built by scripts/build-jenggo.mjs (claws re-styled).

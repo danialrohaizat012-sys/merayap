@@ -246,7 +246,9 @@ function partsFor(name) {
 // ---------- public API
 let realFish = null;
 function loadReal() { if (!realFish) realFish = new GLTFLoader().loadAsync(`${base}models/fish/siakap.glb`).catch(() => null); return realFish; }
-export const preloadFish = () => loadReal();
+let jenggoGlb = null;
+function loadJenggo() { if (!jenggoGlb) jenggoGlb = new GLTFLoader().loadAsync(`${base}models/fish/jenggo.glb`).catch(() => null); return jenggoGlb; }
+export const preloadFish = () => { loadJenggo(); return loadReal(); };
 
 /** returns { root, U } : root is a Group with the fish (nose +x, length ~1). Call update(dt) each frame; U.amp/spd set swim intensity. */
 export function buildFish(name) {
@@ -336,6 +338,16 @@ function buildCreature(name, sp) {
     }
     anim.push(t => { ab.rotation.z = Math.sin(t * 3.5) * .06; });
     body.position.x = -.12;
+    if (sp.jenggo) { // the real model (scanned langoustine body, claws re-styled as the long blue prawn claws; scripts/build-jenggo.mjs) replaces the primitive one once loaded
+      loadJenggo().then(gltf => { if (!gltf) return; const keep = [...body.children]; keep.forEach(c => { c.visible = false; });
+        const m = gltf.scene.clone(true), holder = new THREE.Group(); holder.scale.setScalar(1.15); holder.add(m); body.add(holder);
+        m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); reg(o.material); } });
+        const part = n => m.getObjectByName(n), ca = part('claw_a'), cb = part('claw_b'), aa = part('ant_a'), ab2 = part('ant_b');
+        anim.push(t => { // gentle sway: claws held out, feelers drifting
+          if (ca) { ca.rotation.y = Math.sin(t * 1.4) * .05; ca.rotation.z = Math.sin(t * 1.1) * .03; } if (cb) { cb.rotation.y = Math.sin(t * 1.4 + 1.7) * .05; cb.rotation.z = Math.sin(t * 1.1 + 1) * .03; }
+          if (aa) aa.rotation.y = Math.sin(t * 1.6) * .1; if (ab2) ab2.rotation.y = Math.sin(t * 1.6 + 2) * .1; });
+      });
+    }
   } else
   if (sp.creature === 'prawn') {
     const bm = mt(sp.col), sm = sp.stripe ? mt(sp.stripe) : bm, cm = mt(sp.claw || sp.col);
