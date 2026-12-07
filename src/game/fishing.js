@@ -9,6 +9,7 @@
 // Bites buzz the phone where the browser allows it (Android); iOS has no vibration so the screen also flashes and shakes.
 import { t as T_ } from '../lib/i18n';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { sfx } from './sfx.js';
 import { buildPayaScene } from './payascene.js';
 import { ZONES, RODS, speciesOf, pickFish as pickZoneFish, baitLikes, daypart, SEASONS } from './fishdata.js';
@@ -168,7 +169,10 @@ export function startFishing(opts) {
   const rodRoot = new THREE.Group(); camera.add(rodRoot); rodRoot.position.set(.3, -.6, -.4);
   const rodPivot = new THREE.Group(); rodRoot.add(rodPivot);
   { const rm = new THREE.MeshStandardMaterial({ color: '#2E2218', roughness: .5 }), seg = new THREE.Mesh(new THREE.CylinderGeometry(.007, .017, 2.3, 8).translate(0, 1.15, 0), rm), grip = new THREE.Mesh(new THREE.CylinderGeometry(.024, .022, .42, 10).translate(0, .08, 0), new THREE.MeshStandardMaterial({ color: '#B8332A', roughness: .8 })), reel = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .06, 14).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#C9C2B6', metalness: .5, roughness: .4 }));
-    reel.position.set(.05, .3, 0); rodPivot.add(seg, grip, reel); }
+    reel.position.set(.05, .3, 0); rodPivot.add(seg, grip, reel);
+    if (rod.id === 'lama') { // the first rod uses the real model (scripts/slim-rod.py); the primitive one shows until it loads
+      new GLTFLoader().loadAsync(`${(import.meta.env && import.meta.env.BASE_URL) || '/'}models/props/rod.glb`).then(g => { const m = g.scene; m.scale.setScalar(1.21); m.position.set(0, .2, 0); m.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); seg.visible = grip.visible = reel.visible = false; rodPivot.add(m); }).catch(() => {});
+    } }
   const tipObj = new THREE.Object3D(); tipObj.position.set(0, 2.3, 0); rodPivot.add(tipObj);
   const floatG = new THREE.Group(); { const body = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .18, 10), new THREE.MeshStandardMaterial({ color: '#FFF7E6', roughness: .5 })), top = new THREE.Mesh(new THREE.CylinderGeometry(.045, .02, .1, 10).translate(0, .14, 0), new THREE.MeshStandardMaterial({ color: '#E03E36', roughness: .5 })), stick = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .12, 5).translate(0, .26, 0), new THREE.MeshBasicMaterial({ color: '#FFD84A' })); floatG.add(body, top, stick); floatG.position.set(0, 0, -6); floatG.visible = false; scene.add(floatG); }
   const hookM = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 6), new THREE.MeshStandardMaterial({ color: '#C9C2B6', metalness: .6, roughness: .3 })); hookM.visible = false; scene.add(hookM);
