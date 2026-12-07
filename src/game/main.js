@@ -2919,7 +2919,7 @@ function runKart(net, opts = {}) {
   raceCtl = startRace({ net, scene: city, path: kartPath, look: ensureLook(), botLooks: KART_BOTS, rival: opts.danial ? { n: 'Danial', c: '#A7FF1B', skill: 1 } : null, noAgain: !!opts.danial, buildDriver: async (look, isPlayer, rival) => { try { const c = await ((isPlayer && isDanial()) || rival ? CB.buildDanial() : CB.buildChibi(look)); return { root: c.root, rig: c.rig }; } catch (e) { return null; } },
     onFrame: me => { sun.position.set(me.x - 40, 80, me.z + 30); sun.target.position.set(me.x, 0, me.z); },
     onExit: res => {
-      raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); player.position.set(94, 0, 63);
+      raceCtl = null; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = ''; } player.visible = true; playerRing.visible = true; npcs.forEach(n => { n.visible = true; }); karts.forEach(k => { k.visible = true; }); { const [kx, kz] = nearestWalkable(...w2(94, 63)); player.position.set(kx, 0, kz); }
       if (res && res.reward) { S.kupang += res.reward; const kp = POIS.find(q => q.name === 'Mos Kart'); if (kp) giveStamp(kp, true); S.flags.raceBest = Math.min(S.flags.raceBest || 9, res.place); save(); updateHUD(); toast('Tempat ' + res.place + '  ·  +' + res.reward + ' pitis', 4); }
       if (opts.danial) { const [hx, hz] = nearestWalkable(...w2(95.5, 91)); player.position.set(hx, 0, hz); player.rotation.y = Math.PI; goCity(); homeScene(!!(res && res.beat)); return; }
       if (res && res.again && !net) { mode = 'city'; runKart(); return; }
@@ -3929,6 +3929,12 @@ const WORLD2 = (function () {
   clockRoute = roundaboutRoute(clockCircle); cars.forEach(c => { if (c.userData.route) c.userData.route = clockRoute; });
   cars.concat(npcs).forEach(a => { const u = a.userData; if (u.line === undefined) return; if (u.horiz) { a.position.x = fx(a.position.x); a.position.z = u.line; } else { a.position.z = fz(a.position.z); a.position.x = u.line; } });
   Object.assign(LANES, { xMin: -48, xMinBridge: -34, xMax: 107, zMin: -75, zMax: 119, bridgeLine: BZ });
+  // the kart racing line lives in the circuit's own (old) coordinates: slide it with the circuit so karts drive on the asphalt
+  if (kartPath) {
+    const [kdx, kdz] = [15, 18], off = new THREE.Vector3(kdx, 0, kdz), at0 = kartPath.at;
+    kartPath.pts.forEach(q => q.add(off));
+    kartPath.at = u => { const r = at0(u); return { p: r.p.add(off), d: r.d }; };
+  }
   return { map, fx, fz, log };
 })();
 // ---- south district: the town continues south of the old edge (z 120 to 245) with the same streets, shophouse rows and kampung greenery ----
