@@ -81,24 +81,29 @@ export function playKayak(opts = {}) {
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wg.setAttribute('aLat', new THREE.Float32BufferAttribute(wl, 1)); wg.setAttribute('aHw', new THREE.Float32BufferAttribute(wh, 1)); wg.setIndex(wi);
     const wu = { uTime: { value: 0 }, uTint: { value: new THREE.Color(night ? '#0A1E2C' : dusk ? '#3E6A6E' : '#0E6E86') }, uShallow: { value: new THREE.Color(night ? '#12384A' : dusk ? '#7FA890' : '#3FBFA8') }, uNight: { value: night ? 1 : 0 }, uSky: { value: new THREE.Color(night ? '#26335E' : dusk ? '#C89A88' : '#7FB8F0') }, uFog: { value: new THREE.Color(skyC[1]) }, uSun: { value: new THREE.Vector3(-.3, .6, -.7) }, uBoat: { value: new THREE.Vector2(0, 0) } };
     const water = new THREE.Mesh(wg, new THREE.ShaderMaterial({ uniforms: wu, vertexShader: WATER_V, fragmentShader: WATER_F, transparent: true, depthWrite: false })); water.renderOrder = 3; water.frustumCulled = false; scene.add(water);
+    // banks with a real drop: wet mud at the waterline, layered clay face, grass lip, then the flat kampung ground
+    const PRF = [[-.7, -.6, '#4A3A28'], [-.1, .02, '#3E2F20'], [.05, .32, '#5B4630'], [.18, .6, '#8A5E3A'], [.38, .95, '#A6764A'], [.62, 1.12, '#7DB84A'], [3, 1.18, null], [70, 1.2, null]], PN = PRF.length;
     for (const s of [-1, 1]) {
-      const pos = [], col = [], idx = []; const g1 = new THREE.Color('#6FBF3A'), g2 = new THREE.Color(night ? '#2E5A2E' : '#4FA83A'), mud = new THREE.Color('#CDB77F');
-      for (let i = 0; i <= N; i++) { const z = 30 - i * STEP, c = cx(z), w = hw(z);
-        pos.push(c + s * (w - .4), -.5, z, c + s * (w + .8), .55, z, c + s * (w + 70), .6, z);
-        const t = .5 + .5 * Math.sin(z * .21 + s); const cc = g1.clone().lerp(g2, t); col.push(mud.r, mud.g, mud.b, cc.r, cc.g, cc.b, cc.r, cc.g, cc.b); }
-      for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k; if (s > 0) idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); else idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
+      const pos = [], col = [], idx = []; const g1 = new THREE.Color('#6FBF3A'), g2 = new THREE.Color(night ? '#2E5A2E' : '#4FA83A');
+      for (let i = 0; i <= N; i++) { const z = 30 - i * STEP, c = cx(z), w = hw(z), j = Math.sin(z * .9) * .06 + Math.sin(z * .37 + s) * .1;
+        PRF.forEach(([dx, y, cc]) => { pos.push(c + s * (w + dx + (dx > 0 && dx < 1 ? j : 0)), y + (dx > 0 && dx < 1 ? j * .5 : 0), z); const t = .5 + .5 * Math.sin(z * .21 + s), q = cc ? new THREE.Color(cc).offsetHSL(0, 0, Math.sin(z * 1.7 + dx * 5) * .03) : g1.clone().lerp(g2, t); col.push(q.r, q.g, q.b); }); }
+      for (let i = 0; i < N; i++) for (let k = 0; k < PN - 1; k++) { const a = i * PN + k, b2 = a + PN; if (s > 0) idx.push(a, a + 1, b2, a + 1, b2 + 1, b2); else idx.push(a, b2, a + 1, a + 1, b2, b2 + 1); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
-      world.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, side: THREE.DoubleSide })));
+      world.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: false, side: THREE.DoubleSide })));
     }
+    // stones and roots along the waterline + hanging grass on the lip
+    { const rg = new THREE.DodecahedronGeometry(.28, 0), rm = M(night ? '#3A3A40' : '#8A8478'), root = new THREE.CylinderGeometry(.04, .07, 1.1, 5), rtm = M('#5A3E26');
+      for (let i = 0; i < 170; i++) { const z = R(28, -L - 30), s2 = rnd() < .5 ? -1 : 1, x = cx(z) + s2 * (hw(z) + R(-.5, .25)); const r = new THREE.Mesh(rg, rm); r.position.set(x, R(-.1, .15), z); r.scale.set(R(.6, 1.6), R(.5, 1), R(.6, 1.5)); r.rotation.set(R(0, 3), R(0, 3), 0); world.add(r); }
+      for (let i = 0; i < 70; i++) { const z = R(28, -L - 30), s2 = rnd() < .5 ? -1 : 1, x = cx(z) + s2 * (hw(z) + .3); const r = new THREE.Mesh(root, rtm); r.position.set(x, .6, z); r.rotation.z = -s2 * R(.3, .8); r.rotation.y = R(-.5, .5); world.add(r); } }
     // trees, palms, kampung houses, reeds along both banks
     const trunk = new THREE.CylinderGeometry(.18, .26, 3.4, 6), crown = new THREE.IcosahedronGeometry(1.5, 0), frond = new THREE.ConeGeometry(1.5, .35, 5);
     const tm = M('#6B4A2E'), cm = M(night ? '#1F4A2A' : '#3E8A3E'), cm2 = M(night ? '#2A5A32' : '#5AA84A');
     for (let z = 20; z > -L - 50; z -= 5.5) for (const s of [-1, 1]) {
       if (rnd() < .25) continue; const off = hw(z) + R(3, 20), x = cx(z) + s * off, sc = R(.8, 1.5);
-      if (rnd() < .45) { const t = new THREE.Mesh(trunk, tm), c = new THREE.Mesh(crown, rnd() < .5 ? cm : cm2); t.position.set(x, 1.7 * sc, z); t.scale.setScalar(sc); c.position.set(x, 4.2 * sc, z); c.scale.setScalar(sc * 1.1); world.add(t, c); }
-      else { const t = new THREE.Mesh(trunk, tm); t.position.set(x, 1.7 * sc, z); t.scale.set(sc, sc * 1.4, sc); t.rotation.z = s * .12; world.add(t); for (let k = 0; k < 5; k++) { const f = new THREE.Mesh(frond, cm); f.position.set(x + Math.cos(k * 1.26) * 1.1 * sc, 4.6 * sc, z + Math.sin(k * 1.26) * 1.1 * sc); f.rotation.set(Math.sin(k * 1.26) * .6, 0, -Math.cos(k * 1.26) * .6); f.scale.setScalar(sc); world.add(f); } }
+      if (rnd() < .45) { const t = new THREE.Mesh(trunk, tm), c = new THREE.Mesh(crown, rnd() < .5 ? cm : cm2); t.position.set(x, 1.7 * sc + 1, z); t.scale.setScalar(sc); c.position.set(x, 4.2 * sc + 1, z); c.scale.setScalar(sc * 1.1); world.add(t, c); }
+      else { const t = new THREE.Mesh(trunk, tm); t.position.set(x, 1.7 * sc + 1, z); t.scale.set(sc, sc * 1.4, sc); t.rotation.z = s * .12; world.add(t); for (let k = 0; k < 5; k++) { const f = new THREE.Mesh(frond, cm); f.position.set(x + Math.cos(k * 1.26) * 1.1 * sc, 4.6 * sc + 1, z + Math.sin(k * 1.26) * 1.1 * sc); f.rotation.set(Math.sin(k * 1.26) * .6, 0, -Math.cos(k * 1.26) * .6); f.scale.setScalar(sc); world.add(f); } }
     }
-    for (let z = -20; z > -L; z -= 70) for (const s of [-1, 1]) { const x = cx(z) + s * (hw(z) + 16), hh = new THREE.Group(); const wl = new THREE.Mesh(new THREE.BoxGeometry(6, 2.6, 5), M('#C7935A')), rf = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4), M('#A25D44')); rf.scale.set(5.6, 1.8, 4.4); rf.position.y = 2.4; wl.position.y = 1.9; hh.add(wl, rf); for (const q of [-1, 1]) for (const r of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.3, 1.2, .3), tm); p.position.set(q * 2.6, .6, r * 2.1); hh.add(p); } hh.position.set(x, 0, z); hh.rotation.y = s * Math.PI / 2; world.add(hh); }
+    for (let z = -20; z > -L; z -= 70) for (const s of [-1, 1]) { const x = cx(z) + s * (hw(z) + 16), hh = new THREE.Group(); const wl = new THREE.Mesh(new THREE.BoxGeometry(6, 2.6, 5), M('#C7935A')), rf = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4), M('#A25D44')); rf.scale.set(5.6, 1.8, 4.4); rf.position.y = 2.4; wl.position.y = 1.9; hh.add(wl, rf); for (const q of [-1, 1]) for (const r of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.3, 1.2, .3), tm); p.position.set(q * 2.6, .6, r * 2.1); hh.add(p); } hh.position.set(x, 1.1, z); hh.rotation.y = s * Math.PI / 2; world.add(hh); }
     const reedM = M(night ? '#3A6A2E' : '#6FA03A', { side: THREE.DoubleSide }), reedG = new THREE.PlaneGeometry(.12, 1.4);
     for (let i = 0; i < 260; i++) { const z = R(25, -L - 20), s = rnd() < .5 ? -1 : 1, r = new THREE.Mesh(reedG, reedM); r.position.set(cx(z) + s * (hw(z) - R(.6, 1.8)), .4, z); r.rotation.set(R(-.15, .15), R(0, 3), R(-.2, .2)); world.add(r); }
 
@@ -109,7 +114,7 @@ export function playKayak(opts = {}) {
       for (let k = 0; k < blades; k++) { const ox = R(-.25, .25), oz = R(-.25, .25), a = R(0, 6.28), hgt = R(.5, 1.1), lx = Math.cos(a) * R(.1, .4), lz = Math.sin(a) * R(.1, .4), wd = .05; gp.push(ox - wd, 0, oz, ox + wd, 0, oz, ox + lx, hgt, oz + lz); gc.push(dark.r, dark.g, dark.b, dark.r, dark.g, dark.b, light.r, light.g, light.b); }
       const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3)); tg.computeVertexNormals();
       const GN = 2600, im = new THREE.InstancedMesh(tg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), GN), mx = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-      for (let i = 0; i < GN; i++) { const z = R(28, -L - 40), s2 = rnd() < .5 ? -1 : 1, x = cx(z) + s2 * (hw(z) + R(-.3, 9)), sc = R(.8, 2.2); e.set(0, R(0, 6.28), 0); q.setFromEuler(e); mx.compose(new THREE.Vector3(x, .5, z), q, new THREE.Vector3(sc, sc * R(.9, 1.6), sc)); im.setMatrixAt(i, mx); }
+      for (let i = 0; i < GN; i++) { const z = R(28, -L - 40), s2 = rnd() < .5 ? -1 : 1, x = cx(z) + s2 * (hw(z) + R(.5, 9)), sc = R(.8, 2.2); e.set(0, R(0, 6.28), 0); q.setFromEuler(e); mx.compose(new THREE.Vector3(x, 1.0, z), q, new THREE.Vector3(sc, sc * R(.9, 1.6), sc)); im.setMatrixAt(i, mx); }
       im.frustumCulled = false; world.add(im);
       for (let i = 0; i < 9; i++) { const hm = new THREE.Mesh(new THREE.ConeGeometry(R(40, 70), R(14, 30), 7), new THREE.MeshBasicMaterial({ color: night ? '#10182E' : '#7FA8B8', fog: true })); hm.position.set(R(-200, 200), 4, -L - R(60, 140)); world.add(hm); } }
     // Projek Paseto marks all around: flag poles on both banks, floating marker buoys, big signs on the banks
