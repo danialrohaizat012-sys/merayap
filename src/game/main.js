@@ -3284,13 +3284,13 @@ function rescueTick(dt) {
 const DP = { steer: 0, gas: false, brk: false, drift: false };
 // Driving control schemes (after Asphalt / Real Racing: auto-accelerate is the easy default; manual keeps a gas pedal; tilt turns the phone like a wheel)
 const CTL_NAMES = { auto: 'Kawalan: Auto', manual: 'Kawalan: Manual', tilt: 'Kawalan: Condong' };
-let CTL = 'auto'; try { const v = localStorage.getItem('mk_ctl'); if (CTL_NAMES[v]) CTL = v; } catch (e) {}
+let CTL = 'manual'; try { const v = localStorage.getItem('mk_ctl2'); if (CTL_NAMES[v]) CTL = v; } catch (e) {}
 let tiltPhi = 0, tiltBase = null, tiltOn = false;
 const onTilt = e => { const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; const p = Math.atan2(-a.x, a.y); if (tiltBase === null) tiltBase = p; let d = p - tiltBase; d = Math.atan2(Math.sin(d), Math.cos(d)); tiltPhi = d; };
 async function tiltStart() { try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) { const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') return false; } if (typeof DeviceMotionEvent === 'undefined') return false; if (!tiltOn) { window.addEventListener('devicemotion', onTilt); tiltOn = true; } tiltBase = null; return true; } catch (e) { return false; } }
 function tiltStop() { if (tiltOn) { window.removeEventListener('devicemotion', onTilt); tiltOn = false; } tiltPhi = 0; tiltBase = null; }
 function applyCtl(toastIt) { $('ctlBtn').textContent = T_(CTL_NAMES[CTL]); $('pdGas').textContent = T_(CTL === 'manual' ? 'Gas' : 'Pecut'); if (toastIt) toast(T_(CTL_NAMES[CTL]), 1.6); }
-$('ctlBtn').onclick = async () => { const order = ['auto', 'manual', 'tilt']; CTL = order[(order.indexOf(CTL) + 1) % 3]; if (CTL === 'tilt') { if (!(await tiltStart())) { toast(T_('Gerakan tak dibenarkan. Guna sentuhan.'), 2.5); CTL = 'auto'; } } else tiltStop(); try { localStorage.setItem('mk_ctl', CTL); } catch (e) {} applyCtl(true); };
+$('ctlBtn').onclick = async () => { const order = ['manual', 'auto', 'tilt']; CTL = order[(order.indexOf(CTL) + 1) % 3]; if (CTL === 'tilt') { if (!(await tiltStart())) { toast(T_('Gerakan tak dibenarkan. Guna sentuhan.'), 2.5); CTL = 'manual'; } } else tiltStop(); try { localStorage.setItem('mk_ctl2', CTL); } catch (e) {} applyCtl(true); };
 function padSync() { const k = $('steerKnob'); if (k) k.style.transform = `translateX(${DP.steer * (($('steerPad').clientWidth - 66) / 2)}px)`; [['pdGas', 'gas'], ['pdBrk', 'brk'], ['pdDrift', 'drift']].forEach(([id, key]) => $(id).classList.toggle('on', DP[key])); }
 { const pad = $('steerPad'); let pid = null;
   const upd = e => { const r = pad.getBoundingClientRect(), half = (r.width - 66) / 2; DP.steer = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / half)); if (Math.abs(DP.steer) < .08) DP.steer = 0; padSync(); };
