@@ -86,15 +86,39 @@ export const bestBaitFor = sp => [...BAIT_ORDER].reverse().find(b => baitLikes(s
 export const canFish = (rodId, zone) => !!RODS[rodId] && RODS[rodId].zones.includes(zone);
 export const bestRod = (owned) => ROD_ORDER.slice().reverse().find(r => owned.includes(r)) || null;
 /** Picks a catch for a zone. power 0..1 is cast strength; the bait boosts what it attracts; ctx = { hour, season } shapes what is active. */
-export function pickFish(zone, baitId, power, ctx) {
+export function pickFish(zone, baitId, power, ctx, spot) {
   const list = speciesOf(zone), ws = list.map(s => {
     let w = s.w * (1 + power * (s.pull - .9) * 1.2) * availability(s, ctx);
     if (baitLikes(s, baitId)) w *= baitId === 'anak' ? 2.6 : baitId === 'sotong' ? 2.8 : baitId === 'dedak' ? 2.4 : 2.2;
     if (baitId === 'anak' && s.rare) w *= 1.6;
     if (baitId === 'cacing' && (s.kind === 'udang' || s.pull < .7)) w *= 1.35;
+    if (spot && spot.w) w *= spot.w[s.n] ?? .15; // a fishing spot favours some species and almost never holds others
     return w;
   });
   let r = Math.random() * ws.reduce((a, b) => a + b, 0); const sp = list.find((s, i) => (r -= ws[i]) < 0) || list[0];
-  const cm = Math.round(sp.min + Math.random() * (sp.max - sp.min)), f = (cm - sp.min) / Math.max(1, sp.max - sp.min);
+  const [lo, hi] = spot && spot.size ? spot.size : [0, 1], f = lo + Math.random() * (hi - lo), cm = Math.round(sp.min + f * (sp.max - sp.min));
   return { ...sp, cm, value: Math.round(sp.v * (.65 + .7 * f)) + (sp.rare ? 25 : 0) };
+}
+
+// ---- deep-sea fishing spots, reached by the fishing boat from Jeti Kuala Besar. Coordinates are in the sea scene (the jetty is at 0,0 and the
+// open sea lies toward -z). Where you fish decides which species bite (w = weight per species) and how big they run (size = share of each
+// species' size range). need = the rod that can reach it. Sea state and time of day still apply through availability().
+export const SEA_SPOTS = [
+  { id: 'muara', name: 'Muara Kuala Besar', kind: 'muara', x: -150, z: -130, r: 50, depth: 7, need: 'laut', size: [0, .55], note: 'Air keruh dari sungai. Siakap dan pari, saiz kecil hingga sederhana.',
+    w: { Siakap: 5, Pari: 2.5, Jenahak: .6, Tongkol: .3, Kerapu: .05, Tenggiri: .15, Todak: .1, 'Sotong Kurita': .3 }, look: { tint: '#6E7A4A', clear: .75, depth: 5, chop: 2, label: 'Muara · air keruh' } },
+  { id: 'unjam', name: 'Unjam Kuala', kind: 'unjam', x: 150, z: -250, r: 48, depth: 22, need: 'laut', size: [.15, .7], note: 'Rumpon (unjam) menarik ikan berkawan. Tongkol banyak, tenggiri sekali-sekala.',
+    w: { Tongkol: 5, Tenggiri: 1.6, Todak: .6, Siakap: 1, Pari: .5, Jenahak: .6, Kerapu: .3, 'Sotong Kurita': .2 }, look: { fishN: 11, label: 'Unjam · ikan berkawan' } },
+  { id: 'tukun', name: 'Tukun Tiruan', kind: 'tukun', x: -290, z: -340, r: 48, depth: 26, need: 'laut', size: [.3, .9], note: 'Terumbu buatan. Jenahak dan sotong kurita bersembunyi di celahnya.',
+    w: { Jenahak: 4.5, Kerapu: 3, 'Sotong Kurita': 3.2, Pari: 1.3, Siakap: .5, Tongkol: .2, Tenggiri: .2, Todak: .05 }, look: { depth: 9, label: 'Tukun · celah terumbu' } },
+  { id: 'karang', name: 'Karang Kerapu', kind: 'karang', x: -60, z: -470, r: 58, depth: 34, need: 'dalam', size: [.3, .9], note: 'Karang dalam. Kerapu besar, jenahak dan sotong kurita.',
+    w: { Kerapu: 5, Jenahak: 4, 'Sotong Kurita': 2.2, Pari: .6, Siakap: .3, Tongkol: .2, Tenggiri: .35, Todak: .1 }, look: { depth: 12, label: 'Karang dalam · tarikan kuat' } },
+  { id: 'lubuk', name: 'Lubuk Tenggiri', kind: 'lubuk', x: 230, z: -610, r: 62, depth: 58, need: 'dalam', size: [.5, 1], note: 'Laut terbuka, jauh dari pantai. Tenggiri, todak dan tongkol besar. Ombak kuat.',
+    w: { Tenggiri: 4, Todak: 2.6, Tongkol: 3, Pari: 1, Kerapu: .3, Jenahak: .3, Siakap: .2, 'Sotong Kurita': .3 }, look: { depth: 14, chop: 5, windMax: 9.5, label: 'Laut terbuka · ombak besar' } },
+];
+/** What the fish finder tells you about a spot right now: how busy it is (0-3 bars), the likely species and the usual size. */
+export function spotHint(spot, ctx) {
+  const sp = speciesOf('Laut Dalam'), list = sp.map(s => ({ n: s.n, w: s.w * (spot.w[s.n] ?? .15) * availability(s, ctx) })).sort((a, b) => b.w - a.w);
+  const tot = list.reduce((a, b) => a + b.w, 0), full = sp.reduce((a, s) => a + s.w * (spot.w[s.n] ?? .15), 0), busy = tot / full;
+  const top = list.slice(0, 3).filter(s => s.w > tot * .1).map(s => s.n), mid = (spot.size[0] + spot.size[1]) / 2;
+  return { bars: busy > .6 ? 3 : busy > .3 ? 2 : 1, top, size: mid > .58 ? 'Besar' : mid > .38 ? 'Sederhana' : 'Kecil' };
 }

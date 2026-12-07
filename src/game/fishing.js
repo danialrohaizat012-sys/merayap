@@ -81,7 +81,7 @@ function makeLine(n, r, color, opacity = 1) {
 export function startFishing(opts) {
   if (opts.need && opts.have >= opts.need) { opts.onDone?.(); return; }
   preloadFish();
-  const zoneName = ZONES[opts.zone] ? opts.zone : 'Sungai Kelantan', rod = opts.rod || RODS.lama, ZID = ZONES[zoneName].id, ZCFG = ZC[ZID], SEA = ZID === 'laut' || ZID === 'dalam', ctxNow = () => (opts.ctx ? opts.ctx() : null);
+  const zoneName = ZONES[opts.zone] ? opts.zone : 'Sungai Kelantan', rod = opts.rod || RODS.lama, ZID = ZONES[zoneName].id, ZCFG = { ...ZC[ZID], ...(opts.spot && opts.spot.look) }, SEA = ZID === 'laut' || ZID === 'dalam', ctxNow = () => (opts.ctx ? opts.ctx() : null);
 
   // ---------- DOM overlay
   const root = document.createElement('div'); root.id = 'fishing'; root.className = 'f3d';
@@ -168,7 +168,7 @@ export function startFishing(opts) {
   const fishes = []; let visitor = null, ripples = [], baitNow = 'cacing', power = .5;
   const bounds = () => ({ x0: -7.5, x1: 7.5, z0: -2.6, z1: ZCFG.maxZ - 1 });
   function newFish(bait, near) {
-    let f = pickZoneFish(zoneName, bait, .5, ctxNow());
+    let f = pickZoneFish(zoneName, bait, .5, ctxNow(), opts.spot);
     if (first() && f.pull > .66) { const easy = speciesOf(zoneName).find(q => q.pull <= .66) || speciesOf(zoneName)[0]; f = { ...easy, cm: easy.min + 4, value: Math.round(easy.v * .7) }; }
     const m = buildFish(f.n), b = bounds(), len = Math.max(.24, f.cm / 100 * VIS);
     const o = { f, m, len, x: rnd(b.x0, b.x1), z: rnd(b.z0 - 1, near ? -6 : b.z1), y: rnd(ZCFG.yRange[0], ZCFG.yRange[1]), hdg: rnd(0, 6.28), sp: rnd(.25, .6), wp: null, wt: 0, state: 'wander', cool: rnd(0, 3), nib: 0, nibT: 0, t: 0 };
