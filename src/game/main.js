@@ -51,7 +51,7 @@ import { playKayak } from './kayak.js';
 import { playAtv } from './atv.js';
 import { loadAtvModel } from './atvworld.js';
 import { queueSync, loadProgress, flushNow } from '../lib/sync';
-import { supabase, ensureSession, signInWithGoogle, accountInfo, signOut } from '../lib/supabase';
+import { supabase, ensureSession, signInWithGoogle, isInAppBrowser, startErrorReporting, accountInfo, signOut } from '../lib/supabase';
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
 
 const $ = id => document.getElementById(id);
@@ -180,16 +180,16 @@ if (supabase) {
     if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') scheduleAccountRefresh();
   });
   $('googleBtn').onclick = () => {
-    if (signupOpen()) { signInWithGoogle(); return; }
+    if (signupOpen()) { loginGoogle(); return; }
     $('lockNote').hidden = false; $('betaLogin').hidden = false; $('perintisForm').hidden = !$('perintisForm').hidden; // locked: beta testers use a code or an existing account
   };
-  $('betaLogin').onclick = () => signInWithGoogle();
+  $('betaLogin').onclick = () => loginGoogle();
   $('logoutBtn').onclick = async () => { await signOut(); toast('Dah log keluar. Progres masih ada dalam akaun Google kau.'); };
   $('perintisLink').onclick = () => { $('perintisForm').hidden = !$('perintisForm').hidden; };
   $('perintisForm').onsubmit = async e => {
     e.preventDefault(); const msg = $('perintisMsg'), code = $('perintisCode').value.trim();
     if (!signedInWithGoogle) { // Keep the code through the Google redirect.
-      try { localStorage.setItem(BETA_KEY, code); } catch (er) {} msg.textContent = 'Membuka log masuk Google…'; signInWithGoogle(); return;
+      try { localStorage.setItem(BETA_KEY, code); } catch (er) {} msg.textContent = 'Membuka log masuk Google…'; loginGoogle(); return;
     }
     msg.textContent = 'Menyemak kod…';
     const r = await claimPerintis(code);
@@ -3063,6 +3063,17 @@ function runFps() {
   playFps({ nick: S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Pemain'), onClose: back, onExit: r => { back(); if (r && r.reward) { const day = new Date().toISOString().slice(0, 10), fd = S.flags.fpsDay && S.flags.fpsDay.d === day ? S.flags.fpsDay : (S.flags.fpsDay = { d: day, n: 0 }); r.reward = Math.max(0, Math.min(r.reward, FPS_DAILY_CAP - fd.n)); fd.n += r.reward; if (!r.reward) { toast(T_('Had Pitis FPS hari ini dah penuh. Datang semula esok!')); return; } S.kupang += r.reward; const mp = POIS.find(q => q.name === 'Meney Gaming'); if (mp) giveStamp(mp, true); S.flags.fpsKills = (S.flags.fpsKills || 0) + (r.kills || 0); save(); updateHUD(); toast(T_('Arena Meney') + ': ' + r.kills + ' kill · +' + r.reward + ' Pitis'); } } });
 }
 const clubState = () => (S.flags.club = Object.assign({ joined: false, races: 0, wins: 0, best: 0, col: '#E03E36', num: 7 }, S.flags.club));
+// Google blocks sign-in inside app webviews (TikTok, Instagram, Facebook...): tell the player to open the link in a real browser instead.
+function loginGoogle() {
+  if (!isInAppBrowser()) { signInWithGoogle(); return; }
+  const url = location.origin + location.pathname;
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML = '<div style="background:#fff;color:#222;border-radius:14px;max-width:340px;padding:18px;font:15px/1.45 system-ui,sans-serif"><b style="font-size:17px">Buka dalam Chrome atau Safari</b><p>Google tak benarkan log masuk dalam aplikasi ini (TikTok, Instagram, Facebook). Salin pautan di bawah, lalu buka dalam Chrome atau Safari.</p><input readonly style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:8px;font-size:14px" value="' + url + '"><div style="display:flex;gap:8px;margin-top:12px"><button id="iabCopy" style="flex:1;padding:11px;border:0;border-radius:9px;background:#E03E36;color:#fff;font-weight:700">Salin pautan</button><button id="iabClose" style="padding:11px 14px;border:1px solid #bbb;border-radius:9px;background:#fff">Tutup</button></div></div>';
+  document.body.appendChild(d);
+  d.querySelector('#iabClose').onclick = () => d.remove();
+  d.querySelector('#iabCopy').onclick = async e => { try { await navigator.clipboard.writeText(url); e.target.textContent = 'Disalin!'; } catch (er) { d.querySelector('input').select(); e.target.textContent = 'Tekan lama, salin'; } };
+}
+startErrorReporting('game');
 async function submitTa(res, setMsg) { // Time Attack: the best lap goes to the server board (range and rate checked there); a personal best is also kept on the phone
   const cl = clubState(); if (res.bestMs && (!cl.taBest || res.bestMs < cl.taBest)) { cl.taBest = res.bestMs; save(); }
   if (!res.bestMs) { setMsg(T_('Tiada pusingan lengkap untuk dihantar.')); return; }
@@ -3089,6 +3100,7 @@ function runKart(net, opts = {}) {
   if (!kartPath || raceCtl) return; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = 'none'; } mode = 'kart'; joy.hidden = true; joyId = null; wantLandscape();
   player.visible = false; playerRing.visible = false; npcs.forEach(n => { n.visible = false; }); karts.forEach(k => { k.visible = false; });
   ['hud', 'nav', 'mini', 'compass', 'prompt', 'hint'].forEach(id => { const e = $(id); if (e) e.hidden = true; }); cityLabels.forEach(l => l.el.style.display = 'none'); copLabels.forEach(l => l.el.style.display = 'none');
+  if (opts.timeAttack && supabase) ensureSession().then(ok => ok && supabase.rpc('kart_start')).catch(() => {}); // server clock for the lap-time check
   raceCtl = startRace({ net, scene: city, path: kartPath, look: ensureLook(), kartColor: clubState().col, kartNum: clubState().num, timeAttack: !!opts.timeAttack, vehicle: opts.open ? openVehicle() : null, onTaResult: submitTa, botLooks: KART_BOTS, rival: opts.danial ? { n: 'Danial', c: '#A7FF1B', skill: 1 } : null, noAgain: !!opts.danial, buildDriver: async (look, isPlayer, rival) => { try { const c = await ((isPlayer && isDanial()) || rival ? CB.buildDanial() : CB.buildChibi(look)); return { root: c.root, rig: c.rig }; } catch (e) { return null; } },
     onFrame: me => { sun.position.set(me.x - 40, 80, me.z + 30); sun.target.position.set(me.x, 0, me.z); },
     onExit: res => {

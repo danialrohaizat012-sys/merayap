@@ -41,6 +41,11 @@ export async function signInPlainGoogle(): Promise<void> {
  * same user, so stamps and Pitis are kept. Otherwise a normal Google sign-in starts.
  * Needs: Supabase Auth → Providers → Google enabled, and "Manual linking" turned on for identity linking.
  */
+/** True inside app webviews (TikTok, Instagram, Facebook, WeChat...), where Google refuses OAuth ("disallowed_useragent"). */
+export function isInAppBrowser(): boolean {
+  return /FBAN|FBAV|Instagram|TikTok|musical_ly|BytedanceWebview|Snapchat|MicroMessenger|; wv\)|\bLine\//i.test(navigator.userAgent);
+}
+
 export async function signInWithGoogle(): Promise<void> {
   if (!supabase) return;
   const redirectTo = window.location.href.split('#')[0];
@@ -76,4 +81,17 @@ export async function accountInfo(): Promise<{ kind: 'google' | 'guest'; name: s
 export async function signOut(): Promise<void> {
   if (!supabase) return;
   await supabase.auth.signOut();
+}
+
+/** Lightweight client error reporting: deduped and rate-limited on the server, no personal data. */
+export function startErrorReporting(ver: string): void {
+  if (!supabase || (window as any).__errRep) return;
+  (window as any).__errRep = 1;
+  let sent = 0;
+  const send = (message: string, source?: string) => {
+    if (sent >= 5 || import.meta.env.DEV) return; sent++; // at most 5 per page load
+    try { void supabase!.rpc('report_error', { p_message: message, p_source: source || null, p_page: location.pathname, p_ver: ver, p_ua: navigator.userAgent }).then(() => {}, () => {}); } catch { /* ignore */ }
+  };
+  window.addEventListener('error', e => send(e.message || 'error', (e.filename || '').split('/').pop() + ':' + (e.lineno || 0)));
+  window.addEventListener('unhandledrejection', e => send('rejection: ' + String((e.reason && e.reason.message) || e.reason), 'promise'));
 }

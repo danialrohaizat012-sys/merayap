@@ -3,6 +3,11 @@ import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
 import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
+'Buka dalam Chrome atau Safari': 'Open in Chrome or Safari',
+'Google tak benarkan log masuk dalam aplikasi ini (TikTok, Instagram, Facebook). Salin pautan di bawah, lalu buka dalam Chrome atau Safari.': "Google doesn't allow sign-in inside this app (TikTok, Instagram, Facebook). Copy the link below, then open it in Chrome or Safari.",
+'Salin pautan': 'Copy link',
+'Disalin!': 'Copied!',
+'Tekan lama, salin': 'Long-press, copy',
 ...BOOKS_EN,
 ...WILD_EN,
  "Kedai kopi kampung. Siapkan kopi dan teh ikut pesanan sebelum pelanggan bosan menunggu.": "A village coffee shop. Make coffee and tea to order before customers get tired of waiting.", "Ketik cop yang belum dapat untuk tunjuk arah ke tempat itu.": "Tap a stamp you do not have yet to point the arrow to that place.", "Anak panah ditetapkan ke": "Arrow set to",
