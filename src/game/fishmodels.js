@@ -320,8 +320,8 @@ function buildCreature(name, sp) {
     for (const z of [-1, 1]) { const an = cyl(.005, .0015, 1.5 + J * .3, pale); an.position.set(.45, .03, z * .035); an.rotation.y = -z * .28; an.rotation.z = .08; anim.push(t => { an.rotation.y = -z * (.28 + Math.sin(t * 1.6 + z) * .1); an.rotation.z = .08 + Math.sin(t * 1.1 + z * 2) * .05; });
       const a2 = cyl(.004, .0015, .32, pale); a2.position.set(.46, .045, z * .02); a2.rotation.y = -z * .12; }
     // walking legs: four long thin pale pairs, with a tiny white joint
-    const legs = []; for (let i = 0; i < 4; i++) for (const z of [-1, 1]) { const lg = cyl(.006, .0035, .24, white); lg.position.set(.31 - i * .05, -.07, z * .05); lg.rotation.z = -.95 - i * .12; lg.rotation.y = z * -(.7 + i * .22); legs.push([lg, i, z]); }
-    anim.push(t => legs.forEach(([lg, i, z]) => { lg.rotation.x = Math.sin(t * 7 + i * 1.1) * .3 * z; }));
+    const legs = []; for (let i = 0; i < 4; i++) for (const z of [-1, 1]) { const lg = cyl(.007, .004, .15, white); lg.position.set(.31 - i * .05, -.06, z * .05); lg.rotation.z = -.55 - i * .1; lg.rotation.y = z * -(.9 + i * .2); const lo = cyl(.004, .0022, .17, white, lg); lo.position.x = .15; lo.rotation.z = -.75; const kn = ell(.008, .008, .008, white, .15, 0, 0, lg, 5); void kn; legs.push([lg, i, z]); }
+    anim.push(t => legs.forEach(([lg, i, z]) => { lg.rotation.x = Math.sin(t * 7 + i * 1.1) * .25 * z; }));
     // the signature feature: two very long second legs (chelipeds): merus, carpus, palm and fingers in electric blue, white at the joints, covered in spines
     const CL = 1 + J * .28;
     for (const z of [-1, 1]) {
@@ -330,7 +330,7 @@ function buildCreature(name, sp) {
       const joint = (par, px) => { const j = ell(.02, .02, .02, white, px, 0, 0, par, 6); return j; };
       const merus = seg(.4 * CL, .024, .02, arm, blue, 9); joint(merus, .4 * CL);
       const carp = seg(.16 * CL, .02, .017, merus, blue, 4); carp.position.x = .4 * CL; carp.rotation.y = z * .12; joint(carp, .16 * CL);
-      const palm = seg(.34 * CL, .026, .02, carp, blue, 11); palm.position.x = .16 * CL;
+      const palm = seg(.34 * CL, .026, .02, carp, blue, 11); palm.position.x = .16 * CL; ell(.15 * CL, .032, .03, blue, .15 * CL, 0, 0, palm, 8); ell(.01, .034, .032, white, .005, 0, 0, palm, 6);
       for (const f of [-1, 1]) { const fg = new THREE.Mesh(new THREE.ConeGeometry(.013, .1 * CL, 5), white); fg.rotation.z = -Math.PI / 2; fg.position.set(.34 * CL + .04, f * .008, 0); palm.add(fg); }
       anim.push(t => { arm.rotation.y = -z * (.2 + Math.sin(t * 1.4 + z) * .05); carp.rotation.z = Math.sin(t * 1.4 + z * 1.7) * .05; });
     }

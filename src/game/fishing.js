@@ -7,6 +7,7 @@
 //  4. FIGHT: hold the screen to reel; the fish runs left or right, so slide your finger (or tilt the phone) the OPPOSITE
 //     way to keep the line tension in the green. Wind gusts spike the tension.
 // Bites buzz the phone where the browser allows it (Android); iOS has no vibration so the screen also flashes and shakes.
+import { t as T_ } from '../lib/i18n';
 import * as THREE from 'three';
 import { sfx } from './sfx.js';
 import { buildPayaScene } from './payascene.js';
@@ -232,8 +233,16 @@ export function startFishing(opts) {
   }
   function retrieve() { if (state !== 'wait') return; sfx.reel(); toIdle(); }
   function spook(o) { o.state = 'flee'; o.cool = rnd(6, 10); o.fleeT = 1.4; visitor = null; }
+  function jenggoBanner(big, small) {
+    if (!document.getElementById('jgCss')) { const st2 = document.createElement('style'); st2.id = 'jgCss'; st2.textContent = '@keyframes jgIn{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15);opacity:1}60%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-62%) scale(1);opacity:0}}.jg{position:absolute;left:50%;top:34%;z-index:30;pointer-events:none;text-align:center;color:#FFE27A;font:800 54px/1 var(--display,system-ui);text-shadow:0 4px 0 #1F55D6,0 0 24px rgba(31,85,214,.9);animation:jgIn 1.9s ease-out forwards}.jg small{display:block;margin-top:8px;font:700 17px/1.2 var(--body,system-ui);color:#fff;text-shadow:0 2px 6px #000}'; document.head.append(st2); }
+    const el = document.createElement('div'); el.className = 'jg'; el.innerHTML = T_(big) + '<small>' + T_(small) + '</small>'; root.append(el); setTimeout(() => el.remove(), 2000);
+  }
   function bite() {
     state = 'bite'; st = 0; flt.dip = 1; shake = .5; flash = 1; sfx.bite(); buzz([140, 60, 140]); ripple(flt.x, flt.z);
+    if (visitor && visitor.f.n === 'Jenggo') { // the big one: stronger shake, triple ripple, a banner and a long buzz
+      shake = 1.3; flash = 1.8; setTimeout(() => { try { sfx.bite(); ripple(flt.x, flt.z); } catch (e) { /* closed */ } }, 260); setTimeout(() => { try { ripple(flt.x, flt.z); } catch (e) { /* closed */ } }, 520); buzz([200, 60, 200, 60, 320]); jenggoBanner('JENGGO!', 'Sepit biru timbul di air. Sentap sekarang!');
+      msg('<b class="hot">JENGGO!</b> ' + (motion ? 'Sentap telefon atau ketik Sentap' : 'Ketik Sentap sekarang!')); act('Sentap!', strike); return;
+    }
     msg('<b class="hot">SAMBAR!</b> ' + (motion ? 'Sentap telefon atau ketik Sentap' : 'Ketik Sentap sekarang!')); act('Sentap!', strike);
   }
   function strike() {
@@ -241,7 +250,7 @@ export function startFishing(opts) {
     if (state !== 'bite') return;
     state = 'fight'; st = 0; const f = visitor.f;
     fight = { o: visitor, p: (first() ? .38 : .66) + power * .2, ten: .25, run: 0, runT: rnd(.6, 1.2), tgtRun: 0, steer: 0, holding: false, rush: false, ph: rnd(0, 6), gust: 0, gustT: rnd(2, 4), warn: false };
-    visitor.state = 'hooked'; sfx.splash(); buzz(80); act(null);
+    visitor.state = 'hooked'; sfx.splash(); buzz(80); act(null); if (f.n === 'Jenggo') { fight.ten = .4; fight.runT = rnd(.3, .6); fight.gustT = rnd(1, 2); fight.p -= .08; jenggoBanner('Jenggo melawan!', 'Tahan skrin dan ikut arah ia lari.'); }
     msg('<b>Tahan skrin untuk karau.</b><br><small>Seret jari ke arah lawan ikan lari.</small>'); $('fSteer').hidden = false; void f;
   }
   function lose(why) {
@@ -255,7 +264,7 @@ export function startFishing(opts) {
     const o = fight.o, wasNew = !!(opts.isNew && opts.isNew(o.f)), prevBest = opts.prevBest ? (opts.prevBest(o.f) || 0) : 0, isRec = !wasNew && prevBest > 0 && o.f.cm > prevBest; state = 'caught'; spin = 0; spinV = 0; st = 0; have++; count(); sfx.fish(); buzz([80, 40, 80, 40, 160]); caught = o; opts.onCatch?.(o.f); fight = null; $('fSteer').hidden = true;
     const f = o.f, c = $('fCard'); c.hidden = false; const rv = $('fRev'); rv.hidden = false; rv.className = 'frev' + (f.rare ? ' rare' : '') + (wasNew || isRec ? ' hot' : ''); caughtLight.visible = true; caughtLight.color.set(f.rare ? '#FFD36A' : '#BFE3FF');
     const gp = clamp((f.cm - f.min) / Math.max(1, f.max - f.min), 0, 1), sz = gp > .85 ? 'Sangat besar' : gp > .6 ? 'Besar' : gp > .3 ? 'Sederhana' : 'Kecil';
-    c.innerHTML = `${wasNew ? '<div class="frb new">BARU DALAM BUKU IKAN</div>' : isRec ? '<div class="frb rec">REKOD PERIBADI BARU</div>' : f.rare ? '<div class="frb rare">TANGKAPAN JARANG</div>' : ''}<div class="fn" style="color:#1A1B3A">${f.n}</div><div class="fs"><b>${f.cm} cm</b> · ${sz}${prevBest && !isRec ? ` · rekod ${prevBest} cm` : ''}</div><div class="fgauge" aria-hidden="true"><i style="left:${(gp * 100).toFixed(0)}%"></i><span>${f.min}</span><span>${f.max} cm</span></div><div class="fv">${opts.storedCatch ? 'Masuk beg · jual di Pok Su' : '+' + f.value + ' Pitis'}</div>`;
+    c.innerHTML = `${f.n === 'Jenggo' ? '<div class="frb rare">JENGGO RAKSASA DITANGKAP!</div>' : ''}${wasNew ? '<div class="frb new">BARU DALAM BUKU IKAN</div>' : isRec ? '<div class="frb rec">REKOD PERIBADI BARU</div>' : f.rare ? '<div class="frb rare">TANGKAPAN JARANG</div>' : ''}<div class="fn" style="color:#1A1B3A">${f.n}</div><div class="fs"><b>${f.cm} cm</b> · ${sz}${prevBest && !isRec ? ` · rekod ${prevBest} cm` : ''}</div><div class="fgauge" aria-hidden="true"><i style="left:${(gp * 100).toFixed(0)}%"></i><span>${f.min}</span><span>${f.max} cm</span></div><div class="fv">${opts.storedCatch ? 'Masuk beg · jual di Pok Su' : '+' + f.value + ' Pitis'}</div>`;
     caught.fromX = o.x; caught.fromZ = o.z; caught.fromY = o.y; lineA.visible = lineB.visible = false; floatG.visible = hookM.visible = false;
     msg(''); act(opts.need && have >= opts.need ? 'Selesai' : 'Pancing lagi', afterCatch);
   }
