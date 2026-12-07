@@ -21,6 +21,7 @@ import * as CH from './chars.js';
 import * as CB from './chibi.js';
 import { mountStats, startPresence } from '../lib/stats';
 import { initI18n, getLang, setLang, t as T_ } from '../lib/i18n';
+import { playGrill } from './grill2.js';
 import { EN_GAME, PAT_GAME } from '../lib/i18n-en-game';
 initI18n(EN_GAME, PAT_GAME); mountStats(); startPresence();
 import { sfx, ambience } from './sfx.js';
@@ -3065,53 +3066,15 @@ function openPassport() {
   $('pport').hidden = false; $('ppClose').onclick = () => { $('pport').hidden = true; mode = was === 'ui' ? 'city' : was; };
 }
 
-/* ----- grill minigame (Ikan Bakar Pok Su) ----- */
-let G = null;
-const FISH = ['Kembung', 'Pari', 'Siakap', 'Tongkol'];
-const CUST = [['PL', '#E8B48A'], ['MN', '#7A4A2E'], ['AY', '#C99A6E'], ['TK', '#E8B48A'], ['RZ', '#7A4A2E']];
+/* ----- grill minigame (Ikan Bakar Pok Su): the game itself lives in grill2.js ----- */
 function startGrill(p) {
-  mode = 'ui'; G = { p, t: 45, served: 0, burnt: 0, slots: [null, null, null, null], orders: [], next: 0, last: performance.now() };
-  for (let i = 0; i < 3; i++) newOrder();
-  $('grill').hidden = false; renderGrill(); requestAnimationFrame(grillLoop);
-  $('grill').onpointerdown = e => { if (!G) return; const sl = e.target.closest('.slot'); if (sl) { e.preventDefault(); tapSlot(+sl.dataset.i); } else if (e.target.closest('#gQuit')) endGrill(true); };
+  mode = 'ui'; $('grill').hidden = false;
+  playGrill($('grill')).then(r => endGrill(p, r));
 }
-function newOrder() { G.orders.push({ fish: FISH[Math.floor(Math.random() * 4)], c: CUST[G.next++ % CUST.length], pat: 1 }); }
-function fishColor(v) { // 0 raw -> 1 cooked -> 1.4 burnt
-  const a = [[201, 194, 182], [217, 161, 90], [181, 116, 46], [74, 46, 34]]; const k = v < .5 ? 0 : v < 1 ? 1 : v < 1.3 ? 2 : 3; const t = k === 0 ? v / .5 : k === 1 ? (v - .5) / .5 : k === 2 ? (v - 1) / .3 : 1;
-  const A = a[k], B = a[Math.min(3, k + 1)]; return `rgb(${A.map((x, i) => Math.round(x + (B[i] - x) * Math.min(1, t))).join(',')})`;
-}
-function state(f) { const lo = Math.min(f.a, f.b), hi = Math.max(f.a, f.b); if (hi > 1.3) return ['Hangus! Buang', '#E03E36', '#FFF7E6']; if (lo >= .72) return ['Siap · hidang', '#6EE7A0', '#0E3B24']; if (f.down === 'a' ? f.a > .9 && f.b < .5 : f.b > .9 && f.a < .5) return ['Terbalikkan!', '#FFC93C', '#1A1B3A']; return ['Memanggang…', '#FFF7E6', '#1A1B3A']; }
-function renderGrill() {
-  const el = $('grill');
-  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;width:min(420px,100%)"><div><div class="eyebrow">Ikan Bakar Pok Su · konsep</div><div class="tag" style="font-size:24px">Panggang Kilat</div></div><div class="row"><div class="pill" style="padding:6px 12px"><span class="coin" style="width:24px;height:24px;font-size:12px">&#10003;</span>${G.served}</div><div class="pill p2" style="background:var(--red)">${Math.ceil(G.t)}s</div></div></div>
-  <div class="orders">${G.orders.slice(0, 3).map(o => `<div class="ord"><div style="width:36px;height:36px;border-radius:50%;background:${o.c[1]};color:#fff;display:flex;align-items:center;justify-content:center;font:800 14px/1 var(--display)">${o.c[0]}</div>${o.fish}<div class="pb"><i style="width:${o.pat * 100}%;background:${o.pat > .5 ? '#1FA5A0' : o.pat > .25 ? '#FFC93C' : '#E03E36'}"></i></div></div>`).join('')}</div>
-  <div class="grillbox"><div class="slots">${G.slots.map((f, i) => f ? (() => { const s = state(f), top = f.down === 'a' ? f.b : f.a, bot = f.down === 'a' ? f.a : f.b; return `<button class="slot" data-i="${i}" style="border-style:solid;border-color:#5A5A6E"><svg width="120" height="52" viewBox="0 0 120 52" aria-hidden="true"><path d="M8 26 C30 2 80 2 100 26 C80 50 30 50 8 26 Z" fill="${fishColor(top)}" stroke="${fishColor(bot)}" stroke-width="4"/><path d="M100 26 L118 10 L118 42 Z" fill="${fishColor(top)}"/><circle cx="24" cy="22" r="4" fill="#1A1B3A"/>${top > .6 ? '<path d="M34 12 L42 40 M54 9 L62 43 M74 12 L82 40" stroke="rgba(60,30,10,.6)" stroke-width="3"/>' : ''}</svg><span class="st" style="background:${s[1]};color:${s[2]}">${f.name} · ${s[0]}</span></button>`; })() : `<button class="slot" data-i="${i}">+ Ikan baru</button>`).join('')}</div></div>
-  <div class="small" style="text-align:center;max-width:420px">Ketik ikan untuk terbalik. Bila dua-dua belah siap, ketik untuk hidang. Jangan sampai hangus!</div>
-  <button class="btn ghost" id="gQuit">Keluar</button>`;
-}
-function tapSlot(i) {
-  const f = G.slots[i];
-  if (!f) { const o = G.orders.find(o => !G.slots.some(s => s && s.name === o.fish && s.for === o)) || G.orders[0]; G.slots[i] = { name: o ? o.fish : FISH[0], a: 0, b: 0, down: 'a', for: o }; renderGrill(); return; }
-  const s = state(f)[0];
-  if (s.startsWith('Hangus')) { G.slots[i] = null; G.burnt++; }
-  else if (s.startsWith('Siap')) {
-    const oi = G.orders.findIndex(o => o.fish === f.name); const idx = oi >= 0 ? oi : 0;
-    G.orders.splice(idx, 1); G.served++; G.slots[i] = null; newOrder();
-  } else f.down = f.down === 'a' ? 'b' : 'a';
-  renderGrill();
-}
-function grillLoop(now) {
-  if (!G) return; const dt = Math.min(.1, (now - G.last) / 1000); G.last = now; G.t -= dt;
-  G.slots.forEach(f => { if (f) f[f.down] += dt * .32; });
-  G.orders.forEach(o => o.pat -= dt / 28); const before = G.orders.length; G.orders = G.orders.filter(o => o.pat > 0); while (G.orders.length < 3) newOrder();
-  G.acc = (G.acc || 0) + dt; if (G.acc > .12) { G.acc = 0; renderGrill(); }
-  if (G.t <= 0) return endGrill(false);
-  requestAnimationFrame(grillLoop);
-}
-function endGrill(quit) {
-  const g = G; G = null; $('grill').hidden = true; if (!g) return;
-  if (quit && g.served === 0) { mode = 'city'; return; }
-  const stars = g.served >= 7 ? 3 : g.served >= 4 ? 2 : g.served >= 1 ? 1 : 0, reward = g.served * 15 + stars * 20;
+function endGrill(p, r) {
+  $('grill').hidden = true; const g = { p, served: r.served, burnt: r.burnt };
+  if (r.quit && g.served === 0) { mode = 'city'; return; }
+  const stars = r.stars, reward = Math.min(160, g.served * 5 + stars * 25);
   S.kupang += reward; giveStamp(g.p, true); if (S.mission === 0) S.mission = 1; save(); updateHUD();
   const star = on => `<svg width="${on ? 64 : 50}" height="${on ? 64 : 50}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" fill="${on ? '#FFC93C' : '#33356B'}" stroke="${on ? '#C8871B' : '#4A4C8A'}" stroke-width="1.2"/></svg>`;
   $('result').innerHTML = `<div class="stars">${star(stars >= 1)}${star(stars >= 2)}${star(stars >= 3)}</div>
@@ -4029,4 +3992,4 @@ function anglersTick(t) { ANGLERS.forEach(a => { const d = Math.sin(t * 1.7 + a.
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { startGrill, startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
