@@ -46,13 +46,13 @@ function fry(a, b, now) {
 
 // ---------------------------------------------------------------- drawing
 function drawFish(g, f, x, y, s, dir, t, o = {}) {
-  const q = phen(f), baby = o.baby, col = baby ? mixHex(q.ch, '#9AA3AE', .6) : f.sex === 'B' ? mixHex(q.ch, '#B9C0C8', .55) : q.ch, tc = f.sex === 'J' ? q.ch : mixHex(q.ch, '#CBD2D8', .5), sw = Math.sin(t * 9 + x * .05) * .18 * s;
+  const q = phen(f), baby = o.baby, col = baby ? mixHex(q.ch, '#9AA3AE', .6) : f.sex === 'B' ? mixHex(q.ch, '#B9C0C8', .38) : q.ch, tc = f.sex === 'J' ? q.ch : mixHex(q.ch, '#CBD2D8', .5), sw = Math.sin(t * 9 + x * .05) * .18 * s;
   g.save(); g.translate(x, y); g.scale(dir, 1); if (f.hp < 40) g.globalAlpha = .7;
   const tl = baby ? 0 : s * (f.sex === 'J' ? 1 : .6), rt = -s * .85;
   g.fillStyle = tc; g.globalAlpha *= .9; g.beginPath(); g.moveTo(rt, 0);
   if (q.t === 'r' || baby) g.ellipse(rt - s * .45, 0, s * .5, s * .38, 0, 0, 7);
   else if (q.t === 'v') { g.bezierCurveTo(rt - tl * .8, -tl * 1.1 + sw, rt - tl * 2.3, -tl * 1.2 + sw, rt - tl * 2.5, sw); g.bezierCurveTo(rt - tl * 2.3, tl * 1.2 + sw, rt - tl * .8, tl * 1.1 + sw, rt, 0); }
-  else { g.lineTo(rt - tl * 2.2, -tl * 1 + sw); g.lineTo(rt - tl * 2.0, sw * .5); g.lineTo(rt - tl * 2.2, tl * 1 + sw); g.closePath(); if (q.t === 's') { g.moveTo(rt, 0); g.lineTo(rt - tl * 3.3, tl * .5 + sw); g.lineTo(rt - tl * .4, tl * .35); } }
+  else { g.lineTo(rt - tl * 2.2, -tl * 1 + sw); g.lineTo(rt - tl * 2.0, sw * .5); g.lineTo(rt - tl * 2.2, tl * 1 + sw); g.closePath(); if (q.t === 's') { g.moveTo(rt, 0); g.lineTo(rt - tl * 3.6, tl * .75 + sw); g.lineTo(rt - tl * .3, tl * .45); } }
   g.fill(); g.globalAlpha = f.hp < 40 ? .7 : 1;
   g.fillStyle = mixHex(col, '#000000', .25); g.beginPath(); g.moveTo(-s * .2, -s * .5); g.lineTo(-s * .6, -s * .95 + sw * .3); g.lineTo(-s * .75, -s * .45); g.fill(); // dorsal fin
   const bg = g.createLinearGradient(0, -s * .55, 0, s * .55); bg.addColorStop(0, mixHex(col, '#000000', .18)); bg.addColorStop(.55, col); bg.addColorStop(1, mixHex(col, '#FFFFFF', .45));
@@ -141,5 +141,5 @@ export function openGuppy(o) {
   const close = () => { cancelAnimationFrame(raf); save(); root.remove(); onClose && onClose(); };
   $('#gX').onclick = close; root.querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
   sync(); save(); draw(); stamp && stamp();
-  if (import.meta.env && import.meta.env.DEV) window.__guppy = { G, draw, tickTank, phen, pair, setTank: v => { Object.assign(tank(), v); draw(); } };
+  if (import.meta.env && import.meta.env.DEV) window.__guppy = { fs: () => fs.map(z => [z.f.sex, z.x, z.y]), G, draw, tickTank, phen, pair, setTank: v => { Object.assign(tank(), v); draw(); } };
 }
