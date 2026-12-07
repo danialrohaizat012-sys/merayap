@@ -835,11 +835,12 @@ ex(mallX - 5.6, mallX + 5.6, mallZ - 12, mallZ + 12);
 poi({ name: 'KB Mall', kind: 'l', pos: new THREE.Vector3(mallX, 11, mallZ), r: 9, stamp: 'KB Mall', sub: 'Jalan Hamzah · Beli-belah dalam talian', at: [-34.9, mallZ + 2.1] });
 // Ikan Bakar Pok Su — riverside stall
 (function () {
-  const x = -41, z = 16; ex(-48, -34, 4, 28);
-  box(12, .8, 16, '#8E5A2A', x, .4, z);
+  const x = -39, z = 16; ex(-46, -34, 4, 28);
+  box(10, .8, 16, '#8E5A2A', x, .4, z);
+  for (const pz of [-7, -2.5, 2.5, 7]) box(.45, 2.9, .45, '#5A3A22', x - 4.6, -1.05, z + pz); // stilts: the west edge hangs over the river bank
   for (let i = 0; i < 3; i++) { const tz = z - 5 + i * 5; box(3, 1, 2, '#FFF3DC', x - 2, 1.4, tz); const u = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.4, 8), mat(i % 2 ? '#E03E36' : '#FFC93C')); u.position.set(x - 2, 4.2, tz); u.castShadow = true; city.add(u); box(.2, 3, .2, '#5B2B1E', x - 2, 2.6, tz); }
   box(3, 1.4, 6, '#3A3A48', x + 3.5, 1.5, z); // grill
-  box(10, 4.5, .3, '#7A1F2B', x, 2.6, z + 8.2);
+  box(9, 4.5, .3, '#7A1F2B', x, 2.6, z + 8.2);
   sign('IKAN BAKAR POK SU', '#E03E36', '#FFF7E6', x, 5.8, z + 8.4, 10);
   addCol(x + 3.5, z, 3, 6);
   poi({ name: 'Ikan Bakar Pok Su', kind: 'v', pos: new THREE.Vector3(x, 10, z), r: 12, stamp: 'Ikan Bakar', sub: 'Kedai sebenar · konsep', game: 'grill', mg: 'Panggang Kilat', desc: 'Panggang ikan tepat pada masa, hidang sebelum hangus.', at: [x + 6, z] });
