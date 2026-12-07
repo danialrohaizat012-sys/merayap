@@ -5,3 +5,5 @@ scooter.glb: derived from "es.obj" (retro electric scooter, free CGTrader downlo
 rod.glb — Joran Lama (first rod) model, from user-supplied FishingRod.glb (slimmed by scripts/slim-rod.py: base colour only, 512px). Source/licence UNCONFIRMED: verify before 12 Dis.
 
 backpack.glb — avatar backpack, from user-supplied Backpack.obj (scripts/build-backpack.mjs: bag only, decimated to ~3.9k tris, tinted in game). Source/licence UNCONFIRMED: verify before 12 Dis.
+
+atv.glb — ATV in the Min House Camp ATV game, from user-supplied ATV.FBX + atlas JPG (scripts/build-atv.cjs: 4.9k tris, texture 512x256, wheels split for spin/steer). Atlas has small stickers; no brand logos seen. Source/licence UNCONFIRMED: verify before 12 Dis.

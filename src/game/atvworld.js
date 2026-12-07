@@ -2,6 +2,7 @@
 // Terrain = fBm heightfield around a winding trail with steep climbs, cut banks and drop-offs; shaded by slope (rock on steep, dry grass on flat, rutted dirt on the track).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export const L = 520, HW = 7, RAMPS = [-175, -335];
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), sm = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -86,7 +87,18 @@ export function buildVegetation(world, R, rnd, night) {
 }
 
 // ---------------------------------------------------------------- the quad bike + rider
+// Real quad model (scripts/build-atv.cjs): loaded before a run; the procedural quad below stays as the fallback and still supplies the rider and headlight.
+let atvGlb = null, atvP = null;
+export function loadAtvModel() { if (!atvP) atvP = new GLTFLoader().loadAsync(`${(import.meta.env && import.meta.env.BASE_URL) || '/'}models/props/atv.glb`).then(g => { atvGlb = g.scene; }).catch(() => {}); return atvP; }
 export function buildQuad(night) {
+  const q = buildQuadProc(night); if (!atvGlb) return q;
+  const keep = new Set([q.rider, q.hlight, q.hlight && q.hlight.target]); [...q.body.children].forEach(c => { if (!keep.has(c)) q.body.remove(c); });
+  const model = atvGlb.clone(true), wheels = [], fronts = []; model.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  for (const n of ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr']) { const sp = model.getObjectByName(n); if (!sp) continue; const st = new THREE.Group(); st.position.copy(sp.position); sp.position.set(0, 0, 0); model.add(st); st.add(sp); wheels.push(sp); if (n[6] === 'f') fronts.push(st); }
+  q.body.add(model); q.rider.position.set(0, -.2, -.12); // sit the rider on the new seat, hands on the new bars
+  return { ...q, wheels, fronts, bars: new THREE.Group() };
+}
+function buildQuadProc(night) {
   const quad = new THREE.Group(), body = new THREE.Group(); quad.add(body); const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const red = new THREE.MeshPhysicalMaterial({ color: '#C4261F', roughness: .38, clearcoat: .7, clearcoatRoughness: .25 }), blk = new THREE.MeshStandardMaterial({ color: '#16171B', roughness: .85 }), gry = new THREE.MeshStandardMaterial({ color: '#A4AAB4', roughness: .35, metalness: .7 }), rub = new THREE.MeshStandardMaterial({ color: '#1B1A19', roughness: 1 }), yel = new THREE.MeshStandardMaterial({ color: '#E8A81C', roughness: .4, metalness: .3 });
   const add = (g, m, x = 0, y = 0, z = 0, sh = true) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = sh; body.add(o); return o; };

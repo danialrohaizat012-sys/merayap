@@ -49,6 +49,7 @@ import { guardEmoji, ic } from './icons.js';
 import { buildMinHouse } from './minhouse.js';
 import { playKayak } from './kayak.js';
 import { playAtv } from './atv.js';
+import { loadAtvModel } from './atvworld.js';
 import { queueSync, loadProgress, flushNow } from '../lib/sync';
 import { supabase, ensureSession, signInWithGoogle, accountInfo, signOut } from '../lib/supabase';
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
@@ -3300,7 +3301,7 @@ function startBatik() {
 }
 function startAtv() {
   mode = 'ui'; joy.hidden = true; joyId = null;
-  playAtv({ hour: fishCtx().hour, best: S.flags.atvBest || 0 }).then(r => {
+  loadAtvModel().then(() => playAtv({ hour: fishCtx().hour, best: S.flags.atvBest || 0 })).then(r => {
     if (r.quit) { mode = 'city'; return; }
     const base = { emas: 110, perak: 80, gangsa: 55 }[r.medal] || 30, rp = runPay(S, 'atv', Math.min(150, base + r.boosts * 3)), pb = !S.flags.atvBest || r.finalTime < S.flags.atvBest;
     if (pb) S.flags.atvBest = r.finalTime; S.kupang += rp.pay; dAdd('atv', 1); const pp = POIS.find(q => q.name === 'Min House Camp'); if (pp) giveStamp(pp, true); save(); updateHUD(); sfx.coin();
