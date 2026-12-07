@@ -1,33 +1,31 @@
 // Min House Camp (Kampung Pulau, Kubang Kerian): an eco kampung camp on the river bank with a deck, kampung house, tents, a kayak jetty,
 // an ATV track gate and a guppy hut. Built from boxes/cones to stay cheap on phones. Layout is in camp-local metres around (CX, CZ);
 // the entrance faces north (-z) toward the new access road and the river lies to the west (-x).
-// The banner "Dianjurkan oleh Projek Paseto" is drawn here so the camp and the kayak scene share one look.
+// The camp banner and wordmark are drawn here so the camp, the kayak and the ATV scenes share one look.
 import * as THREE from 'three';
 
 export const CAMP = { x: -16, z: 300 };
 
-/** Draw the Projek Paseto wordmark (red plate, white frame, white text, registered mark). Used on banners. */
-export function drawPaseto(g, cx, cy, w) {
+/** Draw the camp wordmark: a teal plate with a gold frame and the camp name. Used on flags, buoys and banners. */
+export function drawCampMark(g, cx, cy, w) {
   const h = w * .36;
-  g.save(); g.fillStyle = '#D8352A'; g.strokeStyle = '#FFFFFF'; g.lineWidth = Math.max(2, w * .018);
+  g.save(); g.fillStyle = '#1C7E8C'; g.strokeStyle = '#FFD34A'; g.lineWidth = Math.max(2, w * .018);
   g.beginPath(); g.rect(cx - w / 2, cy - h / 2, w, h); g.fill();
   g.strokeRect(cx - w / 2 + w * .02, cy - h / 2 + w * .02, w - w * .04, h - w * .04);
   g.fillStyle = '#FFFFFF'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `700 ${Math.round(h * .38)}px "Baloo 2","Arial",sans-serif`; g.fillText('Projek Paseto', cx - w * .025, cy + h * .02);
-  g.font = `700 ${Math.round(h * .16)}px Arial,sans-serif`; g.fillText('®', cx + w * .43, cy - h * .2);
+  g.font = `800 ${Math.round(h * .34)}px "Baloo 2","Arial",sans-serif`; g.fillText('MIN HOUSE CAMP', cx, cy + h * .02);
   g.restore();
 }
 
-/** Canvas texture for a vinyl banner: "Dianjurkan oleh" + Projek Paseto plate + a line of text. */
-export function pasetoBannerTex(opts = {}) {
-  const { w = 1536, h = 480, line = 'MIN HOUSE CAMP · KUBANG KERIAN', dark = '#14253B' } = opts;
+/** Canvas texture for a vinyl banner: a headline plus the camp mark. */
+export function campBannerTex(opts = {}) {
+  const { w = 1536, h = 480, line = 'KAYAK · ATV · IKAN GUPPY', dark = '#14253B' } = opts;
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1C7E8C'); gr.addColorStop(1, dark); g.fillStyle = gr; g.fillRect(0, 0, w, h);
   g.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(w * (i + .5) / 6, h * 1.02, w * .14, h * .22, 0, Math.PI, 0); g.fill(); } // soft hills
   g.strokeStyle = '#FFD34A'; g.lineWidth = 10; g.strokeRect(14, 14, w - 28, h - 28);
-  g.fillStyle = '#FFFFFF'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + Math.round(h * .17) + 'px "Baloo 2",Arial,sans-serif'; g.fillText(line, w / 2, h * .2);
-  g.fillStyle = '#FFE9A8'; g.font = '700 ' + Math.round(h * .1) + 'px "Baloo 2",Arial,sans-serif'; g.fillText('DIANJURKAN OLEH', w / 2, h * .46);
-  drawPaseto(g, w / 2, h * .74, w * .42);
+  g.fillStyle = '#FFFFFF'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + Math.round(h * .22) + 'px "Baloo 2",Arial,sans-serif'; g.fillText(line, w / 2, h * .3);
+  g.fillStyle = '#FFE9A8'; g.font = '700 ' + Math.round(h * .12) + 'px "Baloo 2",Arial,sans-serif'; g.fillText('KAMPUNG PULAU · KUBANG KERIAN', w / 2, h * .66);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
@@ -58,7 +56,7 @@ export function buildMinHouse(env) {
     sign('MIN HOUSE CAMP', '#6B3E26', '#F7EFDC', gx, 3.9, gz - .45, 6.6, Math.PI);
     for (const s of [-1, 1]) { const bx = gx + s * 11, bw = 7.4, bh = 2.4; // large vinyl banner on two poles, facing the road
       box(.18, 4.6, .18, '#4A4A52', bx - bw / 2, 2.3, gz - 1); box(.18, 4.6, .18, '#4A4A52', bx + bw / 2, 2.3, gz - 1);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: pasetoBannerTex({ line: s < 0 ? 'KAYAK · ATV · IKAN GUPPY' : 'KAMPUNG PULAU, KUBANG KERIAN' }), side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: campBannerTex({ line: s < 0 ? 'KAYAK · ATV · IKAN GUPPY' : 'SELAMAT DATANG' }), side: THREE.DoubleSide }));
       m.position.set(bx, 3.2, gz - 1.05); m.rotation.y = Math.PI; city.add(m); }
     // bamboo fence on both sides of the gate
     const bam = mat('#B9A95A'); for (const s of [-1, 1]) for (let i = 0; i < 18; i++) { const k = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, 2.2, 5), bam); k.position.set(gx + s * (5 + i * .42), 1.1, gz + .1); city.add(k); }

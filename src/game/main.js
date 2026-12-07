@@ -960,7 +960,7 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
 poi({ name: 'KB Tackle', kind: 'l', pos: new THREE.Vector3(48, 8, 105), r: 9, stamp: 'KB Tackle', sub: 'Kedai pancing · dalam bandar', game: 'tackle', mg: 'Masuk kedai', desc: 'Kedai joran dan umpan di tengah bandar. Masuk untuk beli joran, umpan dan alat, atau jual hasil tangkapan.', at: [48, 96.5] });
 // Min House Camp (Kampung Pulau, Kubang Kerian): kayak, ATV and guppy activities; see minhouse.js. South of the town on the river bank.
 { const pc = buildMinHouse({ city, box, sign, addCol, ex, mat, road, palm });
-  poi({ name: 'Min House Camp', kind: 'l', pos: new THREE.Vector3(pc.x, 10, pc.z), r: 14, stamp: 'Min House Camp', sub: 'Kubang Kerian · Kayak, ATV, Ikan Guppy', game: 'camp', mg: 'Aktiviti kem', desc: 'Kem eko kampung di tepi Sungai Kelantan, Kampung Pulau, Kubang Kerian. Dayung kayak, pandu ATV dan bela ikan guppy. Dianjurkan oleh Projek Paseto. Kedudukan dan reka bentuk kem dalam game ialah rekaan permainan.', at: [pc.x, pc.z - 5] }); }
+  poi({ name: 'Min House Camp', kind: 'l', pos: new THREE.Vector3(pc.x, 10, pc.z), r: 14, stamp: 'Min House Camp', sub: 'Kubang Kerian · Kayak, ATV, Ikan Guppy', game: 'camp', mg: 'Aktiviti kem', desc: 'Kem eko kampung di tepi Sungai Kelantan, Kampung Pulau, Kubang Kerian. Dayung kayak, pandu ATV dan bela ikan guppy. Kedudukan dan reka bentuk kem dalam game ialah rekaan permainan.', at: [pc.x, pc.z - 5] }); }
 // Abe Din Auto, modelled on the shop photos: an open-front lot under a black corrugated fascia with the gold name, a white corner column and a utility pole in front,
 // strip lights over a dark shed, Perodua-style cars parked nose-out behind a black wire-mesh fence on a concrete pad. The front faces south (+z) toward the lane on z=32.
 (function () {
@@ -2929,7 +2929,7 @@ function openCamp() {
   const A = [['kayak', 'Kayak', 'Dayung di sungai, kutip bintang, jauhi batang kayu. Malam: kelip-kelip.', 'kayak'], ['atv', 'ATV', 'Redah lumpur dan bukit, ikut pos semak.', 'atv'], ['guppy', 'Ikan Guppy', 'Bela, kahwinkan dan lahirkan warna baru.', 'guppy']];
   const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; });
   const open = id => { const f = { kayak: startKayak, atv: startAtv, guppy: startGuppy }[id]; if (f) { el.remove(); f(); } else toast(T_('Dibuka tidak lama lagi di Min House Camp.'), 3); };
-  el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Min House Camp</div><div class="tag" style="font-size:30px">${T_('Pilih aktiviti')}</div><div class="small">${T_('Dianjurkan oleh')} Projek Paseto</div><div class="fpl">${A.map(a => `<div class="frow"><div style="display:flex;gap:12px;align-items:center">${ic(a[0], 44)}<div><b style="display:block">${T_(a[1])}</b><span style="display:block">${T_(a[2])}</span></div></div><button class="btn red" data-a="${a[3]}">${T_('Main')}</button></div>`).join('')}</div><button class="btn" data-x>${T_('Tutup')}</button>`;
+  el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Min House Camp</div><div class="tag" style="font-size:30px">${T_('Pilih aktiviti')}</div><div class="fpl">${A.map(a => `<div class="frow"><div style="display:flex;gap:12px;align-items:center">${ic(a[0], 44)}<div><b style="display:block">${T_(a[1])}</b><span style="display:block">${T_(a[2])}</span></div></div><button class="btn red" data-a="${a[3]}">${T_('Main')}</button></div>`).join('')}</div><button class="btn" data-x>${T_('Tutup')}</button>`;
   el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) open(b.dataset.a); });
 }
 function openFishShop(owner = 'Pok Su', tab = '', after = null) {
@@ -3246,7 +3246,7 @@ function startKayak() {
     if (pb) S.flags.kayakBest = r.finalTime; S.flags.kayakCol = r.col; if (r.place === 1) S.flags.kayakWins = (S.flags.kayakWins || 0) + 1; S.kupang += rp.pay; dAdd('kayak', 1); const pp = POIS.find(q => q.name === 'Min House Camp'); if (pp) giveStamp(pp, true); save(); updateHUD(); sfx.coin();
     if (rp.half) setTimeout(() => toast(T_('Pusingan ke-4 dan seterusnya hari ini: ganjaran separuh.'), 4), 700);
     $('result').innerHTML = `<div class="stars"></div><div style="font:800 46px/1.05 var(--display);color:var(--gold);text-shadow:0 4px 0 var(--red-d)">${r.medal ? T_('Pingat') + ' ' + T_(r.medal[0].toUpperCase() + r.medal.slice(1)) : T_('Tamat!')}</div>
-      <div class="small">Kayak · ${T_('Kedudukan')} ${r.place}/4 · ${r.finalTime.toFixed(1)} s · ${r.stars} ${T_('bintang')}${pb ? ' · ' + T_('Rekod baru!') : ''}</div><div class="small">${T_('Dianjurkan oleh')} Projek Paseto</div>
+      <div class="small">Kayak · ${T_('Kedudukan')} ${r.place}/4 · ${r.finalTime.toFixed(1)} s · ${r.stars} ${T_('bintang')}${pb ? ' · ' + T_('Rekod baru!') : ''}</div>
       <div class="pill" style="font-size:24px;padding:8px 16px">+${rp.pay} Pitis</div>
       <div class="col"><button class="btn" id="rCont">${T_('Sambung merayap')}</button><button class="btn ghost" id="rAgain">${T_('Main lagi')}</button></div>`;
     $('result').hidden = false; $('rCont').onclick = () => { $('result').hidden = true; mode = 'city'; }; $('rAgain').onclick = () => { $('result').hidden = true; startKayak(); };
@@ -3260,7 +3260,7 @@ function startAtv() {
     if (pb) S.flags.atvBest = r.finalTime; S.kupang += rp.pay; dAdd('atv', 1); const pp = POIS.find(q => q.name === 'Min House Camp'); if (pp) giveStamp(pp, true); save(); updateHUD(); sfx.coin();
     if (rp.half) setTimeout(() => toast(T_('Pusingan ke-4 dan seterusnya hari ini: ganjaran separuh.'), 4), 700);
     $('result').innerHTML = `<div class="stars"></div><div style="font:800 46px/1.05 var(--display);color:var(--gold);text-shadow:0 4px 0 var(--red-d)">${r.medal ? T_('Pingat') + ' ' + T_(r.medal[0].toUpperCase() + r.medal.slice(1)) : T_('Tamat!')}</div>
-      <div class="small">ATV · ${r.finalTime.toFixed(1)} s${pb ? ' · ' + T_('Rekod baru!') : ''}</div><div class="small">${T_('Dianjurkan oleh')} Projek Paseto</div>
+      <div class="small">ATV · ${r.finalTime.toFixed(1)} s${pb ? ' · ' + T_('Rekod baru!') : ''}</div>
       <div class="pill" style="font-size:24px;padding:8px 16px">+${rp.pay} Pitis</div>
       <div class="col"><button class="btn" id="rCont">${T_('Sambung merayap')}</button><button class="btn ghost" id="rAgain">${T_('Main lagi')}</button></div>`;
     $('result').hidden = false; $('rCont').onclick = () => { $('result').hidden = true; mode = 'city'; }; $('rAgain').onclick = () => { $('result').hidden = true; startAtv(); };

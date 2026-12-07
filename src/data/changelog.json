@@ -1,5 +1,16 @@
 [
  {
+  "v": "0.255",
+  "d": "2026-12-07",
+  "t": "19:47",
+  "title": "Kayak dan ATV: kawalan dan paparan lebih mudah",
+  "items": [
+   "Kayak: ketuk mana-mana separuh skrin untuk dayung, penunjuk pesaing pada bar kemajuan, sasaran pingat dan getaran ringan",
+   "ATV: pilihan Gas automatik, butang Pulih ke trek, amaran salah arah dan sasaran pingat",
+   "Semua rujukan penaja dibuang dari kem, kayak dan ATV"
+  ]
+ },
+ {
   "v": "0.254",
   "d": "2026-12-07",
   "t": "19:16",
@@ -99,8 +110,7 @@
   "items": [
    "Air biru kehijauan jernih dengan kilauan cahaya, buih tepi dan pantulan langit",
    "Langit biru dengan awan kapas dan cahaya matahari",
-   "Butang Pandangan: tukar antara belakang dan dari dalam kayak",
-   "Bendera, pelampung dan papan tanda Projek Paseto di sepanjang sungai"
+   "Butang Pandangan: tukar antara belakang dan dari dalam kayak"
   ]
  },
  {
@@ -133,7 +143,7 @@
   "items": [
    "Game kayak 3D baru: dayung kiri dan kanan berselang-seli, stamina, elak kayu dan batu, kutip bintang, 4 pintu pos dan pingat Emas, Perak, Gangsa",
    "Malam hari ada bulan, lentera dan kelip-kelip di tepi sungai",
-   "Banner besar Dianjurkan oleh Projek Paseto di garisan mula, garisan tamat dan tepi sungai",
+   "Banner besar di garisan mula, garisan tamat dan tepi sungai",
    "Tugasan Harian baru: habiskan 1 trek kayak"
   ]
  },
@@ -144,7 +154,7 @@
   "title": "Min House Camp, Kubang Kerian",
   "items": [
    "Kawasan baru di selatan bandar, tepi Sungai Kelantan: dek makan, rumah kayu, khemah, unggun api, jeti kayak, pintu trek ATV dan pondok ikan guppy",
-   "Banner besar Dianjurkan oleh Projek Paseto di pintu masuk kem",
+   "Banner besar di pintu masuk kem",
    "Menu aktiviti kem: Kayak, ATV dan Ikan Guppy akan dibuka satu demi satu"
   ]
  },
