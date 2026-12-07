@@ -2755,6 +2755,12 @@ const ARR_GREET = {
   bas: 'Kau naik bas jauh, ya? Mesti sakit pinggang. Mari duduk sekejap, Pok Su ada kerja senang.',
   udara: 'Kau turun dari kapal terbang, ya? Pengkalan Chepa tu jauh juga. Mesti dah lapar.',
 };
+// Pok Su pays you after the fishing quest: a proper talk scene with the character, not a bare overlay
+function kstReward() {
+  const next = S.bag ? 'Beg kau dah ada. Mari jumpa Pok Su untuk ambil joran ni.' : 'Pok Su nak bagi joran ni, tapi kau belum ada beg. Siapkan misi di Bazar Tok Guru dulu, lepas tu mari ambil.';
+  sfx.coin(); toast('+100 Pitis', 3);
+  npcScene({ who: 'Pok Su Mat', text: `Terima kasih! Cukup ${KST_NEED} ekor. Ini upah kau, 100 Pitis. ${next}`, npc: missionNpc, buttons: [['Terima kasih, Pok Su!', '', () => { mode = 'city'; }]], end: () => { mode = 'city'; } });
+}
 function kstAsk() {
   if (firstFishingGuide() && !S.flags.tuto) {
     S.flags.firstFishingGuide = true; S.flags.tuto = true; save();
@@ -2869,13 +2875,7 @@ function startKstFishing(free, preview = false) {
       if (S.mission === 0) S.mission = 1;
       const kst = POIS.find(q => q.name === 'Ikan Bakar Pok Su');
       if (kst) giveStamp(kst, true);
-      save(); updateHUD(); mode = 'ui';
-      const el = $('talk');
-      el.hidden = false;
-      const next = S.bag ? 'Beg kau dah ada. Mari jumpa Pok Su untuk ambil joran ni.' : 'Pok Su nak bagi joran ni, tapi kau belum ada beg. Siapkan misi di Bazar Tok Guru dulu, lepas tu mari ambil.';
-      el.innerHTML = `<div class="eyebrow">Pok Su Mat</div><div class="tag" style="font-size:26px;max-width:520px">“Terima kasih! Cukup ${KST_NEED} ekor. Ini upah kau. ${next}”</div><div class="pill" style="font-size:22px"><span class="coin">P</span>+100 Pitis</div><button class="btn" id="kOk">Terima kasih</button>`;
-      sfx.coin();
-      $('kOk').onclick = () => { el.hidden = true; mode = 'city'; };
+      save(); updateHUD(); kstReward();
     },
     onClose: () => { mode = 'city'; updateHUD(); } });
 }
@@ -4033,4 +4033,4 @@ function anglersTick(t) { ANGLERS.forEach(a => { const d = Math.sin(t * 1.7 + a.
     pm.castShadow = true; city.add(pm); }
 })();
 city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < .7) o.castShadow = false; } });
-if (import.meta.env.DEV) window.__mk = { nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
