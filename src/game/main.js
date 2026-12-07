@@ -42,8 +42,8 @@ import { openLobby } from './kartnet.js';
 const playFps = lazy(() => import('./fps.js'), 'playFps');
 import CHANGELOG from '../data/changelog.json';
 import { music } from './audio.js';
-import { CARS, CAR_ORDER, TRADE_IN, buildCar, stepCar, carPreview } from './drive.js';
-import { loadPack } from './packcars.js';
+import { CARS, CAR_ORDER, BIKE_ORDER, TRADE_IN, buildCar, stepCar, carPreview } from './drive.js';
+import { loadPack, loadScooter, scooterCar } from './packcars.js';
 import { openTackle } from './tackle.js';
 import { guardEmoji, ic } from './icons.js';
 import { buildMinHouse } from './minhouse.js';
@@ -3112,7 +3112,7 @@ function openSheet(p) {
     ${p.name === 'KB Mall' ? '<div id="mallCatalog"></div>' : p.mg ? `<div class="mg"><div class="coin" style="width:46px;height:46px;font-size:18px;border-radius:14px">&#9654;</div><div><div style="font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">${p.isEvent ? 'Acara' : 'Minigame'}</div><div style="font:800 19px/1.15 var(--display)">${p.mg}</div><div style="font:700 13px/1.35 var(--body);color:var(--muted)">${p.desc}</div></div></div>` : `<div style="font:700 15px/1.45 var(--body);color:#5A4E6E">Mercu tanda Kota Bharu. Singgah untuk dapat cop dalam Pasport Merayap.</div>`}
     <div style="font:700 13.5px/1.3 var(--body);color:#5A4E6E">Cop pasport: <b style="color:var(--ink)">${has ? 'Dah dapat' : 'Belum dapat'}</b></div>
     ${p.name === 'Ikan Bakar Pok Su' && !S.flags.kstDone ? `<button class="btn red" id="fishBtn">${S.flags.kstAsk ? 'Pancing ikan (' + (S.flags.kstFish || 0) + '/' + KST_NEED + ')' : 'Pok Su Mat nak jumpa kau'}</button>` : ''}
-    ${p.mg ? `<button class="btn ${p.name === 'Ikan Bakar Pok Su' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'penalties' ? 'Buka acara stadium' : p.game === 'grill' || p.game === 'kopi' ? 'Main sekarang' : p.game === 'boat' ? 'Naik bot · 100 Pitis' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Masuk Paddock Club' : p.game === 'fps' ? 'Main Arena Meney' : p.game === 'fishspot' ? 'Memancing di sini' : p.game === 'cars' ? 'Masuk bilik pameran' : p.game === 'tackle' ? 'Masuk kedai' : p.game === 'seni' ? 'Masuk Bengkel Batik' : 'Main (akan datang)'}</button>` : ''}
+    ${p.mg ? `<button class="btn ${p.name === 'Ikan Bakar Pok Su' && !S.flags.kstDone ? 'line' : 'red'}" id="playBtn">${p.game === 'penalties' ? 'Buka acara stadium' : p.game === 'grill' || p.game === 'kopi' ? 'Main sekarang' : p.game === 'boat' ? 'Naik bot · 100 Pitis' : p.game === 'licence' ? (S.licence ? 'Ambil ujian semula' : 'Ambil ujian lesen') : p.game === 'talk' ? (S.flags[p.talk.key] ? 'Sembang lagi (dah selesai)' : 'Bantu sekarang') : p.game === 'kart' ? 'Masuk Paddock Club' : p.game === 'fps' ? 'Main Arena Meney' : p.game === 'fishspot' ? 'Memancing di sini' : p.game === 'bikes' ? 'Masuk bilik pameran' : p.game === 'cars' ? 'Masuk bilik pameran' : p.game === 'tackle' ? 'Masuk kedai' : p.game === 'seni' ? 'Masuk Bengkel Batik' : 'Main (akan datang)'}</button>` : ''}
     ${p.game === 'kart' ? '<button class="btn line" id="kartNet">Lumba dengan kawan (online)</button>' : ''}
     ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
     ${p.name === 'Ikan Bakar Pok Su' && (S.flags.kstDone || S.bag) && !S.items.includes(OLD_ROD) ? `<button class="btn line" id="kstTrade">${S.bag ? 'Ambil Joran Lama' : 'Tanya Pok Su Mat tentang joran'}</button>` : ''}
@@ -3125,7 +3125,7 @@ function openSheet(p) {
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
   if (p.name === 'KB Mall') showMall($('mallCatalog'));
-  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { giveStamp(p, true); openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'kopi') { closeSheet(); startKopi(p); } else if (p.game === 'boat') { closeSheet(); startBoatTrip(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'fps') { closeSheet(); runFps(); } else if (p.game === 'kart') { closeSheet(); enterPaddock(); } else if (p.game === 'fishspot') { closeSheet(); startKstFishing(true); } else if (p.game === 'cars') { closeSheet(); openCarShop(); } else if (p.game === 'tackle') { closeSheet(); startTackle(p); } else if (p.game === 'camp') { closeSheet(); giveStamp(p, true); openCamp(); } else if (p.game === 'seni') { closeSheet(); giveStamp(p, true); startBatik(); } else toast(p.mg + ' akan dibuka dalam beta.'); };
+  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { giveStamp(p, true); openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'kopi') { closeSheet(); startKopi(p); } else if (p.game === 'boat') { closeSheet(); startBoatTrip(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'fps') { closeSheet(); runFps(); } else if (p.game === 'kart') { closeSheet(); enterPaddock(); } else if (p.game === 'fishspot') { closeSheet(); startKstFishing(true); } else if (p.game === 'cars') { closeSheet(); openCarShop(); } else if (p.game === 'bikes') { closeSheet(); openCarShop('bike'); } else if (p.game === 'tackle') { closeSheet(); startTackle(p); } else if (p.game === 'camp') { closeSheet(); giveStamp(p, true); openCamp(); } else if (p.game === 'seni') { closeSheet(); giveStamp(p, true); startBatik(); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
   if ($('wallBtn')) $('wallBtn').onclick = () => { closeSheet(); openWall(); };
@@ -3388,6 +3388,7 @@ function refreshMyCar(toGarage) {
   if (!oc) return;
   if (toGarage) { carPose.x = GARAGE.x; carPose.z = GARAGE.z; carPose.a = 0; }
   if (CARS[oc.type].glb && !refreshMyCar.pk) { refreshMyCar.pk = true; Promise.all([loadPack('shop'), loadPack('rare')]).then(() => refreshMyCar()).catch(() => {}); }
+  if (CARS[oc.type].bike && !refreshMyCar.sk) { refreshMyCar.sk = true; loadScooter().then(() => refreshMyCar()).catch(() => {}); }
   myCar = new THREE.Group(); myCar.add(buildCar(oc.type, oc.color)); setCarPlate(myCar, S.flags.plate); city.add(myCar); placeMyCar();
 }
 function placeMyCar() { if (!myCar) return; myCar.position.set(carPose.x, bridgeHeight(carPose.x, carPose.z), carPose.z); myCar.rotation.y = -carPose.a; }
@@ -3437,13 +3438,14 @@ function beginDrive(sp) {
   $('app').classList.add('driving'); applyCtl(false); tiltBase = null; if (CTL === 'tilt') tiltStart(); DP.steer = 0; DP.gas = DP.brk = DP.drift = false; padSync();
   drv = { T: sp.T, model: sp.model, test: !!sp.test, amb: !!sp.amb, x: sp.x, z: sp.z, a: sp.a, v: 0, thr: 0 };
   player.visible = false; playerRing.visible = false; yawTween = null; $('coach').hidden = true;
-  let fp = true; try { fp = localStorage.getItem('mk_carview') !== 'tp'; } catch (e) {} if (sp.amb) fp = false; // the ambulance has no cockpit of its own: always start behind it, and do not overwrite the car-view preference
+  const rd = sp.model && sp.model.children[0] && sp.model.children[0].userData.rider; if (rd) rd.visible = true; // bikes show their rider
+  let fp = true; try { fp = localStorage.getItem('mk_carview') !== 'tp'; } catch (e) {} if (sp.amb || (sp.T && sp.T.bike)) fp = false; // the ambulance has no cockpit of its own: always start behind it, and do not overwrite the car-view preference
   setCarView(fp, !sp.amb);
   sfx.engine.start(); sfx.click();
 }
 // shared clean-up when a drive ends (parked car or driving test)
 function stopDriving() {
-  const d = drv; drv = null; tiltStop(); $('app').classList.remove('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false;
+  const d = drv; drv = null; { const rd = d && d.model && d.model.children[0] && d.model.children[0].userData.rider; if (rd) rd.visible = false; } tiltStop(); $('app').classList.remove('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false;
   if (cabin) cabin.visible = false; cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix();
   sfx.engine.stop(); jdx = jdy = 0; $('carSpd').hidden = true; $('hornBtn').hidden = true; $('viewBtn').hidden = true; $('ctlBtn').hidden = true; $('stuckBtn').hidden = true;
   player.visible = true; playerRing.visible = true; return d;
@@ -3605,11 +3607,11 @@ function driveFrame(dt) {
 function carUI(dt) {
   const oc = ownedCar(); let show = false, label = '';
   if (mode === 'city' && !$('hud').hidden) {
-    if (drv) { show = true; label = drv.test ? 'Tamat ujian' : drv.amb ? 'Henti misi' : 'Turun kereta'; }
-    else if (myCar && oc && Math.hypot(player.position.x - carPose.x, player.position.z - carPose.z) < 5.5 && !nearPOI) { show = true; label = 'Naik kereta'; }
+    if (drv) { show = true; label = drv.test ? 'Tamat ujian' : drv.amb ? 'Henti misi' : drv.T.bike ? 'Turun motor' : 'Turun kereta'; }
+    else if (myCar && oc && Math.hypot(player.position.x - carPose.x, player.position.z - carPose.z) < 5.5 && !nearPOI) { show = true; label = CARS[oc.type].bike ? 'Naik motor' : 'Naik kereta'; }
   }
   carPrompt = show; $('carBtn').hidden = !show; if (show && $('carBtn').dataset.l !== label) { $('carBtn').dataset.l = label; $('carBtn').textContent = T_(label); }
-  $('hornBtn').hidden = !drv; $('ctlBtn').hidden = !drv; $('viewBtn').hidden = !drv || !!drv.amb; $('carSpd').hidden = !drv;
+  $('hornBtn').hidden = !drv; $('ctlBtn').hidden = !drv; $('viewBtn').hidden = !drv || !!drv.amb || !!drv.T.bike; $('carSpd').hidden = !drv;
   if (drv && (spdT -= dt) <= 0) { spdT = .12; $('carSpd').textContent = Math.round(Math.abs(drv.v) * 3.2) + ' km/j'; }
   { const nc = Math.hypot(player.position.x - 193, player.position.z - 145) < 14; cafeRoof.forEach(m => { m.opacity += ((nc ? .14 : 1) - m.opacity) * Math.min(1, dt * 5); }); }
   garageRoof.forEach(m => { const near = Math.hypot(player.position.x - GARAGE.x, player.position.z - GARAGE.z) < 16; m.opacity += ((near ? .12 : 1) - m.opacity) * Math.min(1, dt * 5); });
@@ -3619,33 +3621,33 @@ $('hornBtn').onclick = () => sfx.horn();
 $('viewBtn').onclick = () => { if (!drv) return; if (drv.amb) { toast('Ambulans guna pandangan belakang.', 2); return; } setCarView(!drv.fp); }; // inside the ambulance body the cockpit camera sees only its own walls
 window.addEventListener('keydown', e => { if (mode !== 'city') return; if (e.key.toLowerCase() === 'f' || (e.key === ' ' && drv)) { if (drv?.test) return; if (drv) leaveCar(); else if (carPrompt) enterCar(); } if (e.key.toLowerCase() === 'h' && drv) sfx.horn(); if (e.key.toLowerCase() === 'v' && drv) setCarView(!drv.fp); });
 
-function openCarShop() {
-  const was = mode; mode = 'ui'; closeSheet();
-  let type = ownedCar()?.type || 'myvi', color = CARS[type].colors[0], pend = false, champ = null;
+function openCarShop(kind = 'car') {
+  const bike = kind === 'bike', ORDER = bike ? BIKE_ORDER : CAR_ORDER, was = mode; mode = 'ui'; closeSheet();
+  let type = ownedCar() && ORDER.includes(ownedCar().type) ? ownedCar().type : bike ? 'skuter' : 'myvi', color = CARS[type].colors[0], pend = false, champ = null;
   const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; });
   const draw = () => {
     const T = CARS[type], oc = ownedCar(), refund = oc ? Math.round(CARS[oc.type].price * TRADE_IN) : 0, cost = Math.max(0, T.price - refund);
     const same = oc && oc.type === type && oc.color === color, locked = !!T.rare && !(champ && champ.ok), can = !locked && S.kupang >= cost;
-    const tabs = CAR_ORDER.map(id => `<button class="ctab ${id === type ? 'on' : ''}" data-t="${id}">${CARS[id].n}</button>`).join('');
+    const tabs = ORDER.map(id => `<button class="ctab ${id === type ? 'on' : ''}" data-t="${id}">${CARS[id].n}</button>`).join('');
     const sw = T.colors.length < 2 ? '' : T.colors.map(c => `<button class="csw ${c === color ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="Warna"></button>`).join('');
     const bars = (v, lo, hi) => { const n = Math.max(1, Math.min(5, Math.round(1 + 4 * (v - lo) / (hi - lo)))); return '<i class="bar">' + '<b></b>'.repeat(n) + '</i>'; };
-    el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Abe Din Auto · Bilik Pameran</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div>
+    el.querySelector('.fpc').innerHTML = `<div class="eyebrow">${bike ? 'Kedai Motor · Bilik Pameran' : 'Abe Din Auto · Bilik Pameran'}</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div>
       <canvas id="cvCar" class="cvcar"></canvas>
       <div class="ctabs">${tabs}</div>
       <div class="small" style="text-align:center">${T.note}</div>
       <div class="csws">${sw}</div>
       <div class="cspec"><span>Laju</span>${bars(T.max, 24, 38)}<span>Pecutan</span>${bars(T.acc, 14, 20)}<span>Stereng</span>${bars(T.turn, 1.6, 2.3)}</div>
-      ${oc ? `<div class="small" style="text-align:center">Kereta kau sekarang: ${CARS[oc.type].n}. Tukar baru, kereta lama dapat balik ${refund} Pitis.</div>` : ''}
+      ${oc ? `<div class="small" style="text-align:center">Kenderaan kau sekarang: ${CARS[oc.type].n}. Tukar baru, yang lama dapat balik ${refund} Pitis.</div>` : ''}
       ${T.rare ? `<div class="small" style="text-align:center">${locked ? 'Terkunci. Jadi nombor 1 papan Time Attack bulanan Mos Kart untuk satu bulan penuh.' : 'Gelaran Juara Bulanan disahkan. Kau layak beli kereta ini.'}</div>${locked && champ ? `<div class="small" style="text-align:center">${champ.rank ? 'Kau dah ada masa bulan ini. Kejar tempat pertama.' : 'Kau belum catat masa bulan ini.'}</div>` : ''}` : ''}
       ${same ? '<div class="btn line" style="opacity:.7;pointer-events:none">Kereta ini dah jadi milik kau</div>'
         : locked ? '<div class="btn line" style="opacity:.7;pointer-events:none">Terkunci · Juara Time Attack</div>'
         : `<button class="btn ${can ? 'red' : 'line'}" data-buy ${can ? '' : 'disabled'}>${pend ? 'Sahkan beli' : 'Beli'} · ${cost} Pitis</button>`}
       ${!can && !same && !locked ? '<div class="small" style="text-align:center">Pitis belum cukup. Siapkan quest, pancing atau main Arena Meney.</div>' : ''}
-      <div class="small" style="text-align:center">Kereta dihantar ke garaj tepi rumah Danial. Pitis tiada nilai tunai.</div>
+      <div class="small" style="text-align:center">Kenderaan dihantar ke garaj tepi rumah Danial. Pitis tiada nilai tunai.</div>
       <button class="btn ghost" data-x>Tutup</button>`;
     carPreview(renderer, el.querySelector('#cvCar'), type, color);
   };
-  draw(); Promise.all([loadPack('shop'), loadPack('rare')]).then(() => { if (el.isConnected) draw(); }).catch(() => {});
+  draw(); Promise.all([loadPack('shop'), loadPack('rare'), loadScooter()]).then(() => { if (el.isConnected) draw(); }).catch(() => {});
   // the rare car needs a Time Attack monthly title; the server answers, the flag is only a cache for the lock label
   if (supabase) ensureSession().then(ok => ok && supabase.rpc('kart_champion')).then(r => { const row = r && r.data && (Array.isArray(r.data) ? r.data[0] : r.data); if (row) { champ = { ok: !!row.champion, rank: row.month_rank, ms: row.month_ms }; if (el.isConnected) draw(); } }).catch(() => {}); // the pack cars appear as soon as their file has loaded
   el.addEventListener('click', async e => {
@@ -4071,7 +4073,7 @@ function renderCity(dt) {
   // camera
   // portrait: high and far so more of the street fits; landscape: lower and closer, looking ahead
   const land = W > H * 1.2;
-  const off = land ? camOffL.set(0, 22, 27).multiplyScalar(zoom) : camOffP.set(0, 36, 30).multiplyScalar(zoom * (H > W ? 1.55 : 1));
+  const bk = drv && drv.T && drv.T.bike ? .42 : 1, off = land ? camOffL.set(0, 22, 27).multiplyScalar(zoom * bk) : camOffP.set(0, 36, 30).multiplyScalar(zoom * bk * (H > W ? 1.55 : 1)); // bikes are small: pull the camera in
   if (!drv) { if (keys['q']) cityYaw -= dt * 1.4; if (keys['e']) cityYaw += dt * 1.4; }
   if (yawTween && mode === 'city' && !drv) { yawTween.t = Math.min(1, yawTween.t + dt / .5); cityYaw = yawTween.a + (yawTween.b - yawTween.a) * (yawTween.t * yawTween.t * (3 - 2 * yawTween.t)); if (yawTween.t >= 1) yawTween = null; }
   const corridor = Math.max(
@@ -4467,6 +4469,20 @@ function openFishMarket() {
   // a few trees on the forecourt edges
   for (const [tx, tz] of [[300, ZW + 14], [304, ZW + 40], [222, ZW + 40], [226, ZW + 15]]) { box(.5, 3, .5, '#5A3E26', tx, 1.5, tz, { cast: false }); const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4, 0), mat('#2F7A3E')); lf.position.set(tx, 4.6, tz); lf.castShadow = true; city.add(lf); }
   poi({ name: 'Kompleks Belia dan Sukan', kind: 'l', pos: new THREE.Vector3(262, 13, ZW + 14), r: 16, stamp: 'Kompleks Belia dan Sukan', sub: 'Jabatan Belia dan Sukan', game: 'soon', mg: 'Sepak Takraw', desc: 'Kompleks belia dan sukan dengan beberapa gelanggang permainan. Sepak takraw dibuka tidak lama lagi.', at: [262, ZW - 2.5] });
+})();
+// Kedai Motor: small showroom on the north side of the east road, with scooters parked out front (they load with the scooter file).
+(function buildKedaiMotor() {
+  const X = 235, Z = 100;
+  box(20, .12, 14, '#8A8D92', X, .06, Z + 2, { cast: false }); // forecourt slab
+  box(16, 4.4, 9, '#F2EEE4', X, 2.2, Z - .5); box(16.6, .5, 9.6, '#4A4D52', X, 4.6, Z - .5); // walls and flat roof
+  box(16.4, 1.1, .6, '#E8782A', X, 3.95, Z + 4.1); // orange fascia
+  box(10, 2.6, .14, '#9FD3E0', X - 1.5, 1.7, Z + 4.04, { cast: false }); box(2.2, 2.7, .16, '#3A2A1E', X + 5.2, 1.4, Z + 4.04, { cast: false }); // showroom glass and door
+  for (const dx of [-6.5, -1.5, 3.5]) box(.18, 2.7, .22, '#E8782A', X + dx, 1.5, Z + 4.1);
+  sign('KEDAI MOTOR', '#1E2023', '#FFC83A', X, 4, Z + 4.42, 9.6, 0);
+  box(16.4, .35, 1.8, '#C9352E', X, 3.2, Z + 5); // awning
+  addCol(X, Z - .5, 16.4, 9);
+  loadScooter().then(() => ['#C8262C', '#E9DFC6', '#2D5FA8', '#E8B13A'].forEach((c, i) => { const sc = scooterCar(c); if (!sc) return; sc.position.set(X - 6.4 + i * 2.5, 0, Z + 7.6); sc.rotation.y = Math.PI / 2 + (i % 2 ? .08 : -.06); city.add(sc); })).catch(() => {});
+  poi({ name: 'Kedai Motor', kind: 'v', pos: new THREE.Vector3(X, 10, Z), r: 14, stamp: 'Kedai Motor', sub: 'Skuter dan motor', game: 'bikes', mg: 'Bilik Pameran Motor', desc: 'Beli skuter dengan Pitis. Motor dihantar ke garaj tepi rumah Danial, dan kau boleh tunggangnya keliling Kota Bharu atau bawa ke Open Race Mos Kart.', at: [X + 6, Z + 9.6] });
 })();
 (function buildRiverfront() {
   let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { nationalCar } from './traffic.js';
-import { packCar } from './packcars.js';
+import { packCar, scooterCar } from './packcars.js';
 
 // Cars sold at Abe Din Auto. Pitis only (no cash value). Generic body shapes, no badges.
 export const CARS = {
@@ -21,11 +21,15 @@ pack('muscle', { n: 'Muscle Klasik', note: 'Pecutan ganas, paling laju. Perlu ta
 CARS.ambulance = { n: 'Ambulans', note: '', price: 0, max: 30, acc: 14, turn: 1.9, colors: ['#F7F7F4'] };
 // Super rare: Abe Din only sells it to the Mos Kart monthly Time Attack champion (checked on the server, see kart_champion). Open-wheel race car, own livery (no sponsors).
 pack('formula', { n: 'Formula Langka', note: 'Kereta lumba roda terbuka. Paling laju dan paling mahal di Kota Bharu. Abe Din hanya jual kepada juara Time Attack Mos Kart.', price: 30000, max: 52, acc: 25, turn: 2.3, rare: true, pack: 'rare', glb: { '#C8962A': 'f1_hitam', '#2D5FA8': 'f1_biru' } });
+// Motorbikes (sold at Kedai Motor, not at Abe Din Auto). Ridden with the same arcade model; bike: true shows a rider and uses the behind-view only.
+CARS.skuter = { n: 'Skuter Retro', note: 'Kecil, lincah dan senang menyelit. Cat boleh pilih warna.', price: 650, max: 31, acc: 21, turn: 2.75, bike: true, colors: ['#37433E', '#C8262C', '#E9DFC6', '#2D5FA8', '#E8B13A'] };
+export const BIKE_ORDER = ['skuter'];
 export const CAR_ORDER = ['axia', 'myvi', 'klasik', 'saga', 'jip_lama', 'x50', 'pik4', 'coupe', 'jip4', 'muscle', 'formula'];
 export const TRADE_IN = .5; // old car returns half its price in Pitis when you swap
 
 export const buildCar = (type, color) => {
-  const T = CARS[type]; if (T && T.glb) { const c = packCar(T.glb[color] || Object.values(T.glb)[0]); if (c) return c; return nationalCar('myvi', '#A8ADB4'); } // grey hatchback until the pack has loaded
+  const T = CARS[type]; if (T && T.bike) return scooterCar(color) || nationalCar('axia', '#A8ADB4'); // a small hatchback until the scooter file has loaded
+  if (T && T.glb) { const c = packCar(T.glb[color] || Object.values(T.glb)[0]); if (c) return c; return nationalCar('myvi', '#A8ADB4'); } // grey hatchback until the pack has loaded
   return nationalCar(type, color);
 };
 
@@ -76,7 +80,7 @@ export function carPreview(renderer, canvas, type, color, yaw = -.55) {
       pv = { scene, cam, rt, car: null, buf: new Uint8Array(W * H * 4), W, H };
     }
     if (pv.car) pv.scene.remove(pv.car);
-    pv.car = buildCar(type, color); pv.car.rotation.y = yaw; pv.scene.add(pv.car);
+    pv.car = buildCar(type, color); if (CARS[type] && CARS[type].bike) pv.car.scale.setScalar(1.7); pv.car.rotation.y = yaw; pv.scene.add(pv.car);
     const prev = new THREE.Color(); renderer.getClearColor(prev); const pa = renderer.getClearAlpha(), prt = renderer.getRenderTarget();
     renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(pv.rt); renderer.clear(); renderer.render(pv.scene, pv.cam);
     renderer.readRenderTargetPixels(pv.rt, 0, 0, pv.W, pv.H, pv.buf);

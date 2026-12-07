@@ -21,7 +21,7 @@ export function setCarPlate(car, plate, opt = {}) {
   car.userData.plateMeshes = [];
   if (!plate) return;
   const hl = (car.children[0] && car.children[0].userData.len) ? car.children[0].userData.len / 2 + .03 : 2.23; // pack cars are not 4.4 m long
-  const W = opt.w || 1.05, H = W * .31, y = opt.y || (car.children[0] && car.children[0].userData.len ? .55 : .62), xf = opt.xf || hl, xr = opt.xr || hl;
+  const W = opt.w || (car.children[0] && car.children[0].userData.bike ? .5 : 1.05), H = W * .31, y = opt.y || (car.children[0] && car.children[0].userData.len ? .55 : .62), xf = opt.xf || hl, xr = opt.xr || hl;
   for (const [x, ry] of [[xf, Math.PI / 2], [-xr, -Math.PI / 2]]) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: plateTex(plate) }));
     m.position.set(x, y, 0); m.rotation.y = ry; car.add(m); car.userData.plateMeshes.push(m);
