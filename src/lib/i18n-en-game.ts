@@ -1026,6 +1026,8 @@ export const EN_GAME: Record<string, string> = {
  "Kau belum catat masa bulan ini.": "You have not set a time this month.",
  "Terkunci · Juara Time Attack": "Locked · Time Attack Champion",
  "Syarat juara belum dipenuhi.": "Champion requirement not met.",
+ "Jabatan Belia dan Sukan": "Youth and Sports Department",
+ "Kompleks belia dan sukan dengan beberapa gelanggang permainan. Sepak takraw dibuka tidak lama lagi.": "A youth and sports complex with several game courts. Sepak takraw opens soon.",
  "Bangunan generik buat sementara. Pentas seni dan budaya Kelantan akan dibuka tidak lama lagi.": "Temporary generic building. A stage for Kelantan arts and culture opens soon.",
  "Tambatan di tepi Sungai Kelantan. Bangunan generik buat sementara. Cerita dan aktiviti akan dibuka tidak lama lagi.": "A landing by the Kelantan River. Temporary generic building. Stories and activities open soon.",
  "Muzium": "Museum",

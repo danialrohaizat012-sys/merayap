@@ -4425,6 +4425,49 @@ function openFishMarket() {
   poi({ name: 'Jeti Kuala Besar', kind: 'l', pos: new THREE.Vector3(JX, 4, -76), r: 13, stamp: 'Jeti Kuala Besar', sub: 'Bot nelayan · Laut dalam', game: 'boat', mg: 'Naik bot nelayan', desc: 'Jeti nelayan di tepi pantai. Naik bot, pandu ke tempat memancing di laut: muara, unjam, tukun dan karang. Joran Laut ke tempat dekat, Joran Dalam ke laut jauh. Tambang 100 Pitis. Lokasi dan reka bentuk jeti ialah rekaan permainan.', at: [JX, -73] });
 })();
 // ---- riverfront + Mos Kart entrance (final coordinates, built after the map remap) ----
+// Kompleks Belia dan Sukan: the front of the youth and sports department compound, from a photo of the real entrance (black stone wall with silver lettering,
+// artificial-grass strip, red-tiled guardhouse, white wavy fence, cream multi-storey block behind). Generic stylised version, no emblems or logos. Sports hall behind is a placeholder for the courts.
+(function buildKompleksBelia() {
+  const X0 = 213, X1 = 305, ZW = 131; // compound x range, front-wall z (the east-west road lies just north of it)
+  const WALL = '#1E2023', CREAM = '#EAE3D2', RED = '#B3342C', WHITE = '#F4F2EC';
+  // ground inside the compound: asphalt forecourt and the artificial-grass strip in front of the wall
+  box(X1 - X0 + 6, .12, 82, '#6E7075', (X0 + X1) / 2, .06, ZW + 40, { cast: false });
+  box(62, .16, 6.4, '#3A9A35', 245, .1, ZW - 3.4, { cast: false }); // the grass strip between pavement and wall (photo)
+  // black wall with silver 3-line lettering (Jawi, then Rumi), facing the road (north, -z)
+  box(62, 3.2, .7, WALL, 245, 1.6, ZW); box(62.6, .3, .9, '#2B2D31', 245, 3.3, ZW);
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'); g.fillStyle = WALL; g.fillRect(0, 0, 1024, 256);
+    g.fillStyle = '#D9DBDE'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '600 62px "Noto Naskh Arabic","Amiri",serif'; g.fillText('جابتن بليا دان سوكن نكري كلنتن', 512, 52);
+    g.font = '800 72px "Baloo 2",sans-serif'; g.fillText('JABATAN BELIA DAN SUKAN', 512, 130); g.fillText('NEGERI KELANTAN', 512, 208);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 4), new THREE.MeshBasicMaterial({ map: t })); m.position.set(236, 1.7, ZW - .36); m.rotation.y = Math.PI; city.add(m); }
+  for (let x = 216; x <= 274; x += 6) if (x < 226 || x > 246) box(.5, 3.4, .9, '#2B2D31', x, 1.7, ZW); // pilasters (not across the lettering)
+  // white wavy ornamental fence beside the gate (right of the wall)
+  { const x0 = 288, x1 = X1; for (let x = x0; x <= x1; x += 1.4) box(.1, 1.7, .1, WHITE, x, .85, ZW, { cast: false });
+    for (let x = x0; x < x1; x += .7) { const y = 1.45 + Math.sin((x - x0) * .9) * .22; box(.8, .09, .1, WHITE, x, y, ZW, { cast: false }); box(.8, .09, .1, WHITE, x, y - .5, ZW, { cast: false }); }
+    addCol((x0 + x1) / 2, ZW, x1 - x0, .8); }
+  addCol(245, ZW, 62, .9);
+  // gate: two white pillars, 12 m opening (the wall ends at x 276)
+  for (const px of [277, 287]) box(1, 2.8, 1, WHITE, px, 1.4, ZW);
+  // red-tiled guardhouse at the left end (photo: Kelantan-style hip roof)
+  { const gx = 218.5, gz = ZW + 5; box(5, 3, 5, '#E6D9BE', gx, 1.5, gz); box(1.2, 2, .1, '#6A4A32', gx, 1, gz - 2.52, { cast: false }); box(1.8, 1, .1, '#9FD3E0', gx + 1.3, 1.9, gz - 2.52, { cast: false });
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(4.6, 2.2, 4), mat(RED)); roof.rotation.y = Math.PI / 4; roof.position.set(gx, 4.1, gz); roof.castShadow = true; city.add(roof);
+    box(5.8, .25, 5.8, '#7A2A22', gx, 3.1, gz); addCol(gx, gz, 5.4, 5.4); }
+  // main block behind: cream, three floors, glazing bands, a taller left stair tower with an arched window (as in the photo)
+  { const bx = 262, bz = ZW + 16; box(36, 11, 14, CREAM, bx, 5.5, bz); box(36.8, .6, 14.8, '#C9BFA6', bx, 11.2, bz);
+    for (const fy of [2.6, 6.2, 9.4]) for (let i = 0; i < 8; i++) box(2.6, 2, .14, '#8FB4C9', bx - 15 + i * 4.3, fy, bz - 7.06, { cast: false });
+    box(8, 14, 9, '#E2D9C4', bx - 21, 7, bz - 1); box(8.8, .6, 9.8, '#C9BFA6', bx - 21, 14.3, bz - 1);
+    box(2.6, 4.4, .14, '#6C8A9C', bx - 21, 10.4, bz - 5.55, { cast: false }); const arch = new THREE.Mesh(new THREE.CircleGeometry(1.3, 14, 0, Math.PI), mat('#6C8A9C', { side: THREE.DoubleSide })); arch.position.set(bx - 21, 12.6, bz - 5.56); arch.rotation.y = Math.PI; city.add(arch);
+    box(3.4, 2.6, .14, '#4A2E1A', bx + 2, 1.3, bz - 7.06, { cast: false }); // main door
+    sign('KOMPLEKS BELIA DAN SUKAN', '#1E2023', '#DCDDE0', bx + 2, 9.9, bz - 7.2, 14, Math.PI);
+    addCol(bx, bz, 36, 14); addCol(bx - 21, bz - 1, 8, 9); }
+  // sports hall behind (courts come later): long low hall with a green roof and a wide front door
+  { const hx = 262, hz = ZW + 54; box(44, 9, 30, '#D9D6CC', hx, 4.5, hz); box(46, .8, 32, '#4F7F66', hx, 9.4, hz); box(14, 6.4, .16, '#7A8A92', hx, 3.2, hz - 15.1, { cast: false });
+    sign('GELANGGANG SUKAN', '#4F7F66', '#F6F3E8', hx, 8, hz - 15.2, 12, Math.PI); addCol(hx, hz, 44, 30); }
+  // a few trees on the forecourt edges
+  for (const [tx, tz] of [[300, ZW + 14], [304, ZW + 40], [222, ZW + 40], [226, ZW + 15]]) { box(.5, 3, .5, '#5A3E26', tx, 1.5, tz, { cast: false }); const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4, 0), mat('#2F7A3E')); lf.position.set(tx, 4.6, tz); lf.castShadow = true; city.add(lf); }
+  poi({ name: 'Kompleks Belia dan Sukan', kind: 'l', pos: new THREE.Vector3(262, 13, ZW + 14), r: 16, stamp: 'Kompleks Belia dan Sukan', sub: 'Jabatan Belia dan Sukan', game: 'soon', mg: 'Sepak Takraw', desc: 'Kompleks belia dan sukan dengan beberapa gelanggang permainan. Sepak takraw dibuka tidak lama lagi.', at: [262, ZW - 2.5] });
+})();
 (function buildRiverfront() {
   let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const blocked = [[14, 42], [58, 88], [96, 124]]; // z ranges where Pok Su, Tambatan Diraja and KB Mall already own the east bank
