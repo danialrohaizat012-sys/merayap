@@ -76,7 +76,7 @@ export function startRace(env) {
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
   // ---- racers: index 0 is the player
-  let countdown = -1, raceT = 0, shake = 0, fovT = 60, done = false, wrongT = 0; const finishOrder = [];
+  const lapMarks = [], lapsMs = []; let lapSeen = -1; let countdown = -1, raceT = 0, shake = 0, fovT = 60, done = false, wrongT = 0; const finishOrder = [];
   const net = env.net || null, myId = net ? net.id : 'me', racers = []; let me = null;
   const mk = (spec, gridIdx, gridLat) => {
     const k = buildKart(spec.color, spec.num || 7), a = at(gridIdx, gridLat); k.position.set(a.x, TRACK_Y, a.z); group.add(k);
@@ -85,11 +85,11 @@ export function startRace(env) {
   };
   const gridStart = N - 7, slots = [[gridStart, -1.8], [gridStart + 5, 1.8], [gridStart - 5, -1.8], [gridStart, 1.8]];
   if (net) net.players.forEach((pl, i) => { const mine = pl.id === net.id, r = mk({ id: pl.id, name: mine ? 'Kau' : pl.nick, color: pl.color, num: 7 + i * 4, isPlayer: mine, remote: !mine && (!pl.bot || !net.isHost), skill: BOTS[i % 3].skill, look: pl.look }, slots[i][0], slots[i][1]); if (mine) me = r; });
-  else { me = mk({ id: 'me', name: 'Kau', color: env.kartColor || '#E03E36', num: env.kartNum || 7, isPlayer: true, look: env.look }, slots[0][0], slots[0][1]); BOTS.forEach((b0, i) => { const b = i === 0 && env.rival ? env.rival : b0; mk({ id: 'bot' + (i + 1), name: b.n, color: b.c, num: i === 0 && env.rival ? 1 : 11 + i * 4, skill: b.skill, rival: i === 0 && !!env.rival, look: env.botLooks[i % env.botLooks.length] }, slots[i + 1][0], slots[i + 1][1]); }); }
+  else { me = mk({ id: 'me', name: 'Kau', color: env.kartColor || '#E03E36', num: env.kartNum || 7, isPlayer: true, look: env.look }, slots[0][0], slots[0][1]); (env.timeAttack ? [] : BOTS).forEach((b0, i) => { const b = i === 0 && env.rival ? env.rival : b0; mk({ id: 'bot' + (i + 1), name: b.n, color: b.c, num: i === 0 && env.rival ? 1 : 11 + i * 4, skill: b.skill, rival: i === 0 && !!env.rival, look: env.botLooks[i % env.botLooks.length] }, slots[i + 1][0], slots[i + 1][1]); }); }
   Promise.all(racers.map((r, i) => env.buildDriver(r.look || env.botLooks[i % env.botLooks.length], r.isPlayer, r.rival).then(d => { if (!d) return; d.root.position.set(-.3, -.1, 0); d.root.rotation.y = Math.PI / 2; d.root.scale.multiplyScalar(1.1); r.k.add(d.root); r.rig = d.rig; }).catch(() => {})));
 
   // ---- item boxes, hazards, missiles
-  const boxes = []; [N * .08, N * .3, N * .55, N * .8].forEach(i0 => [-2.4, 0, 2.4].forEach(l => { const m = boxMesh(), a = at(i0, l); m.position.set(a.x, 1.2, a.z); group.add(m); boxes.push({ m, i: i0, lat: l, t: 0 }); }));
+  const boxes = []; (env.timeAttack ? [] : [N * .08, N * .3, N * .55, N * .8]).forEach(i0 => [-2.4, 0, 2.4].forEach(l => { const m = boxMesh(), a = at(i0, l); m.position.set(a.x, 1.2, a.z); group.add(m); boxes.push({ m, i: i0, lat: l, t: 0 }); }));
   const hazards = [], missiles = [];
 
   // ---- network (optional): everyone simulates their own kart and shares its state about eight times a second; the host also drives the robots
@@ -120,7 +120,7 @@ export function startRace(env) {
     <div class="ritem" id="rItem"><b id="rItemN">Tiada item</b><small id="rItemH">Langgar kotak ?</small></div>
     <div class="rmsg" id="rMsg"></div><div class="rcount" id="rCount"></div><div class="rsp"><i id="rSp"></i></div>
     <div class="rbtns"><button id="rBrake">BREK</button><button id="rUse">GUNA</button></div>
-    <div class="rstart" id="rStart"><div class="eyebrow">Mos Kart · ${LAPS} pusingan</div><div class="tag" style="font-size:34px">Lumba lawan 3 kart</div><div class="small" id="rWait"></div><div class="small" style="max-width:420px">Sentuh sisi kiri atau kanan skrin untuk pusing. Kart pecut sendiri; tekan BREK untuk perlahan. Langgar kotak ? untuk dapat kuasa, tekan GUNA untuk lepaskan.</div>
+    <div class="rstart" id="rStart"><div class="eyebrow">Mos Kart · ${LAPS} pusingan</div><div class="tag" style="font-size:34px">${env.timeAttack ? 'Time Attack: cari pusingan terpantas' : 'Lumba lawan 3 kart'}</div><div class="small" id="rWait"></div><div class="small" style="max-width:420px">Sentuh sisi kiri atau kanan skrin untuk pusing. Kart pecut sendiri; tekan BREK untuk perlahan. ${env.timeAttack ? 'Tiada kuasa tambahan di Time Attack. Hanya masa pusingan yang dikira.' : 'Langgar kotak ? untuk dapat kuasa, tekan GUNA untuk lepaskan.'}</div>
       <button class="btn" id="rTouch">Mula lumba</button></div>
     <div class="rres" id="rRes" hidden></div><div class="rside l" id="rL"></div><div class="rside r" id="rR"></div>`;
   document.body.appendChild(ui);
@@ -214,6 +214,10 @@ export function startRace(env) {
       let hit = null; for (const r of racers) if (r !== q.owner && Math.abs(r.prog - q.p) < 3.2 && Math.abs(r.lat - q.lat) < 2.2) { hit = r; break; } if (hit) { if (hit.remote) net && net.send('hit', { to: hit.id }); else spinOut(hit, 'Kena Wau Pemburu!'); if (hit.isPlayer) { sfx.hit(); } else if (q.owner.isPlayer) { sfx.hit(); say('Kena!'); } }
       if (hit || q.life <= 0) { group.remove(q.m); missiles.splice(i, 1); } }
     racers.forEach(finishCheck);
+    if (env.timeAttack && started && me.lap > lapSeen) { // time attack: lap times from the moments the start line is crossed
+      for (let l = lapSeen + 1; l <= me.lap; l++) lapMarks[l] = raceT; lapSeen = me.lap;
+      if (me.lap >= 1 && me.lap <= LAPS) { const ms = Math.round((lapMarks[me.lap] - lapMarks[me.lap - 1]) * 1000), prev = lapsMs.length ? Math.min(...lapsMs) : 1e9; lapsMs.push(ms); say(ms < prev ? 'Pusingan terpantas! ' + formatTime(ms / 1000) : 'Pusingan ' + me.lap + ': ' + formatTime(ms / 1000), 2400); if (ms < prev) sfx.fish(); }
+    }
     if (net) { sendT -= dt; if (sendT <= 0) { sendT = .125; net.send('st', { s: racers.filter(r => local(r) && (r.isPlayer || net.isHost)).map(stateOf) }); } racers.forEach(stepRemoteVis(dt)); }
     // visuals
     racers.forEach(r => { const k = r.k; k.position.set(r.x, TRACK_Y, r.z); k.rotation.y = -r.h; const roll = r.isPlayer ? -steerIn * Math.min(1, r.v / 20) * .1 : 0; k.rotation.x = roll; k.userData.wheels.forEach(w => { w.tire.rotation.y += r.v * dt / w.r; w.hub.rotation.y = w.tire.rotation.y; if (w.front) w.grp.rotation.y = -(r.isPlayer ? steerIn : 0) * .45; }); if (k.userData.wheel) k.userData.wheel.rotation.z = (r.isPlayer ? steerIn : 0) * .9; if (r.spin > 0) k.rotation.y = -r.h; if (r.rig) r.rig.mixer.update(dt); });
@@ -223,7 +227,7 @@ export function startRace(env) {
     clook.set(me.x + cf.x * 6, 1.4, me.z + cf.z * 6); cam.lookAt(clook); fovT = me.boost > 0 ? 74 : 58 + me.v * .12; cam.fov += (fovT - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
     env.onFrame && env.onFrame(me);
     // hud
-    const rk = rankOf(me); $('rPos').textContent = rk + '/' + racers.length; $('rLap').textContent = 'Pusingan ' + Math.min(LAPS, Math.max(1, me.lap + 1)) + '/' + LAPS; $('rTime').textContent = formatTime(me.finished ? me.finT : raceT); $('rSp').style.width = Math.min(100, me.v / (VMAX + 9) * 100) + '%'; $('rSp').style.background = me.boost > 0 ? '#FF7AD9' : '#FFC93C';
+    const rk = rankOf(me); $('rPos').textContent = env.timeAttack ? 'TA' : rk + '/' + racers.length; $('rLap').textContent = 'Pusingan ' + Math.min(LAPS, Math.max(1, me.lap + 1)) + '/' + LAPS + (env.timeAttack && lapsMs.length ? ' · Terbaik ' + formatTime(Math.min(...lapsMs) / 1000) : ''); $('rTime').textContent = formatTime(me.finished ? me.finT : raceT); $('rSp').style.width = Math.min(100, me.v / (VMAX + 9) * 100) + '%'; $('rSp').style.background = me.boost > 0 ? '#FF7AD9' : '#FFC93C';
     sfx.engineSet(me.v, me.boost > 0);
     // wrong way
     const tt = tan[me.idx || 0]; const dotp = Math.cos(me.h) * tt.x + Math.sin(me.h) * tt.z; if (started && dotp < -.3 && me.v > 4) { wrongT += dt; if (wrongT > 1.2) say('ARAH SALAH! Pusing balik', 600); if (wrongT > 1.8) { const ta = Math.atan2(tt.z, tt.x); me.h += wrap(ta - me.h) * Math.min(1, dt * 2.5); } } else wrongT = 0;
@@ -231,6 +235,13 @@ export function startRace(env) {
   }
   function showResult() {
     if (closed) return;
+    if (env.timeAttack) { // solo time attack: laps and the best lap; the board submission happens in the caller
+      const best = lapsMs.length ? Math.min(...lapsMs) : 0, res = { ta: true, bestMs: best, lapsMs: lapsMs.slice() }; lastRes = res; const el = $('rRes'); el.hidden = false; $('rL').style.display = 'none'; $('rR').style.display = 'none';
+      el.innerHTML = `<div class="eyebrow">Time Attack</div><div class="tag" style="font-size:40px">Terpantas ${formatTime(best / 1000)}</div><ol class="rlist">${lapsMs.map((m, i) => `<li class="${m === best ? 'me' : ''}"><b>${i + 1}</b>Pusingan ${i + 1}<span>${formatTime(m / 1000)}</span></li>`).join('')}</ol><div class="small" id="rBoard">Menghantar masa ke papan skor…</div><div class="col"><button class="btn" id="rAgain">Cuba lagi</button><button class="btn line" id="rDone">Selesai</button></div>`;
+      el.querySelector('#rDone').onclick = () => stop(res); el.querySelector('#rAgain').onclick = () => stop(Object.assign({ again: true }, res));
+      if (env.onTaResult) env.onTaResult(res, msg => { const b = el.querySelector('#rBoard'); if (b) b.textContent = msg; });
+      return;
+    }
     const rest = racers.filter(r => !r.finished).sort((a, b) => b.prog - a.prog);
     const finishers = [...finishOrder].sort((a, b) => a.finT - b.finT || a.id.localeCompare(b.id));
     const order = finishers.concat(rest), place = order.indexOf(me) + 1, rv = order.find(r => r.rival), beat = rv ? order.indexOf(me) < order.indexOf(rv) : place === 1, reward = [0, 150, 100, 60, 30][place] || 30;
@@ -240,6 +251,6 @@ export function startRace(env) {
   }
   function stop(result) { if (closed) return; closed = true; if (net) { try { net.leave(); } catch (e) {} } sfx.engineStop(); window.removeEventListener('devicemotion', onMotion); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); scene.remove(group); ui.remove(); env.onExit && env.onExit(result || null); }
   $('rQuit').onclick = () => stop(lastRes);
-  refreshItem();
+  refreshItem(); if (env.timeAttack) $('rItem').style.display = 'none'; // no power-ups in time attack
   return { racers, camera: cam, update, stop, resize: (w, h) => { cam.aspect = w / h; cam.updateProjectionMatrix(); } };
 }
