@@ -2479,7 +2479,7 @@ async function homeScene(beat) {
   const done = () => { holdCoach = false; if (homeDanial) { city.remove(homeDanial); homeDanial = null; } startCoach(); };
   if (!ok) { done(); return; }
   { const [hx, hz] = w2(99, 88.8); g.position.set(hx, 0, hz); } g.rotation.y = Math.PI / 2; city.add(g); homeDanial = g;
-  const text = (beat ? 'Alamak, kau menang! Hebat sungguh kau ni. Okey, rumah aku rumah kau. Anggap macam rumah sendiri.' : 'Haha, aku menang! Tapi takpa, aku bagi jugak kau duduk rumah aku. Kawan kan. Lain kali kita lawan lagi.') + ' Mulai sekarang, bila kau sambung merayap, kau mula kat depan rumah aku ni. Dah, pergi jumpa Pok Su kat tepi sungai, dia ada kerja untuk kau. Ikut anak panah kuning.';
+  const text = (beat ? 'Haha, kau menang! Sebenarnya aku bagi chance je tu. Okey, rumah aku rumah kau. Anggap macam rumah sendiri.' : 'Haha, aku menang! Tapi takpa, aku bagi jugak kau duduk rumah aku. Kawan kan. Lain kali kita lawan lagi.') + ' Mulai sekarang, bila kau sambung merayap, kau mula kat depan rumah aku ni. Dah, pergi jumpa Pok Su kat tepi sungai, dia ada kerja untuk kau. Ikut anak panah kuning.';
   npcScene({ who: 'Danial', text, npc: g, buttons: [['Terima kasih, Danial!', '', done]], end: done });
 }
 function stepAlong(w, dt, sp) { // move toward the current waypoint; returns false when the last one is reached

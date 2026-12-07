@@ -129,7 +129,7 @@ export function startRace(env) {
   const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
   // ---- input
-  let phiS = 0, steerIn = 0, useMotion = false, brake = false, touchL = false, touchR = false, phi0 = null, phi = 0, started = false, keys = {}, closed = false;
+  let phiS = 0, steerIn = 0, useMotion = false, brake = false, touchL = false, touchR = false, phi0 = null, phi = 0, started = false, keys = {}, closed = false, lastRes = null;
   const onMotion = e => {
     const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; const mag = Math.hypot(a.x, a.y, a.z);
     const p = Math.atan2(-a.x, a.y); if (phi0 === null) phi0 = p; phi = wrap(p - phi0); // rotation of gravity inside the screen plane = how far the "wheel" is turned
@@ -234,12 +234,12 @@ export function startRace(env) {
     const rest = racers.filter(r => !r.finished).sort((a, b) => b.prog - a.prog);
     const finishers = [...finishOrder].sort((a, b) => a.finT - b.finT || a.id.localeCompare(b.id));
     const order = finishers.concat(rest), place = order.indexOf(me) + 1, rv = order.find(r => r.rival), beat = rv ? order.indexOf(me) < order.indexOf(rv) : place === 1, reward = [0, 150, 100, 60, 30][place] || 30;
-    const el = $('rRes'); el.hidden = false;
+    lastRes = { place, reward, beat }; const el = $('rRes'); el.hidden = false; $('rL').style.display = 'none'; $('rR').style.display = 'none';
     el.innerHTML = `<div class="eyebrow">Keputusan</div><div class="tag" style="font-size:44px">${place === 1 ? 'Juara!' : place === 2 ? 'Tempat kedua' : place === 3 ? 'Tempat ketiga' : 'Tempat keempat'}</div><ol class="rlist">${order.map((r, i) => `<li class="${r === me ? 'me' : ''}"><b>${i + 1}</b>${r.name}<span>${r.finished ? formatTime(r.finT) : 'belum tamat'}</span></li>`).join('')}</ol><div class="pill" style="font-size:22px"><span class="coin">P</span>+${reward} pitis</div><div class="col">${net || env.noAgain ? '' : '<button class="btn" id="rAgain">Lumba lagi</button>'}<button class="btn ghost" id="rDone">Keluar</button></div>`;
     el.querySelector('#rDone').onclick = () => stop({ place, reward, beat }); const ag = el.querySelector('#rAgain'); if (ag) ag.onclick = () => stop({ place, reward, beat, again: true });
   }
   function stop(result) { if (closed) return; closed = true; if (net) { try { net.leave(); } catch (e) {} } sfx.engineStop(); window.removeEventListener('devicemotion', onMotion); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); scene.remove(group); ui.remove(); env.onExit && env.onExit(result || null); }
-  $('rQuit').onclick = () => stop(null);
+  $('rQuit').onclick = () => stop(lastRes);
   refreshItem();
   return { racers, camera: cam, update, stop, resize: (w, h) => { cam.aspect = w / h; cam.updateProjectionMatrix(); } };
 }
