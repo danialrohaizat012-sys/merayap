@@ -3248,13 +3248,14 @@ function rescueStart(poi, done) {
   const mark = rescueMark('#FFC93C'); mark.position.set(spot.x, bridgeHeight(spot.x, spot.z), spot.z); city.add(mark);
   AMB.run = { poi, done, stage: 'go', left: RESCUE_TIME, spot, bay, pivot, mark, done0: false, hudT: 0, t: 0 };
   $('app').classList.add('amb'); $('ambHud').hidden = false;
+  traffic.setQuiet([[bay.x - 36, bay.x + 36, bay.z - 36, bay.z + 36], [spot.x - 26, spot.x + 26, spot.z - 26, spot.z + 26]]); // no traffic jam at the bay or at the patient
   beginDrive({ T: CARS.ambulance, model, x: bay.x, z: bay.z, a: 0, amb: true });
   setCarView(false, false); sfx.siren.start();
   toast('Ikut anak panah ke pesakit. Berhenti dekat dia untuk angkut. Siren dah dipasang.', 5);
 }
 function rescueEnd(ok, why) {
   const r = AMB.run; if (!r) return; AMB.run = null;
-  const d = stopDriving(); sfx.siren.stop();
+  const d = stopDriving(); sfx.siren.stop(); traffic.setQuiet(null);
   $('app').classList.remove('amb'); $('ambHud').hidden = true;
   city.remove(r.pivot); city.remove(r.mark);
   const model = AMB.model, bay = r.bay, c = Math.cos(d.a), sn = Math.sin(d.a);

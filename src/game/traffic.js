@@ -116,7 +116,8 @@ function overlaps(x, z, rx, rz, other) {
 export function setupTraffic(cars, walkers, blocked) {
   const actors = [...cars, ...walkers];
   const placed = []; let quiet = null; // rect [x0,x1,z0,z1] kept free of traffic (driving test)
-  const quietAt = a => quiet && a.position.x > quiet[0] && a.position.x < quiet[1] && a.position.z > quiet[2] && a.position.z < quiet[3];
+  const inBox = (a, q) => a.position.x > q[0] && a.position.x < q[1] && a.position.z > q[2] && a.position.z < q[3];
+  const quietAt = a => quiet && (Array.isArray(quiet[0]) ? quiet.some(q => inBox(a, q)) : inBox(a, quiet)); // one box, or a list of boxes
   for (const actor of actors) {
     const u = actor.userData, [rx, rz] = footprint(actor);
     if (u.route) {
