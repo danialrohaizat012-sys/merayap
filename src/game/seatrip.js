@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { sfx } from './sfx.js';
 import { buildFishingBoat } from './fishboat.js';
 import { SEA_SPOTS, spotHint, RODS } from './fishdata.js';
+import { pickWild } from './seawild.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + Math.random() * (b - a);
 const wrapA = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -70,7 +71,10 @@ const CSS = `#seatrip{position:fixed;inset:0;z-index:92;background:#0b2238;color
 #seatrip .sPed{display:flex;gap:10px;pointer-events:auto}#seatrip .sPed button{border:0;border-radius:22px;font:800 17px var(--body);color:#fff;height:88px}
 #seatrip #sGas{width:96px;background:#2E9D6A}#seatrip #sBrk{width:70px;height:62px;background:#7A4A3A;align-self:flex-end}#seatrip .sPed button.on{filter:brightness(1.35)}
 #seatrip #sAct{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 112px);border:0;border-radius:24px;padding:14px 26px;font:800 18px var(--body);background:#E03E36;color:#fff;box-shadow:0 4px 0 #8E1F1A;white-space:nowrap}
-#seatrip #sAct[data-dim]{background:#5A5F6A;box-shadow:0 4px 0 #343842}`;
+#seatrip #sAct[data-dim]{background:#5A5F6A;box-shadow:0 4px 0 #343842}
+#seatrip #sCam{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 190px);white-space:nowrap;border:0;border-radius:22px;padding:11px 18px;font:800 15px var(--body);background:#FFC93C;color:#1A1B3A;box-shadow:0 4px 0 #A8791A;animation:sCamP 1s ease-in-out infinite}
+@keyframes sCamP{50%{transform:translateX(-50%) scale(1.06)}}
+#seatrip #sFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .45s}#seatrip #sFlash.on{opacity:.9;transition:none}`;
 
 /** opts: { ctx(): {hour, season}, T, fuel, ownedRod(): 'lama'|'sungai'|'laut'|'dalam'|null, fishAt(spot): Promise, onArrive(spot) } */
 export function playSeaTrip(opts) {
@@ -82,7 +86,7 @@ export function playSeaTrip(opts) {
     root.innerHTML = `<canvas class="sc"></canvas>
       <div class="sTop"><button class="sb" id="sX" aria-label="${T('Balik')}">&times;</button><div class="sTitle"><b>Jeti Kuala Besar</b><small id="sEnv"></small></div><div class="sFuel"><small>${T('Minyak')}</small><div><i id="sFuelBar"></i></div></div></div>
       <canvas id="sSonar" width="150" height="76"></canvas><div class="sSon"><small id="sDepth"></small></div><canvas id="sChart" width="112" height="150"></canvas>
-      <div id="sMsg"></div><div id="sCard" hidden></div><button id="sAct" hidden></button>
+      <div id="sMsg"></div><button id="sCam" hidden></button><div id="sFlash"></div><div id="sCard" hidden></div><button id="sAct" hidden></button>
       <div class="sCtl"><div id="sSteer"><small>${T('Seret ke kiri atau kanan')}</small><i></i></div><div class="sPed"><button id="sBrk">${T('Undur')}</button><button id="sGas">${T('Gas')}</button></div></div>`;
     const $ = id => root.querySelector('#' + id), cv = root.querySelector('canvas.sc');
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
@@ -177,6 +181,33 @@ export function playSeaTrip(opts) {
       for (const s of SEA_SPOTS) { cg.fillStyle = s.need === 'dalam' ? '#FFB347' : '#7FE7FF'; cg.beginPath(); cg.arc(sx(s.x), sz(s.z), 3.2, 0, 7); cg.fill(); }
       cg.fillStyle = '#8A6038'; cg.fillRect(sx(0) - 1.5, sz(0), 3, 6); cg.save(); cg.translate(sx(B.x), sz(B.z)); cg.rotate(-B.a + Math.PI); cg.fillStyle = '#fff'; cg.beginPath(); cg.moveTo(0, -5); cg.lineTo(3.5, 4); cg.lineTo(-3.5, 4); cg.closePath(); cg.fill(); cg.restore();
     };
+    // sea life you can photograph: one animal at a time swims by in the open sea (daytime); the shot goes to the Fish Book via opts.onSight
+    let wild = null, wildT = rnd(14, 28); const camBtn = $('sCam');
+    const wildStep = dt => {
+      if (!wild) {
+        wildT -= dt; if (wildT > 0 || NIGHT || fishing || B.z > -90) return;
+        const w = pickWild(), g = w.build(), fx = Math.sin(B.a), fz = Math.cos(B.a), d = rnd(24, 40), side = rnd(-14, 14);
+        g.scale.setScalar(w.n === 'Duyung' ? 2.2 : w.n === 'Penyu Hijau' ? 2.4 : 1.9); scene.add(g);
+        wild = { w, g, x: B.x + fx * d - fz * side, z: B.z + fz * d + fx * side, a: Math.atan2(-fx + rnd(-.8, .8), -fz + rnd(-.8, .8)), age: 0, ph: rnd(0, 6) };
+        return;
+      }
+      const o = wild, id = o.w.n; o.age += dt; const sp = id === 'Lumba-lumba Hidung Botol' ? 7 : id === 'Penyu Hijau' ? 1.1 : 1.6;
+      o.x += Math.sin(o.a) * sp * dt; o.z += Math.cos(o.a) * sp * dt; if (id !== 'Lumba-lumba Hidung Botol') o.a += Math.sin(t * .3 + o.ph) * dt * .25;
+      const h = waveH(o.x, o.z, t, AMP); let y = h, pitch = 0, roll = Math.sin(t * 1.3 + o.ph) * .06;
+      if (id === 'Lumba-lumba Hidung Botol') { const c = t * 1.8 + o.ph, a = Math.sin(c); y = h + Math.max(0, a) * 2.4 - .6; pitch = -Math.cos(c) * .7 * (a > 0 ? 1 : .2); o.g.userData.tail.rotation.x = Math.sin(t * 10) * .25; }
+      else if (id === 'Penyu Hijau') { y = h + Math.sin(t * .9 + o.ph) * .06 - .15; o.g.userData['f1'].rotation.z = .22 + Math.sin(t * 2.2) * .35; o.g.userData['f-1'].rotation.z = -.22 - Math.sin(t * 2.2) * .35; }
+      else { y = h - .75 + Math.sin(t * .5 + o.ph) * .18; o.g.userData.tail.rotation.x = Math.sin(t * 1.4) * .25; }
+      o.g.position.set(o.x, y, o.z); o.g.rotation.set(pitch, o.a, roll, 'YXZ');
+      const dx = o.x - B.x, dz = o.z - B.z, dist = Math.hypot(dx, dz), fx = Math.sin(B.camA), fz = Math.cos(B.camA), front = (dx * fx + dz * fz) / Math.max(1, dist);
+      const can = dist < 85 && front > .45 && !fishing && o.age < 55; if (can !== !camBtn.hidden) camBtn.hidden = !can;
+      if (can) camBtn.textContent = '📷 ' + T('Ambil gambar') + ' · ' + T(id);
+      if (dist > 170 || o.age > 70) { scene.remove(o.g); wild = null; wildT = rnd(25, 55); camBtn.hidden = true; }
+    };
+    camBtn.onclick = () => {
+      if (!wild || fishing) return; const o = wild, f = $('sFlash'); f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 60); sfx.click();
+      const fresh = opts.onSight ? opts.onSight(o.w.n) : false; say(fresh ? T('Gambar baharu! Disimpan dalam Buku Ikan:') + ' ' + T(o.w.n) : T('Gambar diambil:') + ' ' + T(o.w.n) + '. ' + T('Dah ada dalam Buku Ikan.'), 3.6);
+      camBtn.hidden = true; o.age = Math.max(o.age, 55); // it swims off soon after the shot
+    };
     let near = null, fishing = false, finished = false, lastWarn = 0; const visited = new Set();
     const card = $('sCard'), act = $('sAct');
     const showCard = sp => {
@@ -236,6 +267,7 @@ export function playSeaTrip(opts) {
       sea.position.set(cp.x, 0, cp.z); land.position.x = cp.x;
       clouds.forEach(c => { const u = c.userData; u.a += u.v * dt; c.position.set(cp.x + Math.cos(u.a) * u.d, u.y, cp.z + Math.sin(u.a) * u.d); c.lookAt(cp.x, u.y * .7, cp.z); });
       // sea life: bird flocks over unjam/lubuk, bobbing buoys, pulsing rings, distant boats
+      wildStep(dt);
       birds.forEach(b => { const u = b.userData; u.a += u.sp * dt; b.position.set(Math.cos(u.a) * u.r, u.h + Math.sin(t * 2 + u.ph) * .6, Math.sin(u.a) * u.r); b.rotation.y = -u.a + Math.PI / 2; b.scale.set(1.1, 1 + Math.sin(t * 14 + u.ph) * .5, 1.1); });
       spotMk.forEach(m => { const d = Math.hypot(m.sp.x - cp.x, m.sp.z - cp.z); m.g.position.y = waveH(m.sp.x, m.sp.z, t, AMP) * .9; m.ring.material.opacity = (.28 + .22 * Math.sin(t * 2.4)) * (d < m.sp.r * 2.2 ? 1 : .6); const sc = clamp(d * .03, 3, 26); m.spr.scale.set(sc * 3.6, sc * 1.0, 1); m.spr.visible = d > 70; });
       far.forEach(b => { const o = b.userData.o; o.a += o.sp * dt * .1; const x = o.cx + Math.cos(o.a) * o.r * .5, z = o.cz + Math.sin(o.a) * o.r * .3, nx = o.cx + Math.cos(o.a + .02 * Math.sign(o.sp)) * o.r * .5, nz = o.cz + Math.sin(o.a + .02 * Math.sign(o.sp)) * o.r * .3; b.rotation.set(0, Math.atan2(nx - x, nz - z), 0, 'YXZ'); b.position.set(x, waveH(x, z, t, AMP) + .2, z); });
@@ -249,6 +281,6 @@ export function playSeaTrip(opts) {
       renderer.render(scene, camera);
     };
     sfx.engine.start(); raf = requestAnimationFrame(frame); say('Pandu bot ke tempat memancing. Ikut bendera jingga.', 3.5);
-    if (import.meta.env.DEV) window.__sea = { B, inp, SEA_SPOTS, finish, get near() { return near; }, camera, scene, say };
+    if (import.meta.env.DEV) window.__sea = { get wild() { return wild; }, spawnWild: () => { wildT = 0; }, B, inp, SEA_SPOTS, finish, get near() { return near; }, camera, scene, say };
   });
 }

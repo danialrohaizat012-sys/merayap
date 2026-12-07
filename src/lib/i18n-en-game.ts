@@ -1,8 +1,16 @@
 // English strings for the game (kb). Key = exact Malay source text.
 import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
+import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
 ...BOOKS_EN,
+...WILD_EN,
+ "Dilihat": "Sighted", "Dilihat dari bot": "Seen from the boat", "Belum dilihat": "Not seen yet", "Tak boleh ditangkap": "Cannot be caught", "Tempat": "Where", "Catatan": "Note", "Gambar diambil": "Photos taken",
+ "Pandu bot nelayan di siang hari. Bila nampak haiwan laut, ketik Ambil gambar.": "Drive the fishing boat in daylight. When you spot a sea animal, tap Take photo.",
+ "Ambil gambar": "Take photo", "Gambar baharu! Disimpan dalam Buku Ikan:": "New photo! Saved in the Fish Book:", "Gambar diambil:": "Photo taken:", "Dah ada dalam Buku Ikan.": "Already in the Fish Book.",
+ "Pasar Ikan Jeti": "Jetty Fish Market", "Pasar Ikan Jeti · jual hasil tangkapan": "Jetty Fish Market · sell your catch", "Harga hari ini": "Today's price",
+ "Tengkujuh: nelayan kurang turun ke laut, harga naik.": "Tengkujuh: fewer boats go out, so prices rise.", "Waktu pagi: ikan segar dapat harga lebih.": "Morning: fresh fish gets a better price.",
+ "Harga biasa pasar. Cuba datang waktu pagi atau musim Tengkujuh.": "Normal market price. Try coming in the morning or in Tengkujuh.", "Tiada ikan untuk dijual. Pancing dahulu di laut atau di sungai.": "No fish to sell. Go fishing at sea or by the river first.",
  "Ikan kecil berkilat yang berenang berkawan dekat permukaan. Makanan ikan besar.": "A small, shiny fish that swims in schools near the surface. Food for bigger fish.",
  "Ikan kolam yang mudah membiak. Makan apa-apa sahaja, bertompok gelap di sisi.": "A pond fish that breeds easily. Eats almost anything, with dark bars on its sides.",
  "Ikan betok boleh memanjat tebing dan hidup di luar air seketika. Ada tompok gelap di pangkal ekor.": "The climbing perch can climb banks and live out of water for a while. It has a dark spot at the tail base.",

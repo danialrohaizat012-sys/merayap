@@ -2994,6 +2994,7 @@ function openSheet(p) {
     ${vendor ? `<div class="grid2"><button class="btn line" id="shopBtn">Lihat Kedai</button><button class="btn line" id="dirBtn">Arah ke Kedai</button></div><div style="font:700 11.5px/1.3 var(--body);color:#7A6E8E">Kedudukan dalam game anggaran, dalam daerah yang betul. Butang Arah guna alamat kedai sebenar.</div>` : ''}
     ${p.name === 'Ikan Bakar Pok Su' && (S.flags.kstDone || S.bag) && !S.items.includes(OLD_ROD) ? `<button class="btn line" id="kstTrade">${S.bag ? 'Ambil Joran Lama' : 'Tanya Pok Su Mat tentang joran'}</button>` : ''}
     ${p.name === 'Ikan Bakar Pok Su' && S.items.includes(OLD_ROD) ? '<button class="btn line" id="fishShop">Kedai Pancing (joran & umpan)</button>' : ''}
+    ${p.name === 'Jeti Kuala Besar' ? '<button class="btn line" id="fishMarket">Pasar Ikan Jeti · jual hasil tangkapan</button>' : ''}
     ${p.name === 'Ikan Bakar Pok Su' && S.items.includes(OLD_ROD) && S.flags.fishStock?.count ? `<button class="btn line" id="kstTrade">Jual ${S.flags.fishStock.count} ekor ikan · ${S.flags.fishStock.value} Pitis</button>` : ''}
     ${p.game === 'licence' ? '<button class="btn line" id="plateBtn">Nombor Plat (bidaan masa nyata)</button>' : ''}
     ${p.wall ? '<button class="btn line" id="wallBtn">Dinding Perintis</button>' : ''}
@@ -3008,6 +3009,7 @@ function openSheet(p) {
   if ($('plateBtn')) $('plateBtn').onclick = () => { closeSheet(); if (!supabase) { toast('Bidaan plat perlukan sambungan dalam talian.'); return; } openPlates({ supabase, S, toast, overlay, save, updateHUD, T: T_, onPlate: pl => { setCarPlate(myCar, pl); } }); };
   if ($('shelfBtn')) $('shelfBtn').onclick = () => { closeSheet(); openShelf(); };
   if ($('kstTrade')) $('kstTrade').onclick = kstTrade;
+  if ($('fishMarket')) $('fishMarket').onclick = () => { closeSheet(); openFishMarket(); };
   if ($('fishShop')) $('fishShop').onclick = openFishShop;
   if ($('spotFish')) $('spotFish').onclick = () => { closeSheet(); startKstFishing(true); };
   if ($('shopBtn')) $('shopBtn').onclick = () => { if (p.url) window.open(p.url, '_blank', 'noopener'); else toast('Laman kedai (Connect Card / Bina Menu) dibuka di sini.'); };
@@ -3129,6 +3131,7 @@ function startBoatTrip(p) {
   S.kupang -= 100; giveStamp(p, true); save(); updateHUD();
   $('coach').hidden = true; mode = 'ui'; joy.hidden = true; joyId = null;
   playSeaTrip({ ctx: fishCtx, T: T_, fuel: 100, ownedRod: () => owned() || 'lama',
+    onSight: id => { const b = S.flags.sights ||= {}, fresh = !b[id]; b[id] = { n: (b[id]?.n || 0) + 1, t: Date.now() }; if (fresh) S.kupang += 30; save(); updateHUD(); return fresh; },
     fishAt: spot => new Promise(res => { startKstFishing._sea = { spot, done: res }; startKstFishing(true, false); startKstFishing._sea = null; }) })
     .then(r => { mode = 'city'; updateHUD(); toast(r.reason === 'fuel' ? 'Minyak habis. Bot ditarik pulang ke jeti.' : r.reason === 'quit' ? 'Kau balik ke jeti.' : 'Selamat pulang ke Jeti Kuala Besar.', 3.5); });
 }
@@ -4149,6 +4152,27 @@ city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!
   { const bk = new THREE.Mesh(new THREE.CylinderGeometry(.42, .34, .6, 10), M('#D9541E')); bk.position.set(3.1, .5, 3.4); g.add(bk); const net = new THREE.Mesh(new THREE.TorusGeometry(.5, .05, 6, 14), M('#C9B27A')); net.position.set(-3.7, 1.4, -.5); net.rotation.y = Math.PI / 2; g.add(net); }
   colliders.push([x - 4.2, x + 4.2, z - 3.4, z + 3.4]);
 })();
+// Pasar Ikan Jeti pays a bonus over the base value of the catch. The rate changes every day, is higher in Tengkujuh (fewer boats go out) and in the fresh morning.
+function fishMarketRate() {
+  const my = new Date(Date.now() + 8 * 3600e3), day = Math.floor(my.getTime() / 864e5), r = Math.sin(day * 12.9898) * 43758.5453, h = r - Math.floor(r), c = fishCtx(), notes = [];
+  let m = 1.05 + h * .2; if (c.season === 'hujan') { m += .15; notes.push('Tengkujuh: nelayan kurang turun ke laut, harga naik.'); } if (c.hour >= 6 && c.hour < 11) { m += .1; notes.push('Waktu pagi: ikan segar dapat harga lebih.'); }
+  return { m: Math.round(m * 100) / 100, notes };
+}
+function openFishMarket() {
+  const was = mode; mode = 'ui';
+  const draw = () => {
+    const { m, notes } = fishMarketRate(), st = S.flags.fishStock || { count: 0, value: 0 }, pay = Math.round(st.value * m);
+    el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Pasar Ikan Jeti</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div>
+      <h5>Harga hari ini</h5><div class="frow"><b>×${m.toFixed(2)}</b><span>${notes.length ? notes.join(' ') : 'Harga biasa pasar. Cuba datang waktu pagi atau musim Tengkujuh.'}</span></div>
+      ${st.count ? `<button class="btn" data-sell>Jual ${st.count} ekor ikan · ${st.value} → +${pay} Pitis</button>` : '<div class="small">Tiada ikan untuk dijual. Pancing dahulu di laut atau di sungai.</div>'}
+      <button class="btn ghost" data-book>Buku Ikan</button><button class="btn" data-x>Tutup</button>`;
+  };
+  const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; }); draw();
+  el.addEventListener('click', e => {
+    if (e.target.closest('[data-sell]')) { const { count = 0, value = 0 } = S.flags.fishStock || {}; if (!count) return; const pay = Math.round(value * fishMarketRate().m); delete S.flags.fishStock; S.kupang += pay; save(); updateHUD(); sfx.coin(); toast(`Jual ${count} ekor ikan · +${pay} Pitis`); draw(); }
+    if (e.target.closest('[data-book]')) { el.remove(); openFishBook(); }
+  });
+}
 // Jeti Kuala Besar: a plank jetty reaching into the sea from the middle of the beach, with two moored fishing boats, lamps, a ticket hut and a sign.
 // The first stretch is walkable (see bridgeHeight); the rest is for the eyes. The POI opens the boat trip (seatrip.js).
 (function () {
@@ -4169,6 +4193,14 @@ city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!
     const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.44), new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide })); sg.position.set(JX, 3.1, -71.2); g.add(sg); for (const s of [-2.1, 2.1]) add(new THREE.CylinderGeometry(.09, .11, 3.2, 6), dark, JX + s, 1.6, -71.2); }
   // moored fishing boats (they rock gently, see jetBoats in the frame loop)
   [[JX + 3.9, -93, '#E6A21F', 'RAHMAT LAUT', '#2F7DB5', .03], [JX - 3.9, -89, '#1F6FB5', 'REZEKI PANTAI', '#C9352E', -.04]].forEach(([x, z, hull, name, roof, rot]) => { const b = buildFishingBoat({ hull, name, roof }); b.position.set(x, -1.1, z); b.rotation.y = Math.PI + rot; city.add(b); jetBoats.push(b); });
+  // Pasar Ikan Jeti: an open fish stall east of the jetty foot (sell your catch through the Jeti Kuala Besar sheet)
+  { const sx = JX + 6.6, sz = -77.4;
+    add(new THREE.BoxGeometry(4.2, .12, 1.7), M('#9C7048'), sx, .95, sz); for (const [dx, dz] of [[-1.95, -.7], [1.95, -.7], [-1.95, .7], [1.95, .7]]) add(new THREE.BoxGeometry(.12, 2.6, .12), dark, sx + dx, 1.3, sz + dz);
+    for (let i = 0; i < 6; i++) add(new THREE.BoxGeometry(.7, .06, 2.4), M(i % 2 ? '#F4F1E6' : '#2F7DB5', .8), sx - 1.75 + i * .7, 2.72 - i * 0, sz).rotation.x = .12;
+    add(new THREE.BoxGeometry(3.6, .5, 1.1), M('#E8EEF2', .6), sx, 1.25, sz + .1);
+    for (let i = 0; i < 7; i++) { const f = add(new THREE.SphereGeometry(.2, 8, 6), M(['#9FB0BA', '#C9573E', '#6B8794', '#D9C9A0'][i % 4], .5), sx - 1.4 + i * .46, 1.55, sz + .1 + ((i % 2) ? .22 : -.18)); f.scale.set(1.9, .55, .7); f.rotation.y = i * .5; }
+    for (const [dx, c] of [[-1.7, '#2F8FC4'], [1.7, '#E6A21F']]) add(new THREE.BoxGeometry(.6, .4, .5), M(c), sx + dx, .22, sz + 1.2);
+    colliders.push([sx - 2.2, sx + 2.2, sz - 1, sz + 1]); }
   // floats and a net heap on the jetty
   for (let i = 0; i < 5; i++) add(new THREE.SphereGeometry(.16, 7, 5), M(i % 2 ? '#FF8A1F' : '#F5F2E6', .5), JX - 1.1 + i * .25, .62, -80); add(new THREE.BoxGeometry(.7, .45, .5), M('#2F8FC4'), JX + 1, .68, -85);
   poi({ name: 'Jeti Kuala Besar', kind: 'l', pos: new THREE.Vector3(JX, 4, -76), r: 13, stamp: 'Jeti Kuala Besar', sub: 'Bot nelayan · Laut dalam', game: 'boat', mg: 'Naik bot nelayan', desc: 'Jeti nelayan di tepi pantai. Naik bot, pandu ke tempat memancing di laut: muara, unjam, tukun dan karang. Joran Laut ke tempat dekat, Joran Dalam ke laut jauh. Tambang 100 Pitis. Lokasi dan reka bentuk jeti ialah rekaan permainan.', at: [JX, -73] });

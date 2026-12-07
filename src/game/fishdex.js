@@ -2,6 +2,7 @@
 // zone filters, completion per zone, and a detail page with a model you can turn with your finger plus time, season, bait and size facts.
 import * as THREE from 'three';
 import { buildFish } from './fishmodels.js';
+import { WILD, WILD_BY } from './seawild.js';
 import { SPECIES, ZONE_ORDER, BAITS, BAIT_ORDER, KIND_NAME, SEASONS, hoursText, seasonText, inHours, baitLikes, daypart } from './fishdata.js';
 
 const CSS = `
@@ -36,7 +37,7 @@ const thumbCache = new Map(); let sharedR = null;
 function renderer() { if (!sharedR) { sharedR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); sharedR.setSize(180, 120, false); sharedR.setClearColor(0x000000, 0); } return sharedR; }
 function makeScene(name, sil) {
   const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#FFFFFF', '#667799', sil ? 0 : 1.7)); const d = new THREE.DirectionalLight('#FFFFFF', sil ? 0 : 1.5); d.position.set(2, 4, 3); sc.add(d);
-  const m = buildFish(name); for (let k = 0; k < 20; k++) m.update(.05, .4);
+  const m = WILD_BY[name] ? { root: WILD_BY[name].build(), update() {} } : buildFish(name); for (let k = 0; k < 20; k++) m.update(.05, .4);
   if (sil) m.root.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshBasicMaterial({ color: '#0A1020', transparent: true, opacity: .92 }); } });
   sc.add(m.root); return { sc, m };
 }
@@ -60,13 +61,16 @@ export function openFishDex({ S, ctx, onClose, T = x => x }) {
 
   function grid() {
     stop(); const got = SPECIES.filter(s => book()[s.n]).length, bk = book();
-    const tabs = ['Semua', ...ZONE_ORDER].map(z => { const list = z === 'Semua' ? SPECIES : SPECIES.filter(s => s.zones.includes(z)), g = list.filter(s => bk[s.n]).length; return `<button class="fdt ${filter === z ? 'on' : ''}" data-z="${z}">${T(z)}<b>${g}/${list.length}</b></button>`; }).join('');
-    const list = filter === 'Semua' ? SPECIES : SPECIES.filter(s => s.zones.includes(filter));
-    const cards = list.map(s => { const e = bk[s.n]; return `<div class="fdc ${e ? 'on' : ''} ${s.rare ? 'rare' : ''}" data-n="${s.n}"><span class="no">#${num(s)}</span>${e && s.rare ? '<span class="star">★</span>' : ''}<img alt="" src="${thumb(s.n, !e)}"><div class="nm">${e ? s.n : '???'}</div>${e && active(s) ? '<span class="act" title="Aktif sekarang"></span>' : ''}</div>`; }).join('');
+    const seen = S.flags.sights || {};
+    const tabs = ['Semua', ...ZONE_ORDER, 'Dilihat'].map(z => { if (z === 'Dilihat') return `<button class="fdt ${filter === z ? 'on' : ''}" data-z="${z}">${T(z)}<b>${WILD.filter(w => seen[w.n]).length}/${WILD.length}</b></button>`; const list = z === 'Semua' ? SPECIES : SPECIES.filter(s => s.zones.includes(z)), g = list.filter(s => bk[s.n]).length; return `<button class="fdt ${filter === z ? 'on' : ''}" data-z="${z}">${T(z)}<b>${g}/${list.length}</b></button>`; }).join('');
+    const list = filter === 'Semua' ? SPECIES : filter === 'Dilihat' ? [] : SPECIES.filter(s => s.zones.includes(filter));
+    const wcards = filter !== 'Dilihat' ? '' : WILD.map((w, i) => { const e = seen[w.n]; return `<div class="fdc ${e ? 'on rare' : ''}" data-w="${w.n}"><span class="no">D${i + 1}</span>${e ? '<span class="star">\u{1F4F7}</span>' : ''}<img alt="" src="${thumb(w.n, !e)}"><div class="nm">${e ? T(w.n) : '???'}</div></div>`; }).join('');
+    const cards = wcards + list.map(s => { const e = bk[s.n]; return `<div class="fdc ${e ? 'on' : ''} ${s.rare ? 'rare' : ''}" data-n="${s.n}"><span class="no">#${num(s)}</span>${e && s.rare ? '<span class="star">★</span>' : ''}<img alt="" src="${thumb(s.n, !e)}"><div class="nm">${e ? s.n : '???'}</div>${e && active(s) ? '<span class="act" title="Aktif sekarang"></span>' : ''}</div>`; }).join('');
     root.innerHTML = `<div class="fdh"><h2>${T('Buku Ikan')}</h2><div style="font:800 16px/1">${got} / ${total}</div><button class="fdx" data-close aria-label="Tutup">&times;</button></div><div class="fdbar"><i style="width:${got / total * 100}%"></i></div><div class="fdtabs">${tabs}</div><div class="fdg">${cards}</div>`;
     root.querySelector('[data-close]').onclick = close;
     root.querySelectorAll('.fdt').forEach(b => b.onclick = () => { filter = b.dataset.z; grid(); });
-    root.querySelectorAll('.fdc').forEach(c => c.onclick = () => page(SPECIES.find(s => s.n === c.dataset.n)));
+    root.querySelectorAll('.fdc[data-n]').forEach(c => c.onclick = () => page(SPECIES.find(s => s.n === c.dataset.n)));
+    root.querySelectorAll('.fdc[data-w]').forEach(c => c.onclick = () => pageWild(WILD_BY[c.dataset.w]));
   }
 
   function page(s) {
@@ -82,10 +86,24 @@ export function openFishDex({ S, ctx, onClose, T = x => x }) {
       <div><small>${T('Saiz')}</small><b>${e ? s.min + '–' + s.max + ' cm' : '???'}</b></div><div><small>${T('Rekod kau')}</small><b>${e ? e.best + ' cm · ' + e.n + '×' : '—'}</b></div>
       <div class="w2"><small>${T('Umpan kegemaran')}</small><div class="fdb">${baitHtml}</div></div></div></div>`;
     root.querySelector('[data-close]').onclick = close; root.querySelector('[data-back]').onclick = grid;
-    // live 3D viewer
+    mount(s.n, !e);
+  }
+
+  function pageWild(w) {
+    stop(); const e = (S.flags.sights || {})[w.n];
+    root.innerHTML = `<div class="fdh"><button class="fdx" data-back aria-label="Kembali">&#8249;</button><h2>${T('Buku Ikan')}</h2><button class="fdx" data-close aria-label="Tutup">&times;</button></div>
+      <div class="fdd"><div class="fdv"><canvas></canvas><div class="hint">${T('Seret untuk putar')}</div></div>
+      <div class="fdn">${T('Dilihat dari bot')}</div><h3 class="fdname">${e ? T(w.n) : '???'}</h3>
+      <div>${w.w <= 1 ? `<span class="fdtag hot">${T('JARANG')}</span>` : ''}${e ? '' : `<span class="fdtag">${T('Belum dilihat')}</span>`}</div>
+      <p class="fdes">${e ? T(w.desc) : T('Pandu bot nelayan di siang hari. Bila nampak haiwan laut, ketik Ambil gambar.')}</p>
+      <div class="fdi"><div><small>${T('Tempat')}</small><b>${e ? T(w.where) : '???'}</b></div><div><small>${T('Saiz')}</small><b>${e ? w.size : '???'}</b></div><div><small>${T('Gambar diambil')}</small><b>${e ? e.n + '×' : '—'}</b></div><div><small>${T('Catatan')}</small><b>${T('Tak boleh ditangkap')}</b></div></div></div>`;
+    root.querySelector('[data-close]').onclick = close; root.querySelector('[data-back]').onclick = grid; mount(w.n, !e);
+  }
+
+  function mount(name, sil) {
     const cv = root.querySelector('canvas'), box = root.querySelector('.fdv'); const W = Math.max(200, box.clientWidth), H = Math.max(150, box.clientHeight);
     const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setSize(W, H, false);
-    const { sc, m } = makeScene(s.n, !e), cam = new THREE.PerspectiveCamera(28, W / H, .01, 50); const holder = new THREE.Group(); holder.add(m.root); sc.add(holder); sc.updateMatrixWorld(true); frame(m, cam, W / H);
+    const { sc, m } = makeScene(name, sil), cam = new THREE.PerspectiveCamera(28, W / H, .01, 50); const holder = new THREE.Group(); holder.add(m.root); sc.add(holder); sc.updateMatrixWorld(true); frame(m, cam, W / H);
     let yaw = -.5, drag = null, vel = 0, last = performance.now(); holder.rotation.y = yaw;
     cv.onpointerdown = ev => { drag = { x: ev.clientX }; cv.setPointerCapture(ev.pointerId); vel = 0; }; cv.onpointermove = ev => { if (!drag) return; const dx = ev.clientX - drag.x; drag.x = ev.clientX; yaw += dx * .012; vel = dx * .012; }; cv.onpointerup = cv.onpointercancel = () => { drag = null; };
     detail = { r }; const loop = now2 => { raf = requestAnimationFrame(loop); const dt = Math.min(.05, (now2 - last) / 1000); last = now2; if (!drag) { yaw += vel; vel *= .94; if (Math.abs(vel) < .002) yaw += dt * .6; } holder.rotation.y = yaw; m.root.rotation.z = Math.sin(now2 / 900) * .04; m.update(dt, .35); r.render(sc, cam); }; raf = requestAnimationFrame(loop);
