@@ -114,7 +114,8 @@ function overlaps(x, z, rx, rz, other) {
 
 export function setupTraffic(cars, walkers, blocked) {
   const actors = [...cars, ...walkers];
-  const placed = [];
+  const placed = []; let quiet = null; // rect [x0,x1,z0,z1] kept free of traffic (driving test)
+  const quietAt = a => quiet && a.position.x > quiet[0] && a.position.x < quiet[1] && a.position.z > quiet[2] && a.position.z < quiet[3];
   for (const actor of actors) {
     const u = actor.userData, [rx, rz] = footprint(actor);
     if (u.route) {
@@ -136,10 +137,12 @@ export function setupTraffic(cars, walkers, blocked) {
     if (!placed.includes(actor)) actor.visible = false;
   }
   return {
-    hitsCar(x, z) { return placed.some(a => a.userData.vehicle && overlaps(x, z, 1.1, 1.1, a)); },
+    hitsCar(x, z) { return placed.some(a => a.userData.vehicle && !quietAt(a) && overlaps(x, z, 1.1, 1.1, a)); },
+    setQuiet(r) { quiet = r; if (!r) placed.forEach(a => { if (a.userData.vehicle) a.visible = true; }); },
     update(dt, player, surfaceHeight) {
       for (const actor of placed) {
         const u = actor.userData, [rx, rz] = footprint(actor);
+        if (quiet && u.vehicle) actor.visible = !quietAt(actor);
         if (u.route) {
           const next = (u.progress + dt * u.sp / u.route.getLength()) % 1;
           const { x, z } = u.route.getPointAt(next);
