@@ -4,6 +4,7 @@
 // stars to pick up, checkpoints, medals, fireflies at night. Camp banners hang over the start and finish and line the banks.
 // playKayak({ hour, best, auto }) -> Promise<{ quit, time, hits, stars, finalTime, medal }>. No wall-clock cheating surface: rewards are small Pitis only.
 import * as THREE from 'three';
+import { buildFish } from './fishmodels.js';
 import { campBannerTex, drawCampMark } from './minhouse.js';
 import { buildKayak } from './kayakmodel.js';
 import { t as T_ } from '../lib/i18n';
@@ -34,7 +35,7 @@ void main(){ vec3 V = normalize(cameraPosition - vW); vec2 p = vW.xz;
   col += pow(max(dot(R, normalize(uSun)), 0.), 140.) * .5 * (1.-uNight*.4) + pow(max(dot(R, normalize(uSun)), 0.), 18.) * .12;
   float fm = smoothstep(.62, .95, vn(p*2.2+vec2(0.,uTime*.3))) * smoothstep(vHw - 1.4, vHw, abs(vLat)); col = mix(col, vec3(.95), fm*.7);
   float bd = length(p - uBoat); col = mix(col, vec3(1.), smoothstep(2.6, 0., bd) * .12 * (.5+.5*sin(bd*4.-uTime*5.)));
-  col = mix(col, uFog, smoothstep(50., 170., dist)); gl_FragColor = vec4(col, .96); }`;
+  col = mix(col, uFog, smoothstep(50., 170., dist)); gl_FragColor = vec4(col, mix(.4, .93, clamp(smoothstep(4., 30., dist) * .85 + edge * .5, 0., 1.))); }`;
 
 export function skyTex(a, b) { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, a); gr.addColorStop(.6, b); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 export function cumulusTex() { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); const r = mulberry(7);
@@ -79,8 +80,13 @@ export function playKayak(opts = {}) {
     // (water is wide; banks cover its outer parts)
     for (let i = 0; i < N; i++) { const a = i * 2; wi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wg.setAttribute('aLat', new THREE.Float32BufferAttribute(wl, 1)); wg.setAttribute('aHw', new THREE.Float32BufferAttribute(wh, 1)); wg.setIndex(wi);
-    const wu = { uTime: { value: 0 }, uTint: { value: new THREE.Color(night ? '#2A2016' : dusk ? '#8A6A48' : '#B08A5C') }, uShallow: { value: new THREE.Color(night ? '#3A2E20' : dusk ? '#A88862' : '#CDA974') }, uNight: { value: night ? 1 : 0 }, uSky: { value: new THREE.Color(night ? '#26335E' : dusk ? '#C89A88' : '#C9D2D6') }, uFog: { value: new THREE.Color(skyC[1]) }, uSun: { value: new THREE.Vector3(-.3, .6, -.7) }, uBoat: { value: new THREE.Vector2(0, 0) } };
-    const water = new THREE.Mesh(wg, new THREE.ShaderMaterial({ uniforms: wu, vertexShader: WATER_V, fragmentShader: WATER_F, transparent: true, depthWrite: false })); water.renderOrder = 3; water.frustumCulled = false; scene.add(water);
+    const wu = { uTime: { value: 0 }, uTint: { value: new THREE.Color(night ? '#2A2016' : dusk ? '#A07C56' : '#C7A672') }, uShallow: { value: new THREE.Color(night ? '#3A2E20' : dusk ? '#BC9A72' : '#E2C896') }, uNight: { value: night ? 1 : 0 }, uSky: { value: new THREE.Color(night ? '#26335E' : dusk ? '#C89A88' : '#C9D2D6') }, uFog: { value: new THREE.Color(skyC[1]) }, uSun: { value: new THREE.Vector3(-.3, .6, -.7) }, uBoat: { value: new THREE.Vector2(0, 0) } };
+    const water = new THREE.Mesh(wg, new THREE.ShaderMaterial({ uniforms: wu, vertexShader: WATER_V, fragmentShader: WATER_F, transparent: true, depthWrite: false })); water.userData.fishLayer = 1; { const bed = new THREE.Mesh(wg, new THREE.MeshBasicMaterial({ color: night ? '#2A2218' : '#9A7C54' })); bed.position.y = -1.3; bed.renderOrder = 1; bed.frustumCulled = false; scene.add(bed); } water.renderOrder = 3; water.frustumCulled = false; scene.add(water);
+    // fish swimming under the surface (the same 3D fish as the fishing game); only those near the boat are shown
+    const fishes = []; { const names = ['Sebarau', 'Lampam', 'Tilapia', 'Baung', 'Jelawat', 'Seluang', 'Betok', 'Kelah', 'Patin', 'Haruan'], rf = mulberry(91);
+      for (let i = 0; i < 46; i++) { const nm = names[i % names.length]; let m; try { m = buildFish(nm); } catch (e) { continue; }
+        const len = 1.1 + rf() * .8, z0 = 20 - i * (L + 40) / 46 - rf() * 8, f = { m, nm, len, z: z0, off: (rf() - .5) * 2 * Math.min(4, Math.max(1.2, hw(z0) - 2.2)), y: -.16 - rf() * .26, dir: rf() < .5 ? 1 : -1, sp: .5 + rf() * .7, ph: rf() * 9, flee: 0, fx: 0 };
+        m.root.scale.setScalar(len); m.root.visible = false; world.add(m.root); fishes.push(f); } }
     // banks with a real drop: wet mud at the waterline, layered clay face, grass lip, then the flat kampung ground
     const PRF = [[-.7, -.6, '#4A3A28'], [-.1, .02, '#3E2F20'], [.05, .32, '#5B4630'], [.18, .6, '#8A5E3A'], [.38, .95, '#A6764A'], [.62, 1.12, '#7DB84A'], [3, 1.18, null], [70, 1.2, null]], PN = PRF.length;
     for (const s of [-1, 1]) {
@@ -264,6 +270,11 @@ export function playKayak(opts = {}) {
       RV.forEach(r => { r.g.position.set(r.x, Math.sin(wu.uTime.value * 1.5 + r.ph) * .03, r.z); r.g.rotation.y = -r.h; r.pd.rotation.set(0, 0, Math.sin(wu.uTime.value * 3.2 + r.ph) * .5); r.k.sync(); });
       for (let i = 0; i < SPN; i++) if (spl[i] > 0) { spl[i] -= dt * 1.4; spv[i * 3 + 1] -= 9 * dt; spp[i * 3] += spv[i * 3] * dt; spp[i * 3 + 1] += spv[i * 3 + 1] * dt; spp[i * 3 + 2] += spv[i * 3 + 2] * dt; if (spp[i * 3 + 1] < 0 || spl[i] <= 0) { spp[i * 3 + 1] = -9; spl[i] = 0; } } spg.attributes.position.needsUpdate = true;
       { const rk = 1 + RV.filter(r => r.finT != null || r.z < S.z).length; if (S.phase === 'go') S.rank = rk; $('kRk').textContent = (S.rank || 4) + '/4'; $('kSp').style.opacity = clamp((S.vF - 3) / 5, 0, .8); camera.fov += ((camera.aspect < .75 ? 66 : 52) + (fpv ? 8 : 0) + clamp(S.vF - 2, 0, 5) * 1.6 - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
+      for (const f of fishes) { const dz = f.z - S.z; if (dz > 22 || dz < -48) { f.m.root.visible = false; continue; } f.m.root.visible = true;
+        const near = Math.hypot(S.x - (cx(f.z) + f.off + f.fx), dz); if (near < 4.5) f.flee = 1; f.flee = Math.max(0, f.flee - dt * .5);
+        const sp = f.sp + f.flee * 3.2; f.z -= f.dir * sp * dt; if (f.flee > 0) f.fx += Math.sign(cx(f.z) + f.off + f.fx - S.x || 1) * f.flee * 2.2 * dt; f.ph += dt;
+        const wob = Math.sin(f.ph * 1.3) * .35, px = cx(f.z) + f.off + f.fx + wob, ahead = cx(f.z - f.dir) + f.off + f.fx + Math.sin((f.ph + .1) * 1.3) * .35;
+        f.m.root.position.set(px, f.y + Math.sin(f.ph * 2) * .04, f.z); f.m.root.rotation.y = -Math.atan2(-f.dir, ahead - px); f.m.update(dt, .25 + sp * .3); }
       boat.position.set(S.x, Math.sin(wu.uTime.value * 1.6) * .03, S.z); boat.rotation.y = -S.h; boat.rotation.z = -S.yaw * .12; wu.uBoat.value.set(S.x, S.z);
       S.paddleA = Math.max(0, S.paddleA - dt * 2.4); paddle.rotation.set(0, S.side * S.paddleA * .35, S.side * (Math.sin(S.paddleA * Math.PI) * .6)); kb.sync();
       for (const w of wakes) if (w.m.visible) { w.t += dt; const k = w.t / 1.1; w.m.scale.setScalar(1 + k * 3.2); w.m.material.opacity = (1 - k) * .55; if (k >= 1) w.m.visible = false; }
@@ -282,6 +293,6 @@ export function playKayak(opts = {}) {
       renderer.render(scene, camera);
     }
     raf = requestAnimationFrame(frame);
-    if (import.meta.env && import.meta.env.DEV) window.__kayak = { S, finish, skipTo: z => { S.z = z; S.x = cx(z); } };
+    if (import.meta.env && import.meta.env.DEV) window.__kayak = { S, fishes, finish, skipTo: z => { S.z = z; S.x = cx(z); } };
   });
 }

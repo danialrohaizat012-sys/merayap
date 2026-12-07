@@ -32,31 +32,60 @@ function labelSprite(text, bg, fg, w = 3.2) {
 }
 
 function buildMosque(scene) {
-  const CREAM = '#F3EAD6', BROWN = '#6B3A24', TERRA = '#B5482C', WHITEH = '#F2EFE6', GOLD = '#D9A92E';
-  const g = new THREE.Group(); g.scale.setScalar(.66); g.position.set(0, 0, -3.6); scene.add(g);
-  const archShape = (w, h, sh) => { const s2 = new THREE.Shape(); s2.moveTo(-w / 2, 0); s2.lineTo(-w / 2, sh); s2.absarc(0, sh, w / 2, Math.PI, 0, true); s2.lineTo(w / 2, 0); s2.lineTo(-w / 2, 0); return s2; };
-  const decal = (shape, color, px, py, pz, lift) => { const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color })); m.position.set(px, py, pz + lift); g.add(m); };
-  const arch = (cx, cy, cz, w, h, glass) => { const sh = h - w / 2; decal(archShape(w + .5, h + .25, sh), BROWN, cx, cy, cz, .03); decal(archShape(w, h, sh), glass || '#2B1F1A', cx, cy, cz, .06); };
-  const dome = (r, color, px, py, pz, sy) => { const d = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 9, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color })); d.scale.y = sy; d.position.set(px, py, pz); g.add(d); };
-  // plinth, hall, cornice, balustrade, hip roof (front faces +z; the forecourt starts at z = zf)
-  const zf = 8;
-  bx(g, 27, 1.1, 16.4, BROWN, 0, .55, 0); bx(g, 26, 5.6, 16, CREAM, 0, 3.9, 0); bx(g, 26.6, .5, 16.6, BROWN, 0, 6.9, 0); bx(g, 26.8, .35, 16.8, '#E8DCC0', 0, 7.3, 0);
-  for (let i = -12; i <= 12; i++) bx(g, .22, .5, .22, WHITEH, i * 1.04, 7.75, zf + .3); bx(g, 26.2, .12, .3, WHITEH, 0, 8.05, zf + .3);
-  { const hg = new THREE.ConeGeometry(1, 1, 4, 1); hg.rotateY(Math.PI / 4); hg.scale(21 / 1.4142, 3.4, 12 / 1.4142); const hm = new THREE.Mesh(hg, new THREE.MeshLambertMaterial({ color: TERRA })); hm.position.set(0, 7.5 + 1.7, -1.5); g.add(hm); }
-  // openings: porch arch, stained-glass arch with gold bars, two tall windows, row of small arches
-  arch(-5.2, 1.3, zf, 3.8, 4.2); arch(.6, 1.7, zf, 4.2, 4.6, '#4FA66A');
-  for (let k = 0; k < 4; k++) bx(g, .1, 4.4, .06, '#F1D36B', .6 + (k - 1.5) * 1.05, 3.8, zf + .08);
-  [4.8, 7.5].forEach(wx => { bx(g, 2, 3.6, .15, BROWN, wx, 3.5, zf + .02); bx(g, 1.7, 3.3, .18, '#F4F8FA', wx, 3.5, zf + .06); });
-  for (let k = 0; k < 5; k++) arch(-9 + k * 4.4, 1.2, zf + .02, 1.9, 2.6);
-  // towers: right tall with white dome, left shorter with gold bulb
+  const CREAM = '#F3EAD6', BROWN = '#6B3A24', TERRA = '#B5482C', TERRA2 = '#9A3A22', WHITEH = '#F2EFE6', GOLD = '#D9A92E', DARK = '#2B1F1A', STONE = '#D8CDB4';
+  const g = new THREE.Group(); g.scale.setScalar(.56); g.position.set(0, 0, -2.8); scene.add(g);
+  const L = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {})), B = (c) => new THREE.MeshBasicMaterial({ color: c });
+  const arc = (p, cx, y0, w, h) => { const r = w / 2; p.moveTo(cx - r, y0); p.lineTo(cx - r, y0 + h - r); p.absarc(cx, y0 + h - r, r, Math.PI, 0, true); p.lineTo(cx + r, y0); p.lineTo(cx - r, y0); return p; };
+  const mesh = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  const zf = 8; // front face of the hall (the forecourt starts here)
+  // openings in the hall front: x centre, bottom (above the wall base), width, height, pane colour
+  const OPEN = [[-5.2, .25, 3.8, 4.2, DARK], [.6, .6, 4.2, 4.6, '#4FA66A'], [4.8, 1.0, 1.8, 3.4, '#BFD9E6'], [7.5, 1.0, 1.8, 3.4, '#BFD9E6'], ...[-11.4, -9.2, 9.9, 11.7].map(x => [x, .25, 1.6, 2.6, DARK])];
+  // plinth and steps
+  mesh(new THREE.BoxGeometry(27.6, 1.1, 17), L(BROWN), 0, .55, .2); mesh(new THREE.BoxGeometry(28.4, .4, 18.2), L(STONE), 0, .2, .6); mesh(new THREE.BoxGeometry(29.2, .22, 19.2), L('#BFB398'), 0, .11, 1);
+  // front wall with real arched openings cut through it, so shadows and depth read from the camera
+  const wall = new THREE.Shape(); wall.moveTo(-13, 0); wall.lineTo(13, 0); wall.lineTo(13, 5.6); wall.lineTo(-13, 5.6); wall.lineTo(-13, 0);
+  OPEN.forEach(([cx, y0, w, h]) => wall.holes.push(arc(new THREE.Path(), cx, y0, w, h)));
+  const wg = new THREE.ExtrudeGeometry(wall, { depth: .7, bevelEnabled: false }); const fw = mesh(wg, L(CREAM), 0, 1.1, zf - .7);
+  mesh(new THREE.BoxGeometry(26, 5.6, 15.3), L(CREAM), 0, 3.9, zf - .7 - 7.65); // rest of the hall behind the front wall
+  mesh(new THREE.BoxGeometry(25.6, 5.4, .1), B(DARK), 0, 3.9, zf - .62); // dark interior seen through the openings
+  OPEN.forEach(([cx, y0, w, h, pane], i) => {
+    const sh = new THREE.Shape(); arc(sh, cx, y0, w, h); mesh(new THREE.ShapeGeometry(sh), B(pane), 0, 1.1, zf - .55);
+    const fr = arc(new THREE.Shape(), cx, y0 - .05, w + .55, h + .3); fr.holes.push(arc(new THREE.Path(), cx, y0, w, h)); // brown frame around each opening
+    mesh(new THREE.ExtrudeGeometry(fr, { depth: .16, bevelEnabled: false }), L(BROWN), 0, 1.1, zf + .0);
+    if (pane === '#4FA66A') for (let k = 0; k < 4; k++) mesh(new THREE.BoxGeometry(.1, h - .4, .06), B('#F1D36B'), cx + (k - 1.5) * 1.05, 1.1 + y0 + (h - .4) / 2, zf - .45);
+    if (pane === '#BFD9E6') { mesh(new THREE.BoxGeometry(.09, h - w / 2, .08), L(BROWN), cx, 1.1 + y0 + (h - w / 2) / 2, zf - .4); mesh(new THREE.BoxGeometry(w, .09, .08), L(BROWN), cx, 1.1 + y0 + h * .45, zf - .4); }
+  });
+  // cornice, dentils, balustrade
+  mesh(new THREE.BoxGeometry(26.8, .5, 16.8), L(BROWN), 0, 7.0, 0); mesh(new THREE.BoxGeometry(27.2, .35, 17.2), L('#E8DCC0'), 0, 7.4, 0);
+  for (let i = -12; i <= 12; i++) mesh(new THREE.BoxGeometry(.2, .55, .2), L(WHITEH), i * 1.04, 7.85, zf + .35); mesh(new THREE.BoxGeometry(26.4, .12, .3), L(WHITEH), 0, 8.15, zf + .35);
+  // two-tier hip roof with a clerestory band, built with real ridges
+  const hip = (w, d, h, rl, color, y, z) => { const x0 = w / 2, z0 = d / 2, r = rl / 2, v = [[-x0, 0, z0], [x0, 0, z0], [x0, 0, -z0], [-x0, 0, -z0], [-r, h, 0], [r, h, 0]], f = [[0, 1, 5], [0, 5, 4], [1, 2, 5], [2, 3, 4], [2, 4, 5], [3, 0, 4]], pos = []; f.forEach(t => t.forEach(i => pos.push(...v[i])));
+    const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.computeVertexNormals(); return mesh(ge, L(color, { flatShading: true }), 0, y, z); };
+  mesh(new THREE.BoxGeometry(27.8, .3, 17.8), L(BROWN), 0, 7.7, 0); hip(27.4, 17.4, 3.1, 14, TERRA, 7.85, 0);
+  mesh(new THREE.BoxGeometry(15, 2.2, 7.6), L(CREAM), 0, 11.4, 0); mesh(new THREE.BoxGeometry(15.6, .3, 8.2), L(BROWN), 0, 12.6, 0); mesh(new THREE.BoxGeometry(15.6, .3, 8.2), L(BROWN), 0, 10.3, 0);
+  for (let k = -3; k <= 3; k++) { const sh = new THREE.Shape(); arc(sh, 0, 0, 1.2, 1.5); mesh(new THREE.ShapeGeometry(sh), B(DARK), k * 2, 10.8, 3.83); }
+  hip(15.2, 8.0, 2.8, 7.4, TERRA2, 12.7, 0);
+  { const f = mesh(new THREE.CylinderGeometry(.05, .09, 1.1, 6), L(GOLD), 0, 16.1, 0); f.userData.k = 'finial'; }
+  // entrance porch over the left arch: two pillars, flat slab, little hip roof, steps
+  [-7.3, -3.1].forEach(px => { mesh(new THREE.BoxGeometry(.6, 4.6, .6), L(CREAM), px, 3.4, zf + 2.3); mesh(new THREE.BoxGeometry(.8, .3, .8), L(BROWN), px, 1.25, zf + 2.3); mesh(new THREE.BoxGeometry(.8, .3, .8), L(BROWN), px, 5.85, zf + 2.3); });
+  mesh(new THREE.BoxGeometry(5.6, .4, 3), L(BROWN), -5.2, 6.15, zf + 1.4); hip(5.4, 2.8, .8, 2, TERRA, 6.35, zf + 1.4);
+  for (let k = 0; k < 4; k++) mesh(new THREE.BoxGeometry(5.2 + k * .5, .22, .7), L(STONE), -5.2, .45 - k * .1, zf + 1.7 + k * .6 - .3);
+  // minarets: octagonal shafts with balconies, arched slits, white onion dome (right) and gold bulb (left)
   const tower = (cx, cz, tall) => {
-    const T1 = 4.4; bx(g, T1 + .6, 1.1, T1 + .6, BROWN, cx, .6, cz); bx(g, T1, 7.7, T1, CREAM, cx, 4.4, cz); bx(g, T1 + 1, .4, T1 + 1, BROWN, cx, 8.4, cz);
-    const l2 = tall ? 3.6 : 3.2; bx(g, l2, 3.2, l2, CREAM, cx, 10.2, cz); bx(g, l2 + .7, .3, l2 + .7, BROWN, cx, 12, cz);
-    if (tall) { bx(g, 3, 3, 3, CREAM, cx, 13.6, cz); bx(g, 3.6, .3, 3.6, BROWN, cx, 15.2, cz); dome(1.55, WHITEH, cx, 15.35, cz, .95); const f = new THREE.Mesh(new THREE.CylinderGeometry(.04, .09, .9, 6), new THREE.MeshLambertMaterial({ color: GOLD })); f.position.set(cx, 17.2, cz); g.add(f); }
-    else { bx(g, 2.6, 2.3, 2.6, CREAM, cx, 13.5, cz); bx(g, 3.2, .3, 3.2, BROWN, cx, 14.8, cz); dome(1.45, GOLD, cx, 15, cz, 1.15); dome(.55, GOLD, cx, 17.1, cz, 1.2); }
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; if (!(Math.abs(Math.sin(a)) < .5)) continue; for (const o of [-.8, .8]) arch(cx + o, 8.6, cz + (k ? -1 : 1) * l2 / 2, .8, 2.3); }
+    const T = new THREE.Group(); T.position.set(cx, 0, cz); g.add(T); const t = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; T.add(m); return m; };
+    t(new THREE.BoxGeometry(4.2, 1.1, 4.2), L(BROWN), .55); const sh = t(new THREE.CylinderGeometry(1.55, 1.8, 7.4, 8), L(CREAM), 4.8); sh.rotation.y = Math.PI / 8;
+    t(new THREE.CylinderGeometry(1.95, 1.95, .35, 8), L(BROWN), 8.7).rotation.y = Math.PI / 8; t(new THREE.CylinderGeometry(2.35, 2.1, .3, 8), L(BROWN), 9.05).rotation.y = Math.PI / 8;
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; const p = t(new THREE.BoxGeometry(.18, .6, .18), L(WHITEH), 9.5); p.position.x = Math.sin(a) * 2.2; p.position.z = Math.cos(a) * 2.2; }
+    const apo = 1.8 * Math.cos(Math.PI / 8); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; for (const yy of [2.6, 5.6]) { const s2 = new THREE.Shape(); arc(s2, 0, 0, .8, 1.9); const m = new THREE.Mesh(new THREE.ShapeGeometry(s2), B(DARK)); m.position.set(Math.sin(a) * (apo - (yy > 4 ? .1 : 0) + .03), yy - .5, Math.cos(a) * (apo - (yy > 4 ? .1 : 0) + .03)); m.rotation.y = a; T.add(m); } }
+    const l2 = t(new THREE.CylinderGeometry(1.3, 1.3, 3, 8), L(CREAM), 11.1); l2.rotation.y = Math.PI / 8;
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, s2 = new THREE.Shape(); arc(s2, 0, 0, .7, 1.5); const m = new THREE.Mesh(new THREE.ShapeGeometry(s2), B(DARK)); m.position.set(Math.sin(a) * 1.22, 10.3, Math.cos(a) * 1.22); m.rotation.y = a; T.add(m); }
+    t(new THREE.CylinderGeometry(1.7, 1.5, .3, 8), L(BROWN), 12.75).rotation.y = Math.PI / 8;
+    if (tall) { t(new THREE.CylinderGeometry(1.0, 1.1, 1.6, 8), L(CREAM), 13.7); const d = t(new THREE.SphereGeometry(1.45, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), L(WHITEH), 14.5); d.scale.y = 1.15; t(new THREE.ConeGeometry(.22, .9, 8), L(GOLD), 17); t(new THREE.SphereGeometry(.2, 8, 6), L(GOLD), 16.3); }
+    else { t(new THREE.CylinderGeometry(.9, 1.0, 1.2, 8), L(CREAM), 13.5); const d = t(new THREE.SphereGeometry(1.35, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), L(GOLD, { emissive: '#3A2A08' }), 14.1); d.scale.y = 1.3; t(new THREE.SphereGeometry(.5, 10, 8), L(GOLD), 16); t(new THREE.ConeGeometry(.16, .8, 6), L(GOLD), 16.8); }
   };
-  tower(10.5, zf - 2, true); tower(-10.5, zf - 2, false);
+  tower(13.4, zf - .6, true); tower(-13.4, zf - .6, false);
+  // corner pinnacles on the roof edge
+  [[-12.2, zf - .4], [12.2, zf - .4], [-12.2, -zf + .4], [12.2, -zf + .4]].forEach(([px, pz]) => { mesh(new THREE.CylinderGeometry(.5, .6, 1.1, 8), L(CREAM), px, 8.4, pz); const d = mesh(new THREE.SphereGeometry(.5, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), L(WHITEH), px, 8.95, pz); d.scale.y = 1.2; });
   return g;
 }
 

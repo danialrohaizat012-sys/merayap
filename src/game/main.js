@@ -1083,7 +1083,7 @@ poi({ name: 'KB Tackle', kind: 'l', pos: new THREE.Vector3(48, 8, 105), r: 9, st
         [-.85, .85].forEach((dx, k) => { const ts = new THREE.Mesh(new THREE.ConeGeometry(.12, .7, 6), mat(k ? '#8E4FC0' : '#F2A83B')); ts.rotation.x = Math.PI; ts.position.set(ex2 + dx, 1.05, 62.35); city.add(ts); }); }); }
     [[56.2, 65.2], [78, 56.3]].forEach(([px, pz]) => { box(.62, .7, .62, '#F4F2EC', px, .35, pz); const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(.5, 0), mat('#3E8E4A')); lf.position.set(px, .95, pz); lf.scale.y = 1.2; city.add(lf); });
   }
-  poi({ name: 'Gelanggang Seni', kind: 'l', pos: new THREE.Vector3(67, 9, 58.5), r: 13, stamp: 'Gelanggang Seni', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Pentas seni dan budaya Kelantan: wau bulan, wayang kulit dan silat. Persembahan akan dibuka tidak lama lagi.', at: [67, 65.3] });
+  poi({ name: 'Gelanggang Seni', kind: 'l', pos: new THREE.Vector3(67, 9, 58.5), r: 13, stamp: 'Gelanggang Seni', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Dibuka tidak lama lagi', desc: 'Pentas seni dan budaya Kelantan: wau bulan, wayang kulit dan silat. Akan ada bengkel kraf: batik, wau dan makanan tradisional. Dibuka tidak lama lagi.', at: [67, 65.3] });
   // Tambatan Diraja, modelled on photos: yellow-and-white gateway arches (cartouche pediment, fluted pilasters, gold lettering) at the head of a balustraded jetty
   // over the river, a smaller twin arch at the far end, plus the peach clock tower with terracotta hip roofs and a silver ribbed dome beside it. Arches face the river (west).
   const _c0 = city.children.length, _k0 = colliders.length, _e0 = excl.length; // everything below moves as one rigid piece in map v2

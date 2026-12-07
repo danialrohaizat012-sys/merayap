@@ -927,6 +927,7 @@ export const EN_GAME: Record<string, string> = {
  "Hidang 6 talam kenduri kepada tetamu. Ambil yang bersinar.": "Serve 6 feast trays to the guests. Pick up the glowing ones.",
  "Kenduri Besar di Wakaf Che Yeh buka dalam": "The Grand Kenduri at Wakaf Che Yeh opens in",
  "Dibuka tidak lama lagi": "Opening soon",
+ "Pentas seni dan budaya Kelantan: wau bulan, wayang kulit dan silat. Akan ada bengkel kraf: batik, wau dan makanan tradisional. Dibuka tidak lama lagi.": "A stage for Kelantan arts and culture: wau bulan, shadow puppets and silat. Craft workshops (batik, wau and traditional food) are coming. Opens soon.",
  "Bangunan generik buat sementara. Pentas seni dan budaya Kelantan akan dibuka tidak lama lagi.": "Temporary generic building. A stage for Kelantan arts and culture opens soon.",
  "Tambatan di tepi Sungai Kelantan. Bangunan generik buat sementara. Cerita dan aktiviti akan dibuka tidak lama lagi.": "A landing by the Kelantan River. Temporary generic building. Stories and activities open soon.",
  "Muzium": "Museum",
