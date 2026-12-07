@@ -1,5 +1,5 @@
 // Min House Camp (Kampung Pulau, Kubang Kerian): an eco kampung camp on the river bank with a deck, kampung house, tents, a kayak jetty,
-// an ATV track gate and a guppy hut. Built from boxes/cones to stay cheap on phones. Layout is in camp-local metres around (CX, CZ);
+// an ATV track gate. Built from boxes/cones to stay cheap on phones. Layout is in camp-local metres around (CX, CZ);
 // the entrance faces north (-z) toward the new access road and the river lies to the west (-x).
 // The camp banner and wordmark are drawn here so the camp, the kayak and the ATV scenes share one look.
 import * as THREE from 'three';
@@ -19,7 +19,7 @@ export function drawCampMark(g, cx, cy, w) {
 
 /** Canvas texture for a vinyl banner: a headline plus the camp mark. */
 export function campBannerTex(opts = {}) {
-  const { w = 1536, h = 480, line = 'KAYAK · ATV · IKAN GUPPY', dark = '#14253B' } = opts;
+  const { w = 1536, h = 480, line = 'KAYAK · ATV', dark = '#14253B' } = opts;
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1C7E8C'); gr.addColorStop(1, dark); g.fillStyle = gr; g.fillRect(0, 0, w, h);
   g.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(w * (i + .5) / 6, h * 1.02, w * .14, h * .22, 0, Math.PI, 0); g.fill(); } // soft hills
@@ -56,7 +56,7 @@ export function buildMinHouse(env) {
     sign('MIN HOUSE CAMP', '#6B3E26', '#F7EFDC', gx, 3.9, gz - .45, 6.6, Math.PI);
     for (const s of [-1, 1]) { const bx = gx + s * 11, bw = 7.4, bh = 2.4; // large vinyl banner on two poles, facing the road
       box(.18, 4.6, .18, '#4A4A52', bx - bw / 2, 2.3, gz - 1); box(.18, 4.6, .18, '#4A4A52', bx + bw / 2, 2.3, gz - 1);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: campBannerTex({ line: s < 0 ? 'KAYAK · ATV · IKAN GUPPY' : 'SELAMAT DATANG' }), side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: campBannerTex({ line: s < 0 ? 'KAYAK · ATV' : 'SELAMAT DATANG' }), side: THREE.DoubleSide }));
       m.position.set(bx, 3.2, gz - 1.05); m.rotation.y = Math.PI; city.add(m); }
     // bamboo fence on both sides of the gate
     const bam = mat('#B9A95A'); for (const s of [-1, 1]) for (let i = 0; i < 18; i++) { const k = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, 2.2, 5), bam); k.position.set(gx + s * (5 + i * .42), 1.1, gz + .1); city.add(k); }
@@ -113,12 +113,6 @@ export function buildMinHouse(env) {
       for (const sx of [-1, 1]) for (const sz of [-.7, .8]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .4, 12), mat('#1D1D22')); w.rotation.z = Math.PI / 2; w.position.set(sx * .75, .38, sz); q.add(w); }
       q.position.set(ax + o, 0, az); q.rotation.y = k ? .25 : -.2; q.traverse(m => { m.castShadow = true; }); city.add(q); });
     addCol(ax, az, 9, 8); }
-  // --- guppy hut: small cabin with glowing tanks seen through the open front
-  { const [gx, gz] = P(18, -4);
-    box(6.4, .3, 5, WOOD, gx, .35, gz); box(6, 2.8, .3, '#6FA89A', gx, 1.9, gz + 2.3); box(.3, 2.8, 4.6, '#6FA89A', gx - 3, 1.9, gz); box(.3, 2.8, 4.6, '#6FA89A', gx + 3, 1.9, gz);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4, 1).rotateY(Math.PI / 4), mat('#3B6FA0')); roof.scale.set(7.4, 1.9, 6.2); roof.position.set(gx, 4.1, gz); city.add(roof);
-    for (let i = 0; i < 3; i++) { const tk = new THREE.Mesh(new THREE.BoxGeometry(1.6, .9, .9), new THREE.MeshBasicMaterial({ color: ['#6FD6F0', '#8EF0C8', '#9FC0FF'][i], transparent: true, opacity: .85 })); tk.position.set(gx - 1.9 + i * 1.9, 1.35, gz + 1.7); city.add(tk); box(1.8, .5, 1.1, WOOD2, gx - 1.9 + i * 1.9, .8, gz + 1.7); }
-    sign('KOLAM GUPPY', '#2FA4B8', '#FFFFFF', gx, 3.4, gz - 2.6, 4.2, Math.PI); addCol(gx, gz, 6.4, 5); }
   // greenery around the camp
   for (const [dx, dz] of [[-34, -14], [-34, 14], [22, 26], [-8, 26], [24, -22], [-20, 24], [12, 26], [-30, 30]]) palm(CX + dx, CZ + dz);
   return { x: CX - 14, z: CZ + 5.5 };
