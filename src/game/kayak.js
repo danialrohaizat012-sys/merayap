@@ -66,7 +66,7 @@ export function playKayak(opts = {}) {
     // (water is wide; banks cover its outer parts)
     for (let i = 0; i < N; i++) { const a = i * 2; wi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wg.setIndex(wi);
-    const wu = { uTime: { value: 0 }, uTint: { value: new THREE.Color(night ? '#0E2A3A' : '#3E7A68') }, uSky: { value: new THREE.Color(skyC[1]).lerp(new THREE.Color('#9CC8E8'), .35) }, uFog: { value: new THREE.Color(skyC[1]) }, uSun: { value: new THREE.Vector3(-.3, .6, -.7) }, uBoat: { value: new THREE.Vector2(0, 0) } };
+    const wu = { uTime: { value: 0 }, uTint: { value: new THREE.Color(night ? '#2A2216' : dusk ? '#7A5A3A' : '#8A6A45') }, uSky: { value: new THREE.Color(skyC[1]).lerp(new THREE.Color('#9CC8E8'), .35) }, uFog: { value: new THREE.Color(skyC[1]) }, uSun: { value: new THREE.Vector3(-.3, .6, -.7) }, uBoat: { value: new THREE.Vector2(0, 0) } };
     const water = new THREE.Mesh(wg, new THREE.ShaderMaterial({ uniforms: wu, vertexShader: WATER_V, fragmentShader: WATER_F, transparent: true, depthWrite: false })); water.renderOrder = 3; water.frustumCulled = false; scene.add(water);
     for (const s of [-1, 1]) {
       const pos = [], col = [], idx = []; const g1 = new THREE.Color('#7CB04A'), g2 = new THREE.Color(night ? '#2E5A2E' : '#5E9A3E'), mud = new THREE.Color('#7A5A38');
@@ -125,7 +125,7 @@ export function playKayak(opts = {}) {
 
     // ---------------- the kayak + paddler (cute, simple)
     const boat = new THREE.Group(); world.add(boat);
-    const hull = new THREE.Mesh(new THREE.CapsuleGeometry(.42, 2.6, 4, 12), M('#F2B032', { flatShading: false, roughness: .45 })); hull.rotation.x = Math.PI / 2; hull.scale.set(1, 1, .55); hull.position.y = .18; boat.add(hull);
+    const hull = new THREE.Mesh(new THREE.CapsuleGeometry(.42, 2.6, 4, 12), M('#E83E9A', { flatShading: false, roughness: .45 })); hull.rotation.x = Math.PI / 2; hull.scale.set(1, 1, .55); hull.position.y = .18; boat.add(hull);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(.34, .06, 6, 14), M('#1A1B3A')); rim.rotation.x = Math.PI / 2; rim.position.set(0, .42, .1); boat.add(rim);
     const bow = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 8), M('#E03E36')); bow.rotation.x = -Math.PI / 2; bow.position.set(0, .22, -1.85); boat.add(bow);
     const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.26, .38, 4, 10), M('#E36A2E', { flatShading: false })); torso.position.set(0, .8, .1); boat.add(torso);

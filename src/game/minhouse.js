@@ -35,7 +35,7 @@ export function pasetoBannerTex(opts = {}) {
 export function buildMinHouse(env) {
   const { city, box, sign, addCol, ex, mat, road, palm } = env, { x: CX, z: CZ } = CAMP;
   const P = (dx, dz) => [CX + dx, CZ + dz];
-  const WOOD = '#8A5A3A', WOOD2 = '#6B4328', THATCH = '#C9A24A', LEAF = '#4E8A3A';
+  const WOOD = '#7A4A2E', WOOD2 = '#5A3622', THATCH = '#C9A24A', LEAF = '#4E8A3A';
   ex(CX - 40, CX + 30, CZ - 36, CZ + 36);
   road(-30, 250, -30, CZ - 26); // short access road from the southern lane
   // clearing: packed earth floor + grass edge
@@ -48,18 +48,22 @@ export function buildMinHouse(env) {
   // picnic tables + lanterns + hedge along the back
   for (const [dx, dz] of [[-2, 20], [10, 20]]) { box(2.4, .12, .9, WOOD, CX + dx, .8, CZ + dz); box(2.4, .1, .35, WOOD2, CX + dx, .5, CZ + dz - .9); box(2.4, .1, .35, WOOD2, CX + dx, .5, CZ + dz + .9); }
   for (let i = 0; i < 10; i++) { box(.14, 1.6, .14, WOOD2, CX - 19 + i * 5.5, .8, CZ + 26); const l = new THREE.Mesh(new THREE.SphereGeometry(.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#FFD98A' })); l.position.set(CX - 19 + i * 5.5, 1.75, CZ + 26); city.add(l); box(5.4, .7, .6, LEAF, CX - 16.2 + i * 5.5, .35, CZ + 26.4); }
-  // --- entrance gate (two posts, beam, hanging sign) + two vinyl banners
+  // --- entrance gate, after the real camp: curved dark-timber arch with a shingled roof, carved fascia, brown name board, bamboo fence with chimes
   { const [gx, gz] = P(-13, -26);
-    for (const s of [-1, 1]) box(.5, 4.4, .5, WOOD2, gx + s * 4, 2.2, gz);
-    box(9, .5, .6, WOOD, gx, 4.5, gz); box(9.4, .3, .8, THATCH, gx, 4.95, gz);
-    sign('MIN HOUSE CAMP', '#2F7D4F', '#FFF3C4', gx, 3.5, gz - .35, 6.4, Math.PI);
-    for (const s of [-1, 1]) { // large vinyl banner on two poles, facing the road
-      const bx = gx + s * 11, bw = 7.4, bh = 2.4;
+    const DARK = '#5A3622';
+    for (const s of [-1, 1]) { box(.7, 5, .7, DARK, gx + s * 4.2, 2.5, gz); const br = box(.35, 2.4, .35, DARK, gx + s * 3.3, 4.6, gz, {}); br.rotation.z = s * .7; }
+    const arch = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 9.8, 20, 1, false, 0, Math.PI), mat('#8A4A30', { side: THREE.DoubleSide })); arch.rotation.z = Math.PI / 2; arch.scale.set(1.8, 1, 1.7); arch.position.set(gx, 5.0, gz); arch.castShadow = true; city.add(arch);
+    
+    box(8.8, .28, .5, DARK, gx, 5.0, gz - 1.5); for (let i = 0; i < 24; i++) box(.2, .22, .1, '#C9A24A', gx - 4.2 + i * .365, 4.78, gz - 1.78, { cast: false }); // carved fringe
+    sign('MIN HOUSE CAMP', '#6B3E26', '#F7EFDC', gx, 3.9, gz - .45, 6.6, Math.PI);
+    for (const s of [-1, 1]) { const bx = gx + s * 11, bw = 7.4, bh = 2.4; // large vinyl banner on two poles, facing the road
       box(.18, 4.6, .18, '#4A4A52', bx - bw / 2, 2.3, gz - 1); box(.18, 4.6, .18, '#4A4A52', bx + bw / 2, 2.3, gz - 1);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: pasetoBannerTex({ line: s < 0 ? 'KAYAK · ATV · IKAN GUPPY' : 'KAMPUNG PULAU, KUBANG KERIAN' }), side: THREE.DoubleSide }));
-      m.position.set(bx, 3.2, gz - 1.05); m.rotation.y = Math.PI; city.add(m);
-    }
-    addCol(gx - 4, gz, .8, .8); addCol(gx + 4, gz, .8, .8); }
+      m.position.set(bx, 3.2, gz - 1.05); m.rotation.y = Math.PI; city.add(m); }
+    // bamboo fence on both sides of the gate
+    const bam = mat('#B9A95A'); for (const s of [-1, 1]) for (let i = 0; i < 18; i++) { const k = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, 2.2, 5), bam); k.position.set(gx + s * (5 + i * .42), 1.1, gz + .1); city.add(k); }
+    box(7.6, .1, .1, '#8F7F3C', gx - 8.6, 1.4, gz + .1); box(7.6, .1, .1, '#8F7F3C', gx + 8.6, 1.4, gz + .1);
+    addCol(gx - 4.2, gz, .9, .9); addCol(gx + 4.2, gz, .9, .9); addCol(gx - 9, gz, 8, .5); addCol(gx + 9, gz, 8, .5); }
   // --- main deck (open-sided dining pavilion) on the river side, thatch roof
   { const [px, pz] = P(-14, 0);
     box(14, .5, 9, WOOD, px, .55, pz); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(.4, 3.2, .4, WOOD2, px + sx * 6.5, 2.1, pz + sz * 4);
@@ -70,8 +74,8 @@ export function buildMinHouse(env) {
   // --- Min's kampung house: timber, on stilts, tiled hip roof
   { const [hx, hz] = P(10, -10);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(.4, 1.5, .4, WOOD2, hx + sx * 4, .75, hz + sz * 2.6);
-    box(9.4, .4, 6.4, WOOD, hx, 1.6, hz); box(8.6, 3, 5.6, '#C7935A', hx, 3.3, hz); box(2.2, 1.7, .2, '#4A3A28', hx, 2.6, hz - 2.85, { cast: false });
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4, 1).rotateY(Math.PI / 4), mat('#A25D44')); roof.scale.set(9, 2.4, 6.4); roof.position.set(hx, 5.9, hz); roof.castShadow = true; city.add(roof);
+    box(9.4, .4, 6.4, WOOD, hx, 1.6, hz); box(8.6, 3, 5.6, '#7A4A2E', hx, 3.3, hz); for (let i = 0; i < 9; i++) box(8.7, .06, .1, '#5A3622', hx, 2.0 + i * .33, hz - 2.82, { cast: false }); box(9.2, .12, 2.4, '#6E7F88', hx, 2.9, hz - 3.9).rotation.x = .18; box(2.2, 1.7, .2, '#4A3A28', hx, 2.6, hz - 2.85, { cast: false });
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4, 1).rotateY(Math.PI / 4), mat('#6E7F88')); roof.scale.set(9, 2.4, 6.4); roof.position.set(hx, 5.9, hz); roof.castShadow = true; city.add(roof);
     for (let i = 0; i < 5; i++) box(2.6, .14, .5, WOOD, hx, .2 + i * .28, hz - 3.9 + i * .5 - 0.0, { cast: false });
     box(2.4, 1.1, .1, '#BFE6F5', hx + 2.8, 3.4, hz - 2.85, { cast: false }); box(2.4, 1.1, .1, '#BFE6F5', hx - 2.8, 3.4, hz - 2.85, { cast: false });
     addCol(hx, hz, 9.4, 6.4); }
@@ -89,9 +93,14 @@ export function buildMinHouse(env) {
     for (const a of [0, 2.1, 4.2]) { const lg = new THREE.Mesh(new THREE.BoxGeometry(2.2, .5, .5), mat(WOOD2)); lg.position.set(fx + Math.cos(a) * 3, .28, fz + Math.sin(a) * 3); lg.rotation.y = -a + Math.PI / 2; city.add(lg); } }
   // --- kayak jetty over the river and four kayaks on the bank rack
   { const [jx, jz] = P(-26, -2);
-    box(12, .3, 2.4, WOOD, jx - 5, .15, jz); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) box(.25, 1.9, .25, WOOD2, jx - 9.5 + i * 3, -.7, jz + s * 1.0);
-    sign('KAYAK', '#F2B032', '#1A1B3A', jx + 2, 2.4, jz + 1.6, 2.6);
-    const K = ['#E03E36', '#2F8FD8', '#F2B032', '#2FBF7A'];
+    box(14, .3, 3.2, WOOD, jx - 6, .15, jz); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) box(.25, 1.9, .25, WOOD2, jx - 9.5 + i * 3, -.7, jz + s * 1.0);
+    { const pxx = jx - 6, pzz = jz; // floating-dock pavilion: black posts, grey gable roof, blue trusses, yellow lettering (as at the real camp)
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(.25, 4.2, .25, '#1D1D22', pxx + sx * 4.2, 2.3, pzz + sz * 1.0);
+      for (const sz of [-1, 1]) { const r = box(10, .12, 1.7, '#59636C', pxx, 4.7, pzz + sz * .75); r.rotation.x = sz * .28; box(10.2, .22, .18, '#CFC8A8', pxx, 4.35, pzz + sz * 1.5); }
+      for (let i = 0; i < 5; i++) box(.12, .12, 2.1, '#3B8FD8', pxx - 4 + i * 2, 4.25, pzz, { cast: false });
+      sign('MIN HOUSE CAMP', '#2A6FB5', '#FFD43B', pxx, 3.4, pzz + 1.15, 7.4);
+      for (let i = 0; i < 4; i++) box(1.9, .3, 2.2, '#2F6FD0', jx - 15 + (i % 2) * 2, .0, jz + 3 + Math.floor(i / 2) * 2.3); } // blue plastic pontoon floats
+    const K = ['#E83E9A', '#E83E9A', '#2FBF7A', '#F2B032'];
     K.forEach((c, i) => { const kz = jz + 3 + i * 1.15, ky = new THREE.Mesh(new THREE.CapsuleGeometry(.36, 2.4, 4, 10), mat(c)); ky.rotation.z = Math.PI / 2; ky.scale.set(1, 1, .6); ky.position.set(jx + 2, .5, kz); ky.castShadow = true; city.add(ky);
       const sd = new THREE.Mesh(new THREE.BoxGeometry(.5, .1, .5), mat('#1A1B3A')); sd.position.set(jx + 2, .72, kz); city.add(sd); });
     for (let i = 0; i < 3; i++) { const kb = new THREE.Mesh(new THREE.CapsuleGeometry(.34, 2.2, 4, 10), mat(K[i])); kb.rotation.z = Math.PI / 2; kb.scale.set(1, 1, .6); kb.position.set(jx - 6 + i * 3, .55, jz - 1.8); city.add(kb); } // kayaks floating by the jetty
