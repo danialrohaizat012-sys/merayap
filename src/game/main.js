@@ -1241,7 +1241,7 @@ const kartAdBays = [[150, -65], [175, -65], [200, -65], [225, -65]]; // along th
     for (let x = lx0; x <= lx1; x += 11 + rn2() * 5) tree(x, lz0 - 8 - rn2() * 5);
     for (let z = lz0 + 4; z <= lz1 - 8; z += 12 + rn2() * 6) tree(lx1 + 9 + rn2() * 4, z);
     for (let x = lx0 + 6; x <= lx1 - 8; x += 9) if (x < lx0 + 40 || x > lx1 - 40) palm(x, lz1 + 6 + rn2() * 3); }
-  box(lx1 - lx0, .3, 8, '#8F8C86', (lx0 + lx1) / 2, .16, pitZ + .5, { cast: false }); box(lx1 - lx0, .12, 1.2, '#B7B2A6', (lx0 + lx1) / 2, .18, pitZ + 4.8, { cast: false }); box(20, .3, 16, '#A29E94', 94, .16, 57, { cast: false }); // paddock apron (pits, grandstand) and the counter plaza, both clear of the z = 70 road
+  box(lx1 - lx0, .3, 8, '#8F8C86', (lx0 + lx1) / 2, .16, pitZ + .5, { cast: false }); box(lx1 - lx0, .12, 1.2, '#B7B2A6', (lx0 + lx1) / 2, .18, pitZ + 3.9, { cast: false }).userData.rigid = [15, 18]; // apron kerb; rigid: its centre sits near the z = 66 zone border, so map v2 must not pick the Pasir Tumboh shift box(20, .3, 16, '#A29E94', 94, .16, 57, { cast: false }); // paddock apron (pits, grandstand) and the counter plaza, both clear of the z = 70 road
   for (let x = lx0; x <= lx1; x += 3) box(.2, .5, .2, '#E8E2D0', x, .35, lz0 + 1, { cast: false }); // low fence post line along the back edge
   // ribbons: asphalt, blue/yellow kerbs, white edge lines
   const ribbon = (o0, o1, y, colorAt, base) => {
