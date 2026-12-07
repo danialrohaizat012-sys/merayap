@@ -26,6 +26,7 @@ import { mergeStatic } from './staticmerge.js';
 import { BOOKS } from './books.js';
 import { playKopi } from './kopi.js';
 import { playSeaTrip } from './seatrip.js';
+import { startPhoto } from './photo.js';
 import { buildFishingBoat } from './fishboat.js';
 import { openFishDex } from './fishdex.js';
 import { playJala, baitYield, BAIT_LABEL } from './fishtools.js';
@@ -2664,6 +2665,17 @@ $('nKB').onclick = () => { if (mode === 'state') enterCity(); };
 })();
 $('ppBtn').onclick = openPassport;
 $('nView').onclick = () => { if (mode !== 'city' || drv) { toast(T_('Tukar pandangan semasa berjalan di bandar.'), 2.4); return; } setWalkView((wv + 1) % 3); toast(T_(WV_NAMES[wv]) + (wv ? ' · ' + T_('seret skrin untuk pusing') : ''), 2.4); };
+// Mod Gambar: photo mode (photo.js). Freezes the walk (mode 'ui'), hides the HUD, orbit camera + time of day + filter + frame, then save or share.
+let photoHook = null, photoShot = null;
+$('nPhoto').onclick = () => {
+  if (mode !== 'city' || drv || nsc || (welcome && !welcome.loading)) { toast(T_('Mod Gambar boleh dibuka semasa berjalan di bandar.'), 2.4); return; }
+  const prevT = timeOverride, ui = ['hud', 'nav', 'mini', 'coach', 'toast'].map($).filter(Boolean); mode = 'ui'; joy.hidden = true; joyId = null;
+  ui.forEach(e => { e.style.visibility = 'hidden'; }); playerRing.visible = false;
+  startPhoto({ T: T_, player: () => ({ x: player.position.x, y: player.position.y, z: player.position.z, yaw: cityYaw }),
+    place: () => { let best = null, bd = 45; for (const q of POIS) { if (!q.pos) continue; const d = Math.hypot(q.pos.x - player.position.x, q.pos.z - player.position.z); if (d < bd) { bd = d; best = q; } } return best ? best.name : 'Kota Bharu'; },
+    setCamHook: f => { photoHook = f; }, requestShot: f => { photoShot = f; }, time: { get: () => myMinutes(), set: v => { timeOverride = v; skyT = 0; } },
+    onClose: () => { timeOverride = prevT; skyT = 0; mode = 'city'; ui.forEach(e => { e.style.visibility = ''; }); playerRing.visible = true; } });
+};
 $('nZoom').onclick = () => {
   if (mode === 'state') {
     if (stateZooming) return;
@@ -3939,7 +3951,9 @@ function renderCity(dt) {
     const dist = Math.hypot(player.position.x - tx, player.position.z - tz); { const dx = tx - player.position.x, dz = tz - player.position.z, c = Math.cos(cityYaw), sn = Math.sin(cityYaw), sx = dx * c - dz * sn, sz = dx * sn + dz * c, rot = Math.atan2(sx, -sz); $('mD').innerHTML = `<svg width="18" height="18" viewBox="0 0 16 16" style="transform:rotate(${rot}rad);vertical-align:-3px;margin-right:5px" aria-hidden="true"><path d="M8 1l6 13-6-3-6 3z" fill="#E03E36" stroke="#1A1B3A" stroke-width="1.4" stroke-linejoin="round"/></svg>` + Math.round(dist * 4) + ' m'; }
   } else { marker.visible = false; $('mD').textContent = POIS.filter(q => S.stamps.includes(q.stamp)).length + '/' + POIS.length; }
   if (import.meta.env.DEV && window.__cam) { cityCam.position.set(...window.__cam.p); cityCam.lookAt(...window.__cam.l); if (window.__cam.fov) { cityCam.fov = window.__cam.fov; cityCam.updateProjectionMatrix(); } }
+  if (photoHook) { marker.visible = false; player.visible = true; photoHook(cityCam); const P = player.position; for (let k = 0; k < 10 && blockedFootprint(cityCam.position.x, cityCam.position.z, .5, .5) && Math.hypot(cityCam.position.x - P.x, cityCam.position.z - P.z) > 2.2; k++) { cityCam.position.x += (P.x - cityCam.position.x) * .25; cityCam.position.z += (P.z - cityCam.position.z) * .25; } cityCam.lookAt(P.x, P.y + 1.35, P.z); }
   renderer.render(city, cityCam);
+  if (photoShot) { const f = photoShot; photoShot = null; f(renderer.domElement); }
 }
 window.addEventListener('resize', resize); resize();
 cityCam.position.set(0, 60, 60);

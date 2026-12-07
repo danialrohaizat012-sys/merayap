@@ -5,6 +5,10 @@ import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
 ...BOOKS_EN,
 ...WILD_EN,
+ "Gambar": "Photo", "Mod Gambar": "Photo mode", "MOD GAMBAR": "PHOTO MODE", "seret untuk pusing, cubit untuk zum": "drag to turn, pinch to zoom", "Jarak": "Distance", "Waktu": "Time",
+ "Asal": "Original", "Hangat": "Warm", "Sejuk": "Cool", "Senja": "Dusk", "Hitam putih": "Black & white", "Tiada": "None", "Polaroid": "Polaroid", "Cop Merayap": "Merayap Cop",
+ "Simpan": "Save", "Ambil lagi": "Take another", "Tekan lama pada gambar kalau butang Simpan tak berfungsi.": "Press and hold the picture if the Save button does not work.",
+ "Mod Gambar boleh dibuka semasa berjalan di bandar.": "Photo mode opens while you walk in the city.",
  "Dilihat": "Sighted", "Dilihat dari bot": "Seen from the boat", "Belum dilihat": "Not seen yet", "Tak boleh ditangkap": "Cannot be caught", "Tempat": "Where", "Catatan": "Note", "Gambar diambil": "Photos taken",
  "Pandu bot nelayan di siang hari. Bila nampak haiwan laut, ketik Ambil gambar.": "Drive the fishing boat in daylight. When you spot a sea animal, tap Take photo.",
  "Ambil gambar": "Take photo", "Gambar baharu! Disimpan dalam Buku Ikan:": "New photo! Saved in the Fish Book:", "Gambar diambil:": "Photo taken:", "Dah ada dalam Buku Ikan.": "Already in the Fish Book.",
