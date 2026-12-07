@@ -1239,7 +1239,7 @@ const kartAdBays = [[150, -65], [175, -65], [200, -65], [225, -65]]; // along th
   const lx0 = bx0 - 9, lx1 = bx1 + 6, lz0 = bz0 - 12, pitZ = Math.ceil(bz1 + 12), lz1 = pitZ + 4.5;
   ex(94, lx1 + 4, lz0 - 4, 70);
   // lawn pad fitted to the circuit: three stacked, slightly different grass layers that start at the town's own grass colour and fade inwards, so the circuit reads as part of the landscape instead of a bright rectangle
-  [[10, .03, '#B3D67E'], [6, .06, '#ADD279'], [2.5, .09, '#A6CD72']].forEach(([m, y, c]) => { const lm = new THREE.Mesh(new THREE.BoxGeometry(lx1 - lx0 + m * 2, .1, lz1 - lz0 + m * 2), worldDetail(mat(c), 'grass', 9)); lm.position.set((lx0 + lx1) / 2, y, (lz0 + lz1) / 2); lm.receiveShadow = true; city.add(lm); });
+  [[10, .03, '#B3D67E'], [6, .06, '#ADD279'], [2.5, .09, '#A6CD72']].forEach(([m, y, c]) => { const lm = new THREE.Mesh(new THREE.BoxGeometry(lx1 - lx0 + m * 2, .1, lz1 - lz0 + m), worldDetail(mat(c), 'grass', 9)); lm.position.set((lx0 + lx1) / 2, y, (lz0 - m + lz1) / 2); /* south margin is 0 so the pad never covers the east street */ lm.receiveShadow = true; city.add(lm); });
   // perimeter: a low timber rail on the north, east and west sides, a hedge of shrubs behind it, and trees outside
   { const rl = (w, d, x, z) => box(w, .12, d, '#C9B58A', x, .62, z, { cast: false });
     rl(lx1 - lx0, .14, (lx0 + lx1) / 2, lz0 - .4); rl(.14, lz1 - lz0, lx1 + .4, (lz0 + lz1) / 2); rl(.14, lz1 - lz0, lx0 - .4, (lz0 + lz1) / 2);
@@ -1277,7 +1277,7 @@ const kartAdBays = [[150, -65], [175, -65], [200, -65], [225, -65]]; // along th
   ['raceCarRed', 'raceCarGreen', 'raceCarWhite', 'raceCarOrange'].forEach((name, i) => { const k = new THREE.Group(); k.userData = { t: i * .23, sp: .02 + i * .0025 }; city.add(k); karts.push(k); kPut(k, name, { y: .25, s: 1.8, ry: Math.PI / 2 }).catch(() => {}); });
   // gate and the road from the town side
   // gate and the long road from town (the z = 70 street continues east through the Pasir Tumboh strip)
-  road(90, 70, 138, 70, 8); signPost('LITAR MOS KART →', '#1A1B3A', '#FFC93C', 124, 4.6, 65.6, 10);
+  road(90, 67, 138, 67, 14); signPost('LITAR MOS KART →', '#1A1B3A', '#FFC93C', 124, 4.6, 65.6, 10);
   const x = 94, z = 55; addCol(x - 1, z, 12, 5);
   kartVenue(st, pts, tan, W2, x, z, pv, { pitZ, pitX: lx0 + 12 });
   poi({ name: 'Mos Kart', kind: 'v', pos: new THREE.Vector3(x, 9, z), r: 18, stamp: 'Mos Kart', sub: 'Kedai sebenar · konsep', game: 'kart', mg: 'Lumba Kart', desc: 'Lumba 3 pusingan lawan 3 kart di litar Mos Kart. Condongkan telefon untuk pusing stereng dan kutip kuasa: Sambal Pedas, Kulit Pisang dan Wau Pemburu.', at: [x, z + 6] });
