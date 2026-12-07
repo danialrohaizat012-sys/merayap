@@ -89,7 +89,7 @@ export function startFishing(opts) {
     <div class="fwind" id="fWind"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><g id="fWArrow"><path d="M20 4 L30 24 L22 21 L22 36 L18 36 L18 21 L10 24 Z" fill="#FFF7E6"/></g></svg><div><small>ANGIN</small><b id="fWTxt"></b></div></div>
     <div class="fsteer" id="fSteer" hidden><span id="fRun">◀ ▶</span><div class="fsb"><i id="fSteerDot"></i></div><small>Seret jari ke arah <b>lawan</b> ikan</small></div>
     <div class="fmsg" id="fMsg" aria-live="polite"></div><div class="fbtns"><button class="btn" id="fAct" style="height:56px;font-size:19px"></button><button class="linkbtn fmotion" id="fMotion" hidden>Guna gerakan telefon</button></div>
-    <div class="fcard" id="fCard" hidden></div><div class="fland" id="fLand"><div><b>Pusing telefon tegak</b><span>Memancing hanya boleh dimainkan dalam posisi menegak.</span></div></div>`;
+    <div class="frev" id="fRev" hidden></div><div class="fcard" id="fCard" hidden></div><div class="fland" id="fLand"><div><b>Pusing telefon tegak</b><span>Memancing hanya boleh dimainkan dalam posisi menegak.</span></div></div>`;
   document.body.appendChild(root);
   const $ = id => root.querySelector('#' + id), cv = root.querySelector('canvas');
   const msg = s => { $('fMsg').innerHTML = s; }, act = (label, fn) => { const b = $('fAct'); b.hidden = !label; b.textContent = label || ''; b.onclick = fn || null; };
@@ -165,6 +165,7 @@ export function startFishing(opts) {
   const fixWindArrow = () => { const ang = Math.atan2(Math.cos(wind.dir), -Math.sin(wind.dir)); $('fWArrow').setAttribute('transform', `rotate(${(ang * 180 / Math.PI).toFixed(0)} 20 20)`); };
 
   // ---------- fish in the water
+  let spin = 0, spinV = 0; const caughtLight = new THREE.PointLight('#BFE3FF', 9, 6, 1.6); caughtLight.visible = false; scene.add(caughtLight);
   const fishes = []; let visitor = null, ripples = [], baitNow = 'cacing', power = .5;
   const bounds = () => ({ x0: -7.5, x1: 7.5, z0: -2.6, z1: ZCFG.maxZ - 1 });
   function newFish(bait, near) {
@@ -227,22 +228,25 @@ export function startFishing(opts) {
     act('Lontar semula', () => toIdle());
   }
   function win() {
-    const o = fight.o, wasNew = !!(opts.isNew && opts.isNew(o.f)); state = 'caught'; st = 0; have++; count(); sfx.fish(); buzz([80, 40, 80, 40, 160]); caught = o; opts.onCatch?.(o.f); fight = null; $('fSteer').hidden = true;
-    const f = o.f, c = $('fCard'); c.hidden = false;
-    c.innerHTML = `${wasNew ? '<div class="fs" style="color:#FFC93C"><b>BARU DALAM BUKU IKAN!</b></div>' : ''}<div class="fn" style="color:${f.c}">${f.n}</div><div class="fs">${f.cm} cm${f.rare ? ' · <b>JARANG</b>' : ''}</div><div class="fv">${opts.storedCatch ? 'Masuk beg · jual di Pok Su' : '+' + f.value + ' Pitis'}</div>`;
+    const o = fight.o, wasNew = !!(opts.isNew && opts.isNew(o.f)), prevBest = opts.prevBest ? (opts.prevBest(o.f) || 0) : 0, isRec = !wasNew && prevBest > 0 && o.f.cm > prevBest; state = 'caught'; spin = 0; spinV = 0; st = 0; have++; count(); sfx.fish(); buzz([80, 40, 80, 40, 160]); caught = o; opts.onCatch?.(o.f); fight = null; $('fSteer').hidden = true;
+    const f = o.f, c = $('fCard'); c.hidden = false; const rv = $('fRev'); rv.hidden = false; rv.className = 'frev' + (f.rare ? ' rare' : '') + (wasNew || isRec ? ' hot' : ''); caughtLight.visible = true; caughtLight.color.set(f.rare ? '#FFD36A' : '#BFE3FF');
+    const gp = clamp((f.cm - f.min) / Math.max(1, f.max - f.min), 0, 1), sz = gp > .85 ? 'Sangat besar' : gp > .6 ? 'Besar' : gp > .3 ? 'Sederhana' : 'Kecil';
+    c.innerHTML = `${wasNew ? '<div class="frb new">BARU DALAM BUKU IKAN</div>' : isRec ? '<div class="frb rec">REKOD PERIBADI BARU</div>' : f.rare ? '<div class="frb rare">TANGKAPAN JARANG</div>' : ''}<div class="fn" style="color:#1A1B3A">${f.n}</div><div class="fs"><b>${f.cm} cm</b> · ${sz}${prevBest && !isRec ? ` · rekod ${prevBest} cm` : ''}</div><div class="fgauge" aria-hidden="true"><i style="left:${(gp * 100).toFixed(0)}%"></i><span>${f.min}</span><span>${f.max} cm</span></div><div class="fv">${opts.storedCatch ? 'Masuk beg · jual di Pok Su' : '+' + f.value + ' Pitis'}</div>`;
     caught.fromX = o.x; caught.fromZ = o.z; caught.fromY = o.y; lineA.visible = lineB.visible = false; floatG.visible = hookM.visible = false;
     msg(''); act(opts.need && have >= opts.need ? 'Selesai' : 'Pancing lagi', afterCatch);
   }
   function afterCatch() {
     const o = caught; if (o) { scene.remove(o.m.root); fishes.splice(fishes.indexOf(o), 1); newFish(baitNow); }
     if (opts.need && have >= opts.need) { finish(true); return; }
-    $('fCard').hidden = true; toIdle();
+    $('fCard').hidden = true; $('fRev').hidden = true; caughtLight.visible = false; toIdle();
   }
   function finish(ok) { if (closed) return; closed = true; cleanup(); if (ok) opts.onDone && opts.onDone(); else opts.onClose && opts.onClose(); }
   function cleanup() {
     cancelAnimationFrame(raf); window.removeEventListener('devicemotion', onMotion); window.removeEventListener('deviceorientation', onOrient); window.removeEventListener('resize', size);
     scene.traverse(o => { if (o.geometry) o.geometry.dispose?.(); }); renderer.dispose(); renderer.forceContextLoss(); root.remove();
   }
+  if (import.meta.env && import.meta.env.DEV) window.__fishForce = name => { const f = pickZoneFish(zoneName, 'cacing', .5, ctxNow(), opts.spot), sp = speciesOf(zoneName).concat(speciesOf('Laut Dalam')).find(q => q.n === name) || f; const fx = { ...sp, cm: Math.round((sp.min + sp.max) * .55), value: sp.v }, o = newFish('cacing'); scene.remove(o.m.root); o.f = fx; o.m = buildFish(fx.n); o.len = .5; o.m.root.scale.setScalar(.5); scene.add(o.m.root); o.state = 'fight'; fight = { o }; win(); };
+  if (import.meta.env && import.meta.env.DEV) window.__fishDbg = () => caught && ({ p: caught.m.root.position.toArray(), s: caught.m.root.scale.x, v: caught.m.root.visible, rot: caught.m.root.rotation.toArray().slice(0,3), kids: caught.m.root.children.length, par: !!caught.m.root.parent, bb: new THREE.Box3().setFromObject(caught.m.root).getSize(new THREE.Vector3()).toArray(), cam: camera.position.toArray(), st, state });
   $('fClose').onclick = () => finish(state === 'caught' && !!opts.need && have >= opts.need);
 
   // ---------- input
@@ -255,10 +259,12 @@ export function startFishing(opts) {
     else if (state === 'bite') strike();
     else if (state === 'wait') { if (visitor && visitor.state === 'nibble') { /* a tap during nibbles is a strike too early */ strike(); } }
     else if (state === 'fight' && fight) { fight.holding = true; dragX0 = e.clientX; }
+    else if (state === 'caught') { dragX0 = e.clientX; spinV = 0; }
   });
   cv.addEventListener('pointermove', e => {
     if (e.pointerId !== pid) return;
     if (state === 'idle' && aiming) { const p = pick(e.clientX, e.clientY); if (p) aimPt.copy(p); }
+    else if (state === 'caught') { const d = (e.clientX - dragX0) / W * 6; spin += d; spinV = d * 40; dragX0 = e.clientX; }
     else if (state === 'fight' && fight && !motion) fight.steer = clamp((e.clientX - dragX0) / (W * .2), -1, 1);
   });
   const up = e => { if (e.pointerId !== pid) return; pid = null; if (state === 'idle' && aiming) { aiming = false; cast(aimPt); } if (fight) { fight.holding = false; if (!motion) fight.steer = 0; } aiming = false; };
@@ -378,8 +384,11 @@ export function startFishing(opts) {
     } else if (state === 'lost') { floatG.visible = false; hookM.visible = false; lineA.visible = lineB.visible = false; }
     else if (state === 'caught' && caught) {
       const k = clamp(st / 1.1, 0, 1), e = 1 - Math.pow(1 - k, 3), o = caught, r = o.m.root; scene.updateMatrixWorld(); camera.getWorldDirection(tmp);
-      const dst = tmp.clone().multiplyScalar(1.35).add(camera.position).add(new THREE.Vector3(0, -.12, 0));
-      r.position.set(lerp(o.fromX, dst.x, e), lerp(o.fromY, dst.y, e) + Math.sin(k * Math.PI) * .8, lerp(o.fromZ, dst.z, e)); r.scale.setScalar(lerp(o.len, Math.min(.62, Math.max(.3, o.len)), e)); r.rotation.set(0, -Math.PI / 2 + Math.sin(st * 1.2) * .6 - .5, Math.sin(st * 6) * .12 * (1 - e)); o.m.update(dt, 1.2 - e);
+      const up3 = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), D = 1.5, dst = tmp.clone().multiplyScalar(D).add(camera.position).add(up3.clone().multiplyScalar(.1));
+      const vw = 2 * D * Math.tan(camera.fov * Math.PI / 360) * camera.aspect, tl = clamp(Math.min(vw * .62, 1.0), .3, 1.0);
+      spin += spinV * dt; spinV *= Math.pow(.04, dt); caughtLight.position.copy(dst).add(up3.clone().multiplyScalar(.6)).addScaledVector(tmp, -.5);
+      r.position.set(lerp(o.fromX, dst.x, e), lerp(o.fromY, dst.y, e) + Math.sin(k * Math.PI) * .8 + (k >= 1 ? Math.sin(st * 1.7) * .018 : 0), lerp(o.fromZ, dst.z, e));
+      r.scale.setScalar(lerp(o.len, tl, e)); r.rotation.set(0, lerp(o.hdg, 0, e) + Math.sin(st * .9) * .3 + spin, Math.sin(st * 6) * .12 * (1 - e) + .1 * e); o.m.update(dt, 1.2 - e * .5);
     }
     // line from the rod tip
     if (lineA.visible) {

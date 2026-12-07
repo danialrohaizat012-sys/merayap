@@ -2933,7 +2933,7 @@ function startKstFishing(free, preview = false) {
   mode = 'fishing'; joy.hidden = true; joyId = null;
   const quest = !free && S.flags.kstAsk && !S.flags.kstDone;
   const zone = quest ? 'Sungai Kelantan' : (sea ? 'Laut Dalam' : (water || 'Sungai Kelantan')), rod = quest ? RODS.lama : sea ? (RODS[ROD_ORDER.slice().reverse().find(id => S.items.includes(ROD_ITEM[id]))] || RODS.laut) : (rodFor(zone) || RODS.lama);
-  startFishing({ zone, rod, ctx: fishCtx, isNew: f => !S.flags.fishBook?.[f.n], bait: baitNow, baitLabel, cycleBait, onCast: id => { if (id !== 'cacing' && S.flags.bait?.[id] > 0) { S.flags.bait[id]--; save(); } },
+  startFishing({ zone, rod, ctx: fishCtx, prevBest: f => S.flags.fishBook?.[f.n]?.best || 0, isNew: f => !S.flags.fishBook?.[f.n], bait: baitNow, baitLabel, cycleBait, onCast: id => { if (id !== 'cacing' && S.flags.bait?.[id] > 0) { S.flags.bait[id]--; save(); } },
     firstCatch: quest && !S.flags.kstFish, need: quest ? KST_NEED : 0, have: quest ? (S.flags.kstFish || 0) : 0, title: quest ? 'Untuk Pok Su' : sea ? sea.spot.name : zone || 'Memancing', spot: sea && sea.spot,
     storedCatch: free && !preview,
     onCatch: f => {
