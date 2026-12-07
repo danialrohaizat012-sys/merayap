@@ -7,6 +7,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CLOTH, TUNICS, KAIN, SKINS, HAIRC } from './chars.js';
+// Real backpack model (scripts/build-backpack.mjs): loaded once; until it arrives the avatar wears the primitive bag below.
+let bagGeo = null;
+new GLTFLoader().loadAsync(`${(import.meta.env && import.meta.env.BASE_URL) || '/'}models/props/backpack.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh && !bagGeo) bagGeo = o.geometry; }); }).catch(() => {});
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
@@ -140,12 +143,16 @@ export async function buildChibi(look) {
   else if (ac === 'beg' || ac === 'beg_merayap') { // rounded school-style backpack: ellipsoid body, lid, front pocket, buckle, shoulder straps, top handle
     const bh = shoulder - waist, gold = ac === 'beg_merayap', main = gold ? '#FFC93C' : '#B5543A', lid = gold ? '#E03E36' : '#8A3A28', pock = gold ? '#FFE27A' : '#D9805F', strap = gold ? '#C8341F' : '#6B2A1E';
     const bz = bb.min.z - bw * .3, ell = (w, h, d, col, x, y, z) => { const e = mk(new THREE.SphereGeometry(1, 16, 12), col, x, y, z); e.scale.set(w, h, d); return e; };
+    if (bagGeo) { // real model: height ~ torso height, width and depth from its proportions, pocket side outward (-z), back resting on the torso
+      const H = Math.min(bh * 1.08, bw * 1.9 / .71); const mesh = mk(bagGeo, main, tcx, ym - H * .5 + bh * .16, tcz - bw * .2 - H * .335); mesh.scale.setScalar(H); mesh.material.side = THREE.DoubleSide; put(mesh, torsoBone);
+    } else {
     put(ell(bw * .82, bh * .5, bw * .4, main, tcx, ym + bh * .02, bz), torsoBone);
     put(ell(bw * .85, bh * .22, bw * .44, lid, tcx, ym + bh * .27, bz - bw * .01), torsoBone);
     put(ell(bw * .5, bh * .2, bw * .26, pock, tcx, ym - bh * .08, bz - bw * .3), torsoBone);
     put(mk(new THREE.BoxGeometry(bw * .2, bw * .14, bw * .08), '#FFD34A', tcx, ym + bh * .08, bz - bw * .47), torsoBone);
     put(mk(new THREE.TorusGeometry(bw * .17, bw * .035, 6, 12, Math.PI), strap, tcx, ym + bh * .62, bz, [0, 0, 0]), torsoBone);
     if (gold) put(mk(new THREE.CylinderGeometry(bw * .13, bw * .13, bw * .06, 10), '#E03E36', tcx, ym - bh * .17, bz - bw * .62, [Math.PI / 2, 0, 0]), torsoBone);
+    }
     for (const sx of [-1, 1]) { // straps: over the shoulder, then down the chest
       put(mk(new THREE.BoxGeometry(bw * .17, bw * .07, bb.max.z - bb.min.z + bw * .5), strap, tcx + sx * bw * .55, shoulder - bh * .04, (bb.max.z + bb.min.z) / 2 - bw * .1), torsoBone);
       put(mk(new THREE.BoxGeometry(bw * .17, bh * .5, bw * .07), strap, tcx + sx * bw * .55, shoulder - bh * .3, bb.max.z + bw * .05), torsoBone);

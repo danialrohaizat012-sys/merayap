@@ -3,3 +3,5 @@ trawler.glb: derived from "fishing boat 2" (OBJ from a free CGTrader download su
 scooter.glb: derived from "es.obj" (retro electric scooter, free CGTrader download supplied by the project owner). Licence to be re-checked on the model page before public launch. Textures dropped; colours baked per vertex, body paint is a separate recolourable mesh (scripts/build-scooter.mjs).
 
 rod.glb — Joran Lama (first rod) model, from user-supplied FishingRod.glb (slimmed by scripts/slim-rod.py: base colour only, 512px). Source/licence UNCONFIRMED: verify before 12 Dis.
+
+backpack.glb — avatar backpack, from user-supplied Backpack.obj (scripts/build-backpack.mjs: bag only, decimated to ~3.9k tris, tinted in game). Source/licence UNCONFIRMED: verify before 12 Dis.
