@@ -85,7 +85,7 @@ export function startRace(env) {
   };
   const gridStart = N - 7, slots = [[gridStart, -1.8], [gridStart + 5, 1.8], [gridStart - 5, -1.8], [gridStart, 1.8]];
   if (net) net.players.forEach((pl, i) => { const mine = pl.id === net.id, r = mk({ id: pl.id, name: mine ? 'Kau' : pl.nick, color: pl.color, num: 7 + i * 4, isPlayer: mine, remote: !mine && (!pl.bot || !net.isHost), skill: BOTS[i % 3].skill, look: pl.look }, slots[i][0], slots[i][1]); if (mine) me = r; });
-  else { me = mk({ id: 'me', name: 'Kau', color: '#E03E36', num: 7, isPlayer: true, look: env.look }, slots[0][0], slots[0][1]); BOTS.forEach((b0, i) => { const b = i === 0 && env.rival ? env.rival : b0; mk({ id: 'bot' + (i + 1), name: b.n, color: b.c, num: i === 0 && env.rival ? 1 : 11 + i * 4, skill: b.skill, rival: i === 0 && !!env.rival, look: env.botLooks[i % env.botLooks.length] }, slots[i + 1][0], slots[i + 1][1]); }); }
+  else { me = mk({ id: 'me', name: 'Kau', color: env.kartColor || '#E03E36', num: env.kartNum || 7, isPlayer: true, look: env.look }, slots[0][0], slots[0][1]); BOTS.forEach((b0, i) => { const b = i === 0 && env.rival ? env.rival : b0; mk({ id: 'bot' + (i + 1), name: b.n, color: b.c, num: i === 0 && env.rival ? 1 : 11 + i * 4, skill: b.skill, rival: i === 0 && !!env.rival, look: env.botLooks[i % env.botLooks.length] }, slots[i + 1][0], slots[i + 1][1]); }); }
   Promise.all(racers.map((r, i) => env.buildDriver(r.look || env.botLooks[i % env.botLooks.length], r.isPlayer, r.rival).then(d => { if (!d) return; d.root.position.set(-.3, -.1, 0); d.root.rotation.y = Math.PI / 2; d.root.scale.multiplyScalar(1.1); r.k.add(d.root); r.rig = d.rig; }).catch(() => {})));
 
   // ---- item boxes, hazards, missiles
