@@ -94,7 +94,8 @@ export function roundaboutRoute({ x, z, radius }) {
 // Lane limits (x for east-west roads, z for north-south roads). main.js updates them once the map is laid out.
 export const LANES = { xMin: -48, xMinBridge: -34, xMax: 92, zMin: -71, zMax: 95, bridgeLine: -8 };
 // Lanes crossing the broken bridge (z=-8) start east of its ramp, so cars never climb or get stuck on it.
-const laneMin = u => u.horiz ? (Math.abs(u.line - LANES.bridgeLine) < 6 ? LANES.xMinBridge : LANES.xMin) : LANES.zMin;
+// the street at x=-30 now ends at the main street (Terminal Bas apron beyond it)
+const laneMin = u => u.horiz ? (Math.abs(u.line - LANES.bridgeLine) < 6 ? LANES.xMinBridge : LANES.xMin) : (Math.abs(u.line + 30) < 5 ? -46 : LANES.zMin);
 
 function footprint(actor) {
   const { vehicle, horiz, route } = actor.userData;

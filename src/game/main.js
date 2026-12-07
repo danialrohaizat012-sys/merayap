@@ -488,7 +488,7 @@ function road(x0, z0, x1, z1, w = ROAD_W) {
     for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(vertical ? .16 : 6.6, .02, vertical ? 6.6 : .16), edgeM); e.position.set(x + (vertical ? sd * (w / 2 - .45) : 0), y + .072, z + (vertical ? 0 : sd * (w / 2 - .45))); if (grid) e.userData.gridRoad = true; city.add(e); }
   }
 }
-HZ.forEach(z => road(-48, z, 92, z)); VX.forEach(x => road(x, -72, x, x === 10 ? 74 : 96)); // x=10 stops at the south junction: the ECRL station sits across its old southern stretch
+HZ.forEach(z => road(-48, z, 92, z)); VX.forEach(x => road(x, x === -30 ? -48 : -72, x, x === 10 ? 74 : 96)); // x=-30 starts at the main street: its northern stub ran under the Terminal Bas coaches // x=10 stops at the south junction: the ECRL station sits across its old southern stretch
 road(-92, -8, riverX(-8) - 22, -8); // west bank only up to the ramp foot: no asphalt over the river
 // The road surface and all moving actors share this bridge profile.
 const bridgeX = riverX(-8), deckHeight = 3.6, rampRun = 9;
@@ -732,9 +732,9 @@ function saniBus(px, pz, dir) {
   g.position.set(px, 0, pz); g.rotation.y = dir > 0 ? 0 : Math.PI; city.add(g); return g;
 }
 (function () {
-  const x = -10, z = -62; ex(-26, 6, -70, -53);
+  const x = -10, z = -62; ex(-38, 6, -70, -53);
   const POLE = '#9AA0A8', GREENR = '#3F8F6A';
-  box(31, .4, 15, '#B9B5AC', x, .2, z + .5); box(31, .25, .5, '#9E9A90', x, .45, z + 8); // concrete apron and kerb
+  box(31, .4, 15, '#B9B5AC', x, .2, z + .5); box(22, .4, 15, '#B9B5AC', x - 19, .2, z + .5).userData.rigid = [0, 0]; // apron continues west under the first coach (the road stub there is gone) box(31, .25, .5, '#9E9A90', x, .45, z + 8); // concrete apron and kerb
   // steel poles, low dark canopy and the raised green corrugated roof in the middle
   for (let i = 0; i < 7; i++) [-65.2, -57.6].forEach(zz => box(.35, 5, .35, POLE, x - 13 + i * 4.35, 2.9, zz));
   box(29, .3, 11.4, '#3E4C46', x, 5.5, z - 1.6); box(29.4, .25, 11.8, '#5B6D64', x, 5.7, z - 1.6, { cast: false });
@@ -3869,7 +3869,7 @@ const WORLD2 = (function () {
   const OHX = VX.slice(), OHZ = HZ.slice();
   ROAD_W = NEWW;
   HZ.splice(0, HZ.length, ...OHZ.map(fz)); VX.splice(0, VX.length, ...OHX.map(fx));
-  HZ.forEach((z, i) => road(-48, z, i === 3 ? 153 : 107, z)); VX.forEach((x, i) => road(x, -76, x, i === 1 ? 98 : 120));
+  HZ.forEach((z, i) => road(-48, z, i === 3 ? 153 : 107, z)); VX.forEach((x, i) => road(x, i === 0 ? HZ[0] : -76, x, i === 1 ? 98 : 120)); // west street (x=-30) starts at the main street: its stub ran under the Terminal Bas coaches
   BZ = fz(-8); road(-92, BZ, riverX(-8) - 22, BZ);
   cars.concat(npcs).forEach(a => { const u = a.userData; if (u.line === undefined) return; u.line = u.horiz ? fz(u.line) : fx(u.line); });
   clockRoute = roundaboutRoute(clockCircle); cars.forEach(c => { if (c.userData.route) c.userData.route = clockRoute; });
