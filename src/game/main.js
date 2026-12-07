@@ -10,7 +10,9 @@ const lazy = (load, name) => (...a) => load().then(m => m[name](...a)).catch(e =
 const openPenalties = lazy(() => import('./penalties.js'), 'openPenalties');
 const playMini = lazy(() => import('./minigames.js'), 'playMini');
 import { propMat, airlinerGeo, terminalGeo, towerGeo, groundVehicleGeo, shophouseGeo, houseGeo, palmGeo, rainTreeGeo, mangoGeo } from './props3d.js';
-import { put as kPut, scatter as kScatter } from './kartprops.js';
+import { put as kPutRaw } from './kartprops.js';
+// The venue props load asynchronously, i.e. after map v2 has already slid the circuit by (+15, +18); give them the same slide
+const kPut = (parent, name, o) => kPutRaw(parent, name, Object.assign({}, o, { x: o.x + 15, z: o.z + 18 }));
 // @ts-nocheck
 // MerayapKB game (prototype port). Plain JS module; typed modules live in src/lib.
 import * as THREE from 'three';
@@ -3936,6 +3938,8 @@ const WORLD2 = (function () {
     const [kdx, kdz] = [15, 18], off = new THREE.Vector3(kdx, 0, kdz), at0 = kartPath.at;
     kartPath.pts.forEach(q => q.add(off));
     kartPath.at = u => { const r = at0(u); return { p: r.p.add(off), d: r.d }; };
+    // trees and palms planted before the circuit was laid out: drop any that stand on or against the track
+    [treePts, palmPts].forEach(arr => { for (let i = arr.length - 1; i >= 0; i--) { const q = arr[i]; if (kartPath.pts.some((k, j) => j % 3 === 0 && Math.hypot(k.x - q[0], k.z - q[1]) < kartPath.W2 + 7)) arr.splice(i, 1); } });
   }
   return { map, fx, fz, log };
 })();
