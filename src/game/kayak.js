@@ -30,7 +30,7 @@ void main(){ vec3 V = normalize(cameraPosition - vW); vec2 p = vW.xz;
   vec3 col = mix(uTint, uShallow, clamp(edge*.9 + smoothstep(40., 2., dist)*.55, 0., 1.));
   float cs = clamp(caus(p*.42 + vec2(sin(uTime*.2)*.5, 0.), uTime*.55), 0., 1.); if (cs != cs) cs = 0.; col += vec3(.9,.8,.6) * cs * .05 * (1.-uNight*.7) * smoothstep(60., 6., dist);
   vec3 R = reflect(-V, N); float cl = vn(R.xz/(R.y+.35)*2.2 + uTime*.02)*.6 + vn(R.xz/(R.y+.35)*5.) *.3; vec3 sky = mix(uSky, vec3(1.), smoothstep(.55,.9,cl)*(1.-uNight*.85));
-  col = mix(col, sky, clamp(f*.55 + .04, 0., 1.));
+  col = mix(col, sky, clamp(f*.6 + .1, 0., 1.));
   col += pow(max(dot(R, normalize(uSun)), 0.), 140.) * .5 * (1.-uNight*.4) + pow(max(dot(R, normalize(uSun)), 0.), 18.) * .12;
   float fm = smoothstep(.62, .95, vn(p*2.2+vec2(0.,uTime*.3))) * smoothstep(vHw - 1.4, vHw, abs(vLat)); col = mix(col, vec3(.95), fm*.7);
   float bd = length(p - uBoat); col = mix(col, vec3(1.), smoothstep(2.6, 0., bd) * .12 * (.5+.5*sin(bd*4.-uTime*5.)));
@@ -79,7 +79,7 @@ export function playKayak(opts = {}) {
     // (water is wide; banks cover its outer parts)
     for (let i = 0; i < N; i++) { const a = i * 2; wi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wg.setAttribute('aLat', new THREE.Float32BufferAttribute(wl, 1)); wg.setAttribute('aHw', new THREE.Float32BufferAttribute(wh, 1)); wg.setIndex(wi);
-    const wu = { uTime: { value: 0 }, uTint: { value: new THREE.Color(night ? '#1A130D' : dusk ? '#5E4128' : '#7A5430') }, uShallow: { value: new THREE.Color(night ? '#2A2016' : dusk ? '#8A6A48' : '#A87E4E') }, uNight: { value: night ? 1 : 0 }, uSky: { value: new THREE.Color(night ? '#26335E' : dusk ? '#C89A88' : '#A8B4BC') }, uFog: { value: new THREE.Color(skyC[1]) }, uSun: { value: new THREE.Vector3(-.3, .6, -.7) }, uBoat: { value: new THREE.Vector2(0, 0) } };
+    const wu = { uTime: { value: 0 }, uTint: { value: new THREE.Color(night ? '#2A2016' : dusk ? '#8A6A48' : '#B08A5C') }, uShallow: { value: new THREE.Color(night ? '#3A2E20' : dusk ? '#A88862' : '#CDA974') }, uNight: { value: night ? 1 : 0 }, uSky: { value: new THREE.Color(night ? '#26335E' : dusk ? '#C89A88' : '#C9D2D6') }, uFog: { value: new THREE.Color(skyC[1]) }, uSun: { value: new THREE.Vector3(-.3, .6, -.7) }, uBoat: { value: new THREE.Vector2(0, 0) } };
     const water = new THREE.Mesh(wg, new THREE.ShaderMaterial({ uniforms: wu, vertexShader: WATER_V, fragmentShader: WATER_F, transparent: true, depthWrite: false })); water.renderOrder = 3; water.frustumCulled = false; scene.add(water);
     // banks with a real drop: wet mud at the waterline, layered clay face, grass lip, then the flat kampung ground
     const PRF = [[-.7, -.6, '#4A3A28'], [-.1, .02, '#3E2F20'], [.05, .32, '#5B4630'], [.18, .6, '#8A5E3A'], [.38, .95, '#A6764A'], [.62, 1.12, '#7DB84A'], [3, 1.18, null], [70, 1.2, null]], PN = PRF.length;
