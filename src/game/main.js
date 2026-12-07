@@ -3278,7 +3278,7 @@ function leaveCar() {
 
 // ---- walking camera views: 0 Atas (the original high view), 1 Bahu (low, behind the shoulder), 2 Mata (first person) ----
 const WV_NAMES = ['Pandangan atas', 'Pandangan bahu', 'Pandangan mata'];
-let wv = 0; try { wv = Math.max(0, Math.min(2, +localStorage.getItem('merayap_wv') || 0)); } catch (e) {}
+let wv = 1; try { const sv = localStorage.getItem('merayap_wv'); if (sv !== null) wv = Math.max(0, Math.min(2, +sv || 0)); } catch (e) {} /* shoulder view is the default; a saved choice wins */
 const wvPos = new THREE.Vector3();
 function walkCam(dt, land) {
   const P = player.position, c = Math.cos(cityYaw), sn = Math.sin(cityYaw), fov = wv === 2 ? (land ? 66 : 74) : (land ? 56 : 62);
