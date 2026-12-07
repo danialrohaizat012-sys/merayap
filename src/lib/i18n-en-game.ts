@@ -959,6 +959,7 @@ export const EN_GAME: Record<string, string> = {
  "Kain batik rekaan kau": "Your own batik cloth",
  "Buat di Bengkel Batik (Gelanggang Seni)": "Made at the Batik Workshop (Gelanggang Seni)",
  "Buat 1 kain batik di Bengkel Batik, Gelanggang Seni": "Make 1 batik cloth at the Batik Workshop, Gelanggang Seni",
+ "Udang galah jantan sebesar lengan, sepit biru panjang berduri. Raja udang sungai, hanya keluar waktu malam. Buruan para pemancing!": "A male giant river prawn as big as your arm, with long spiny blue claws. King of the river prawns, it only comes out at night. Every angler wants one!",
  "Bangunan generik buat sementara. Pentas seni dan budaya Kelantan akan dibuka tidak lama lagi.": "Temporary generic building. A stage for Kelantan arts and culture opens soon.",
  "Tambatan di tepi Sungai Kelantan. Bangunan generik buat sementara. Cerita dan aktiviti akan dibuka tidak lama lagi.": "A landing by the Kelantan River. Temporary generic building. Stories and activities open soon.",
  "Muzium": "Museum",

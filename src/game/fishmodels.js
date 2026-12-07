@@ -65,7 +65,8 @@ const SP = {
   'Jenahak': { ht: [[0, .005], [.1, .07], [.3, .14], [.6, .13], [.88, .06], [1, .035]], hb: [[0, .004], [.1, .06], [.3, .12], [.6, .11], [.88, .05], [1, .03]], w: [[0, .004], [.1, .045], [.35, .065], [.8, .035], [1, .012]],
     col: ['#9A2A22', '#D4584A', '#F4D6CC', '#6A1814'], pat: 'plain', scale: 1, tail: 'fork', tailH: .24, tailCol: '#C23A2E', dorsal: [.28, .85, .09, 'spiny'], anal: [.62, .82, .06, 'small'], pelvic: .09, pec: .1, eye: .034 },
   // soft-bodied and shelled catches are built by buildCreature() below
-  'Udang Galah': { creature: 'prawn', col: '#4F7FA0', claw: '#2E6FB5', claws: true, big: true },
+  'Udang Galah': { creature: 'prawn', galah: true, col: '#C9B27A', col2: '#9C8B5E', claws: true, big: true },
+  'Jenggo': { creature: 'prawn', galah: true, jenggo: true, col: '#BFA86C', col2: '#8A7A50', claws: true, big: true },
   'Udang Harimau': { creature: 'prawn', col: '#B8895A', stripe: '#3A2A1A' },
   'Ketam Bakau': { creature: 'crab', col: '#5E4A2E', claw: '#B8572A' },
   'Sotong Katak': { creature: 'squid', col: '#C99A86', spot: '#7A3A2A' },
@@ -299,6 +300,43 @@ function buildCreature(name, sp) {
   const cyl = (r0, r1, len, m, par = body) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, 6), m); c.rotation.z = Math.PI / 2; c.position.x = len / 2; const g = new THREE.Group(); g.add(c); par.add(g); return g; }; // lies along +x from the group's origin
   const eyeM = () => reg(mk('#0E0E0E', { roughness: .15 }));
   const anim = [];
+  if (sp.galah) { // Udang galah (Macrobrachium rosenbergii), from photos: translucent beige-amber carapace, blue-black banded tail, blue tail fan,
+    // very long electric-blue spiny second legs with white joints, long pale antennae, long white walking legs. sp.jenggo = a huge old male.
+    const J = sp.jenggo ? 1 : 0, BL = '#1F55D6', BLD = '#0F2F8A', WH = '#EAF0F8';
+    const shell = mt(sp.col, { transparent: true, opacity: .93, roughness: .35 }), shell2 = mt(sp.col2 || '#A99868', { roughness: .45 }), band = mt('#1B3552', { roughness: .4 }), blue = mt(BL, { roughness: .32, metalness: .12 }), blueD = mt(BLD, { roughness: .4 }), white = mt(WH, { roughness: .4 }), pale = mt('#D9D2B8', { roughness: .5 });
+    const S = 1 + J * .18; // bigger body for the jenggo
+    // head and carapace: deep, rounded, translucent
+    ell(.21 * S, .095 * S, .1 * S, shell, .24, .005, 0); ell(.12 * S, .075 * S, .085 * S, shell2, .12, .035, 0); // carapace + darker dorsal saddle
+    const ros = new THREE.Mesh(new THREE.ConeGeometry(.022, .26, 6), shell2); ros.rotation.z = -Math.PI / 2 + .22; ros.position.set(.5, .105, 0); body.add(ros); // long upswept rostrum
+    for (let i = 0; i < 6; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(.007, .022, 4), band); t.position.set(.4 + i * .035, .125 + i * .0045, 0); body.add(t); } // rostral teeth
+    // abdomen: six curved segments, each with a dark blue band, getting bluer toward the tail
+    const ab = new THREE.Group(); ab.position.set(.08, .0, 0); body.add(ab); let x = 0, y = 0;
+    for (let i = 0; i < 6; i++) { const r = (.092 - i * .0085) * S, seg = ell(.062, r, r * .98, i > 4 ? blueD : shell, x, y, 0, ab, 10); ell(.02, r * 1.04, r * 1.02, band, x - .034, y, 0, ab, 8); void seg; x -= .074; y -= i < 4 ? .012 : -.004; }
+    const fan = new THREE.Group(); fan.position.set(x - .01, y, 0); ab.add(fan); ell(.075, .012, .03, blueD, -.05, 0, 0, fan, 6);
+    for (const z of [-1, 1]) for (const k of [0, 1]) { const f = ell(.075, .01, .034, k ? blue : blueD, -.045, 0, z * (.04 + k * .03), fan, 6); f.rotation.y = z * (.2 + k * .25); }
+    // eyes on short stalks, dark red-black
+    for (const z of [-1, 1]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(.008, .01, .05, 6), pale); st.position.set(.43, .07, z * .06); st.rotation.x = z * .6; body.add(st); ell(.022, .022, .022, eyeM(), .435, .1, z * .085, body, 8); }
+    // antennae: two very long pale feelers that sway, and two short antennules
+    for (const z of [-1, 1]) { const an = cyl(.005, .0015, 1.5 + J * .3, pale); an.position.set(.45, .03, z * .035); an.rotation.y = -z * .28; an.rotation.z = .08; anim.push(t => { an.rotation.y = -z * (.28 + Math.sin(t * 1.6 + z) * .1); an.rotation.z = .08 + Math.sin(t * 1.1 + z * 2) * .05; });
+      const a2 = cyl(.004, .0015, .32, pale); a2.position.set(.46, .045, z * .02); a2.rotation.y = -z * .12; }
+    // walking legs: four long thin pale pairs, with a tiny white joint
+    const legs = []; for (let i = 0; i < 4; i++) for (const z of [-1, 1]) { const lg = cyl(.006, .0035, .24, white); lg.position.set(.31 - i * .05, -.07, z * .05); lg.rotation.z = -.95 - i * .12; lg.rotation.y = z * -(.7 + i * .22); legs.push([lg, i, z]); }
+    anim.push(t => legs.forEach(([lg, i, z]) => { lg.rotation.x = Math.sin(t * 7 + i * 1.1) * .3 * z; }));
+    // the signature feature: two very long second legs (chelipeds): merus, carpus, palm and fingers in electric blue, white at the joints, covered in spines
+    const CL = 1 + J * .28;
+    for (const z of [-1, 1]) {
+      const arm = new THREE.Group(); arm.position.set(.36, -.03, z * .075); arm.rotation.y = -z * .2; arm.rotation.z = -.05; body.add(arm);
+      const seg = (len, r0, r1, par, mat = blue, spines = 0) => { const g = cyl(r0, r1, len, mat, par); for (let k = 0; k < spines; k++) { const s2 = new THREE.Mesh(new THREE.ConeGeometry(r0 * .45, r0 * 1.6, 4), blueD); s2.position.set(len * (.12 + .78 * k / Math.max(1, spines - 1)), r0 * 1.1, 0); s2.rotation.z = 0; g.add(s2); const s3 = s2.clone(); s3.position.y = -r0 * 1.1; s3.rotation.z = Math.PI; g.add(s3); } return g; };
+      const joint = (par, px) => { const j = ell(.02, .02, .02, white, px, 0, 0, par, 6); return j; };
+      const merus = seg(.4 * CL, .024, .02, arm, blue, 9); joint(merus, .4 * CL);
+      const carp = seg(.16 * CL, .02, .017, merus, blue, 4); carp.position.x = .4 * CL; carp.rotation.y = z * .12; joint(carp, .16 * CL);
+      const palm = seg(.34 * CL, .026, .02, carp, blue, 11); palm.position.x = .16 * CL;
+      for (const f of [-1, 1]) { const fg = new THREE.Mesh(new THREE.ConeGeometry(.013, .1 * CL, 5), white); fg.rotation.z = -Math.PI / 2; fg.position.set(.34 * CL + .04, f * .008, 0); palm.add(fg); }
+      anim.push(t => { arm.rotation.y = -z * (.2 + Math.sin(t * 1.4 + z) * .05); carp.rotation.z = Math.sin(t * 1.4 + z * 1.7) * .05; });
+    }
+    anim.push(t => { ab.rotation.z = Math.sin(t * 3.5) * .06; });
+    body.position.x = -.12;
+  } else
   if (sp.creature === 'prawn') {
     const bm = mt(sp.col), sm = sp.stripe ? mt(sp.stripe) : bm, cm = mt(sp.claw || sp.col);
     ell(.17, .075, .08, bm, .27, 0, 0); // carapace
