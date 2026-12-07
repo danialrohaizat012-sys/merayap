@@ -45,6 +45,7 @@ import { CARS, CAR_ORDER, TRADE_IN, buildCar, stepCar, carPreview } from './driv
 import { openTackle } from './tackle.js';
 import { guardEmoji, ic } from './icons.js';
 import { buildMinHouse } from './minhouse.js';
+import { playKayak } from './kayak.js';
 import { queueSync, loadProgress, flushNow } from '../lib/sync';
 import { supabase, signInWithGoogle, accountInfo, signOut } from '../lib/supabase';
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
@@ -2925,7 +2926,7 @@ function openCamp() {
   const was = mode; mode = 'ui';
   const A = [['kayak', 'Kayak', 'Dayung di sungai, kutip bintang, jauhi batang kayu. Malam: kelip-kelip.', 'kayak'], ['atv', 'ATV', 'Redah lumpur dan bukit, ikut pos semak.', 'atv'], ['guppy', 'Ikan Guppy', 'Bela, kahwinkan dan lahirkan warna baru.', 'guppy']];
   const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; });
-  const open = id => { const f = { kayak: window.__camp?.kayak, atv: window.__camp?.atv, guppy: window.__camp?.guppy }[id]; if (f) { el.remove(); f(); } else toast(T_('Dibuka tidak lama lagi di Min House Camp.'), 3); };
+  const open = id => { const f = { kayak: startKayak }[id]; if (f) { el.remove(); f(); } else toast(T_('Dibuka tidak lama lagi di Min House Camp.'), 3); };
   el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Min House Camp</div><div class="tag" style="font-size:30px">${T_('Pilih aktiviti')}</div><div class="small">${T_('Dianjurkan oleh')} Projek Paseto</div><div class="fpl">${A.map(a => `<div class="frow"><div style="display:flex;gap:12px;align-items:center">${ic(a[0], 44)}<div><b style="display:block">${T_(a[1])}</b><span style="display:block">${T_(a[2])}</span></div></div><button class="btn red" data-a="${a[3]}">${T_('Main')}</button></div>`).join('')}</div><button class="btn" data-x>${T_('Tutup')}</button>`;
   el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) open(b.dataset.a); });
 }
@@ -3234,6 +3235,20 @@ function startBoatTrip(p) {
     onSight: id => { const b = S.flags.sights ||= {}, fresh = !b[id]; b[id] = { n: (b[id]?.n || 0) + 1, t: Date.now() }; if (fresh) S.kupang += 30; dAdd('sight', 1); save(); updateHUD(); return fresh; },
     fishAt: spot => new Promise(res => { startKstFishing._sea = { spot, done: res }; startKstFishing(true, false); startKstFishing._sea = null; }) })
     .then(r => { mode = 'city'; updateHUD(); toast(r.reason === 'fuel' ? 'Minyak habis. Bot ditarik pulang ke jeti.' : r.reason === 'quit' ? 'Kau balik ke jeti.' : 'Selamat pulang ke Jeti Kuala Besar.', 3.5); });
+}
+function startKayak() {
+  mode = 'ui'; joy.hidden = true; joyId = null;
+  playKayak({ hour: fishCtx().hour, best: S.flags.kayakBest || 0 }).then(r => {
+    if (r.quit) { mode = 'city'; return; }
+    const base = { emas: 110, perak: 80, gangsa: 55 }[r.medal] || 30, rp = runPay(S, 'kayak', Math.min(150, base + r.stars * 2)), pb = !S.flags.kayakBest || r.finalTime < S.flags.kayakBest;
+    if (pb) S.flags.kayakBest = r.finalTime; S.kupang += rp.pay; dAdd('kayak', 1); const pp = POIS.find(q => q.name === 'Min House Camp'); if (pp) giveStamp(pp, true); save(); updateHUD(); sfx.coin();
+    if (rp.half) setTimeout(() => toast(T_('Pusingan ke-4 dan seterusnya hari ini: ganjaran separuh.'), 4), 700);
+    $('result').innerHTML = `<div class="stars"></div><div style="font:800 46px/1.05 var(--display);color:var(--gold);text-shadow:0 4px 0 var(--red-d)">${r.medal ? T_('Pingat') + ' ' + T_(r.medal[0].toUpperCase() + r.medal.slice(1)) : T_('Tamat!')}</div>
+      <div class="small">Kayak · ${r.finalTime.toFixed(1)} s · ${r.stars} ${T_('bintang')}${pb ? ' · ' + T_('Rekod baru!') : ''}</div><div class="small">${T_('Dianjurkan oleh')} Projek Paseto</div>
+      <div class="pill" style="font-size:24px;padding:8px 16px">+${rp.pay} Pitis</div>
+      <div class="col"><button class="btn" id="rCont">${T_('Sambung merayap')}</button><button class="btn ghost" id="rAgain">${T_('Main lagi')}</button></div>`;
+    $('result').hidden = false; $('rCont').onclick = () => { $('result').hidden = true; mode = 'city'; }; $('rAgain').onclick = () => { $('result').hidden = true; startKayak(); };
+  });
 }
 function startKopi(p) {
   mode = 'ui'; $('kopi').hidden = false;
@@ -4335,4 +4350,4 @@ function openFishMarket() {
   poi({ name: 'Jeti Kuala Besar', kind: 'l', pos: new THREE.Vector3(JX, 4, -76), r: 13, stamp: 'Jeti Kuala Besar', sub: 'Bot nelayan · Laut dalam', game: 'boat', mg: 'Naik bot nelayan', desc: 'Jeti nelayan di tepi pantai. Naik bot, pandu ke tempat memancing di laut: muara, unjam, tukun dan karang. Joran Laut ke tempat dekat, Joran Dalam ke laut jauh. Tambang 100 Pitis. Lokasi dan reka bentuk jeti ialah rekaan permainan.', at: [JX, -73] });
 })();
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
-if (import.meta.env.DEV) window.__mk = { openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { startKayak, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
