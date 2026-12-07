@@ -3168,7 +3168,7 @@ function enterCar() {
   if (!S.flags.carTip) { S.flags.carTip = 1; save(); toast('Seret jari ke depan untuk pandu, ke tepi untuk pusing. Tekan Turun bila dah sampai.', 5); }
 }
 function beginDrive(sp) {
-  $('app').classList.add('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false; padSync();
+  $('app').classList.add('driving'); applyCtl(false); tiltBase = null; if (CTL === 'tilt') tiltStart(); DP.steer = 0; DP.gas = DP.brk = DP.drift = false; padSync();
   drv = { T: sp.T, model: sp.model, test: !!sp.test, amb: !!sp.amb, x: sp.x, z: sp.z, a: sp.a, v: 0, thr: 0 };
   player.visible = false; playerRing.visible = false; yawTween = null; $('coach').hidden = true;
   let fp = true; try { fp = localStorage.getItem('mk_carview') !== 'tp'; } catch (e) {} if (sp.amb) fp = false; // the ambulance has no cockpit of its own: always start behind it, and do not overwrite the car-view preference
@@ -3177,9 +3177,9 @@ function beginDrive(sp) {
 }
 // shared clean-up when a drive ends (parked car or driving test)
 function stopDriving() {
-  const d = drv; drv = null; $('app').classList.remove('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false;
+  const d = drv; drv = null; tiltStop(); $('app').classList.remove('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false;
   if (cabin) cabin.visible = false; cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix();
-  sfx.engine.stop(); jdx = jdy = 0; $('carSpd').hidden = true; $('hornBtn').hidden = true; $('viewBtn').hidden = true;
+  sfx.engine.stop(); jdx = jdy = 0; $('carSpd').hidden = true; $('hornBtn').hidden = true; $('viewBtn').hidden = true; $('ctlBtn').hidden = true;
   player.visible = true; playerRing.visible = true; return d;
 }
 function leaveCar() {
@@ -3282,6 +3282,15 @@ function rescueTick(dt) {
 }
 // ---- driving pads (wheel left, pedals right) and tyre marks ----
 const DP = { steer: 0, gas: false, brk: false, drift: false };
+// Driving control schemes (after Asphalt / Real Racing: auto-accelerate is the easy default; manual keeps a gas pedal; tilt turns the phone like a wheel)
+const CTL_NAMES = { auto: 'Kawalan: Auto', manual: 'Kawalan: Manual', tilt: 'Kawalan: Condong' };
+let CTL = 'auto'; try { const v = localStorage.getItem('mk_ctl'); if (CTL_NAMES[v]) CTL = v; } catch (e) {}
+let tiltPhi = 0, tiltBase = null, tiltOn = false;
+const onTilt = e => { const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; const p = Math.atan2(-a.x, a.y); if (tiltBase === null) tiltBase = p; let d = p - tiltBase; d = Math.atan2(Math.sin(d), Math.cos(d)); tiltPhi = d; };
+async function tiltStart() { try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) { const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') return false; } if (typeof DeviceMotionEvent === 'undefined') return false; if (!tiltOn) { window.addEventListener('devicemotion', onTilt); tiltOn = true; } tiltBase = null; return true; } catch (e) { return false; } }
+function tiltStop() { if (tiltOn) { window.removeEventListener('devicemotion', onTilt); tiltOn = false; } tiltPhi = 0; tiltBase = null; }
+function applyCtl(toastIt) { $('ctlBtn').textContent = T_(CTL_NAMES[CTL]); $('pdGas').textContent = T_(CTL === 'manual' ? 'Gas' : 'Pecut'); if (toastIt) toast(T_(CTL_NAMES[CTL]), 1.6); }
+$('ctlBtn').onclick = async () => { const order = ['auto', 'manual', 'tilt']; CTL = order[(order.indexOf(CTL) + 1) % 3]; if (CTL === 'tilt') { if (!(await tiltStart())) { toast(T_('Gerakan tak dibenarkan. Guna sentuhan.'), 2.5); CTL = 'auto'; } } else tiltStop(); try { localStorage.setItem('mk_ctl', CTL); } catch (e) {} applyCtl(true); };
 function padSync() { const k = $('steerKnob'); if (k) k.style.transform = `translateX(${DP.steer * (($('steerPad').clientWidth - 66) / 2)}px)`; [['pdGas', 'gas'], ['pdBrk', 'brk'], ['pdDrift', 'drift']].forEach(([id, key]) => $(id).classList.toggle('on', DP[key])); }
 { const pad = $('steerPad'); let pid = null;
   const upd = e => { const r = pad.getBoundingClientRect(), half = (r.width - 66) / 2; DP.steer = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / half)); if (Math.abs(DP.steer) < .08) DP.steer = 0; padSync(); };
@@ -3307,7 +3316,12 @@ function skidMarks(d, dt) {
 function driveFrame(dt) {
   const d = drv; let thr = (DP.gas ? 1 : 0) - (DP.brk ? 1 : 0), st = DP.steer * 1.15; const hb = DP.drift || keys['shift'];
   if (keys['w'] || keys['arrowup']) thr += 1; if (keys['s'] || keys['arrowdown']) thr -= 1; if (keys['d'] || keys['arrowright']) st += 1; if (keys['a'] || keys['arrowleft']) st -= 1;
-  thr = Math.max(-1, Math.min(1, Math.abs(thr) < .18 ? 0 : thr)); st = Math.max(-1, Math.min(1, Math.abs(st) < .12 ? 0 : st));
+  thr = Math.max(-1, Math.min(1, Math.abs(thr) < .18 ? 0 : thr));
+  // auto-accelerate: the car holds a cruising speed by itself; Pecut (gas) goes faster, Brek slows, stops and reverses
+  if (CTL !== 'manual' && thr === 0) { const cruise = d.test ? 11.8 : d.T.max * .56; thr = d.v < cruise ? 1 : 0; }
+  // fine control near the middle of the wheel (curve), full lock at the ends; tilt adds the phone's rotation
+  st = Math.sign(st) * Math.pow(Math.min(1.15, Math.abs(st)), 1.45); if (CTL === 'tilt') st += Math.max(-1.1, Math.min(1.1, tiltPhi * 1.9));
+  st = Math.max(-1, Math.min(1, Math.abs(st) < .06 ? 0 : st));
   d.steer = (d.steer || 0) + (st - (d.steer || 0)) * Math.min(1, dt * 9); // smoothed wheel
   const imp = stepCar(d, d.T, { thr, steer: d.steer, hb }, dt, carBlocked); skidMarks(d, dt);
   if (imp > 6 && carHit <= 0) { carHit = .35; sfx.click(); if (d.test) testPenalty(2, 'Melanggar!'); if (d.amb && AMB.run) { AMB.run.left -= 8; toast(T_('Langgar! -8 saat'), 1.6); } }
@@ -3327,7 +3341,7 @@ function carUI(dt) {
     else if (myCar && oc && Math.hypot(player.position.x - carPose.x, player.position.z - carPose.z) < 5.5 && !nearPOI) { show = true; label = 'Naik kereta'; }
   }
   carPrompt = show; $('carBtn').hidden = !show; if (show && $('carBtn').dataset.l !== label) { $('carBtn').dataset.l = label; $('carBtn').textContent = T_(label); }
-  $('hornBtn').hidden = !drv; $('viewBtn').hidden = !drv || !!drv.amb; $('carSpd').hidden = !drv;
+  $('hornBtn').hidden = !drv; $('ctlBtn').hidden = !drv; $('viewBtn').hidden = !drv || !!drv.amb; $('carSpd').hidden = !drv;
   if (drv && (spdT -= dt) <= 0) { spdT = .12; $('carSpd').textContent = Math.round(Math.abs(drv.v) * 3.2) + ' km/j'; }
   { const nc = Math.hypot(player.position.x - 193, player.position.z - 145) < 14; cafeRoof.forEach(m => { m.opacity += ((nc ? .14 : 1) - m.opacity) * Math.min(1, dt * 5); }); }
   garageRoof.forEach(m => { const near = Math.hypot(player.position.x - GARAGE.x, player.position.z - GARAGE.z) < 16; m.opacity += ((near ? .12 : 1) - m.opacity) * Math.min(1, dt * 5); });

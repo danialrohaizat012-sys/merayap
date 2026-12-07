@@ -266,16 +266,16 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .inst-tabs{display:flex;gap:8px}.inst-tabs button{font:800 14px/1 var(--body);padding:8px 14px;border-radius:999px;border:2px solid rgba(255,247,230,.35);background:transparent;color:var(--cream)}.inst-tabs button.on{background:var(--gold);color:#1A1B3A;border-color:var(--gold)}
 .inst-s{margin:0;padding-left:20px;font:700 14px/1.45 var(--body);color:var(--cream);display:flex;flex-direction:column;gap:4px}
 #app.amb .mission:not(.jpjhud),#app.jpj #ambHud,#app.amb #jpjHud{display:none}#app.jpj .mission:not(.jpjhud){display:none}.jpjhud[hidden]{display:none}.jpjhud .d{font:800 13px/1.25 var(--body);text-align:right;white-space:nowrap}
-#hornBtn,#viewBtn{background:#FFF7E6;color:#1A1B3A;border-color:#FFF7E6}
+#hornBtn,#viewBtn,#ctlBtn{background:#FFF7E6;color:#1A1B3A;border-color:#FFF7E6}
 .plrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0;font:700 13px var(--body);color:var(--cream)}.plrow .btn{height:38px;padding:0 14px;font-size:14px}
 .plchip{background:#15151A;color:#F4F1E8;border:2px solid #F4F1E8;border-radius:6px;padding:2px 9px;font:800 17px/1.2 var(--display);letter-spacing:.04em;white-space:nowrap}
 .plin{width:92px;height:38px;border-radius:10px;border:2px solid rgba(255,247,230,.5);background:rgba(255,247,230,.1);color:var(--cream);font:800 15px var(--body);padding:0 10px}.plin.w{width:130px;text-transform:uppercase}.pltime{font:800 15px var(--display);color:var(--gold)}
 /* driving pads: wheel on the left, pedals on the right */
 .dpad{display:none;position:absolute;z-index:13;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);touch-action:none;user-select:none;-webkit-user-select:none}
 #app.driving .dpad{display:flex}#app.driving #joy{display:none!important}
-#steerPad{left:12px;width:min(46vw,210px);height:84px;border-radius:42px;background:rgba(26,27,58,.42);border:3px solid rgba(255,247,230,.55);align-items:center}
+#steerPad{left:12px;width:min(56vw,270px);height:96px;border-radius:48px;background:rgba(26,27,58,.42);border:3px solid rgba(255,247,230,.55);align-items:center}
 #steerPad::before{content:"";position:absolute;left:50%;top:14px;bottom:14px;width:3px;margin-left:-1.5px;background:rgba(255,247,230,.35);border-radius:2px}
-#steerKnob{position:absolute;top:50%;left:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:var(--gold);box-shadow:0 4px 0 var(--gold-d)}
+#steerKnob{position:absolute;top:50%;left:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:var(--gold);box-shadow:0 4px 0 var(--gold-d)}
 #pedals{right:12px;gap:10px;align-items:flex-end}.pcol{display:flex;flex-direction:column;gap:8px}
 .ped{font:800 15px var(--display);color:#FFF7E6;border:3px solid rgba(255,247,230,.65);border-radius:18px;touch-action:none;user-select:none;-webkit-user-select:none;text-shadow:0 2px 0 rgba(26,27,58,.6)}
 #pdGas{width:86px;height:134px;background:rgba(48,170,100,.8)}#pdBrk{width:78px;height:84px;background:rgba(214,58,50,.8)}#pdDrift{width:78px;height:46px;background:rgba(255,168,32,.85);color:#1A1B3A;text-shadow:none;font-size:14px}
@@ -413,7 +413,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   <div id="joy" hidden><i></i></div>
   <div id="steerPad" class="dpad" aria-label="Stereng"><i id="steerKnob"></i></div>
   <div id="pedals" class="dpad"><div class="pcol"><button class="ped" id="pdDrift">Drift</button><button class="ped" id="pdBrk">Brek</button></div><button class="ped" id="pdGas">Gas</button></div>
-  <div id="prompt" hidden><div id="carSpd" hidden></div><button class="btn red" id="enterBtn">Masuk</button><button class="btn line" id="shoreFish" hidden>Pancing</button><button class="btn red" id="carBtn" hidden>Naik kereta</button><button class="btn line" id="hornBtn" hidden>Hon</button><button class="btn line" id="viewBtn" hidden>Tukar pandangan</button></div>
+  <div id="prompt" hidden><div id="carSpd" hidden></div><button class="btn red" id="enterBtn">Masuk</button><button class="btn line" id="shoreFish" hidden>Pancing</button><button class="btn red" id="carBtn" hidden>Naik kereta</button><button class="btn line" id="hornBtn" hidden>Hon</button><button class="btn line" id="ctlBtn" hidden>Kawalan: Auto</button><button class="btn line" id="viewBtn" hidden>Tukar pandangan</button></div>
 
   <nav id="nav" hidden aria-label="Menu utama">
     <button id="navToggle" aria-expanded="false" aria-label="Buka menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
