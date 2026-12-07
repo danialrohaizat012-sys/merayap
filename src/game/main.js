@@ -27,7 +27,7 @@ import { BOOKS } from './books.js';
 import { playKopi } from './kopi.js';
 import { playSeaTrip } from './seatrip.js';
 import { startPhoto } from './photo.js';
-import { daily, taskOf, dailyAdd, ready, readyCount, allDone, claim, claimBonus, runPay, marketLeft, marketUse, MKT_QUOTA, RUNS_FULL, ALL_BONUS, BADGE, myDay } from './daily.js';
+import { nightTask, claimNight, nightReady, daily, taskOf, dailyAdd, ready, readyCount, allDone, claim, claimBonus, runPay, marketLeft, marketUse, MKT_QUOTA, RUNS_FULL, ALL_BONUS, BADGE, myDay } from './daily.js';
 import { buildFishingBoat } from './fishboat.js';
 import { openFishDex } from './fishdex.js';
 import { playJala, baitYield, BAIT_LABEL } from './fishtools.js';
@@ -43,7 +43,7 @@ import CHANGELOG from '../data/changelog.json';
 import { music } from './audio.js';
 import { CARS, CAR_ORDER, TRADE_IN, buildCar, stepCar, carPreview } from './drive.js';
 import { openTackle } from './tackle.js';
-import { guardEmoji } from './icons.js';
+import { guardEmoji, ic } from './icons.js';
 import { queueSync, loadProgress, flushNow } from '../lib/sync';
 import { supabase, signInWithGoogle, accountInfo, signOut } from '../lib/supabase';
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
@@ -2703,13 +2703,15 @@ function openDaily() {
   const draw = () => {
     const st = daily(S), sk = S.flags.dstreak || { n: 0, last: '' }, live = sk.last === myDay() || sk.last === myDay(-1) ? sk.n : 0;
     const rows = st.ids.map(id => { const t = taskOf(id), p = st.prog[id] || 0; return `<div class="frow"><b>${T_(t.t)}</b><span>${p}/${t.need} · +${t.r} Pitis</span>${st.claimed[id] ? '<em>Siap</em>' : ready(S, id) ? `<button class="btn red" data-c="${id}">${T_('Tuntut')}</button>` : ''}</div>`; }).join('');
+    const nt = nightTask(), nn = st.night, nOn = nightNow(), nrow = `<div class="frow" style="opacity:${nOn || nn.c || nn.p ? 1 : .7}"><b>${ic('moon')} ${T_(nt.t)}</b><span>${nn.p}/${nt.need} · +${nt.r} Pitis · ${T_('7.30 malam hingga 6.30 pagi')}</span>${nn.c ? '<em>Siap</em>' : nightReady(S) ? `<button class="btn red" data-n>${T_('Tuntut')}</button>` : nOn ? '' : `<em>${T_('Bila malam')}</em>`}</div>`;
     const bonus = allDone(S) ? (st.bonus ? `<em>${T_('Bonus hari ini dah diambil')}</em>` : `<button class="btn red" data-b>${T_('Tuntut bonus')} +${ALL_BONUS} Pitis</button>`) : `<div class="small">${T_('Siapkan ketiga-tiganya untuk bonus')} +${ALL_BONUS} Pitis. ${T_('Hari ke-3 dan ke-7 berturut-turut dapat lebih.')}</div>`;
     el.querySelector('.fpc').innerHTML = `<div class="eyebrow">${T_('Tugasan Harian')}</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div>
-      <div class="fpl">${rows}</div>${bonus}<div class="small">${T_('Berturut-turut')}: ${live} ${T_('hari')} · ${T_('Hari ke-7 dapat')} ${T_(BADGE)}</div><div class="small">${T_('Tugasan baru setiap hari, ikut waktu Malaysia.')}</div><button class="btn" data-x>${T_('Tutup')}</button>`;
+      <div class="fpl">${rows}</div>${bonus}<div class="eyebrow" style="margin-top:10px">${T_('Tugasan Malam (pilihan)')}</div><div class="fpl">${nrow}</div><div class="small">${T_('Berturut-turut')}: ${live} ${T_('hari')} · ${T_('Hari ke-7 dapat')} ${T_(BADGE)}</div><div class="small">${T_('Tugasan baru setiap hari, ikut waktu Malaysia.')}</div><button class="btn" data-x>${T_('Tutup')}</button>`;
   };
   const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; dailyDot(); }); draw();
   el.addEventListener('click', e => {
-    const c = e.target.closest('[data-c]'), b = e.target.closest('[data-b]');
+    const c = e.target.closest('[data-c]'), b = e.target.closest('[data-b]'), nb = e.target.closest('[data-n]');
+    if (nb) { const r = claimNight(S); if (r) { S.kupang += r.pay; save(); updateHUD(); sfx.coin(); toast(`+${r.pay} Pitis`); draw(); } }
     if (c) { const r = claim(S, c.dataset.c); if (r) { S.kupang += r.pay; save(); updateHUD(); sfx.coin(); toast(`+${r.pay} Pitis`); draw(); } }
     if (b) { const r = claimBonus(S); if (r) { S.kupang += r.pay; save(); updateHUD(); sfx.coin(); toast(`+${r.pay} Pitis` + (r.badge ? ' · ' + T_(BADGE) : '') + ` · ${r.streak} ${T_('hari berturut-turut')}`, 4); draw(); } }
   });
@@ -2723,7 +2725,7 @@ $('nPhoto').onclick = () => {
   ui.forEach(e => { e.style.visibility = 'hidden'; }); playerRing.visible = false;
   startPhoto({ T: T_, player: () => ({ x: player.position.x, y: player.position.y, z: player.position.z, yaw: cityYaw }),
     place: () => { let best = null, bd = 45; for (const q of POIS) { if (!q.pos) continue; const d = Math.hypot(q.pos.x - player.position.x, q.pos.z - player.position.z); if (d < bd) { bd = d; best = q; } } return best ? best.name : 'Kota Bharu'; },
-    onShot: () => dAdd('photo', 1), setCamHook: f => { photoHook = f; }, requestShot: f => { photoShot = f; }, time: { get: () => myMinutes(), set: v => { timeOverride = v; skyT = 0; } },
+    onShot: () => { dAdd('photo', 1); if (nightNow()) dAdd('nphoto', 1); }, setCamHook: f => { photoHook = f; }, requestShot: f => { photoShot = f; }, time: { get: () => myMinutes(), set: v => { timeOverride = v; skyT = 0; } },
     onClose: () => { timeOverride = prevT; skyT = 0; mode = 'city'; ui.forEach(e => { e.style.visibility = ''; }); playerRing.visible = true; } });
 };
 $('nZoom').onclick = () => {
@@ -2916,7 +2918,7 @@ function openFishShop(owner = 'Pok Su', tab = '', after = null) {
   const draw = () => {
     const rods = ['sungai', 'laut', 'dalam'].map(id => { const r = RODS[id], own = S.items.includes(ROD_ITEM[id]); return `<div class="frow"><b>${r.n}</b><span>${r.note}</span>${own ? '<em>Dah ada</em>' : `<button class="btn line" data-buy="rod:${id}" ${S.kupang < r.price ? 'disabled' : ''}>${r.price} Pitis</button>`}</div>`; }).join('');
     const baits = BAIT_ORDER.filter(id => id !== 'cacing').map(id => { const b = BAITS[id]; return `<div class="frow"><b>${b.n} ×${b.pack}</b><span>${b.note} Ada: ${baitLeft(id)}</span><button class="btn line" data-buy="bait:${id}" ${S.kupang < b.price ? 'disabled' : ''}>${b.price} Pitis</button></div>`; }).join('');
-    const tools = [['Jala', 200, 'Tebar di tepi air untuk dapat udang, anak ikan dan sotong umpan.'], ['Bubu', 300, 'Letak di tepi air, ambil semula selepas 6 minit. Dapat umpan dan kadang-kadang tangkapan.']].map(([it, price, note]) => `<div class="frow"><b>${it}</b><span>${note}</span>${S.items.includes(it) ? '<em>Dah ada</em>' : `<button class="btn line" data-buy="tool:${it}" ${S.kupang < price ? 'disabled' : ''}>${price} Pitis</button>`}</div>`).join('');
+    const LAMP = 'Lampu Kepala', tools = [...(owner === 'KB Tackle' ? [[LAMP, 250, 'Lampu LED dipakai di kepala. Wajib untuk memancing di tali air, paya dan sungai waktu malam (7.30 malam hingga 6.30 pagi). Sinarnya menerangi air.']] : []), ['Jala', 200, 'Tebar di tepi air untuk dapat udang, anak ikan dan sotong umpan.'], ['Bubu', 300, 'Letak di tepi air, ambil semula selepas 6 minit. Dapat umpan dan kadang-kadang tangkapan.']].map(([it, price, note]) => `<div class="frow"><b>${it}</b><span>${note}</span>${S.items.includes(it) ? '<em>Dah ada</em>' : `<button class="btn line" data-buy="tool:${it}" ${S.kupang < price ? 'disabled' : ''}>${price} Pitis</button>`}</div>`).join('');
     const stock = S.flags.fishStock?.count ? `<button class="btn" data-sell>Jual ${S.flags.fishStock.count} ekor ikan · +${S.flags.fishStock.value} Pitis</button>` : '<div class="small">Tiada ikan untuk dijual.</div>';
     el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Kedai Pancing · ${owner}</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div><h5 data-tab="rod">Joran</h5><div class="fpl">${rods}</div><h5 data-tab="bait">Umpan</h5><div class="fpl">${baits}</div><h5 data-tab="tool">Alat tangkap umpan</h5><div class="fpl">${tools}</div>${stock}<button class="btn line" data-wp>Tunjuk arah ke Paya Kampung</button><button class="btn ghost" data-book>Buku Ikan</button><button class="btn" data-x>Tutup</button>`;
   };
@@ -2924,7 +2926,7 @@ function openFishShop(owner = 'Pok Su', tab = '', after = null) {
   if (tab) setTimeout(() => el.querySelector(`[data-tab="${tab}"]`)?.scrollIntoView({ block: 'start' }), 30);
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-buy]'), sell = e.target.closest('[data-sell]');
-    if (b) { const [kind, id] = b.dataset.buy.split(':'), price = kind === 'rod' ? RODS[id].price : kind === 'tool' ? (id === 'Jala' ? 200 : 300) : BAITS[id].price; if (S.kupang < price) return; S.kupang -= price; if (kind === 'tool') S.items.push(id); else if (kind === 'rod') S.items.push(ROD_ITEM[id]); else { (S.flags.bait ||= {})[id] = (S.flags.bait[id] || 0) + BAITS[id].pack; S.flags.baitSel = id; } save(); updateHUD(); sfx.coin(); draw(); }
+    if (b) { const [kind, id] = b.dataset.buy.split(':'), price = kind === 'rod' ? RODS[id].price : kind === 'tool' ? ({ Jala: 200, Bubu: 300, 'Lampu Kepala': 250 }[id] || 300) : BAITS[id].price; if (S.kupang < price) return; S.kupang -= price; if (kind === 'tool') S.items.push(id); else if (kind === 'rod') S.items.push(ROD_ITEM[id]); else { (S.flags.bait ||= {})[id] = (S.flags.bait[id] || 0) + BAITS[id].pack; S.flags.baitSel = id; } save(); updateHUD(); sfx.coin(); draw(); }
     if (sell) { const { count = 0, value = 0 } = S.flags.fishStock || {}; if (!count) return; delete S.flags.fishStock; S.kupang += value; save(); updateHUD(); sfx.coin(); toast(`Jual ${count} ekor ikan · +${value} Pitis`); draw(); }
     if (e.target.closest('[data-book]')) { el.remove(); openFishBook(); }
     if (e.target.closest('[data-wp]')) { S.wp = PAYA.name; save(); updateHUD(); toast('Anak panah ditetapkan ke Paya Kampung.', 3); }
@@ -2963,6 +2965,9 @@ function startKstFishing(free, preview = false) {
     toast('Bawa joran ke tali air, paya, tebing sungai atau pantai untuk memancing.');
     return;
   }
+  if (free && !preview && !sea && nightNow() && ['Tali Air', 'Paya', 'Sungai Kelantan'].includes(water) && !S.items.includes('Lampu Kepala')) {
+    toast('Terlalu gelap untuk memancing. Beli Lampu Kepala di KB Tackle dahulu.', 5); return;
+  }
   if (free && !preview && !sea && !rodFor(water)) {
     toast(water === 'Pantai' ? 'Pantai perlukan Joran Laut. Beli di kedai Pok Su.' : water === 'Sungai Kelantan' ? 'Sungai perlukan Joran Sungai. Beli di kedai Pok Su. Joran Lama sesuai di tali air dan paya.' : 'Tiada joran sesuai.', 5);
     return;
@@ -2972,12 +2977,12 @@ function startKstFishing(free, preview = false) {
   mode = 'fishing'; joy.hidden = true; joyId = null;
   const quest = !free && S.flags.kstAsk && !S.flags.kstDone;
   const zone = quest ? 'Sungai Kelantan' : (sea ? 'Laut Dalam' : (water || 'Sungai Kelantan')), rod = quest ? RODS.lama : sea ? (RODS[ROD_ORDER.slice().reverse().find(id => S.items.includes(ROD_ITEM[id]))] || RODS.laut) : (rodFor(zone) || RODS.lama);
-  startFishing({ zone, rod, ctx: fishCtx, prevBest: f => S.flags.fishBook?.[f.n]?.best || 0, isNew: f => !S.flags.fishBook?.[f.n], bait: baitNow, baitLabel, cycleBait, onCast: id => { if (id !== 'cacing' && S.flags.bait?.[id] > 0) { S.flags.bait[id]--; save(); } },
+  startFishing({ zone, rod, lamp: S.items.includes('Lampu Kepala'), ctx: fishCtx, prevBest: f => S.flags.fishBook?.[f.n]?.best || 0, isNew: f => !S.flags.fishBook?.[f.n], bait: baitNow, baitLabel, cycleBait, onCast: id => { if (id !== 'cacing' && S.flags.bait?.[id] > 0) { S.flags.bait[id]--; save(); } },
     firstCatch: quest && !S.flags.kstFish, need: quest ? KST_NEED : 0, have: quest ? (S.flags.kstFish || 0) : 0, title: quest ? 'Untuk Pok Su' : sea ? sea.spot.name : zone || 'Memancing', spot: sea && sea.spot,
     storedCatch: free && !preview,
     onCatch: f => {
       if (preview) return;
-      S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; noteCatch(f); dAdd('fish', 1); if (sea) dAdd('sea', 1); if (zone === 'Tali Air') { const tp = POIS.find(q => q.name === 'Tali Air Pasir Tumboh'); if (tp) giveStamp(tp, true); }
+      S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; noteCatch(f); dAdd('fish', 1); if (nightNow()) dAdd('nfish', 1); if (sea) dAdd('sea', 1); if (zone === 'Tali Air') { const tp = POIS.find(q => q.name === 'Tali Air Pasir Tumboh'); if (tp) giveStamp(tp, true); }
       if (quest) {
         S.flags.kstFish = (S.flags.kstFish || 0) + 1;
         S.kupang += f.value;

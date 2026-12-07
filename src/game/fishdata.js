@@ -52,6 +52,7 @@ export const SPECIES = [
   S(R, 'Sebarau', 8, 30, 55, 1.2, '#6E8268', 78, { pred: true, hrs: DAWN, desc: 'Pemangsa sungai yang laju. Sambar anak ikan waktu subuh dan petang.' }),
   S(R, 'Toman', 5, 50, 85, 1.4, '#2F4A33', 140, { rare: true, pred: true, desc: 'Raja sungai berjalur. Besar dan garang.' }),
   S(R, 'Kelah', 3, 25, 50, 1.25, '#C98A3A', 170, { rare: true, ssn: 'kering', likes: ['dedak'], desc: 'Ikan emas sungai yang sangat dihargai. Jarang, lebih banyak waktu air jernih.' }),
+  S(R, 'Kelah Bulan', 4, 50, 90, 1.5, '#9FB4D8', 650, { rare: true, hrs: [[0, 3]], likes: ['dedak'], desc: 'Kelah berkilau perak-biru, kata orang tua-tua hanya naik di bawah cahaya bulan. Hanya antara 12 tengah malam dan 3 pagi.' }),
   S(R, 'Tapah', 2, 60, 110, 1.6, '#8E8F95', 230, { rare: true, pred: true, hrs: NIGHT, desc: 'Gergasi sungai. Hanya naik waktu malam.' }),
   S(B, 'Kembung', 30, 15, 25, .65, '#6FA3C4', 40, { prawn: true, likes: ['dedak'], ssn: 'kering', desc: 'Ikan laut berkawan. Cepat gigit umpan kecil.' }),
   S(B, 'Selar', 24, 18, 32, .8, '#9BB8C9', 52, { prawn: true, desc: 'Berekor kuning, suka berenang dekat pantai.' }),

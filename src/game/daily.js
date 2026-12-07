@@ -17,6 +17,11 @@ export const POOL = [
   { id: 'market', g: 2, k: 'market', need: 1, r: 50, t: 'Jual ikan di Pasar Ikan Jeti' },
 ];
 
+// Tugasan Malam: one extra optional task, only counts 7.30 pm to 6.30 am Malaysia time. Not needed for the all-done bonus.
+export const NIGHT_POOL = [
+  { id: 'nfish', k: 'nfish', need: 3, r: 150, t: 'Tangkap 3 ekor ikan waktu malam' },
+  { id: 'nphoto', k: 'nphoto', need: 2, r: 120, t: 'Ambil 2 gambar waktu malam' },
+];
 export const myDay = (off = 0) => new Date(Date.now() + 8 * 3600e3 + off * 864e5).toISOString().slice(0, 10);
 const seed = d => { let h = 2166136261; for (const c of d) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 export const pickToday = d => { const h = seed(d); return [0, 1, 2].map(g => { const l = POOL.filter(p => p.g === g); return l[(h >>> (g * 5)) % l.length].id; }); };
@@ -25,12 +30,17 @@ export const pickToday = d => { const h = seed(d); return [0, 1, 2].map(g => { c
 export function daily(S) {
   const f = S.flags, d = myDay();
   if (!f.daily || f.daily.d !== d) f.daily = { d, ids: pickToday(d), prog: {}, claimed: {}, bonus: false };
+  if (!f.daily.night) f.daily.night = { p: 0, c: false };
   return f.daily;
 }
+export const nightTask = () => NIGHT_POOL[seed(daily_d()) % NIGHT_POOL.length];
+const daily_d = () => myDay();
+export const nightReady = S => { const n = daily(S).night, t = nightTask(); return !n.c && n.p >= t.need; };
+export function claimNight(S) { if (!nightReady(S)) return null; daily(S).night.c = true; return { pay: nightTask().r }; }
 export const taskOf = id => POOL.find(p => p.id === id);
-export function dailyAdd(S, k, n = 1) { const st = daily(S); let hit = false; for (const id of st.ids) { const t = taskOf(id); if (t.k === k && !st.claimed[id]) { st.prog[id] = Math.min(t.need, (st.prog[id] || 0) + n); hit = true; } } return hit; }
+export function dailyAdd(S, k, n = 1) { const st = daily(S); let hit = false; const nt = nightTask(); if (nt.k === k && !st.night.c) { st.night.p = Math.min(nt.need, st.night.p + n); hit = true; } for (const id of st.ids) { const t = taskOf(id); if (t.k === k && !st.claimed[id]) { st.prog[id] = Math.min(t.need, (st.prog[id] || 0) + n); hit = true; } } return hit; }
 export const ready = (S, id) => { const st = daily(S), t = taskOf(id); return !st.claimed[id] && (st.prog[id] || 0) >= t.need; };
-export const readyCount = S => daily(S).ids.filter(id => ready(S, id)).length + (allDone(S) && !daily(S).bonus ? 1 : 0);
+export const readyCount = S => daily(S).ids.filter(id => ready(S, id)).length + (nightReady(S) ? 1 : 0) + (allDone(S) && !daily(S).bonus ? 1 : 0);
 export const allDone = S => daily(S).ids.every(id => daily(S).claimed[id]);
 
 /** Claim one task. Returns { pay, badge, streak, note } or null. */

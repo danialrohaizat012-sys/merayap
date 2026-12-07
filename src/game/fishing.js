@@ -104,9 +104,31 @@ export function startFishing(opts) {
   let W = 1, H = 1;
   const size = () => { W = window.innerWidth; H = window.innerHeight; const pr = Math.min(window.devicePixelRatio || 1, 2); renderer.setPixelRatio(pr); renderer.setSize(W, H, false); cv.style.width = W + 'px'; cv.style.height = H + 'px'; camera.aspect = W / H; camera.fov = W / H < .75 ? 62 : 50; camera.updateProjectionMatrix(); $('fLand').style.display = W > H * 1.05 ? 'flex' : 'none'; };
   const CAM = new THREE.Vector3(0, 1.75, .8), PITCH = -.40; camera.position.copy(CAM); camera.rotation.set(PITCH, 0, 0, 'YXZ'); scene.add(camera);
+  let nightFx = null;
+  const _hr = ctxNow() ? ctxNow().hour : 12, NIGHTF = _hr >= 19.5 || _hr < 6.5; // real Malaysia time decides the sky
+  if (NIGHTF) { ZCFG.sky = ['#070C26', '#26335E']; ZCFG.tint = '#' + new THREE.Color(ZCFG.tint).multiplyScalar(.55).getHexString(); }
   scene.background = skyTexture(ZCFG.sky[0], ZCFG.sky[1]); scene.fog = new THREE.Fog(new THREE.Color(ZCFG.sky[1]).getHex(), 40, 120);
   scene.add(new THREE.HemisphereLight('#FFFFFF', '#6B7A8A', 1.5)); const sun = new THREE.DirectionalLight('#FFF3D8', 2.2); sun.position.set(-6, 10, -8); scene.add(sun);
   const FOG = new THREE.Color(ZCFG.sky[1]);
+  if (NIGHTF) { // night look: dim lights, stars, moon, floating lanterns
+    scene.children.forEach(o => { if (o.isHemisphereLight) { o.intensity = .55; o.color.set('#8FA4E0'); } });
+    sun.color.set('#9DB4FF'); sun.intensity = .7;
+    const sg = new THREE.BufferGeometry(), N = 260, pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { const a = Math.random() * Math.PI * 2, e = .12 + Math.random() * .9, r = 150; pos[i * 3] = Math.cos(a) * Math.cos(e) * r; pos[i * 3 + 1] = Math.sin(e) * r * .8 + 6; pos[i * 3 + 2] = -Math.abs(Math.sin(a)) * Math.cos(e) * r - 20; }
+    sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: '#FFFFFF', size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: .85, depthWrite: false })); stars.renderOrder = -1; scene.add(stars);
+    const glowT = softTexture((c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,248,214,1)'); gr.addColorStop(.18, 'rgba(255,240,190,.9)'); gr.addColorStop(.22, 'rgba(255,236,170,.35)'); gr.addColorStop(1, 'rgba(255,230,160,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }, 128, 128);
+    const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, fog: false, depthWrite: false, transparent: true })); moon.scale.set(26, 26, 1); moon.position.set(-34, 46, -120); scene.add(moon);
+    sun.position.set(-34, 46, -120); // moonlight comes from the same side as the moon
+    // lanterns (pelita) floating on the water: glow sprites that bob; they are lit by their own emissive look, no extra lights (cheap on low-end phones)
+    const lanterns = [];
+    for (let i = 0; i < 9; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: i % 3 ? '#FFC060' : '#FF8A50', blending: THREE.AdditiveBlending, fog: false, depthWrite: false, transparent: true, opacity: .9 })); const x = rnd(-6, 6), z = -rnd(6, Math.min(16, Math.abs(ZCFG.maxZ) - 2)); sp.position.set(x, .22, z); sp.scale.setScalar(2.2 + z * -.06); sp.userData = { x, z, ph: Math.random() * 6.28 }; scene.add(sp); lanterns.push(sp); }
+    if (opts.lamp) { // headlamp: warm spot on the water plus a vignette so only the lit circle reads clearly
+      const sl = new THREE.SpotLight('#FFE9B8', 90, 40, .55, .6, 1.2); sl.position.set(0, 1.9, .8); sl.target.position.set(0, -.3, -9); scene.add(sl, sl.target);
+      const lv = document.createElement('div'); lv.id = 'fLamp'; lv.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 42% at 50% 40%,rgba(255,226,150,.16) 0%,rgba(255,226,150,.05) 45%,rgba(0,0,14,.62) 100%);mix-blend-mode:normal'; cv.after(lv);
+    }
+    nightFx = { update(t) { lanterns.forEach(l => { const u = l.userData; l.position.y = .2 + Math.sin(t * 1.4 + u.ph) * .05; l.position.x = u.x + Math.sin(t * .3 + u.ph) * .25; l.material.opacity = .75 + Math.sin(t * 3 + u.ph * 2) * .15; }); stars.material.opacity = .75 + Math.sin(t * .9) * .1; } };
+  }
 
   // water, bed, bank, scenery
   const waterU = { uTime: { value: 0 }, uChop: { value: ZCFG.chop }, uTint: { value: new THREE.Color(ZCFG.tint) }, uSky: { value: new THREE.Color(ZCFG.sky[1]).lerp(new THREE.Color('#9CC8E8'), .4) }, uFog: { value: FOG }, uClear: { value: ZCFG.clear }, uSun: { value: new THREE.Vector3(-.4, .5, -.8) }, uRip: { value: Array.from({ length: 5 }, () => new THREE.Vector3(0, 0, -1)) } };
@@ -133,7 +155,7 @@ export function startFishing(opts) {
     const treeGeo = new THREE.ConeGeometry(2.2, 6, 6), trunkGeo = new THREE.CylinderGeometry(.25, .35, 2, 5), tm = mat('#2F6B3A'), tr = mat('#6B4A2E');
     const nearShore = ZID === 'sungai' ? -26 : -46, n = SEA || ZID === 'paya' ? 0 : 34;
     for (let i = 0; i < n; i++) { const x = rnd(-60, 60), z = nearShore - rnd(0, 10), s = rnd(.7, 1.5), t = new THREE.Mesh(treeGeo, tm), k = new THREE.Mesh(trunkGeo, tr); t.position.set(x, 4.2 * s, z); t.scale.setScalar(s); k.position.set(x, 1 * s, z); k.scale.setScalar(s); g.add(t, k); }
-    if (ZID === 'paya') { const hr = ctxNow() ? ctxNow().hour : 12; payaS = buildPayaScene(scene, { night: hr >= 19 || hr < 5.5 }); }
+    if (ZID === 'paya') { const hr = ctxNow() ? ctxNow().hour : 12; payaS = buildPayaScene(scene, { night: hr >= 19.5 || hr < 6.5 }); }
     else if (!SEA) { const land = new THREE.Mesh(new THREE.BoxGeometry(160, 1, 40), mat(ZID === 'tali' ? '#9CCB5A' : '#4E7A3A')); land.position.set(0, -.2, nearShore - 20); g.add(land); const hill = new THREE.Mesh(new THREE.SphereGeometry(40, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat('#4E8A5C')); hill.scale.set(2.4, .55, 1); hill.position.set(-10, 0, nearShore - 50); g.add(hill);
       const hx = ZID === 'tali' ? 14 : -16, hz = nearShore + 2, wall = new THREE.Mesh(new THREE.BoxGeometry(7, 3.4, 5), mat('#EDE3C8')), roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.4, 4), mat('#B33A2A')); wall.position.set(hx, 2, hz); roof.position.set(hx, 4.9, hz); roof.rotation.y = Math.PI / 4; g.add(wall, roof); }
     else if (ZID === 'laut') { for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(5, 1.1, 1.6), mat(['#E03E36', '#FFC93C', '#2B5A8A'][i])); b.position.set(-20 + i * 22, .3, -48 - i * 8); g.add(b); const c = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.3, 1.4), mat('#FFF7E6')); c.position.set(-20 + i * 22 - .8, 1.2, -48 - i * 8); g.add(c); } }
@@ -337,6 +359,7 @@ export function startFishing(opts) {
     dtSafe = dt; t += dt; st += dt; shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt * 2);
     waterU.uTime.value = t; updateWind(dt); fixWindArrow();
     if (payaS) payaS.update(dt, t);
+    if (nightFx) nightFx.update(t);
     for (const c of clouds) { c.position.x += (wind.str * .05 + c.userData.v) * dt; if (c.position.x > 70) c.position.x = -70; }
     ripples.forEach(r => r.age += dt); ripples = ripples.filter(r => r.age < 1.7);
     waterU.uRip.value.forEach((v, i) => { const r = ripples[i]; if (r) v.set(r.x, r.z, r.age); else v.set(0, 0, -1); });
