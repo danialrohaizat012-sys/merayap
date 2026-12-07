@@ -3179,7 +3179,7 @@ function beginDrive(sp) {
 function stopDriving() {
   const d = drv; drv = null; tiltStop(); $('app').classList.remove('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false;
   if (cabin) cabin.visible = false; cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix();
-  sfx.engine.stop(); jdx = jdy = 0; $('carSpd').hidden = true; $('hornBtn').hidden = true; $('viewBtn').hidden = true; $('ctlBtn').hidden = true;
+  sfx.engine.stop(); jdx = jdy = 0; $('carSpd').hidden = true; $('hornBtn').hidden = true; $('viewBtn').hidden = true; $('ctlBtn').hidden = true; $('stuckBtn').hidden = true;
   player.visible = true; playerRing.visible = true; return d;
 }
 function leaveCar() {
@@ -3326,6 +3326,7 @@ function driveFrame(dt) {
   const imp = stepCar(d, d.T, { thr, steer: d.steer, hb }, dt, carBlocked); skidMarks(d, dt);
   if (imp > 6 && carHit <= 0) { carHit = .35; sfx.click(); if (d.test) testPenalty(2, 'Melanggar!'); if (d.amb && AMB.run) { AMB.run.left -= 8; toast(T_('Langgar! -8 saat'), 1.6); } }
   carHit -= dt; d.thr = thr;
+  d.stuckT = thr > 0 && Math.abs(d.v) < .6 && !d.test ? (d.stuckT || 0) + dt : 0; { const sh = d.stuckT > 4; if ($('stuckBtn').hidden === sh) $('stuckBtn').hidden = !sh; }
   { const [ex0, ez0] = nearestWalkable(d.x, d.z); player.position.set(ex0, 0, ez0); } if (!d.test) { carPose.x = d.x; carPose.z = d.z; carPose.a = d.a; }
   if (d.test) testTick(dt);
   if (d.amb) rescueTick(dt);
@@ -3520,6 +3521,30 @@ if (import.meta.env.DEV && canPlay() && new URLSearchParams(location.search).has
 if (import.meta.env.DEV && canPlay() && /[?&]lumba\b/.test(location.search)) { const b = document.createElement('button'); b.className = 'btn red'; b.textContent = 'Uji lumba kart'; b.onclick = () => { $('title').hidden = true; S.watak = S.watak || 'pelancong'; buildPlayer(); spawn(S.arrival || 'ecrl'); goCity(); runKart(); }; $('startBtn').before(b); }
 if (import.meta.env.DEV && canPlay() && /[?&]memancing\b/.test(location.search)) { const b = document.createElement('button'); b.className = 'btn red'; b.textContent = 'Uji memancing'; b.onclick = () => startFishing({ need: 0, have: 0, title: 'Ikan', onCatch: f => { S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; sfx.coin(); }, onClose: () => location.reload() }); $('startBtn').before(b); }
 $('pitisBtn').onclick = () => { if (mode === 'city' || mode === 'state') openProfile(); }; $('profBtn').onclick = () => { if (canPlay()) openProfile(); };
+// "Tersangkut?": move to the nearest free spot, or go home. Reachable from the Beg and shown automatically when the car sits still on full gas.
+function safeSpot(x, z, a, car) {
+  for (let r = 4; r <= 44; r += 2) for (let k = 0; k < 20; k++) { const t = k * Math.PI / 10, nx = x + Math.cos(t) * r, nz = z + Math.sin(t) * r; if (car ? (!carBlocked(nx, nz, a) && !blockedFootprint(nx, nz, 1.6, 1.6)) : !blockedFootprint(nx, nz, 1.2, 1.2)) return [nx, nz]; }
+  return null;
+}
+function openStuck() {
+  const back = mode === 'ui' ? 'city' : mode, car = !!drv, canHome = !car || (!drv.test && !drv.amb);
+  mode = 'ui'; const el = $('bag');
+  el.innerHTML = `<div class="eyebrow">Bantuan</div><div class="tag" style="font-size:32px">Tersangkut?</div><div class="small" style="max-width:320px">Pilih satu. Tiada apa yang hilang.</div><button class="btn" id="stNear">Alih ke tempat lapang berdekatan</button>${canHome ? '<button class="btn line" id="stHome">Balik ke rumah Danial</button>' : ''}<button class="btn ghost" id="stClose">Tutup</button>`;
+  el.hidden = false;
+  const done = () => { el.hidden = true; mode = back; if (drv) { drv.stuckT = 0; $('stuckBtn').hidden = true; } };
+  const hit = (b, f) => { let busy = false; const g = e => { e && e.preventDefault && e.preventDefault(); if (busy) return; busy = true; if (f() === false) busy = false; }; b.addEventListener('pointerup', g); b.addEventListener('click', g); };
+  hit($('stClose'), done);
+  hit($('stNear'), () => {
+    const x = car ? drv.x : player.position.x, z = car ? drv.z : player.position.z, sp = safeSpot(x, z, car ? drv.a : 0, car);
+    if (!sp) { toast(T_('Tiada tempat lapang berdekatan. Cuba Balik ke rumah.'), 2.6); return false; }
+    if (car) { drv.x = sp[0]; drv.z = sp[1]; drv.v = 0; if (!drv.test) { carPose.x = sp[0]; carPose.z = sp[1]; } } else player.position.set(sp[0], 0, sp[1]);
+    cityCam.position.set(sp[0], 30, sp[1] + 24); sfx.click(); done();
+  });
+  if (canHome) hit($('stHome'), () => {
+    if (car) { stopDriving(); carPose.x = GARAGE.x; carPose.z = GARAGE.z; carPose.a = 0; placeMyCar(); }
+    spawn(S.arrival || 'ecrl'); cityCam.position.set(player.position.x, 30, player.position.z + 24); sfx.click(); done(); toast(T_('Dah sampai rumah.'), 1.6);
+  });
+}
 function openBag() {
   const was = mode; mode = 'ui';
   const cells = Array.from({ length: Math.max(BAG_SLOTS, S.items.length) }, (_, i) => S.items[i] ? `<div class="bslot on"><b>${S.items[i]}</b></div>` : `<div class="bslot"></div>`).join('');
@@ -3543,6 +3568,7 @@ function openBag() {
     guide.onclick = () => { S.wp = 'Ikan Bakar Pok Su'; save(); updateHUD(); $('bagClose').click(); };
     $('bagClose').before(guide);
   }
+  { const sb = document.createElement('button'); sb.className = 'btn line'; sb.textContent = 'Tersangkut?'; sb.onclick = openStuck; $('bagClose').before(sb); }
   $('bag').hidden = false; $('bagLook').onclick = () => { $('bag').hidden = true; mode = was === 'ui' ? 'city' : was; openLook('city'); };
   $('bagClose').onclick = () => { $('bag').hidden = true; mode = was === 'ui' ? 'city' : was; };
 }
@@ -3679,7 +3705,7 @@ function setMini(open) {
   if (open) drawMini();
 }
 $('mapBtn').onclick = () => setMini(!miniOpen);
-$('bagBtn').onclick = openBag;
+$('bagBtn').onclick = openBag; $('stuckBtn').onclick = openStuck;
 $('miniX').onclick = () => setMini(false);
 const mx2 = x => (x - MB.x0) / (MB.x1 - MB.x0) * mini.width, mz2 = z => (z - MB.z0) / (MB.z1 - MB.z0) * mini.height;
 const KIND = { v: '#E03E36', l: '#FFC93C', a: '#1FA5A0' };
