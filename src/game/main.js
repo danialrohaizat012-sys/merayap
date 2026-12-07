@@ -1,5 +1,6 @@
 import { createClockFace } from './clockFace.js';
 import { buildKbMall } from './kbMallModel.js';
+import { buildIkanBakar } from './ikanBakarModel.js';
 import { showMall } from './mall.js';
 import { flowingWater, dressBoats, positionBoat } from './river.js';
 import { openPlates, setCarPlate } from './plates.js';
@@ -833,18 +834,13 @@ box(.4, .19, 21, '#EADDCA', -34.2, .095, mallZ, { cast: false });
 addCol(mallX, mallZ, 9.7, 23);
 ex(mallX - 5.6, mallX + 5.6, mallZ - 12, mallZ + 12);
 poi({ name: 'KB Mall', kind: 'l', pos: new THREE.Vector3(mallX, 11, mallZ), r: 9, stamp: 'KB Mall', sub: 'Jalan Hamzah · Beli-belah dalam talian', at: [-34.9, mallZ + 2.1] });
-// Ikan Bakar Pok Su — riverside stall
+// Ikan Bakar Pok Su — riverside stall (3D model in ikanBakarModel.js)
 (function () {
   const x = -39, z = 16; ex(-46, -34, 4, 28);
-  box(10, .8, 16, '#8E5A2A', x, .4, z);
-  for (const pz of [-7, -2.5, 2.5, 7]) box(.45, 2.9, .45, '#5A3A22', x - 4.6, -1.05, z + pz); // stilts: the west edge hangs over the river bank
-  for (let i = 0; i < 3; i++) { const tz = z - 5 + i * 5; box(3, 1, 2, '#FFF3DC', x - 2, 1.4, tz); const u = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.4, 8), mat(i % 2 ? '#E03E36' : '#FFC93C')); u.position.set(x - 2, 4.2, tz); u.castShadow = true; city.add(u); box(.2, 3, .2, '#5B2B1E', x - 2, 2.6, tz); }
-  box(3, 1.4, 6, '#3A3A48', x + 3.5, 1.5, z); // grill
-  box(9, 4.5, .3, '#7A1F2B', x, 2.6, z + 8.2);
-  sign('IKAN BAKAR POK SU', '#E03E36', '#FFF7E6', x, 5.8, z + 8.4, 10);
-  addCol(x + 3.5, z, 3, 6);
+  city.userData.fishStall = buildIkanBakar(city, x, z, signTex);
+  addCol(x + 3.1, z, 1.9, 12.8); // the counter
   poi({ name: 'Ikan Bakar Pok Su', kind: 'v', pos: new THREE.Vector3(x, 10, z), r: 12, stamp: 'Ikan Bakar', sub: 'Kedai sebenar · konsep', game: 'grill', mg: 'Panggang Kilat', desc: 'Panggang ikan tepat pada masa, hidang sebelum hangus.', at: [x + 6, z] });
-})();
+})();;
 const GEN_DESC = 'Bangunan generik buat sementara. Reka bentuk dan mini game akan menyusul.';
 // Meney Gaming: first confirmed partner, real brand (lime M mark on ink), used with the owner's permission
 (function () {
@@ -3811,6 +3807,7 @@ function renderCity(dt) {
   boats.forEach((boat, i) => positionBoat(boat, i, time, riverX, -1.15)); anglersTick(time);
   traffic.update(dt, player.position, bridgeHeight);
   if (kartPath) karts.forEach(k => { const u = k.userData; u.t += dt * u.sp; const q = kartPath.at(u.t); k.position.set(q.p.x, .3, q.p.z); k.rotation.y = Math.atan2(-q.d.z, q.d.x); });
+  if (city.userData.fishStall) { const fs = city.userData.fishStall; fs.userData.update(performance.now() / 1000); fs.userData.fade(Math.hypot(player.position.x - fs.position.x, player.position.z - fs.position.z) < 17, dt); }
   if (city.userData.ducks) for (const d of city.userData.ducks) { const u = d.userData, t = performance.now() / 1000 * u.sp + u.ph; const nx = u.cx + Math.sin(t) * u.r, nz = u.cz + Math.cos(t * .8) * u.r * .6; d.rotation.y = Math.atan2(nx - d.position.x, nz - d.position.z); d.position.x = nx; d.position.z = nz; d.position.y = Math.abs(Math.sin(t * 9)) * .05; }
   smoke.forEach(s => { s.userData.t = (s.userData.t + dt * .35) % 1; const t = s.userData.t; s.position.set(-37.5 + Math.sin(t * 9) * .6, 2.4 + t * 7, 16 + Math.cos(t * 7) * .6); s.scale.setScalar(.5 + t * 1.4); s.material.opacity = .55 * (1 - t); });
   // POIs: proximity, stamps, labels
