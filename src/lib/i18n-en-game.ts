@@ -15,6 +15,8 @@ export const EN_GAME: Record<string, string> = {
  "Umpan dan ikan": "Bait and fish",
  "Belum ada barang di sini.": "Nothing here yet.",
  "Ikan dalam beg": "Fish in bag",
+ "Dibuka tidak lama lagi di Min House Camp.": "Opening soon at Min House Camp.", "Dianjurkan oleh": "Organised by", "Pilih aktiviti": "Choose an activity", "Dayung di sungai, kutip bintang, jauhi batang kayu. Malam: kelip-kelip.": "Paddle the river, collect stars, avoid logs. At night: fireflies.", "Redah lumpur dan bukit, ikut pos semak.": "Tear through mud and hills, hit the checkpoints.", "Bela, kahwinkan dan lahirkan warna baru.": "Raise, pair and breed new colours.", "Ikan Guppy": "Guppy",
+ "Main": "Play",
  "Harian": "Daily", "Tugasan Harian": "Daily Tasks", "Tuntut bonus": "Claim bonus", "Bonus hari ini dah diambil": "Today's bonus is claimed",
  "Tangkap 5 ekor ikan": "Catch 5 fish", "Tangkap 3 ekor ikan di laut dalam": "Catch 3 fish in the deep sea", "Hidang 8 pelanggan di Toko Kopi Téja": "Serve 8 customers at Toko Kopi Téja", "Hidang 6 pelanggan di Ikan Bakar Pok Su": "Serve 6 customers at Ikan Bakar Pok Su",
  "Habiskan 1 perlumbaan di Mos Kart": "Finish 1 race at Mos Kart", "Ambil 1 gambar dengan Mod Gambar": "Take 1 picture in Photo mode", "Ambil gambar 1 haiwan laut dari bot": "Photograph 1 sea animal from the boat", "Jual ikan di Pasar Ikan Jeti": "Sell fish at the Jetty Fish Market",

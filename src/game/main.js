@@ -44,6 +44,7 @@ import { music } from './audio.js';
 import { CARS, CAR_ORDER, TRADE_IN, buildCar, stepCar, carPreview } from './drive.js';
 import { openTackle } from './tackle.js';
 import { guardEmoji, ic } from './icons.js';
+import { buildMinHouse } from './minhouse.js';
 import { queueSync, loadProgress, flushNow } from '../lib/sync';
 import { supabase, signInWithGoogle, accountInfo, signOut } from '../lib/supabase';
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
@@ -954,6 +955,9 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
   addCol(x, z, w, d); ex(x - w / 2 - 1, x + w / 2 + 1, fz - 4, z + d / 2 + 1);
 })();
 poi({ name: 'KB Tackle', kind: 'l', pos: new THREE.Vector3(48, 8, 105), r: 9, stamp: 'KB Tackle', sub: 'Kedai pancing · dalam bandar', game: 'tackle', mg: 'Masuk kedai', desc: 'Kedai joran dan umpan di tengah bandar. Masuk untuk beli joran, umpan dan alat, atau jual hasil tangkapan.', at: [48, 96.5] });
+// Min House Camp (Kampung Pulau, Kubang Kerian): kayak, ATV and guppy activities; see minhouse.js. South of the town on the river bank.
+{ const pc = buildMinHouse({ city, box, sign, addCol, ex, mat, road, palm });
+  poi({ name: 'Min House Camp', kind: 'l', pos: new THREE.Vector3(pc.x, 10, pc.z), r: 14, stamp: 'Min House Camp', sub: 'Kubang Kerian · Kayak, ATV, Ikan Guppy', game: 'camp', mg: 'Aktiviti kem', desc: 'Kem eko kampung di tepi Sungai Kelantan, Kampung Pulau, Kubang Kerian. Dayung kayak, pandu ATV dan bela ikan guppy. Dianjurkan oleh Projek Paseto. Kedudukan dan reka bentuk kem dalam game ialah rekaan permainan.', at: [pc.x, pc.z - 5] }); }
 // Abe Din Auto, modelled on the shop photos: an open-front lot under a black corrugated fascia with the gold name, a white corner column and a utility pole in front,
 // strip lights over a dark shed, Perodua-style cars parked nose-out behind a black wire-mesh fence on a concrete pad. The front faces south (+z) toward the lane on z=32.
 (function () {
@@ -2916,6 +2920,15 @@ async function startTackle(p) {
     onHotspot: id => { if (id === 'sell' && !S.flags.fishStock?.count) { toast(T_('Tiada ikan untuk dijual.'), 2.5); return; } openFishShop('KB Tackle', id === 'sell' ? '' : id, () => { mode = 'ui'; }); } });
   window.__tk = tk;
 }
+// Min House Camp activity menu: three cards (kayak, ATV, guppy). Games open as they are built.
+function openCamp() {
+  const was = mode; mode = 'ui';
+  const A = [['kayak', 'Kayak', 'Dayung di sungai, kutip bintang, jauhi batang kayu. Malam: kelip-kelip.', 'kayak'], ['atv', 'ATV', 'Redah lumpur dan bukit, ikut pos semak.', 'atv'], ['guppy', 'Ikan Guppy', 'Bela, kahwinkan dan lahirkan warna baru.', 'guppy']];
+  const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; });
+  const open = id => { const f = { kayak: window.__camp?.kayak, atv: window.__camp?.atv, guppy: window.__camp?.guppy }[id]; if (f) { el.remove(); f(); } else toast(T_('Dibuka tidak lama lagi di Min House Camp.'), 3); };
+  el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Min House Camp</div><div class="tag" style="font-size:30px">${T_('Pilih aktiviti')}</div><div class="small">${T_('Dianjurkan oleh')} Projek Paseto</div><div class="fpl">${A.map(a => `<div class="frow"><div style="display:flex;gap:12px;align-items:center">${ic(a[0], 44)}<div><b style="display:block">${T_(a[1])}</b><span style="display:block">${T_(a[2])}</span></div></div><button class="btn red" data-a="${a[3]}">${T_('Main')}</button></div>`).join('')}</div><button class="btn" data-x>${T_('Tutup')}</button>`;
+  el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) open(b.dataset.a); });
+}
 function openFishShop(owner = 'Pok Su', tab = '', after = null) {
   const was = mode; mode = 'ui'; closeSheet();
   const draw = () => {
@@ -3084,7 +3097,7 @@ function openSheet(p) {
     <button class="btn line" id="closeBtn">Sambung merayap</button>`;
   $('sheet').hidden = false;
   if (p.name === 'KB Mall') showMall($('mallCatalog'));
-  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { giveStamp(p, true); openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'kopi') { closeSheet(); startKopi(p); } else if (p.game === 'boat') { closeSheet(); startBoatTrip(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'fps') { closeSheet(); runFps(); } else if (p.game === 'kart') { closeSheet(); runKart(); } else if (p.game === 'fishspot') { closeSheet(); startKstFishing(true); } else if (p.game === 'cars') { closeSheet(); openCarShop(); } else if (p.game === 'tackle') { closeSheet(); startTackle(p); } else toast(p.mg + ' akan dibuka dalam beta.'); };
+  if ($('playBtn')) $('playBtn').onclick = () => { if (p.game === 'penalties') { giveStamp(p, true); openPenalties(); } else if (p.game === 'grill') { closeSheet(); startGrill(p); } else if (p.game === 'kopi') { closeSheet(); startKopi(p); } else if (p.game === 'boat') { closeSheet(); startBoatTrip(p); } else if (p.game === 'licence') { closeSheet(); startLicence(p); } else if (p.game === 'talk') { closeSheet(); startTalk(p); } else if (p.game === 'fps') { closeSheet(); runFps(); } else if (p.game === 'kart') { closeSheet(); runKart(); } else if (p.game === 'fishspot') { closeSheet(); startKstFishing(true); } else if (p.game === 'cars') { closeSheet(); openCarShop(); } else if (p.game === 'tackle') { closeSheet(); startTackle(p); } else if (p.game === 'camp') { closeSheet(); giveStamp(p, true); openCamp(); } else toast(p.mg + ' akan dibuka dalam beta.'); };
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
   if ($('wallBtn')) $('wallBtn').onclick = () => { closeSheet(); openWall(); };
@@ -3179,7 +3192,7 @@ const ICON = {
 const STAMPS = { // place -> [shape, ink colour, icon, tilt]
   'Pasar': ['scallop', '#C8341F', 'basket', -6], 'Masjid': ['arch', '#0F8A7A', 'mosque', 3], 'Terminal Bas': ['tab', '#B7791F', 'bus', -4], 'Tunjong': ['hex', '#1F5FA8', 'train', 5], 'Lapangan Terbang': ['diamond', '#4B3FA6', 'plane', -3],
   'Ikan Bakar': ['circle', '#D9541E', 'fish', 6], 'Toko Kopi Téja': ['square', '#7A5238', 'cup', -5], 'Kedua Kopi': ['circle', '#2F6F5E', 'cup', 4], 'Meney Gaming': ['oct', '#2E9D2E', 'pad', 4], 'Fix Mobile': ['shield', '#0E7490', 'phone', -4], 'Abe Din Auto': ['ticket', '#B5251E', 'car', 5], 'Gelanggang Seni': ['arch', '#7B4FA0', 'flag', -3], 'Tambatan Diraja': ['tab', '#B8860B', 'gate', 4], 'Muzium Negeri': ['arch', '#8E3B2B', 'gate', -4], 'Pustaka Awam': ['tab', '#2F6F8F', 'cap', -3], 'Stegoland': ['hex', '#3E8E5A', 'tent', -3], 'Nasrom': ['ticket', '#B5251E', 'car', 5],
-  'Stadium': ['circle', '#1B6E3A', 'ball', -7], 'KB Tackle': ['hex', '#1E6FB0', 'fish', -3], 'Mos Kart': ['hex', '#C2410C', 'flag', 4], 'JPJ': ['tab', '#1D4E9E', 'card', -3], 'UMK PC': ['shield', '#7C2D8E', 'cap', 5], 'HRPZ': ['square', '#C81E4D', 'cross', -4],
+  'Stadium': ['circle', '#1B6E3A', 'ball', -7], 'KB Tackle': ['hex', '#1E6FB0', 'fish', -3], 'Min House Camp': ['arch', '#1C7E8C', 'tent', 3], 'Mos Kart': ['hex', '#C2410C', 'flag', 4], 'JPJ': ['tab', '#1D4E9E', 'card', -3], 'UMK PC': ['shield', '#7C2D8E', 'cap', 5], 'HRPZ': ['square', '#C81E4D', 'cross', -4],
   'Wakaf Che Yeh': ['arch', '#B45309', 'gate', 4], 'Tali Air': ['tab', '#2F8F6B', 'fish', -4], 'Bazar Tok Guru': ['scallop', '#8A5A00', 'tent', -5],
 };
 function stampSVG(name, big = false) {
@@ -4322,4 +4335,4 @@ function openFishMarket() {
   poi({ name: 'Jeti Kuala Besar', kind: 'l', pos: new THREE.Vector3(JX, 4, -76), r: 13, stamp: 'Jeti Kuala Besar', sub: 'Bot nelayan · Laut dalam', game: 'boat', mg: 'Naik bot nelayan', desc: 'Jeti nelayan di tepi pantai. Naik bot, pandu ke tempat memancing di laut: muara, unjam, tukun dan karang. Joran Laut ke tempat dekat, Joran Dalam ke laut jauh. Tambang 100 Pitis. Lokasi dan reka bentuk jeti ialah rekaan permainan.', at: [JX, -73] });
 })();
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
-if (import.meta.env.DEV) window.__mk = { setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
