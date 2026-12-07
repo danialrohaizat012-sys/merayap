@@ -24,11 +24,12 @@ import { initI18n, getLang, setLang, t as T_ } from '../lib/i18n';
 import { playGrill } from './grill2.js';
 import { mergeStatic } from './staticmerge.js';
 import { openFishDex } from './fishdex.js';
+import { playJala, baitYield, BAIT_LABEL } from './fishtools.js';
 import { EN_GAME, PAT_GAME } from '../lib/i18n-en-game';
 initI18n(EN_GAME, PAT_GAME); mountStats(); startPresence();
 import { sfx, ambience } from './sfx.js';
 const startFishing = lazy(() => import('./fishing.js'), 'startFishing');
-import { RODS, ROD_ORDER, BAITS, BAIT_ORDER, ZONES, ZONE_ORDER, SPECIES, canFish, seasonOf } from './fishdata.js';
+import { RODS, ROD_ORDER, BAITS, BAIT_ORDER, ZONES, ZONE_ORDER, SPECIES, canFish, seasonOf, pickFish } from './fishdata.js';
 import { startRace } from './kart.js';
 import { openLobby } from './kartnet.js';
 const playFps = lazy(() => import('./fps.js'), 'playFps');
@@ -45,6 +46,7 @@ const fmt = n => n.toLocaleString('en-US');
 /* ---------------- save ---------------- */
 // Garaj Danial: carport beside Rumah Danial, open to the east so the car rolls out onto AH18. Not a passport place, only a navigation target.
 const PAYA = { name: 'Paya Kampung', kind: 'l', x: 122, z: 205, r: 9, at: [122, 216], pos: new THREE.Vector3(122, 4, 205) }; // swamp pond for fishing (south of the town)
+const SHOP = { name: 'Kedai Pancing Pak Leh', x: 122, z: 186, at: [122, 193] }; // fishing shop beside Paya Kampung
 const GARAGE = { name: 'Garaj Danial', kind: 'l', x: 117.2, z: 79.5, at: [122.5, 79.5], r: 12 }; GARAGE.pos = new THREE.Vector3(GARAGE.x, 6, GARAGE.z);
 const garageRoof = [], cafeRoof = []; // roof materials, faded when the player is close
 // driving-test course on the east road beside JPJ, final (map v2) coordinates; Malaysia drives on the left: eastbound = north lane, westbound = south lane
@@ -2796,18 +2798,52 @@ function openFishBook() {
   const was = mode; mode = 'ui';
   openFishDex({ S, ctx: fishCtx, T: T_, onClose: () => { mode = was === 'ui' ? 'city' : was; } });
 }
-function openFishShop() {
+// ---- own bait: cast net (Jala) and trap (Bubu), plus the shop door
+const BUBU_MS = /[?&]cepat\b/.test(location.search) ? 8000 : 6 * 60 * 1000;
+let jalaT = 0, bubuMesh = null; const fbtn = (id, cls) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.id = id; b.hidden = true; $('shoreFish').before(b); return b; };
+const jalaBtn = fbtn('jalaBtn', 'line'), bubuBtn = fbtn('bubuBtn', 'line'), shopBtn = fbtn('shopFishBtn', 'red');
+function addBait(y) { const b = S.flags.bait ||= {}; for (const [k, v] of Object.entries(y)) b[k] = (b[k] || 0) + v; if (!S.flags.baitSel && Object.keys(y)[0]) S.flags.baitSel = Object.keys(y)[0]; save(); }
+function showBubuMesh() {
+  const bu = S.flags.bubu; if (bubuMesh) { city.remove(bubuMesh); bubuMesh = null; } if (!bu) return;
+  const g = new THREE.Group(), wire = new THREE.MeshStandardMaterial({ color: '#B8905A', roughness: .9, flatShading: true }), cyl = new THREE.Mesh(new THREE.CylinderGeometry(.35, .3, 1.1, 8), wire); cyl.rotation.z = Math.PI / 2; cyl.position.y = .35; const fl = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), new THREE.MeshStandardMaterial({ color: '#E03E36' })); fl.position.set(.8, .35, 0); g.add(cyl, fl);
+  g.position.set(bu.x, 0, bu.z); city.add(g); bubuMesh = g;
+}
+function bubuCollect() {
+  const bu = S.flags.bubu; if (!bu) return; const ctx = fishCtx(), y = baitYield(bu.zone, 2, ctx); addBait(y);
+  const got = []; for (let i = 0; i < 2; i++) { if (Math.random() < .55) { let f = null; for (let k = 0; k < 6 && !f; k++) { const c = pickFish(bu.zone, 'cacing', .3, ctx); if (c.pull <= .9) f = c; } if (!f) continue; noteCatch(f); S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; const st = S.flags.fishStock ||= { count: 0, value: 0 }; st.count++; st.value += f.value; got.push(f); } }
+  delete S.flags.bubu; showBubuMesh(); save(); updateHUD(); sfx.coin();
+  const txt = Object.entries(y).map(([k, v]) => `+${v} ${T_(BAIT_LABEL[k] || k)}`).join(' · '), fish = got.map(f => `${f.n} ${f.cm} cm`).join(', ');
+  toast(T_('Bubu: ') + (txt || T_('kosong')) + (fish ? ' · ' + fish : ''), 6);
+}
+function fishToolsUI(canFish) {
+  if ((S.flags.bubu && !bubuMesh) || (!S.flags.bubu && bubuMesh)) showBubuMesh();
+  const P = player.position, ok = mode === 'city' && !drv && !firstFishingGuide() && S.bag, water = ok ? fishingWater(P) : null, bu = S.flags.bubu;
+  const showJala = ok && !!water && S.items.includes('Jala'), cd = Math.max(0, jalaT - performance.now() / 1000);
+  jalaBtn.hidden = !showJala; if (showJala) { jalaBtn.textContent = cd > 0 ? T_('Jala') + ' ' + Math.ceil(cd) + 's' : T_('Tebar jala'); jalaBtn.disabled = cd > 0; }
+  const nearBu = ok && bu && Math.hypot(P.x - bu.x, P.z - bu.z) < 14, left = bu ? bu.t + BUBU_MS - Date.now() : 0;
+  const showBubu = ok && S.items.includes('Bubu') && ((!bu && !!water) || nearBu); bubuBtn.hidden = !showBubu;
+  if (showBubu) { bubuBtn.textContent = !bu ? T_('Letak bubu') : left <= 0 ? T_('Ambil bubu') : T_('Bubu') + ' ' + Math.floor(left / 60000) + ':' + String(Math.ceil(left % 60000 / 1000) % 60).padStart(2, '0'); bubuBtn.disabled = !!bu && left > 0; }
+  const nearShop = ok && Math.hypot(P.x - SHOP.at[0], P.z - SHOP.at[1]) < 6; shopBtn.hidden = !nearShop; if (nearShop) shopBtn.textContent = T_('Masuk Kedai Pancing');
+  return showJala || showBubu || nearShop || void canFish;
+}
+const hitBtn = (b, f) => { let t = 0; const g = e => { e && e.preventDefault && e.preventDefault(); const n = performance.now(); if (n - t < 400) return; t = n; f(); }; b.addEventListener('pointerup', g); b.addEventListener('click', g); };
+hitBtn(jalaBtn, async () => { const water = fishingWater(player.position); if (!water || jalaT > performance.now() / 1000) return; const was = mode; mode = 'ui'; const r = await playJala({ zone: water, ctx: fishCtx, T: T_ }); mode = was === 'ui' ? 'city' : was; addBait(r.yield); jalaT = performance.now() / 1000 + 20; sfx.coin(); });
+hitBtn(bubuBtn, () => { const bu = S.flags.bubu, water = fishingWater(player.position); if (!bu) { if (!water) return; S.flags.bubu = { x: player.position.x, z: player.position.z, zone: water, t: Date.now() }; save(); showBubuMesh(); sfx.splash && sfx.splash(); toast(T_('Bubu dah diletak. Balik semula selepas 6 minit.'), 4); } else if (bu.t + BUBU_MS <= Date.now()) bubuCollect(); });
+hitBtn(shopBtn, () => openFishShop('Pak Leh'));
+showBubuMesh();
+function openFishShop(owner = 'Pok Su') {
   const was = mode; mode = 'ui'; closeSheet();
   const draw = () => {
     const rods = ['sungai', 'laut', 'dalam'].map(id => { const r = RODS[id], own = S.items.includes(ROD_ITEM[id]); return `<div class="frow"><b>${r.n}</b><span>${r.note}</span>${own ? '<em>Dah ada</em>' : `<button class="btn line" data-buy="rod:${id}" ${S.kupang < r.price ? 'disabled' : ''}>${r.price} Pitis</button>`}</div>`; }).join('');
     const baits = BAIT_ORDER.filter(id => id !== 'cacing').map(id => { const b = BAITS[id]; return `<div class="frow"><b>${b.n} ×${b.pack}</b><span>${b.note} Ada: ${baitLeft(id)}</span><button class="btn line" data-buy="bait:${id}" ${S.kupang < b.price ? 'disabled' : ''}>${b.price} Pitis</button></div>`; }).join('');
+    const tools = [['Jala', 200, 'Tebar di tepi air untuk dapat udang, anak ikan dan sotong umpan.'], ['Bubu', 300, 'Letak di tepi air, ambil semula selepas 6 minit. Dapat umpan dan kadang-kadang tangkapan.']].map(([it, price, note]) => `<div class="frow"><b>${it}</b><span>${note}</span>${S.items.includes(it) ? '<em>Dah ada</em>' : `<button class="btn line" data-buy="tool:${it}" ${S.kupang < price ? 'disabled' : ''}>${price} Pitis</button>`}</div>`).join('');
     const stock = S.flags.fishStock?.count ? `<button class="btn" data-sell>Jual ${S.flags.fishStock.count} ekor ikan · +${S.flags.fishStock.value} Pitis</button>` : '<div class="small">Tiada ikan untuk dijual.</div>';
-    el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Kedai Pancing · Pok Su</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div><h5>Joran</h5><div class="fpl">${rods}</div><h5>Umpan</h5><div class="fpl">${baits}</div>${stock}<button class="btn line" data-wp>Tunjuk arah ke Paya Kampung</button><button class="btn ghost" data-book>Buku Ikan</button><button class="btn" data-x>Tutup</button>`;
+    el.querySelector('.fpc').innerHTML = `<div class="eyebrow">Kedai Pancing · ${owner}</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div><h5>Joran</h5><div class="fpl">${rods}</div><h5>Umpan</h5><div class="fpl">${baits}</div><h5>Alat tangkap umpan</h5><div class="fpl">${tools}</div>${stock}<button class="btn line" data-wp>Tunjuk arah ke Paya Kampung</button><button class="btn ghost" data-book>Buku Ikan</button><button class="btn" data-x>Tutup</button>`;
   };
   const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; }); draw();
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-buy]'), sell = e.target.closest('[data-sell]');
-    if (b) { const [kind, id] = b.dataset.buy.split(':'), price = kind === 'rod' ? RODS[id].price : BAITS[id].price; if (S.kupang < price) return; S.kupang -= price; if (kind === 'rod') S.items.push(ROD_ITEM[id]); else { (S.flags.bait ||= {})[id] = (S.flags.bait[id] || 0) + BAITS[id].pack; S.flags.baitSel = id; } save(); updateHUD(); sfx.coin(); draw(); }
+    if (b) { const [kind, id] = b.dataset.buy.split(':'), price = kind === 'rod' ? RODS[id].price : kind === 'tool' ? (id === 'Jala' ? 200 : 300) : BAITS[id].price; if (S.kupang < price) return; S.kupang -= price; if (kind === 'tool') S.items.push(id); else if (kind === 'rod') S.items.push(ROD_ITEM[id]); else { (S.flags.bait ||= {})[id] = (S.flags.bait[id] || 0) + BAITS[id].pack; S.flags.baitSel = id; } save(); updateHUD(); sfx.coin(); draw(); }
     if (sell) { const { count = 0, value = 0 } = S.flags.fishStock || {}; if (!count) return; delete S.flags.fishStock; S.kupang += value; save(); updateHUD(); sfx.coin(); toast(`Jual ${count} ekor ikan · +${value} Pitis`); draw(); }
     if (e.target.closest('[data-book]')) { el.remove(); openFishBook(); }
     if (e.target.closest('[data-wp]')) { S.wp = PAYA.name; save(); updateHUD(); toast('Anak panah ditetapkan ke Paya Kampung.', 3); }
@@ -3127,7 +3163,7 @@ function collide(x, z) {
 }
 
 /* ---------------- Cars: Abe Din Auto showroom, Garaj Danial, driving ---------------- */
-const wpFind = n => POIS.find(p => p.name === n) || (n === GARAGE.name ? GARAGE : n === PAYA.name ? PAYA : null);
+const wpFind = n => POIS.find(p => p.name === n) || (n === GARAGE.name ? GARAGE : n === PAYA.name || n === SHOP.name ? PAYA : null);
 let myCar = null, drv = null, carPrompt = false, carHit = 0, spdT = 0;
 const carPose = { x: GARAGE.x, z: GARAGE.z, a: 0 }; // where the car is parked right now (resets to the garage on a fresh load)
 const ownedCar = () => (S.flags.car && CARS[S.flags.car.type] ? S.flags.car : null);
@@ -3828,7 +3864,8 @@ function renderCity(dt) {
   nearPOI = mode === 'city' && !drv && (!guided || atKst || best?.game === 'kart' || best?.game === 'fps') ? best : null;
   const canFish = mode === 'city' && !drv && !guided && S.bag && S.items.includes(OLD_ROD) && !!fishingWater(player.position);
   carUI(dt);
-  $('prompt').hidden = !nearPOI && !canFish && !carPrompt;
+  const toolsOn = fishToolsUI(canFish);
+  $('prompt').hidden = !nearPOI && !canFish && !carPrompt && !toolsOn;
   $('shoreFish').hidden = !canFish;
   $('enterBtn').hidden = !nearPOI;
   const cm = curMission(), missionPlace = POIS.find(p => p.name === cm?.target);
@@ -4064,6 +4101,19 @@ city.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) { if (!
     const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.31), new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide })); sg.position.set(0, 2.4, r * .9 + 3.4); g.add(sg);
     for (const xx of [-1.9, 1.9]) { const po = new THREE.Mesh(new THREE.CylinderGeometry(.1, .12, 2.6, 6), new THREE.MeshStandardMaterial({ color: '#6B4A2E', roughness: 1 })); po.position.set(xx, 1.3, r * .9 + 3.4); g.add(po); } }
   colliders.push([x - 7.5, x + 7.5, z - 6.5, z + 6.5]);
+})();
+// Kedai Pancing Pak Leh: a small timber shop with a pitched roof, rods leaning on the wall, a net and a bait bucket
+(function () {
+  const { x, z } = SHOP, g = new THREE.Group(); g.position.set(x, 0, z); city.add(g);
+  const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, flatShading: true }, o)), bx = (w, h, d, m, px, py, pz) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(px, py, pz); g.add(q); return q; };
+  bx(8, .3, 6, M('#9C8F78'), 0, .15, 0); bx(7.4, 3.2, 5.4, M('#F0E2C0'), 0, 1.9, 0); bx(7.6, .35, 5.6, M('#2E7F86'), 0, .5, 0);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(0, 1, 1, 4, 1), M('#2E7F86')); roof.scale.set(5.6, 2.2, 5.6 * .74); roof.rotation.y = Math.PI / 4; roof.position.y = 4.6; g.add(roof);
+  bx(2.2, 2.3, .15, M('#6B4A2E'), -1.6, 1.4, 2.75); bx(2.6, .9, .1, M('#1E3A4A'), 1.9, 1.7, 2.76); bx(2.8, .14, .9, M('#8A6038'), 1.9, 1.05, 3.1); // door, window, counter
+  { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = '#1E4F6B'; c.fillRect(0, 0, 512, 128); c.strokeStyle = '#FFE08A'; c.lineWidth = 8; c.strokeRect(6, 6, 500, 116); c.fillStyle = '#FFF2C8'; c.font = '800 54px sans-serif'; c.textAlign = 'center'; c.fillText('KEDAI PANCING', 256, 66); c.font = '700 34px sans-serif'; c.fillStyle = '#9ED8F0'; c.fillText('Joran · Umpan · Jala · Bubu', 256, 108);
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.3), new THREE.MeshBasicMaterial({ map: tx })); sg.position.set(0, 3.35, 2.78); g.add(sg); }
+  const rodM = M('#3A2A1A'); for (let i = 0; i < 4; i++) { const rd = new THREE.Mesh(new THREE.CylinderGeometry(.03, .05, 3.6, 5), rodM); rd.position.set(-3.55 - i * .22, 1.9, 1.2 - i * .1); rd.rotation.z = -.16 - i * .03; g.add(rd); }
+  { const bk = new THREE.Mesh(new THREE.CylinderGeometry(.42, .34, .6, 10), M('#D9541E')); bk.position.set(3.1, .5, 3.4); g.add(bk); const net = new THREE.Mesh(new THREE.TorusGeometry(.5, .05, 6, 14), M('#C9B27A')); net.position.set(-3.7, 1.4, -.5); net.rotation.y = Math.PI / 2; g.add(net); }
+  colliders.push([x - 4.2, x + 4.2, z - 3.4, z + 3.4]);
 })();
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
 if (import.meta.env.DEV) window.__mk = { openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
