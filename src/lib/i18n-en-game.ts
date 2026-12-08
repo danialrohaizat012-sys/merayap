@@ -3,6 +3,20 @@ import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
 import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
+  "Slalom sungai: lalui pintu, tunggang arus dan pusaran, elak tiang. Malam: kelip-kelip.": "River slalom: pass the gates, ride the current and eddies, avoid the poles. At night: fireflies.",
+  "Slalom Kampung Pulau": "Kampung Pulau Slalom",
+  "Seret jari ke bawah di kiri atau kanan skrin untuk mendayung. Dayung kiri pusing ke kanan. Ketuk untuk dayung pendek.": "Drag a finger down on the left or right of the screen to paddle. A left stroke turns you right. Tap for a short stroke.",
+  "Lalui pintu hijau ke hilir. Pintu merah di belakang batu: masuk pusaran dan naik ke hulu. Kena tiang +2 s, terlepas pintu +10 s.": "Pass through the green gates downstream. Red gates sit behind rocks: ride the eddy upstream through them. Touch a pole +2 s, miss a gate +10 s.",
+  "Seret: dayung kiri": "Drag: paddle left",
+  "Seret: dayung kanan": "Drag: paddle right",
+  "Pintu": "Gate",
+  "Kena tiang!": "Pole touched!",
+  "Terlepas pintu": "Missed gate",
+  "Pintu bersih": "Clean gates",
+  "Kena tiang": "Pole touches",
+  "Terlepas": "Missed",
+  "penalti": "penalty",
+  "Pandangan": "View",
   "Skor kau": "Your score",
   "Skor": "Score",
   "Memuatkan kedudukan...": "Loading rankings...",
