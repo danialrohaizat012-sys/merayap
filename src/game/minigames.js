@@ -4,6 +4,8 @@ import { startSapu3D } from './sapu3d.js';
 import { startKenduri3D } from './kenduri3d.js';
 import { startPhoneRepair3D } from './phonerepair3d.js';
 import { startPasar3D } from './pasar3d.js';
+import { startUmk3D } from './umk3d.js';
+import { startHrpz3D } from './hrpz3d.js';
 //   pasar: tap the groceries Mek Nab ordered as they slide past      sapu: sweep leaves into the bin with your finger
 //   litar: rotate wire tiles so power reaches every lamp              talam: serve the right dish to each guest before they lose patience
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -150,106 +152,15 @@ const GAMES = {
   },
 };
 
-// Generic sorting game: a card slides down, tap the right bin before it lands. Used by the UMK and HRPZ quests.
-const sortGame = cfg => ({
-  title: cfg.title, intro: cfg.intro, time: 60, lives: 3,
-  start(ctx) {
-    const { stage, hud, win, lose } = ctx; const GOAL = 10; let done = 0, lives = 3, mistakes = 0, dead = false, left = 60, card = null, y = 0, speed = 80, locked = false;
-    const bins = document.createElement('div'); bins.className = 'sbins'; stage.append(bins);
-    bins.innerHTML = cfg.bins.map((b, i) => `<button data-i="${i}"><b>${b[0]}</b>${b[1]}</button>`).join('');
-    const next = () => { if (card) card.el.remove(); const it = pick(cfg.items); const el = document.createElement('div'); el.className = 'scard'; el.innerHTML = `<b>${it[0]}</b>${it[1]}`; stage.append(el); card = { el, bin: it[2] }; y = -90; locked = false; };
-    const wrong = () => { mistakes++; lives--; buzz([60, 40, 60]); card.el.classList.add('shake'); if (lives <= 0) { dead = true; lose(cfg.fail); } else { locked = true; setTimeout(() => { if (!dead) next(); }, 350); } };
-    bins.onpointerdown = e => {
-      const b = e.target.closest('button'); if (!b || dead || locked || !card) return; locked = true;
-      if (+b.dataset.i === card.bin) { done++; buzz(24); card.el.style.transition = 'transform .25s,opacity .25s'; card.el.style.opacity = 0; card.el.style.transform += ' scale(.5)'; speed = 80 + done * 9; if (done >= GOAL) { dead = true; win(mistakes === 0 ? 40 : 0); } else setTimeout(() => { if (!dead) next(); }, 260); }
-      else { locked = false; wrong(); locked = true; }
-    };
-    const paint = () => { hud.textContent = '✔ ' + done + '/' + GOAL + ' · ' + '❤'.repeat(lives) + ' · ' + Math.ceil(Math.max(0, left)) + 's'; };
-    const loop = dt => {
-      if (dead) return; left -= dt;
-      if (card && !locked) { y += speed * dt; const lim = stage.clientHeight - 84 - 100; if (y >= lim) { locked = true; wrong(); } }
-      if (card) card.el.style.top = y + 'px';
-      if (left <= 0 && !dead) { dead = true; lose('Masa habis. Cuba lagi!'); } paint();
-    };
-    next(); paint(); return { loop, stop() { dead = true; } };
-  },
-});
-GAMES.hrpz = sortGame({ title: 'Di Hospital', intro: 'Mak Nab tak tahu ke mana nak pergi. Ketik tempat yang betul untuk setiap keperluan sebelum kad mendarat. Bantu 10 orang.', fail: 'Terlalu banyak silap. Cuba lagi!',
-  bins: [['💊', 'Farmasi'], ['🚑', 'Kecemasan'], ['🛏', 'Wad'], ['💁', 'Pertanyaan']],
-  items: [['💊', 'Ambil ubat', 0], ['🧴', 'Tebus preskripsi', 0], ['🤕', 'Kemalangan jalan raya', 1], ['😮‍💨', 'Sesak nafas teruk', 1], ['👶', 'Melawat anak di wad', 2], ['🕐', 'Waktu melawat pesakit', 2], ['❓', 'Tanya arah ke klinik', 3], ['📋', 'Ambil nombor giliran', 3]] });
-
-
-// Driving-licence theory (road signs, then rules); the practical driving part runs in the 3D city (main.js startDriveTest). After the Malaysian KPP/JPJ computer test and the UK DVSA hazard-perception test.
-const shufA = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const RED = '#D32F2F', sv = inner => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`, tx = (t, y, sz, f = '#222') => `<text x="50" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="800" fill="${f}" font-family="Baloo 2,sans-serif">${t}</text>`;
-const circ = inner => sv(`<circle cx="50" cy="50" r="45" fill="#fff" stroke="${RED}" stroke-width="9"/>${inner}`), tri = inner => sv(`<polygon points="50,8 95,88 5,88" fill="#fff" stroke="${RED}" stroke-width="8" stroke-linejoin="round"/>${inner}`);
-const ink = '#15171B';
-const person = (x, y, k = 1, col = ink) => `<g transform="translate(${x} ${y}) scale(${k})" stroke="${col}" stroke-width="5" stroke-linecap="round" fill="none"><circle cx="0" cy="-22" r="5.5" fill="${col}" stroke="none"/><path d="M0 -14V4M0 -10L-8 -2M0 -10L8 -4M0 4L-6 20M0 4L7 20"/></g>`;
-const carS = (x, y, k = 1, col = ink) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-19 6L-18 -3Q-17 -6 -13 -6L-8 -12Q-6 -14 -3 -14H8Q11 -14 13 -11L16 -6Q19 -5 19 -2V6Z" fill="${col}"/><circle cx="-10" cy="7" r="4.2" fill="${col}" stroke="#fff" stroke-width="1.6"/><circle cx="10" cy="7" r="4.2" fill="${col}" stroke="#fff" stroke-width="1.6"/></g>`;
-const SIGNS = [
-  { m: 'Berhenti sepenuhnya', svg: sv(`<polygon points="30,4 70,4 96,30 96,70 70,96 30,96 4,70 4,30" fill="${RED}" stroke="#fff" stroke-width="4"/>${tx('BERHENTI', 57, 17, '#fff')}`) },
-  { m: 'Beri laluan', svg: sv(`<polygon points="6,12 94,12 50,92" fill="#fff" stroke="${RED}" stroke-width="9" stroke-linejoin="round"/>`) },
-  { m: 'Dilarang masuk', svg: sv(`<circle cx="50" cy="50" r="46" fill="${RED}"/><rect x="18" y="42" width="64" height="16" fill="#fff"/>`) },
-  { m: 'Had laju maksimum 60 km/j', svg: circ(tx('60', 64, 40)) },
-  { m: 'Dilarang memotong', svg: circ(`${carS(32, 56, .8, RED)}${carS(68, 56, .8, ink)}<rect x="47" y="28" width="6" height="44" fill="#fff"/>`) },
-  { m: 'Dilarang pusing U', svg: circ(`<path d="M36 76V42Q36 26 50 26Q64 26 64 42V54" fill="none" stroke="${ink}" stroke-width="8" stroke-linecap="round"/><polygon points="53,52 75,52 64,68" fill="${ink}"/><line x1="22" y1="78" x2="78" y2="22" stroke="${RED}" stroke-width="8"/>`) },
-  { m: 'Lintasan pejalan kaki di hadapan', svg: tri(`${person(50, 62, .95)}`) },
-  { m: 'Kerja jalan di hadapan', svg: tri(`<polygon points="58,80 72,80 66,68" fill="${ink}"/><g transform="translate(44 62)" stroke="${ink}" stroke-width="4.5" stroke-linecap="round" fill="none"><circle cx="0" cy="-16" r="4.5" fill="${ink}" stroke="none"/><path d="M0 -10L3 4M2 -6L12 -2M3 4L-4 16M3 4L10 16"/><path d="M12 -2L20 16" stroke-width="3.5"/></g>`) },
-  { m: 'Jalan licin', svg: tri(`${carS(50, 60, .75, ink)}<path d="M28 76q5 -5 10 0t10 0t10 0t10 0" fill="none" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`) },
-  { m: 'Tempat letak kereta', svg: sv(`<rect x="6" y="6" width="88" height="88" rx="10" fill="#1E5FD8" stroke="#fff" stroke-width="4"/>${tx('P', 74, 64, '#fff')}`) },
-  { m: 'Dilarang meletak kenderaan', svg: sv(`<circle cx="50" cy="50" r="45" fill="#1E5FD8" stroke="${RED}" stroke-width="9"/><line x1="20" y1="80" x2="80" y2="20" stroke="${RED}" stroke-width="9"/>`) },
-  { m: 'Kawasan sekolah, perlahankan kenderaan', svg: tri(`${person(41, 68, .62)}${person(58, 70, .5)}`) },
-];
-if (import.meta.env.DEV) window.__signs = SIGNS;
-GAMES.lesen = {
-  title: 'Ujian Teori JPJ', intro: 'Bahagian pertama ujian lesen: kenal papan tanda dan soalan teori. Lepas itu kau memandu di jalan raya sebenar. Setiap soalan ada had masa. Ini permainan, bukan ujian JPJ sebenar.', time: 0,
-  start(ctx) {
-    const { stage, hud, win, lose, opts } = ctx; let dead = false, cur = null; const root = document.createElement('div'); root.className = 'ls'; stage.append(root);
-    const gate = (title, msg, btn, fn) => { root.innerHTML = `<div class="ls-gate"><b>${title}</b><p>${msg}</p><button class="btn red">${btn}</button></div>`; root.querySelector('button').onclick = fn; };
-    const choice = (nQ, secs, label, mk, need, next, failMsg) => { // generic timed multiple-choice stage
-      let i = 0, ok = 0, t = secs, lock = false;
-      const show = () => { const q = mk(i); lock = false; t = secs; root.innerHTML = `<div class="ls-top"><b>${label}</b><span>${i + 1}/${nQ}</span></div>${q.head}<div class="ls-bar"><i></i></div><div class="lqo">${q.opts.map((o, n) => `<button class="btn line" data-r="${o.r ? 1 : 0}">${o.t}</button>`).join('')}</div>`;
-        root.querySelectorAll('.lqo button').forEach(b => b.onclick = () => ans(b)); };
-      const ans = b => { if (lock || dead) return; lock = true; const right = b && b.dataset.r === '1'; if (right) ok++; buzz(right ? 20 : [60, 40, 60]); root.querySelectorAll('.lqo button').forEach(x => { x.disabled = true; if (x.dataset.r === '1') x.style.background = '#6EE7A0'; }); if (b && !right) b.style.background = '#FF9A94'; setTimeout(() => { if (dead) return; i++; if (i < nQ) show(); else if (ok >= need) next(ok); else { dead = true; lose(failMsg(ok)); } }, 800); };
-      show(); return { loop(dt) { if (lock || dead) return; t -= dt; const bar = root.querySelector('.ls-bar i'); if (bar) { bar.style.width = (t / secs * 100) + '%'; bar.style.background = t < 4 ? '#F0504A' : '#FFC93C'; } hud.textContent = '✔ ' + ok + ' · ' + Math.max(0, Math.ceil(t)) + 's'; if (t <= 0) ans(null); }, stop() {} };
-    };
-    const stage1 = () => { const qs = shufA(SIGNS).slice(0, 5); cur = choice(5, 14, 'Bahagian 1/2 · Papan tanda', i => { const q = qs[i], o = shufA([q, ...shufA(SIGNS.filter(x => x !== q)).slice(0, 3)]); return { head: `<div class="ls-sign">${q.svg}</div><div class="ls-q">Apakah maksud papan tanda ini?</div>`, opts: o.map(x => ({ t: x.m, r: x === q })) }; }, 4, ok => gate('Papan tanda lulus', `Papan tanda: ${ok}/5. Seterusnya soalan teori. 5 soalan, perlu 4 betul.`, 'Teruskan', stage3), ok => `Papan tanda: ${ok}/5. Perlu sekurang-kurangnya 4 betul.`); };
-    const stage3 = () => { const Q = shufA(opts.quiz || []).slice(0, 5); cur = choice(Q.length, 18, 'Bahagian 2/2 · Teori', i => { const q = Q[i]; return { head: `<div class="ls-q big">${q.q}</div>`, opts: shufA(q.a.map((t, k) => ({ t, r: k === 0 }))) }; }, 4, () => { dead = true; win(0); }, ok => `Teori: ${ok}/5. Perlu sekurang-kurangnya 4 betul.`); };
-    gate('Sedia?', 'Bahagian 1: kenal papan tanda. 5 soalan, 14 saat setiap soalan, perlu 4 betul.', 'Mula', stage1);
-    return { loop: dt => cur && cur.loop(dt), stop() { dead = true; } };
-  },
-};
-
-// Registration desk in the spirit of Papers, Please: check each student's papers against the rules of the day, approve or reject before patience runs out.
+// UMK registration: 3D three-lane campus run (see umk3d.js). Replaces the old Papers-Please style desk.
 GAMES.umk = {
-  title: 'Hari Pendaftaran UMK', intro: 'Kau jaga kaunter pendaftaran. Bandingkan dokumen setiap pelajar dengan PERATURAN di atas, kemudian tekan LULUS atau TOLAK sebelum dia hilang sabar. Peraturan bertambah. Teliti ejaan dan nombor! 10 pelajar.', time: 0, lives: 3,
-  start(ctx) {
-    const { stage, hud, win, lose } = ctx; const N = 10;
-    const NAMES = ['Nurul Aina binti Hamid', 'Muhammad Faiz bin Ismail', 'Siti Hajar binti Yusof', 'Ahmad Zikri bin Rosli', 'Aisyah Humaira binti Kamal', 'Wan Amir bin Wan Daud', 'Nik Balqis binti Nik Man', 'Che Hafiz bin Che Ali', 'Farah Nabila binti Zaki', 'Mohd Irfan bin Salleh'], COURSES = ['Keusahawanan', 'Teknologi Makanan', 'Pelancongan', 'Sains Data', 'Agroteknologi', 'Perniagaan Digital'];
-    const typo = n => { const w = n.split(' '), i = (Math.random() * 2) | 0, a = w[i]; const k = 1 + ((Math.random() * (a.length - 2)) | 0); w[i] = a.slice(0, k) + (a[k] === 'a' ? 'e' : a[k] === 'i' ? 'y' : a[k] === 'u' ? 'o' : a[k] + a[k]) + a.slice(k + 1); return w.join(' ') === n ? n + 'h' : w.join(' '); };
-    const ic = () => { let s = ''; for (let i = 0; i < 12; i++) s += (Math.random() * 10) | 0; return s.slice(0, 6) + '-' + s.slice(6, 8) + '-' + s.slice(8); };
-    const swap = s => { const a = s.split(''), idx = a.map((ch, i) => /\d/.test(ch) ? i : -1).filter(i => i >= 0), i = idx[(Math.random() * idx.length) | 0]; a[i] = String((+a[i] + 1 + ((Math.random() * 8) | 0)) % 10); return a.join(''); };
-    const RULES = ['Nama mesti sama pada semua dokumen.', 'Surat tawaran mesti sesi 2026/2027.', 'Resit yuran mesti berstatus LUNAS.', 'No. KP pada kad dan resit mesti sama.'];
-    const ruleAt = i => i < 3 ? 1 : i < 5 ? 2 : i < 8 ? 3 : 4; // rules active, grows as the day goes on
-    const mkStudent = i => {
-      const nm = NAMES[(i + ((Math.random() * 3) | 0)) % NAMES.length], k = ic(), crs = pick(COURSES), d = { nm: [nm, nm, nm], ic: [k, k], ses: '2026/2027', pay: 'LUNAS', crs }; let bad = null; const act = ruleAt(i);
-      if (Math.random() < .55) { bad = (Math.random() * act) | 0; if (bad === 0) { const w = (Math.random() * 3) | 0; d.nm[w] = typo(nm); } else if (bad === 1) d.ses = pick(['2025/2026', '2024/2025', '2026/2026']); else if (bad === 2) d.pay = pick(['BAKI RM 150', 'BELUM BAYAR', 'BAKI RM 40']); else d.ic[1] = swap(k); }
-      return { d, bad, face: pick(['🧑‍🎓', '👩‍🎓', '🧕', '👨‍🎓', '👩🏻‍🎓']) };
-    };
-    let i = 0, lives = 3, ok = 0, mistakes = 0, dead = false, locked = false, pat = 0, patMax = 30, cur = null;
-    const root = document.createElement('div'); root.className = 'um'; stage.append(root);
-    root.innerHTML = '<div class="um-rules"></div><div class="um-st"></div><div class="um-bar"><i></i></div><div class="um-docs"></div><div class="um-btns"><button class="btn um-no">✖ TOLAK</button><button class="btn um-yes">✔ LULUS</button></div><div class="um-fb"></div>';
-    const $r = root.querySelector('.um-rules'), $s = root.querySelector('.um-st'), $d = root.querySelector('.um-docs'), $f = root.querySelector('.um-fb');
-    const paintRules = () => { const n = ruleAt(i); $r.innerHTML = '<span>PERATURAN HARI INI</span>' + RULES.slice(0, n).map((t, k) => `<p class="${k === n - 1 && n > ruleAt(Math.max(0, i - 1)) ? 'new' : ''}">${k + 1}. ${t}</p>`).join(''); };
-    const next = () => { if (i >= N) { dead = true; win(mistakes === 0 ? 40 : 0); return; } cur = mkStudent(i); locked = false; patMax = Math.max(18, 30 - i * 1.5); pat = patMax; paintRules(); $f.textContent = ''; const d = cur.d;
-      $s.innerHTML = `<span class="face">${cur.face}</span> Pelajar ${i + 1} / ${N}`;
-      $d.innerHTML = `<div class="doc"><b>KAD PENGENALAN</b><small>Nama</small><p>${d.nm[0]}</p><small>No. KP</small><p>${d.ic[0]}</p></div><div class="doc"><b>SURAT TAWARAN</b><small>Nama</small><p>${d.nm[1]}</p><small>Kursus</small><p>${d.crs}</p><small>Sesi</small><p>${d.ses}</p></div><div class="doc"><b>RESIT YURAN</b><small>Nama</small><p>${d.nm[2]}</p><small>No. KP</small><p>${d.ic[1]}</p><small>Status</small><p>${d.pay}</p></div>`; };
-    const decide = approve => { if (dead || locked) return; locked = true; const should = cur.bad === null, right = approve === should; if (right) { ok++; buzz(24); $f.textContent = '✔ Betul'; $f.className = 'um-fb good'; } else { mistakes++; lives--; buzz([60, 40, 60]); $f.textContent = should ? '✖ Dokumen sah, patut LULUS' : '✖ Ada kesilapan: ' + RULES[cur.bad]; $f.className = 'um-fb bad'; }
-      if (lives <= 0) { dead = true; setTimeout(() => lose('Terlalu banyak silap. Pelajar kecoh di kaunter!'), 900); return; } i++; setTimeout(() => { if (!dead) next(); }, right ? 450 : 1500); };
-    root.querySelector('.um-yes').onclick = () => decide(true); root.querySelector('.um-no').onclick = () => decide(false);
-    next();
-    return { loop(dt) { if (dead) return; if (!locked) { pat -= dt; const b = root.querySelector('.um-bar i'); b.style.width = Math.max(0, pat / patMax * 100) + '%'; b.style.background = pat < patMax * .3 ? '#F0504A' : '#4ADE80'; if (pat <= 0) { locked = true; mistakes++; lives--; buzz([60, 40, 60]); $f.textContent = '⏱ Pelajar hilang sabar!'; $f.className = 'um-fb bad'; if (lives <= 0) { dead = true; setTimeout(() => lose('Terlalu banyak silap. Pelajar kecoh di kaunter!'), 900); } else { i++; setTimeout(() => { if (!dead) next(); }, 1100); } } } hud.textContent = '✔ ' + ok + ' · ' + '❤'.repeat(Math.max(0, lives)); }, stop() { dead = true; } };
-  },
+  title: 'Larian Daftar UMK', intro: 'Aisyah lewat nak daftar! Bantu dia lari di jalan kampus, kutip 4 dokumen (Kad Pengenalan, Surat Tawaran, Resit, Gambar) dan sampai ke kaunter sebelum masa tamat. Seret ke kiri atau kanan untuk tukar lorong, seret ke atas untuk lompat. Elak motosikal, kon dan papan sekat.', time: 0,
+  start(ctx) { const g = startUmk3D(ctx); if (import.meta.env.DEV) window.__umkG = g; return g; },
+};
+// HRPZ hospital ward: 3D triage rush (see hrpz3d.js). Replaces the old card-sorting game.
+GAMES.hrpz = {
+  title: 'Wad Kecemasan HRPZ', intro: 'Hospital sesak! Ketik pesakit, kemudian ketik bilik yang betul: Farmasi untuk ubat, X-Ray untuk patah, Wad untuk demam, Kecemasan untuk kes berdarah. Rawat 14 pesakit sebelum masa tamat. Jangan biar 3 orang marah dan pergi.', time: 0,
+  start(ctx) { const g = startHrpz3D(ctx); if (import.meta.env.DEV) window.__hrpzG = g; return g; },
 };
 
 export function playMini(kind, opts = {}) {
