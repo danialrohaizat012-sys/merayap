@@ -3469,6 +3469,7 @@ function setCarView(fp, persist = true) {
   if (!drv) return; drv.fp = fp; if (persist) try { localStorage.setItem('mk_carview', fp ? 'fp' : 'tp'); } catch (e) {}
   const bk = drv.T && drv.T.bike, m0 = drv.model && drv.model.children[0], rd = m0 && m0.userData.rider, hd = m0 && m0.userData.hands; if (rd) rd.visible = !fp && !!bk; if (hd) hd.visible = !!fp && !!bk;
   if (fp && !bk) buildCabin(); camYaw = drv.a; if (cabin) cabin.visible = fp && !bk;
+  if (drv.model && !bk) drv.model.visible = !fp; // in the cockpit view the car's own body (bonnet, roof, pillars) only blocks the road; the cabin overlay stands in for it
   if (!fp) { cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix(); }
 }
 function enterCar(want) {
@@ -3488,7 +3489,7 @@ function beginDrive(sp) {
 }
 // shared clean-up when a drive ends (parked car or driving test)
 function stopDriving() {
-  const d = drv; drv = null; { const m1 = d && d.model && d.model.children[0], rd = m1 && m1.userData.rider, hd = m1 && m1.userData.hands; if (rd) rd.visible = false; if (hd) { hd.visible = false; hd.rotation.y = 0; } } tiltStop(); $('app').classList.remove('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false;
+  const d = drv; drv = null; if (d && d.model) d.model.visible = true; { const m1 = d && d.model && d.model.children[0], rd = m1 && m1.userData.rider, hd = m1 && m1.userData.hands; if (rd) rd.visible = false; if (hd) { hd.visible = false; hd.rotation.y = 0; } } tiltStop(); $('app').classList.remove('driving'); DP.steer = 0; DP.gas = DP.brk = DP.drift = false;
   if (cabin) cabin.visible = false; cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix();
   sfx.engine.stop(); jdx = jdy = 0; $('carSpd').hidden = true; $('hornBtn').hidden = true; $('viewBtn').hidden = true; $('ctlBtn').hidden = true; $('stuckBtn').hidden = true;
   player.visible = true; playerRing.visible = true; return d;
