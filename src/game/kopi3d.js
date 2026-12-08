@@ -143,7 +143,7 @@ export function playKopi(host) {
 
     // ---------------- orders ----------------
     const pool = () => st.t > TOTAL * .66 ? ['espresso', 'americano', 'latte'] : st.t > TOTAL * .33 ? ['espresso', 'americano', 'latte', 'flatwhite'] : ['americano', 'latte', 'flatwhite', 'cappuccino', 'espresso'];
-    const spawnOne = () => { const i = st.seats.findIndex(s => !s); if (i < 0) return false; const p = PEOPLE[st.pi++ % PEOPLE.length]; st.seats[i] = { vip: Math.random() < .25, type: (import.meta.env.DEV && window.__kopi && window.__kopi.force) || pick(pool()), p, bean: pick(BEANS), pat: PAT }; if (st.seats[i].vip) st.seats[i].pat = PAT * .6; showTickets(); return true; };
+    const spawnOne = () => { const i = st.seats.findIndex(s => !s); if (i < 0) return false; const p = PEOPLE[st.pi++ % PEOPLE.length]; st.seats[i] = { vip: Math.random() < .25, type: (import.meta.env.DEV && window.__kopi && window.__kopi.force) || pick(pool()), p, bean: pick(BEANS), pat: PAT }; if (st.seats[i].vip) st.seats[i].pat = PAT * .6; showTickets(); sfx.bell(); return true; };
     const startOrder = () => {
       const s = st.seats[st.act]; if (!s) return; const d = DRINKS[s.type]; st.steps = d.steps.slice(); st.step = -1; st.q = []; st.ord = s; st.dose = 0; resetProps(); nextStep();
     };
@@ -153,7 +153,7 @@ export function playKopi(host) {
     };
     let lvl = 0; const setCoffee = c => liquid.material.color.set(c); const setLevel = v => { lvl = v; const h = .5; liquid.scale.y = Math.max(.001, v); liquid.position.y = .1 + h * v / 2; art.position.y = .1 + h * v + .005; };
     const stageEnd = (q, why) => {
-      st.q.push(q); sfx.coin(); const txt = q > .85 ? 'Sempurna!' : q > .6 ? 'Bagus' : q > .35 ? 'Boleh la' : 'Kurang tepat'; say(`${T_(txt)} · ${why}`, 1.6); busy = true; setBtns([]); setTimeout(() => { busy = false; if (!dead) nextStep(); }, 900);
+      st.q.push(q); sfx.ok(q > .85); buzz(q > .6 ? [15, 20, 25] : 12); const txt = q > .85 ? 'Sempurna!' : q > .6 ? 'Bagus' : q > .35 ? 'Boleh la' : 'Kurang tepat'; say(`${T_(txt)} · ${why}`, 1.6); busy = true; setBtns([]); setTimeout(() => { busy = false; if (!dead) nextStep(); }, 900);
     };
     let busy = false;
     const nextStep = () => {
@@ -161,7 +161,7 @@ export function playKopi(host) {
     };
     const serve = () => {
       const s = st.ord, d = DRINKS[s.type], Q = st.q.reduce((a, b) => a + b, 0) / st.q.length, good = Q >= .55; mode = 'serve'; setBtns([]); $g.style.visibility = 'hidden'; goCam('idle');
-      if (good) { st.combo = Q > .75 ? st.combo + 1 : 0; const pts = Math.round(d.val * (.3 + Q * 1.0) * (s.vip ? 1.6 : 1) * (1 + Math.min(st.combo, 4) * .08)); st.score += pts; st.served++; say(`+${pts} · ${T_(Q > .85 ? 'Hebat, pelanggan terpegun!' : 'Pelanggan puas hati')}`, 2); sfx.coin(); buzz([30, 30, 60]); } else { st.spilled++; st.combo = 0; say('Pelanggan tak puas hati. Cuba lebih teliti.', 2); sfx.hit(); }
+      if (good) { st.combo = Q > .75 ? st.combo + 1 : 0; const pts = Math.round(d.val * (.3 + Q * 1.0) * (s.vip ? 1.6 : 1) * (1 + Math.min(st.combo, 4) * .08)); st.score += pts; st.served++; say(`+${pts} · ${T_(Q > .85 ? 'Hebat, pelanggan terpegun!' : 'Pelanggan puas hati')}`, 2); sfx.ok(Q > .85); buzz([30, 30, 60]); } else { st.spilled++; st.combo = 0; say('Pelanggan tak puas hati. Cuba lebih teliti.', 2); sfx.bad(); buzz([60, 40, 60]); }
       pitcher.visible = false; stream.visible = false; st.seats[st.act] = null; st.act = -1; st.step = -1; st.ord = null; $sc.textContent = st.score; $st.textContent = T_('Pilih pesanan'); $hp.textContent = T_('Ketik tiket pelanggan di atas untuk mula.'); showTickets();
       setTimeout(() => { if (dead) return; cup.visible = false; pf.position.copy(PF_REST); $g.style.visibility = ''; setGauge(0, 1, 0, 0, ''); if (st.t <= 0) return end(); const nx = st.seats.findIndex(x => x); if (nx >= 0) { st.act = nx; showTickets(); startOrder(); } }, 1700);
     };
@@ -214,7 +214,7 @@ export function playKopi(host) {
     const steamFx = (x, y, z, dt, k) => { steamPuff.forEach(s => { s.t = (s.t + dt * .8) % 1; s.m.position.set(x + (Math.random() - .5) * .05 + s.t * .15, y + s.t * 1.1, z); s.m.material.opacity = k * .5 * (1 - s.t); s.m.scale.setScalar(.5 + s.t * 1.6); }); };
 
     // ---------------- loop ----------------
-    const end = quit => { if (dead) return; dead = true; cancelAnimationFrame(raf); ro.disconnect(); try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} host.innerHTML = ''; const stars = STAR_AT.filter(v => st.score >= v).length; resolve({ served: st.served, spilled: st.spilled, score: st.score, stars, quit: !!quit }); };
+    const end = quit => { if (dead) return; dead = true; sfx.stopLoops(); if (!quit) sfx.stamp(); cancelAnimationFrame(raf); ro.disconnect(); try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} host.innerHTML = ''; const stars = STAR_AT.filter(v => st.score >= v).length; resolve({ served: st.served, spilled: st.spilled, score: st.score, stars, quit: !!quit }); };
     $('.kt-x').onclick = () => end(true);
     const tick = now => {
       if (dead) return; raf = requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000); last = now;
@@ -222,8 +222,10 @@ export function playKopi(host) {
         st.t -= dt; if (st.t <= 0 && st.step < 0) { st.t = 0; return end(); } if (st.t <= 0 && !st.lastCall) { st.lastCall = true; say('Pesanan terakhir!', 2); } st.t = Math.max(0, st.t);
         const m = Math.floor(st.t / 60), s = Math.floor(st.t % 60); $clk.textContent = m + ':' + String(s).padStart(2, '0');
         if (st.t > 0) { st.spawn -= dt; if (st.spawn <= 0) { st.spawn = lerp(6, 11, Math.random()); spawnOne(); if (st.act < 0 && st.step < 0) { const nx = st.seats.findIndex(x => x); if (nx >= 0) { st.act = nx; showTickets(); startOrder(); } } } }
-        st.seats.forEach((s, i) => { if (!s) return; if (i === st.act && st.step >= 0) s.pat -= dt * .4; else s.pat -= dt; if (s.pat <= 0) { st.seats[i] = null; st.spilled++; st.combo = 0; if (i === st.act) { st.act = -1; st.step = -1; mode = 'idle'; setBtns([]); goCam('idle'); $st.textContent = T_('Pilih pesanan'); } say('Pelanggan pergi kerana terlalu lama menunggu.'); showTickets(); } else { const el = $tix.children[i]; if (el && el.lastChild.tagName === 'I') el.lastChild.style.width = s.pat / PAT * 100 + '%'; } });
+        st.seats.forEach((s, i) => { if (!s) return; if (i === st.act && st.step >= 0) s.pat -= dt * .4; else s.pat -= dt; if (s.pat <= 0) { st.seats[i] = null; st.spilled++; st.combo = 0; if (i === st.act) { st.act = -1; st.step = -1; mode = 'idle'; setBtns([]); goCam('idle'); $st.textContent = T_('Pilih pesanan'); } say('Pelanggan pergi kerana terlalu lama menunggu.'); sfx.bad(); showTickets(); } else { const el = $tix.children[i]; if (el && el.lastChild.tagName === 'I') el.lastChild.style.width = s.pat / PAT * 100 + '%'; } });
         if (STAGES[mode] && STAGES[mode].tick && st.step >= 0) STAGES[mode].tick(dt);
+        { const act = st.step >= 0 && !busy; sfx.loop('grind', act && mode === 'grind' && hold.a, .9); sfx.loop('brew', act && mode === 'brew' && st.run, .8); sfx.loop('hot', act && mode === 'water' && hold.a, .7);
+          sfx.loop('steam', act && mode === 'steam' && (hold.a || hold.b), hold.b ? 1 : .6); sfx.loop('pour', act && mode === 'pour' && st.ph === 'pour' && ptr.on, .7); }
       }
       if (st.msgT > 0) { st.msgT -= dt; if (st.msgT <= 0) $msg.classList.remove('on'); }
       const k = 1 - Math.exp(-5 * dt); camNow.p.lerp(camT.p, k); camNow.l.lerp(camT.l, k); cam.position.copy(camNow.p); cam.lookAt(camNow.l);

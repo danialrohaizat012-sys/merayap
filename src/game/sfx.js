@@ -82,6 +82,26 @@ export const sfx = {
   boost() { if (!ac()) return; const t = now(); noise(t, .7, .16, { type: 'bandpass', f0: 400, f1: 3200, q: 1.2, a: .05, rel: .5 }); osc('sawtooth', 160, t, .6, .05, { f1: 520, cutoff: 1800 }); },
   slip() { if (!ac()) return; const t = now(); osc('sine', 900, t, .5, .07, { f1: 260 }); noise(t, .4, .08, { type: 'bandpass', f0: 2500, f1: 900, q: 3, a: .01, rel: .3 }); },
   hit() { if (!ac()) return; const t = now(); noise(t, .25, .3, { f0: 600, f1: 120, a: .003, rel: .2 }); osc('triangle', 200, t, .3, .1, { f1: 70 }); },
+  // Looping textures for mini games (grind, steam, brew, pour...). on=true starts/keeps it, on=false fades it out; level 0..1. One voice per name.
+  _lp: {},
+  loop(name, on, level = 1) {
+    const L = this._lp; if (!on) { const v = L[name]; if (v) { delete L[name]; try { v.g.gain.setTargetAtTime(0, ctx.currentTime, .06); setTimeout(() => { try { v.s.stop(); if (v.lfo) v.lfo.stop(); } catch (e) {} }, 350); } catch (e) {} } return; }
+    const c = ac(); if (!c) return; let v = L[name];
+    if (!v) {
+      const R = { grind: ['bandpass', 520, 2.2, 7], steam: ['highpass', 2600, .6, 0], brew: ['lowpass', 900, .8, 3], pour: ['bandpass', 1500, 1.4, 5], hot: ['bandpass', 3200, .8, 0] }[name]; if (!R) return;
+      const s = c.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = c.createBiquadFilter(); f.type = R[0]; f.frequency.value = R[1]; f.Q.value = R[2]; const g = c.createGain(); g.gain.value = 0;
+      let lfo = null; if (R[3]) { lfo = c.createOscillator(); const lg = c.createGain(); lfo.frequency.value = R[3]; lg.gain.value = name === 'grind' ? .5 : .3; lfo.connect(lg); lg.connect(g.gain); lfo.start(); }
+      s.connect(f); f.connect(g); g.connect(out); s.start(0, Math.random()); v = L[name] = { s, g, f, lfo };
+    }
+    v.g.gain.setTargetAtTime(.07 * level, ctx.currentTime, .05);
+  },
+  stopLoops() { Object.keys(this._lp).forEach(k => this.loop(k, false)); },
+  bell() { if (!ac()) return; const t = now(); osc('sine', N(88), t, .9, .08, { rel: .8 }); osc('sine', N(95), t, .6, .03, { rel: .5 }); },
+  ok(big = false) { if (!ac()) return; const t = now(); (big ? [72, 76, 79, 84] : [76, 83]).forEach((m, i) => osc('triangle', N(m), t + i * .08, .35, .07, { rel: .25 })); },
+  bad() { if (!ac()) return; const t = now(); osc('sawtooth', 190, t, .3, .06, { f1: 120, cutoff: 900, rel: .2 }); },
+  pop() { if (!ac()) return; const t = now(); osc('sine', 420, t, .06, .1, { f1: 900, rel: .04 }); },
+  whoosh() { if (!ac()) return; const t = now(); noise(t, .25, .07, { type: 'bandpass', f0: 600, f1: 2400, q: 1, a: .06, rel: .15 }); },
+  emote() { if (!ac()) return; const t = now(); osc('sine', N(79), t, .09, .07, { f1: N(86) }); osc('sine', N(86), t + .08, .12, .06, { rel: .1 }); },
   coin() { if (!ac()) return; const t = now(); osc('square', N(83), t, .08, .04, { cutoff: 3000 }); osc('square', N(88), t + .07, .35, .04, { cutoff: 3000, rel: .3 }); },
   // a passing car: engine hum with a doppler bend, tyre hiss, sometimes a short honk
   car(pan = (Math.random() < .5 ? -1 : 1) * (.3 + Math.random() * .6), vol = 1, honk = Math.random() < .12) {

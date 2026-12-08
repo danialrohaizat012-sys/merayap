@@ -20,7 +20,8 @@ const kPut = (parent, name, o) => kPutRaw(parent, name, Object.assign({}, o, { x
 import * as THREE from 'three';
 import KEL from '../data/kelantan.json';
 import * as CH from './chars.js';
-import { createOnline } from './online.js';
+import { createOnline, EMOTES } from './online.js';
+import { submitScore, openBoard } from './board.js';
 import * as CB from './chibi.js';
 import { mountStats, startPresence } from '../lib/stats';
 import { initI18n, getLang, setLang, t as T_ } from '../lib/i18n';
@@ -2023,8 +2024,15 @@ const online = createOnline({
   place: (el, p) => placeLabel(el, p, cityCam, 90),
   getMe: () => ({ nick: S.nick || (PLAYER ? '#' + PLAYER.player_no : 'Pemain'), look: S.look, tag: PLAYER && PLAYER.title !== 'Pemain' ? PLAYER.title : '' }),
   getPose: () => drv ? { x: drv.x, z: drv.z, a: drv.a, car: 1 } : { x: player.position.x, z: player.position.z, a: player.rotation.y, car: 0 },
+  t: T_, onEmote: () => sfx.emote(),
   onCount: n => { if (n > 0 && !toldOnline) { toldOnline = true; toast(n === 1 ? T_('1 pemain lain sedang online') : n + ' ' + T_('pemain lain sedang online'), 3.5); } },
 });
+const emoBtn = $('emoBtn'), emoPanel = $('emoPanel'); let emoShown = false;
+emoPanel.innerHTML = `<div class="cap">${T_('Ketik untuk beritahu pemain berhampiran')}</div>` + Object.keys(EMOTES).map(k => `<button data-k="${k}">${EMOTES[k]}</button>`).join('');
+emoBtn.onclick = () => { emoPanel.hidden = !emoPanel.hidden; sfx.click(); };
+emoPanel.onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; if (online.emote(b.dataset.k)) { sfx.emote(); buzz(10); emoPanel.hidden = true; } };
+function syncEmo(show) { if (show === emoShown) return; emoShown = show; emoBtn.hidden = !show; if (!show) emoPanel.hidden = true; }
+
 let onlineOn = false;
 const playerRing = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1, 28), new THREE.MeshBasicMaterial({ color: '#FFC93C', transparent: true, opacity: .8 }));
 playerRing.rotation.x = -Math.PI / 2; city.add(playerRing);
@@ -3360,6 +3368,7 @@ function startRepair(dbg) {
   mode = 'ui';
   playMini('repair', { dayPaid: () => rp.n < 5, ...(dbg || {}) }).then(r => {
     mode = 'city';
+    if (r.win && r.score) submitScore('repair', r.score).then(() => openBoard('repair', { score: r.score }));
     if (r.win) { if (rp.n < 5) { rp.n++; if (r.bonus) { S.kupang += r.bonus; toast(T_('Bayaran') + ' +' + r.bonus + ' Pitis'); } } save && save(); }
   });
 }
@@ -3407,8 +3416,9 @@ function endKopi(p, r) {
     <div style="font:800 56px/1 var(--display);color:var(--gold);text-shadow:0 4px 0 var(--red-d)">${stars >= 2 ? 'Mantap!' : stars === 1 ? 'Boleh la!' : 'Cuba lagi!'}</div>
     <div class="small">Barista Specialty · ${r.served} air dihidang · ${r.spilled} tumpah</div>
     <div class="pill" style="font-size:24px;padding:8px 16px">+${reward} Pitis</div>
-    <div class="col"><button class="btn" id="rCont">Sambung merayap</button><button class="btn ghost" id="rAgain">Main lagi</button></div>`;
-  $('result').hidden = false;
+    <div class="small">${T_('Skor')}: <b>${r.score}</b></div>
+    <div class="col"><button class="btn" id="rCont">Sambung merayap</button><button class="btn ghost" id="rAgain">Main lagi</button><button class="btn line" id="rBoard">${T_('Papan kedudukan')}</button></div>`;
+  $('result').hidden = false; const sent = r.score > 0 ? submitScore('kopi', r.score) : Promise.resolve(false); $('rBoard').onclick = () => sent.then(() => openBoard('kopi', { score: r.score }));
   $('rCont').onclick = () => { $('result').hidden = true; mode = 'city'; };
   $('rAgain').onclick = () => { $('result').hidden = true; startKopi(p); };
 }
@@ -3816,7 +3826,7 @@ function tick() {
   const minutes = myMinutes();
   clockFace.update(minutes);
   $('clock').textContent = fmtMin(minutes).replace(' tengah hari', ' tgh hari');
-  if (!(mode === 'city' || (mode === 'ui' && !$('hud').hidden))) online.tick(dt, false);
+  if (!(mode === 'city' || (mode === 'ui' && !$('hud').hidden))) { online.tick(dt, false); syncEmo(false); }
   // The fishing canvas covers the city; keep its frame budget available.
   if (mode === 'fishing' || mode === 'fps') { requestAnimationFrame(tick); return; }
   if (mode === 'kart') { if (raceCtl) { raceCtl.update(dt); renderer.render(city, raceCtl.camera); } requestAnimationFrame(tick); return; }
@@ -4263,7 +4273,7 @@ function renderCity(dt) {
     });
   }
   if (!onlineOn && mode === 'city' && !S.flags.hideOnline) { onlineOn = true; online.set(true); }
-  online.tick(dt, mode === 'city' && !guided);
+  online.tick(dt, mode === 'city' && !guided); syncEmo(onlineOn && mode === 'city' && !guided && !!document.getElementById('hud') && !$('hud').hidden);
   copLabels.forEach(l => { if (guided) { l.el.style.display = 'none'; return; } tmpV.copy(l.g.position); tmpV.y = 4.3; placeLabel(l.el, tmpV, cityCam, 70); });
   copCool = Math.max(0, copCool - dt); if (!guided) npcChat(dt);
   if (!guided && mode === 'city' && !drv && copCool <= 0) for (const c of COPS) if (Math.hypot(c.position.x - player.position.x, c.position.z - player.position.z) < 6) {

@@ -161,6 +161,12 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .mission .t{font:800 15.5px/1.2 var(--display)}
 .mission .d{margin-left:auto;font:800 13px/1 var(--body);color:#5A4E6E;white-space:nowrap}
 #labels{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+#emoBtn{position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:6;width:48px;height:48px;border-radius:50%;border:3px solid var(--ink);background:var(--gold);box-shadow:0 4px 0 var(--ink);font-size:24px;line-height:1;display:grid;place-items:center;padding:0}
+#emoBtn[hidden],#emoPanel[hidden]{display:none}
+#emoPanel{position:fixed;right:12px;bottom:calc(152px + env(safe-area-inset-bottom));z-index:7;width:min(300px,calc(100vw - 24px));background:var(--cream);border:3px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);padding:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#emoPanel button{min-height:44px;border:2px solid var(--ink);border-radius:11px;background:#fff;font:800 12px/1.15 var(--display);color:var(--ink);padding:4px}
+#emoPanel button:active{transform:translateY(2px)}
+#emoPanel .cap{grid-column:1/-1;font:700 11px/1.2 var(--body,inherit);text-align:center;color:#555}
 .lbl{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;white-space:nowrap}
 .lbl .b{display:flex;align-items:center;gap:6px;border:3px solid var(--ink);border-radius:13px;padding:4px 9px 3px;font:800 13px/1 var(--display);box-shadow:0 3px 0 var(--ink)}
 .lbl .b.v{background:var(--red);color:var(--cream)}
@@ -425,6 +431,8 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 <div id="app">
   <canvas id="gl" aria-label="Dunia 3D MerayapKB"></canvas>
   <div id="labels" aria-hidden="true"></div>
+  <button id="emoBtn" hidden aria-label="Isyarat dan mesej pantas">&#128075;</button>
+  <div id="emoPanel" hidden></div>
 
   <div id="hud" hidden>
     <div class="row">

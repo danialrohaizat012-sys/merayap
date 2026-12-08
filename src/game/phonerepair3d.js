@@ -285,7 +285,7 @@ export function startPhoneRepair3D(ctx) {
   function complete() {
     S.dead = true; const t = Math.round(S.t), clean = S.dmg === 0, fast = t < 330; const day = (typeof opts.dayPaid === 'function') ? opts.dayPaid() : true; let pay = base + (clean ? 60 : 0) + (fast ? 40 : 0); if (!day) pay = 0;
     const msg = `<h2>${T_('Repair siap!')}</h2><p>${who}: ${T_('Wah, telefon aku dah elok! Terima kasih.')}</p><p>${T_('Kerja')}: ${T_(JOB.n)} · ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}${clean ? ' · ' + T_('Tiada kerosakan') : ''}</p>${day ? '' : `<p>${T_('Had bayaran hari ini dicapai. Kerja berikut tiada bayaran.')}</p>`}`;
-    setTimeout(() => win(pay, msg), 500);
+    const score = Math.max(50, Math.round(1000 - t * 2 - S.dmg * 100)); setTimeout(() => win(pay, msg, score), 500);
   }
 
   // ---------------- input ----------------
@@ -312,7 +312,7 @@ export function startPhoneRepair3D(ctx) {
     { const hi = ui.querySelector('.pr-g i'), hu = ui.querySelector('.pr-g u'), gb = ui.querySelector('.pr-gauge b'); const pct = clamp((S.T - 20) / 100, 0, 1) * 100; hi.style.height = pct + '%'; hu.style.bottom = ((68 - 20) / 100 * 100) + '%'; hu.style.height = ((92 - 68) / 100 * 100) + '%'; gb.textContent = Math.round(S.T) + '°C'; if (S.T < 28 && stepI > 4) $gauge.classList.remove('on'); }
     // tool follows the pointer
     const tl = tools[tool]; if (tl) { tl.visible = !!ptr.on || tl.visible && ptr.on; if (ptr.on) { let y = TOOLH + (tool === 'pick' || tool === 'pengumpil' ? -.3 : 0); tl.position.set(ptr.x, y, ptr.z + (tool === 'heat' ? 2.2 : tool === 'skru' ? 0 : 1.0)); if (tool === 'skru' && holdId && holdId.isObject3D) tl.userData.spin.rotation.y += dt * 14; } }
-    heatGlow();
+    heatGlow(); sfx.loop('hot', S.heating && tool === 'heat' && !S.dead, .6);
     // press-and-hold ring (power button, screws)
     if (holdId && ptr.on) { holdT += dt; const p = clamp(holdT / holdNeed, 0, 1); $hold.classList.add('on'); $hold.style.setProperty('--p', (p * 100) + '%'); if (holdId.isObject3D) { holdId.rotation.y += dt * 10; holdId.position.y = .82 + p * .25; } if (p >= 1) { const f = holdDone; holdId = null; $hold.classList.remove('on'); f && f(); } } else if (!holdId) $hold.classList.remove('on');
     cur && cur.update && cur.update(dt);
@@ -329,7 +329,7 @@ export function startPhoneRepair3D(ctx) {
   const card = document.createElement('div'); card.className = 'pr-card'; card.innerHTML = `<div><h3>${T_('Tiket Repair')}</h3><div class="k"><span>${T_('Pelanggan')}</span><b>${who}</b></div><div class="k"><span>${T_('Kerja')}</span><b>${T_(JOB.n)}</b></div><p>"${T_(JOB.ask)}"</p><div class="k"><span>${T_('Bayaran')}</span><b>${base} Pitis</b></div><p style="font-size:13px;opacity:.8">${T_('Ikut turutan kerja sebenar. Kalau salah langkah, telefon pelanggan boleh rosak. Tiga kerosakan, kerja gagal.')}</p><button class="btn red" style="width:100%;margin-top:6px">${T_('Mula Repair')}</button></div>`;
   stage.appendChild(card); card.querySelector('button').onclick = () => { card.remove(); S.started = true; setTool('jari'); next(); };
   setTool('jari');
-  const api = { loop, stop() { dead = true; ro.disconnect(); window.removeEventListener('resize', onResize); try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} ui.remove(); card.remove(); cv.remove(); },
+  const api = { loop, stop() { dead = true; sfx.stopLoops(); ro.disconnect(); window.removeEventListener('resize', onResize); try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} ui.remove(); card.remove(); cv.remove(); },
     _dbg: { S, steps, get cur() { return cur; }, get stepI() { return stepI; }, scene, cam, phone, pick3, screws, tabs, setTool, project: id => { const m = pick3.find(q => q.userData.id === id && visible(q)); if (!m) return null; const v = m.getWorldPosition(new THREE.Vector3()).project(cam), r = cv.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, projectLocal: (x, z, y = 1.0) => { const v = phone.localToWorld(new THREE.Vector3(x, y, z)).project(cam), r = cv.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, jump(i) { stepI = i - 1; next(); }, rayIds(x, y) { setNdc({ clientX: x, clientY: y }); return ray.intersectObjects(pick3.filter(visible), false).map(h => h.object.userData.id + ':' + h.distance.toFixed(1)); } } };
   return api;
 }

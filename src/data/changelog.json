@@ -1,5 +1,16 @@
 [
  {
+  "v": "0.309",
+  "d": "2026-12-09",
+  "t": "00:29",
+  "title": "Isyarat dan papan kedudukan",
+  "items": [
+   "Butang tangan di bandar: hantar isyarat dan mesej pantas (Hai, Jom makan, Jom lumba...) yang muncul di atas kepala kau untuk pemain berhampiran",
+   "Papan kedudukan Barista Specialty dan Fix Mobile: hari ini, minggu ini, bulan ini",
+   "Bunyi dan getaran baru: mesin kisar, stim, tuang, pemanas, loceng pesanan dan langkah di pasar"
+  ]
+ },
+ {
   "v": "0.308",
   "d": "2026-12-09",
   "t": "00:18",

@@ -3,6 +3,23 @@ import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
 import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
+  "Skor kau": "Your score",
+  "Skor": "Score",
+  "Memuatkan kedudukan...": "Loading rankings...",
+  "Belum ada skor. Jadi yang pertama!": "No scores yet. Be the first!",
+  "Fix Mobile": "Fix Mobile",
+  "Ketik untuk beritahu pemain berhampiran": "Tap to tell nearby players",
+  "👋 Hai!": "👋 Hi!",
+  "👍 Sedap!": "👍 Nice!",
+  "🙏 Terima kasih": "🙏 Thank you",
+  "😋 Jom makan!": "😋 Let's eat!",
+  "🏁 Jom lumba!": "🏁 Let's race!",
+  "🎣 Jom pancing": "🎣 Let's fish",
+  "📸 Jom bergambar": "📸 Photo time",
+  "🔥 Hebat!": "🔥 Awesome!",
+  "👋 Jumpa lagi!": "👋 See you!",
+  "🆘 Tolong!": "🆘 Help!",
+  "Isyarat dan mesej pantas": "Emotes and quick messages",
   "1 pemain lain sedang online": "1 other player online",
   "pemain lain sedang online": "other players online",
   "pemain lain online sekarang": "other players online now",
