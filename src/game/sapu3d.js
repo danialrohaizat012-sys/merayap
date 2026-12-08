@@ -201,7 +201,8 @@ export function startSapu3D(ctx) {
   stage.append(ov); const bn = ov.querySelector('.sp3-bn'), wdEl = ov.querySelector('.sp3-wind'), wdArrow = wdEl.querySelector('i'), meterEl = ov.querySelector('.sp3-m'), hintEl = ov.querySelector('.sp3-hint');
   const bt = document.createElement('button'); bt.className = 'sp-tiup'; bt.hidden = true; bt.textContent = '💨 Tiup!'; stage.append(bt);
 
-  let dead = false, left = 95, round = 0, wind = 6, gust = 0, gustDir = 1, banner = 0, extra = 0, meter = 0, comboT = 0, tiup = 0, time = 0, W = 0, H = 0, hintT = 7;
+  let dead = false, left = 143, // 95 s x 1.5, one shared clock for the three rounds
+     round = 0, wind = 6, gust = 0, gustDir = 1, banner = 0, extra = 0, meter = 0, comboT = 0, tiup = 0, time = 0, W = 0, H = 0, hintT = 7;
   const startRound = () => {
     const R = ROUNDS[round]; extra = 0; leaves.length = 0; litter.forEach(t => scene.remove(t.m)); litter.length = 0;
     for (let i = 0; i < R.lv; i++) mkLeaf(rnd(LX0, LX1), rnd(LZ0, 10.5));
@@ -277,7 +278,7 @@ export function startSapu3D(ctx) {
     }
     for (const t of litter) { if (t.in) { t.pop += dt; t.m.position.y = 1.6 - t.pop * 4; t.m.scale.setScalar(Math.max(0, 1 - t.pop * 2.4)); if (t.pop > .5) t.m.visible = false; } else { t.m.position.set(t.x, t.drag ? .9 : 0, t.z); } }
     const leavesLeft = leaves.filter(l => !l.in).length, litterLeft = litter.filter(t => !t.in).length;
-    if (!leavesLeft && !litterLeft && banner <= 0) { round++; if (round >= ROUNDS.length) { dead = true; win(left > 25 ? 30 : 0); return; } startRound(); }
+    if (!leavesLeft && !litterLeft && banner <= 0) { round++; if (round >= ROUNDS.length) { dead = true; win(left > 38 ? 30 : 0); return; } startRound(); }
     bt.hidden = meter < 5;
     // draw
     im.count = leaves.length;
