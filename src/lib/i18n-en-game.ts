@@ -3,6 +3,10 @@ import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
 import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
+  "1 pemain lain sedang online": "1 other player online",
+  "pemain lain sedang online": "other players online",
+  "pemain lain online sekarang": "other players online now",
+  "Tunjuk saya kepada pemain lain yang sedang online": "Show me to other players who are online",
  "Buku Misi": "Mission Book",
  "Hari ini": "Today",
  "Target hari ini": "Today's target",

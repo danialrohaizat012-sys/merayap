@@ -20,6 +20,7 @@ const kPut = (parent, name, o) => kPutRaw(parent, name, Object.assign({}, o, { x
 import * as THREE from 'three';
 import KEL from '../data/kelantan.json';
 import * as CH from './chars.js';
+import { createOnline } from './online.js';
 import * as CB from './chibi.js';
 import { mountStats, startPresence } from '../lib/stats';
 import { initI18n, getLang, setLang, t as T_ } from '../lib/i18n';
@@ -2013,6 +2014,18 @@ $('look').addEventListener('pointerdown', e => { if (e.target.closest('.lk-panel
 window.addEventListener('pointermove', e => { if (lkDrag) lkRot = lkDrag.r + (e.clientX - lkDrag.x) * .012; });
 window.addEventListener('pointerup', () => { lkDrag = null; });
 city.add(player);
+// other online players (see online.js); the toast tells the player once per session that they are not alone
+let toldOnline = false;
+const online = createOnline({
+  scene: city,
+  dress: (g, look) => { dressInto(g, defaultLook('perantau')); dressModel(g, look, false); },
+  makeLabel: () => makeLabel('', 'a'),
+  place: (el, p) => placeLabel(el, p, cityCam, 90),
+  getMe: () => ({ nick: S.nick || (PLAYER ? '#' + PLAYER.player_no : 'Pemain'), look: S.look, tag: PLAYER && PLAYER.title !== 'Pemain' ? PLAYER.title : '' }),
+  getPose: () => drv ? { x: drv.x, z: drv.z, a: drv.a, car: 1 } : { x: player.position.x, z: player.position.z, a: player.rotation.y, car: 0 },
+  onCount: n => { if (n > 0 && !toldOnline) { toldOnline = true; toast(n === 1 ? T_('1 pemain lain sedang online') : n + ' ' + T_('pemain lain sedang online'), 3.5); } },
+});
+let onlineOn = false;
 const playerRing = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1, 28), new THREE.MeshBasicMaterial({ color: '#FFC93C', transparent: true, opacity: .8 }));
 playerRing.rotation.x = -Math.PI / 2; city.add(playerRing);
 
@@ -3803,6 +3816,7 @@ function tick() {
   const minutes = myMinutes();
   clockFace.update(minutes);
   $('clock').textContent = fmtMin(minutes).replace(' tengah hari', ' tgh hari');
+  if (!(mode === 'city' || (mode === 'ui' && !$('hud').hidden))) online.tick(dt, false);
   // The fishing canvas covers the city; keep its frame budget available.
   if (mode === 'fishing' || mode === 'fps') { requestAnimationFrame(tick); return; }
   if (mode === 'kart') { if (raceCtl) { raceCtl.update(dt); renderer.render(city, raceCtl.camera); } requestAnimationFrame(tick); return; }
@@ -3870,6 +3884,7 @@ function openProfile() {
   $('profile').innerHTML = `<div class="pf"><div class="eyebrow">Profil pemain</div><div class="av" id="pfAv"></div>
     <input class="nick" id="pfNick" ${isDanial() ? 'readonly' : ''} maxlength="16" value="${nm.replace(/"/g, '&quot;')}" aria-label="Nama panggilan" autocomplete="off">
     <div class="pbadge" style="margin:0">${PLAYER ? playerLabel(PLAYER) : 'Tetamu · belum daftar'}</div>
+    <label class="small" style="display:flex;gap:8px;align-items:center;justify-content:center"><input type="checkbox" id="pfOn" ${S.flags.hideOnline ? '' : 'checked'}> Tunjuk saya kepada pemain lain yang sedang online</label><div class="small" id="pfOnN">${onlineOn ? online.count + ' ' + T_('pemain lain online sekarang') : ''}</div>
     <div class="grid"><div class="pstat"><b>${S.kupang}</b><span>Pitis</span></div><div class="pstat"><b>${done}/${total}</b><span>Cop pasport</span></div><div class="pstat"><b>${Math.min(S.mission, MAIN_N)}/${MAIN_N}</b><span>Main quest</span></div>
       <div class="pstat"><b>${S.licence ? 'Ada' : 'Belum'}</b><span>Lesen JPJ</span></div><div class="pstat"><b>${S.items.length}</b><span>Barang rare</span></div><div class="pstat"><b>${S.flags.fishTotal || 0}</b><span>Ikan dipancing</span></div></div>
     <div class="small">${S.watak === 'pelancong' ? 'Pelancong' : 'Perantau'}${arr ? ' · tiba melalui ' + arr.n : ''}</div>
@@ -3878,6 +3893,7 @@ function openProfile() {
     <button class="btn" id="pfClose">Tutup</button><button class="btn ghost" id="pfReset" style="color:#E03E36">Mula semula dari awal</button>${PLAYER ? '' : '<div class="small">Daftar dibuka 12 Dis. Perintis (beta tester) log masuk di skrin tajuk untuk dapat nombor pemain.</div>'}</div>`;
   $('profile').hidden = false;
   const close = () => { save(); $('profile').hidden = true; mode = back; };
+  $('pfOn').onchange = e => { S.flags.hideOnline = !e.target.checked; save(); onlineOn = !S.flags.hideOnline && mode !== 'title'; online.set(onlineOn); };
   $('pfNick').onchange = e => { S.nick = e.target.value.trim().slice(0, 16) || null; save(); };
   $('pfBook').onclick = () => { close(); openFishBook(); }; $('pfClose').onclick = close; if ($('pfLook')) $('pfLook').onclick = () => { close(); openLook(was === 'title' ? 'arrive' : 'city'); };
   $('pfPP').onclick = () => { close(); openPassport(); };
@@ -4246,6 +4262,8 @@ function renderCity(dt) {
       kept.push(r); o.l.el.style.left = x + 'px';
     });
   }
+  if (!onlineOn && mode === 'city' && !S.flags.hideOnline) { onlineOn = true; online.set(true); }
+  online.tick(dt, mode === 'city' && !guided);
   copLabels.forEach(l => { if (guided) { l.el.style.display = 'none'; return; } tmpV.copy(l.g.position); tmpV.y = 4.3; placeLabel(l.el, tmpV, cityCam, 70); });
   copCool = Math.max(0, copCool - dt); if (!guided) npcChat(dt);
   if (!guided && mode === 'city' && !drv && copCool <= 0) for (const c of COPS) if (Math.hypot(c.position.x - player.position.x, c.position.z - player.position.z) < 6) {
@@ -4671,4 +4689,4 @@ function openFishMarket() {
   for (let x = 108; x <= 150; x += 14) for (const k of [-1, 1]) { const lz = RZ + k * (RW + .9); box(.12, 4.2, .12, '#2F2F3A', x, 2.1, lz); box(.9, .1, .1, '#2F2F3A', x, 4.2, lz - k * .4); bulb(x, 4.1, lz - k * .8, .22); }
 })();
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, myBike, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
-if (import.meta.env.DEV) window.__mk = { startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { online, player, startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
