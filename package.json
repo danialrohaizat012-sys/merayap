@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "log": "node scripts/add-changelog.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "check:reach": "node scripts/check-reach.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.46.1",

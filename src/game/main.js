@@ -3375,7 +3375,7 @@ function nearestWalkable(x, z) {
   return [x, z];
 }
 function blockedFootprint(x, z, rx, rz) {
-  if (x - rx < -96.1 || z - rz < -83.5 || x + rx > 203 || z + rz > EXT_Z) return true;
+  if (x - rx < -96.1 || z - rz < -83.5 || x + rx > 312 || z + rz > EXT_Z) return true; // 312: covers the east compound (Kompleks Belia x 213..305) and Kedai Motor, which the old 203 limit sealed off
   if (x + rx > 111.1 && !(x - rx > 95 && z - rz > 83.4)) return true; // the spur is the full width of the z 91 road (84..98); the old cut-off at z 90 blocked its north half // east of the city only the Pasir Tumboh spur is open
   if (canalDist(x, z) < CANAL.half + .5 + rx * .5 && !(Math.abs(x - 145) + rx < 5.5)) return true; // tali air (AH18 culvert is walkable)
   const islandX = Math.max(0, Math.abs(x - clockCircle.x) - rx);
