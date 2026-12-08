@@ -11,3 +11,7 @@ atv.glb — ATV in the Min House Camp ATV game, from user-supplied ATV.FBX + atl
 dumpster.glb — litter and leaf bins in the Halaman Masjid sweeping game, from user-supplied dumpster_obj.obj (Blender export, no .mtl supplied; scripts/build-dumpster.mjs: body, lid and wheel meshes, 4.9k tris, tinted in game). Source/licence UNCONFIRMED: verify before 12 Dis.
 
 broom.glb — broom in the Halaman Masjid sweeping game, from user-supplied broomv2_DEMO_obj.zip (scripts/build-broom.mjs: 388 tris, colours baked per vertex). The file name says DEMO: it may be a trial version of a paid asset with restricted use. Source/licence UNCONFIRMED: verify before 12 Dis, replace if the demo licence does not allow a commercial game.
+
+leaf.glb — maple leaf in the Halaman Masjid sweeping game, from user-supplied Fall_leaf.glb (4096px textures reduced to one 256px colour map with alpha cut-out; 188-vert mesh). Source/licence UNCONFIRMED: verify before 12 Dis.
+
+cans.glb — litter cans in the Halaman Masjid sweeping game, from user-supplied Waste_Tins_and_Cans.obj (scripts/build-cans.mjs: 4 of the 7 cans, colours baked per vertex, no textures or logos used). The OBJ names a Pepsi and a Sprite material: only colours are used, but keep an eye on it. Source/licence UNCONFIRMED: verify before 12 Dis.

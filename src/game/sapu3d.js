@@ -18,8 +18,14 @@ const FZ0 = 2.8; // the tiled forecourt itself starts at the plinth
 const LEAF_ZMAX = 11.4; // leaves stay in front of the bins (the player cannot walk behind them)
 const LEAF_BIN = { x: 5.6, z: 12.5, w: 3.2, d: 1.8 }, TRASH_BIN = { x: -5.6, z: 12.5, w: 2.8, d: 1.8 }; // front (north) edge of both stays at z 11.6
 const ROUNDS = [{ lv: 20, lt: 2, gap: 8 }, { lv: 28, lt: 3, gap: 6.5 }, { lv: 36, lt: 4, gap: 5.2 }];
-const LEAF_COLS = ['#C98A2B', '#E0A63A', '#8A5A1E', '#6FA33A', '#D8642E'];
-const LITTER = [['can', '#C9CED6'], ['bag', '#F2F2F2'], ['bottle', '#5FB4E0'], ['box', '#B98B57'], ['can', '#E24B3B']];
+const LEAF_COLS = ['#FFFFFF', '#FFE0A6', '#E9BE7C', '#E2EBA6', '#FFB594']; // light tints: they multiply the maple-leaf texture
+const LITTER = [['tin1', '#A8714C'], ['soda1', '#2E63B8'], ['soda2', '#43A85F'], ['soda3', '#B9C0CA'], ['bag', '#F2F2F2'], ['bottle', '#5FB4E0'], ['box', '#B98B57']]; // tin/soda kinds use cans.glb (colours baked in); the colour here is only for the fallback shape
+const BASE = () => (import.meta.env && import.meta.env.BASE_URL) || '/';
+let leafGeoP = null, cansP = null; const canWait = [];
+const loadLeafGeo = () => (leafGeoP ||= new GLTFLoader().loadAsync(`${BASE()}models/props/leaf.glb`).then(g => { let out = null; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isMesh && !out) { out = { geo: o.geometry.clone().applyMatrix4(o.matrixWorld), map: o.material.map }; } }); return out; }));
+let cans = null; // name -> mesh once cans.glb has loaded
+const loadCans = () => (cansP ||= new GLTFLoader().loadAsync(`${BASE()}models/props/cans.glb`).then(g => { cans = {}; g.scene.traverse(o => { if (o.isMesh) cans[o.name] = o; }); canWait.splice(0).forEach(fn => fn()); }).catch(e => console.warn('[merayap] cans model failed, keeping simple shapes', e)));
+function canMesh(kind) { const src = cans[kind]; const m = new THREE.Mesh(src.geometry, new THREE.MeshLambertMaterial({ vertexColors: true })); m.material.side = THREE.DoubleSide; m.scale.setScalar(1.4); return m; }
 const inRect = (b, x, z, pad = 0) => Math.abs(x - b.x) < b.w / 2 + pad && Math.abs(z - b.z) < b.d / 2 + pad;
 
 function bx(parent, w, h, d, color, x, y, z, extra) {
@@ -130,6 +136,11 @@ const leafBinMesh = parent => binMesh(parent, LEAF_BIN, '#2F7D4F', '#4FA574', '#
 const trashBinMesh = parent => binMesh(parent, TRASH_BIN, '#4F5B74', '#7C89A6', '#20242F');
 function litterMesh(kind, color) {
   const m = new THREE.MeshLambertMaterial({ color }); let o;
+  if (/^(tin|soda)/.test(kind)) { // real can model; a plain cylinder stands in until it has loaded
+    const g = new THREE.Group(); g.userData.h = .5; const put = () => { [...g.children].forEach(c => g.remove(c)); if (cans && cans[kind]) g.add(canMesh(kind)); }; 
+    if (cans) put(); else { const f = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .5, 10), m); f.position.y = .25; g.add(f); canWait.push(put); }
+    return g;
+  }
   if (kind === 'can') o = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .5, 10), m);
   else if (kind === 'bottle') { o = new THREE.Mesh(new THREE.CylinderGeometry(.16, .2, .8, 10), m); }
   else if (kind === 'bag') o = new THREE.Mesh(new THREE.BoxGeometry(.7, .12, .55), m);
@@ -178,6 +189,7 @@ export function startSapu3D(ctx) {
   // leaves: one instanced mesh
   const MAXL = 80, lg = new THREE.PlaneGeometry(.78, .42); lg.rotateX(-Math.PI / 2);
   const im = new THREE.InstancedMesh(lg, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), MAXL); im.frustumCulled = false; im.count = 0; scene.add(im);
+  loadCans(); loadLeafGeo().then(L => { if (dead || !L) return; L.geo.scale(1.15, 1.15, 1.15); im.geometry = L.geo; im.material = new THREE.MeshLambertMaterial({ map: L.map, alphaTest: .5, side: THREE.DoubleSide }); }).catch(e => console.warn('[merayap] leaf model failed, keeping flat leaves', e));
   const leaves = [], litter = [], dummy = new THREE.Object3D(), col = new THREE.Color();
   const mkLeaf = (x, z) => leaves.push({ x, z, vx: 0, vz: 0, a: rnd(0, 6.28), y: .04 + Math.random() * .02, c: pick(LEAF_COLS), in: false, pop: 0 });
   const mkLitter = (x, z) => { const [kind, color] = pick(LITTER), m = litterMesh(kind, color); m.position.set(x, 0, z); m.rotation.y = rnd(0, 6.28); scene.add(m); litter.push({ m, x, z, in: false, pop: 0, drag: false }); };
