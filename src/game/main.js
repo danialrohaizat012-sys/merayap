@@ -4,6 +4,7 @@ import { buildIkanBakar } from './ikanBakarModel.js';
 import { showMall } from './mall.js';
 import { flowingWater, dressBoats, positionBoat } from './river.js';
 import { openPlates, setCarPlate } from './plates.js';
+import { createFx } from './fishfx.js';
 import { setupTraffic, loadSedans, nationalCar, roundaboutRoute, LANES, buildAmbulance } from './traffic.js';
 // Heavy, rarely-needed modules load on demand so the first screen stays light on cheap phones.
 const lazy = (load, name) => (...a) => load().then(m => m[name](...a)).catch(e => { console.warn('lazy load failed', e); try { toast('Tak dapat muat permainan. Semak sambungan internet, kemudian cuba lagi.'); } catch (_) {} mode = 'city'; return { win: false }; });
@@ -2905,17 +2906,34 @@ const BUBU_MS = /[?&]cepat\b/.test(location.search) ? 8000 : 6 * 60 * 1000;
 let jalaT = 0, bubuMesh = null; const fbtn = (id, cls) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.id = id; b.hidden = true; $('shoreFish').before(b); return b; };
 const jalaBtn = fbtn('jalaBtn', 'line'), bubuBtn = fbtn('bubuBtn', 'line'), shopBtn = fbtn('shopFishBtn', 'red');
 function addBait(y) { const b = S.flags.bait ||= {}; for (const [k, v] of Object.entries(y)) b[k] = (b[k] || 0) + v; if (!S.flags.baitSel && Object.keys(y)[0]) S.flags.baitSel = Object.keys(y)[0]; save(); }
+const fishFx = createFx(city, { onSplash: big => { try { sfx.splash && sfx.splash(big); } catch (e) {} } });
+const waterLevel = zone => (zone === 'Sungai Kelantan' ? -1.3 : zone === 'Tali Air' ? CANAL.waterY : -.05);
+// a spot of water in front of the player (the net and trap land there, not under their feet); null when no water is within reach
+function pickWaterSpot() {
+  const P = player.position, base = player.rotation.y;
+  for (const da of [0, .45, -.45, .9, -.9, 1.5, -1.5, 2.3, -2.3, Math.PI]) for (const d of [5.5, 4.5, 6.5, 3.6, 7.5]) {
+    const a = base + da, x = P.x - Math.sin(a) * d, z = P.z - Math.cos(a) * d, zone = fishingWater({ x, z });
+    if (zone) return { x, z: zone === 'Pantai' ? Math.min(z, -89) : z, zone, wy: waterLevel(zone), face: a }; // the beach zone includes the sand: land the net in the sea itself
+  } return null;
+}
+let fxZoom = null; const fxCam = () => {}; // (camera stays as is: pulling it back switched to the overhead view, where the net is too small to see)
+const faceSpot = sp => { player.rotation.y = Math.atan2(sp.x - player.position.x, sp.z - player.position.z) + Math.PI; };
+const handPos = () => { const P = player.position, a = player.rotation.y; return { x: P.x - Math.sin(a) * .5, y: P.y + 1.3, z: P.z - Math.cos(a) * .5 }; };
+function buildBubuMesh() {
+  const g = new THREE.Group(), wire = new THREE.MeshStandardMaterial({ color: '#B8905A', roughness: .9, flatShading: true }), cyl = new THREE.Mesh(new THREE.CylinderGeometry(.35, .3, 1.1, 8), wire); cyl.rotation.z = Math.PI / 2; cyl.position.y = .35; const fl = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), new THREE.MeshStandardMaterial({ color: '#E03E36' })); fl.position.set(.8, .35, 0); g.add(cyl, fl); return g;
+}
 function showBubuMesh() {
   const bu = S.flags.bubu; if (bubuMesh) { city.remove(bubuMesh); bubuMesh = null; } if (!bu) return;
-  const g = new THREE.Group(), wire = new THREE.MeshStandardMaterial({ color: '#B8905A', roughness: .9, flatShading: true }), cyl = new THREE.Mesh(new THREE.CylinderGeometry(.35, .3, 1.1, 8), wire); cyl.rotation.z = Math.PI / 2; cyl.position.y = .35; const fl = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), new THREE.MeshStandardMaterial({ color: '#E03E36' })); fl.position.set(.8, .35, 0); g.add(cyl, fl);
-  g.position.set(bu.x, 0, bu.z); city.add(g); bubuMesh = g;
+  const g = buildBubuMesh(); g.position.set(bu.x, bu.wy ?? waterLevel(bu.zone) + .05, bu.z); g.userData.rest = true; city.add(g); bubuMesh = g;
 }
 function bubuCollect() {
   const bu = S.flags.bubu; if (!bu) return; const ctx = fishCtx(), y = baitYield(bu.zone, 2, ctx); addBait(y);
   const got = []; for (let i = 0; i < 2; i++) { if (Math.random() < .55) { let f = null; for (let k = 0; k < 6 && !f; k++) { const c = pickFish(bu.zone, 'cacing', .3, ctx); if (c.pull <= .9) f = c; } if (!f) continue; noteCatch(f); S.flags.fishTotal = (S.flags.fishTotal || 0) + 1; const st = S.flags.fishStock ||= { count: 0, value: 0 }; st.count++; st.value += f.value; got.push(f); } }
-  delete S.flags.bubu; showBubuMesh(); save(); updateHUD(); sfx.coin();
-  const txt = Object.entries(y).map(([k, v]) => `+${v} ${T_(BAIT_LABEL[k] || k)}`).join(' · '), fish = got.map(f => `${f.n} ${f.cm} cm`).join(', ');
-  toast(T_('Bubu: ') + (txt || T_('kosong')) + (fish ? ' · ' + fish : ''), 6);
+  const mesh = bubuMesh, wy0 = (bu.wy ?? waterLevel(bu.zone) + .05) - .05; bubuMesh = null; delete S.flags.bubu; save(); updateHUD(); sfx.coin();
+  const txt = Object.entries(y).map(([k, v]) => `+${v} ${T_(BAIT_LABEL[k] || k)}`), fish = got.map(f => `${f.n} ${f.cm} cm`);
+  const show = () => { [...txt, ...fish].forEach((t, i) => fishFx.pop(t, i)); if (!txt.length && !fish.length) fishFx.pop(T_('Bubu kosong'), 0); };
+  if (mesh) { mesh.userData.rest = false; faceSpot({ x: bu.x, z: bu.z }); const h = handPos(); fishFx.haulMesh(mesh, { x: bu.x, y: mesh.position.y, z: bu.z }, { x: h.x, y: h.y - .3, z: h.z }, wy0, { done: () => { fxCam(false); show(); } }); fxCam(true); } else show();
+  toast(T_('Bubu: ') + (txt.join(' · ') || T_('kosong')) + (fish.length ? ' · ' + fish.join(', ') : ''), 6);
 }
 function fishToolsUI(canFish) {
   if ((S.flags.bubu && !bubuMesh) || (!S.flags.bubu && bubuMesh)) showBubuMesh();
@@ -2929,8 +2947,25 @@ function fishToolsUI(canFish) {
   return showJala || showBubu || nearShop || void canFish;
 }
 const hitBtn = (b, f) => { let t = 0; const g = e => { e && e.preventDefault && e.preventDefault(); const n = performance.now(); if (n - t < 400) return; t = n; f(); }; b.addEventListener('pointerup', g); b.addEventListener('click', g); };
-hitBtn(jalaBtn, async () => { const water = fishingWater(player.position); if (!water || jalaT > performance.now() / 1000) return; const was = mode; mode = 'ui'; const r = await playJala({ zone: water, ctx: fishCtx, T: T_ }); mode = was === 'ui' ? 'city' : was; addBait(r.yield); jalaT = performance.now() / 1000 + 20; sfx.coin(); });
-hitBtn(bubuBtn, () => { const bu = S.flags.bubu, water = fishingWater(player.position); if (!bu) { if (!water) return; S.flags.bubu = { x: player.position.x, z: player.position.z, zone: water, t: Date.now() }; save(); showBubuMesh(); sfx.splash && sfx.splash(); toast(T_('Bubu dah diletak. Balik semula selepas 6 minit.'), 4); } else if (bu.t + BUBU_MS <= Date.now()) bubuCollect(); });
+hitBtn(jalaBtn, async () => {
+  if (jalaT > performance.now() / 1000 || fishFx.busy()) return; const sp = pickWaterSpot(); if (!sp) return;
+  const was = mode; mode = 'ui'; faceSpot(sp); fxCam(true);
+  const r = await playJala({ zone: sp.zone, ctx: fishCtx, T: T_, run: () => new Promise(res => { const h = handPos(); fishFx.tossNet(h, { x: sp.x, y: sp.wy, z: sp.z }, sp.wy, { done: res }); }) });
+  fxCam(false); mode = was === 'ui' ? 'city' : was; addBait(r.yield); jalaT = performance.now() / 1000 + 20; sfx.coin();
+  const items = Object.entries(r.yield).map(([k, v]) => `+${v} ${T_(BAIT_LABEL[k] || k)}`);
+  if (items.length) items.forEach((t, i) => fishFx.pop(t, i)); else fishFx.pop(T_('Jala kosong. Cuba lagi.'), 0);
+});
+hitBtn(bubuBtn, () => {
+  const bu = S.flags.bubu; if (fishFx.busy()) return;
+  if (!bu) {
+    const sp = pickWaterSpot(); if (!sp) { toast(T_('Cari tepi air dulu.'), 2); return; }
+    faceSpot(sp); S.flags.bubu = { x: sp.x, z: sp.z, zone: sp.zone, wy: sp.wy + .05, t: Date.now() }; save();
+    if (bubuMesh) { city.remove(bubuMesh); bubuMesh = null; }
+    const g = buildBubuMesh(); bubuMesh = g; g.userData.rest = false; const h = handPos();
+    fishFx.dropMesh(g, h, { x: sp.x, y: sp.wy + .35, z: sp.z }, sp.wy, { done: () => { g.userData.rest = true; fxCam(false); } }); fxCam(true);
+    toast(T_('Bubu dah diletak. Balik semula selepas 6 minit.'), 4);
+  } else if (bu.t + BUBU_MS <= Date.now()) bubuCollect();
+});
 hitBtn(shopBtn, () => openFishShop('Pak Leh'));
 showBubuMesh();
 // KB Tackle interior: the keeper is a dressed character model built once; every shop action reuses the normal shop panel
@@ -4153,7 +4188,8 @@ function renderCity(dt) {
   seaWater.clock.value = riverWater.clock.value = canalWater.clock.value = time;
   const sp = cSeaGeo.attributes.position.array; for (let i = 0; i < sp.length; i += 3) sp[i + 1] = cSeaBase[i + 1] + Math.sin(cSeaBase[i] * .08 + time * 1.3) * .35; cSeaGeo.attributes.position.needsUpdate = true;
   boats.forEach((boat, i) => positionBoat(boat, i, time, riverX, -1.15)); jetBoats.forEach((b, i) => { b.position.y = -1.1 + Math.sin(time * 1.1 + i * 2) * .07; b.rotation.z = Math.sin(time * .9 + i) * .035; b.rotation.x = Math.sin(time * .7 + i * 1.7) * .02; }); anglersTick(time);
-  traffic.update(dt, player.position, bridgeHeight);
+  traffic.update(dt, player.position, bridgeHeight); fishFx.update(dt);
+  if (bubuMesh && bubuMesh.userData.rest && S.flags.bubu) { const w = (S.flags.bubu.wy ?? waterLevel(S.flags.bubu.zone) + .05), tt = performance.now() / 1000; bubuMesh.position.y = w + Math.sin(tt * 1.6) * .05; bubuMesh.rotation.z = Math.sin(tt * 1.1) * .06; }
   if (kartPath) karts.forEach(k => { const u = k.userData; u.t += dt * u.sp; const q = kartPath.at(u.t); k.position.set(q.p.x, .3, q.p.z); k.rotation.y = Math.atan2(-q.d.z, q.d.x); });
   if (city.userData.fishStall) { const fs = city.userData.fishStall; fs.userData.update(performance.now() / 1000); fs.userData.fade(Math.hypot(player.position.x - fs.position.x, player.position.z - fs.position.z) < 17, dt); }
   if (city.userData.ducks) for (const d of city.userData.ducks) { const u = d.userData, t = performance.now() / 1000 * u.sp + u.ph; const nx = u.cx + Math.sin(t) * u.r, nz = u.cz + Math.cos(t * .8) * u.r * .6; d.rotation.y = Math.atan2(nx - d.position.x, nz - d.position.z); d.position.x = nx; d.position.z = nz; d.position.y = Math.abs(Math.sin(t * 9)) * .05; }
@@ -4626,4 +4662,4 @@ function openFishMarket() {
   for (let x = 108; x <= 150; x += 14) for (const k of [-1, 1]) { const lz = RZ + k * (RW + .9); box(.12, 4.2, .12, '#2F2F3A', x, 2.1, lz); box(.9, .1, .1, '#2F2F3A', x, 4.2, lz - k * .4); bulb(x, 4.1, lz - k * .8, .22); }
 })();
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, myBike, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
-if (import.meta.env.DEV) window.__mk = { cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };

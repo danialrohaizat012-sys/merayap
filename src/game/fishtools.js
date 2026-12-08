@@ -11,8 +11,8 @@ export function baitYield(zone, quality, ctx) {
 export const BAIT_LABEL = { udang: 'Udang', anak: 'Anak Ikan', sotong: 'Sotong Umpan', dedak: 'Dedak' };
 export const fmtYield = y => { const e = Object.entries(y); return e.length ? e.map(([k, v]) => `+${v} ${BAIT_LABEL[k] || k}`).join(' · ') : 'Jala kosong. Cuba lagi.'; };
 
-const CSS = `#jala{position:fixed;inset:0;z-index:96;background:radial-gradient(circle at 50% 35%,#1F5E88,#0B2238);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#FFF7E6;font-family:var(--body,system-ui);padding:20px;text-align:center}
-#jala h2{margin:0;font:800 30px/1 var(--display,inherit)}#jala p{margin:0;max-width:300px;font:700 15px/1.4 var(--body);opacity:.9}
+const CSS = `#jala{position:fixed;left:0;right:0;bottom:0;z-index:96;background:linear-gradient(180deg,rgba(11,34,56,0),rgba(11,34,56,.92) 38%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;color:#FFF7E6;font-family:var(--body,system-ui);padding:60px 20px calc(env(safe-area-inset-bottom,0px) + 22px);text-align:center;transition:opacity .25s}
+#jala h2{margin:0;font:800 26px/1 var(--display,inherit);text-shadow:0 2px 0 rgba(0,0,0,.4)}#jala p{margin:0;max-width:300px;font:700 15px/1.4 var(--body);opacity:.9}
 #jala .jbar{position:relative;width:min(320px,86vw);height:46px;border-radius:23px;background:#10304A;border:3px solid #FFC93C;overflow:hidden}
 #jala .jz{position:absolute;top:0;bottom:0;background:rgba(80,220,130,.55);border-left:2px solid #5BE08A;border-right:2px solid #5BE08A}#jala .jzc{position:absolute;top:0;bottom:0;background:rgba(140,255,180,.55)}
 #jala .jm{position:absolute;top:-2px;bottom:-2px;width:8px;border-radius:4px;background:#fff;box-shadow:0 0 10px #fff}
@@ -21,21 +21,20 @@ const CSS = `#jala{position:fixed;inset:0;z-index:96;background:radial-gradient(
 #jala .jres{font:800 20px/1.4 var(--body);min-height:56px}`;
 
 /** Cast-net mini-game. Returns a promise of { quality, yield }. */
-export function playJala({ zone, ctx, T = x => x }) {
+export function playJala({ zone, ctx, T = x => x, run }) {
   return new Promise(res => {
     if (!document.getElementById('jalaCss')) { const st = document.createElement('style'); st.id = 'jalaCss'; st.textContent = CSS; document.head.appendChild(st); }
     const el = document.createElement('div'); el.id = 'jala'; document.body.appendChild(el);
     const zw = zone === 'Pantai' ? .17 : .22, zc = rnd(.25, .75);
-    el.innerHTML = `<h2>${T('Tebar Jala')}</h2><p>${T('Ketik bila penanda berada dalam kawasan hijau. Tengah-tengah dapat paling banyak.')}</p><div class="jnet"></div><div class="jbar"><div class="jz" style="left:${(zc - zw / 2) * 100}%;width:${zw * 100}%"></div><div class="jzc" style="left:${(zc - zw * .17) * 100}%;width:${zw * .34 * 100}%"></div><div class="jm"></div></div><div class="jres">&nbsp;</div><button class="btn red" id="jgo">${T('Tebar!')}</button>`;
-    const m = el.querySelector('.jm'), net = el.querySelector('.jnet'), out = el.querySelector('.jres'), go = el.querySelector('#jgo'); let t0 = performance.now(), raf = 0, done = false, pos = 0;
+    el.innerHTML = `<h2>${T('Tebar Jala')}</h2><p>${T('Ketik bila penanda berada dalam kawasan hijau. Tengah-tengah dapat paling banyak.')}</p><div class="jbar"><div class="jz" style="left:${(zc - zw / 2) * 100}%;width:${zw * 100}%"></div><div class="jzc" style="left:${(zc - zw * .17) * 100}%;width:${zw * .34 * 100}%"></div><div class="jm"></div></div><div class="jres">&nbsp;</div><button class="btn red" id="jgo">${T('Tebar!')}</button>`;
+    const m = el.querySelector('.jm'), out = el.querySelector('.jres'), go = el.querySelector('#jgo'); let t0 = performance.now(), raf = 0, done = false, pos = 0;
     const loop = now => { raf = requestAnimationFrame(loop); const ph = ((now - t0) / 1000) * (zone === 'Pantai' ? 1.25 : 1.0), p = ph % 2; pos = p < 1 ? p : 2 - p; m.style.left = `calc(${pos * 100}% - 4px)`; };
     raf = requestAnimationFrame(loop);
-    const finish = y => { done = true; el.querySelector('#jgo').textContent = T('Tutup'); go.className = 'btn'; go.onclick = () => { el.remove(); res(y); }; };
-    const throwNet = e => {
+        const throwNet = e => {
       e && e.preventDefault && e.preventDefault(); if (done) return; done = true; cancelAnimationFrame(raf);
       const d = Math.abs(pos - zc), q = d <= zw * .17 ? 2 : d <= zw / 2 ? 1 : 0, y = baitYield(zone, q, ctx && ctx());
-      net.classList.add('go'); out.textContent = '';
-      setTimeout(() => { out.textContent = (q === 2 ? T('Sempurna!') : q === 1 ? T('Bagus!') : T('Tersasar.')) + ' ' + (Object.keys(y).length ? Object.entries(y).map(([k, v]) => `+${v} ${T(BAIT_LABEL[k] || k)}`).join(' · ') : T('Jala kosong. Cuba lagi.')); finish({ quality: q, yield: y }); }, 850);
+      go.disabled = true; el.style.opacity = '0'; el.style.pointerEvents = 'none'; // the world takes over: the 3D net flies, sinks and is hauled back
+      Promise.resolve(run ? run(q, y) : null).then(() => { el.remove(); res({ quality: q, yield: y }); });
     };
     go.onclick = throwNet; el.addEventListener('pointerdown', e => { if (e.target === el) throwNet(e); });
   });
