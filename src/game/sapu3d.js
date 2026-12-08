@@ -18,7 +18,7 @@ const LM = .9, LX0 = X0 + LM, LX1 = X1 - LM, LZ0 = Z0 + LM, LZ1 = Z1 - LM; // le
 const FZ0 = 2.8; // the tiled forecourt itself starts at the plinth
 const LEAF_ZMAX = 11.4; // leaves stay in front of the bins (the player cannot walk behind them)
 const LEAF_BIN = { x: 5.6, z: 12.5, w: 3.2, d: 1.8 }, TRASH_BIN = { x: -5.6, z: 12.5, w: 2.8, d: 1.8 }; // front (north) edge of both stays at z 11.6
-const ROUNDS = [{ lv: 20, lt: 2, gap: 8 }, { lv: 28, lt: 3, gap: 6.5 }, { lv: 36, lt: 4, gap: 5.2 }];
+const ROUNDS = [{ lv: 20, lt: 5, gap: 8 }, { lv: 28, lt: 7, gap: 6.5 }, { lv: 36, lt: 9, gap: 5.2 }];
 const LEAF_COLS = ['#FFFFFF', '#FFE0A6', '#E9BE7C', '#E2EBA6', '#FFB594']; // light tints: they multiply the maple-leaf texture
 const LITTER = [['tin1', '#A8714C'], ['soda1', '#2E63B8'], ['soda2', '#43A85F'], ['soda3', '#B9C0CA'], ['bag', '#F2F2F2'], ['bottle', '#5FB4E0'], ['box', '#B98B57']]; // tin/soda kinds use cans.glb (colours baked in); the colour here is only for the fallback shape
 const BASE = () => (import.meta.env && import.meta.env.BASE_URL) || '/';
