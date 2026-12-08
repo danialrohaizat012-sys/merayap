@@ -4,6 +4,7 @@
 // red hip roof, tall minaret with white dome on the right, shorter gold-domed tower on the left). Light on phones: Lambert materials,
 // no shadows, one instanced mesh for all leaves.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { t as T_ } from '../lib/i18n';
 import { sfx } from './sfx.js';
 
@@ -14,7 +15,7 @@ const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} try { Array.isA
 // yard bounds (metres) and the two bins, front edge of the screen
 const X0 = -8.2, X1 = 8.2, Z0 = -2.2, Z1 = 15.2;
 const LEAF_ZMAX = 11.4; // leaves stay in front of the bins (the player cannot walk behind them)
-const LEAF_BIN = { x: 5.6, z: 12.9, w: 3.2, d: 2.6 }, TRASH_BIN = { x: -5.6, z: 12.9, w: 2.8, d: 2.6 };
+const LEAF_BIN = { x: 5.6, z: 12.5, w: 3.2, d: 1.8 }, TRASH_BIN = { x: -5.6, z: 12.5, w: 2.8, d: 1.8 }; // front (north) edge of both stays at z 11.6
 const ROUNDS = [{ lv: 20, lt: 2, gap: 8 }, { lv: 28, lt: 3, gap: 6.5 }, { lv: 36, lt: 4, gap: 5.2 }];
 const LEAF_COLS = ['#C98A2B', '#E0A63A', '#8A5A1E', '#6FA33A', '#D8642E'];
 const LITTER = [['can', '#C9CED6'], ['bag', '#F2F2F2'], ['bottle', '#5FB4E0'], ['box', '#B98B57'], ['can', '#E24B3B']];
@@ -106,16 +107,22 @@ function buildChar() {
   root.userData = { body, pivot, fb }; return root;
 }
 
-function leafBinMesh(parent) {
-  const g = new THREE.Group(); g.position.set(LEAF_BIN.x, 0, LEAF_BIN.z); parent.add(g);
-  bx(g, LEAF_BIN.w, 1.5, LEAF_BIN.d, '#2F7D4F', 0, .75, 0); bx(g, LEAF_BIN.w + .3, .25, LEAF_BIN.d + .3, '#4FA574', 0, 1.55, 0); bx(g, LEAF_BIN.w - .8, .1, LEAF_BIN.d - .8, '#1B3B2A', 0, 1.69, 0);
+// Bins: a simple box version shows at once; the real dumpster model (public/models/props/dumpster.glb, 2 m long) replaces it when it has loaded.
+let dumpsterP = null;
+const loadDumpster = () => (dumpsterP ||= new GLTFLoader().loadAsync(`${(import.meta.env && import.meta.env.BASE_URL) || '/'}models/props/dumpster.glb`).then(g => g.scene));
+function binMesh(parent, B, body, lid, rim) {
+  const g = new THREE.Group(); g.position.set(B.x, 0, B.z); parent.add(g);
+  bx(g, B.w, 1.5, B.d, body, 0, .75, 0); bx(g, B.w + .3, .25, B.d + .3, lid, 0, 1.55, 0); bx(g, B.w - .8, .1, B.d - .8, rim, 0, 1.69, 0);
+  loadDumpster().then(src => {
+    const m = src.clone(true), k = B.w / 2; // model is 2 m long (x), 1.14 m high
+    m.scale.setScalar(k); m.position.set(0, 0, 0);
+    const mats = {}; m.traverse(o => { if (!o.isMesh) return; const kind = o.name; o.material = (mats[kind] ||= new THREE.MeshLambertMaterial({ color: kind === 'wheel' ? '#1B1B1F' : kind === 'lid' ? lid : body })); });
+    [...g.children].forEach(c => g.remove(c)); g.add(m);
+  }).catch(e => console.warn('[merayap] dumpster model failed, keeping the box bin', e));
   return g;
 }
-function trashBinMesh(parent) {
-  const g = new THREE.Group(); g.position.set(TRASH_BIN.x, 0, TRASH_BIN.z); parent.add(g);
-  bx(g, TRASH_BIN.w, 1.5, TRASH_BIN.d, '#4F5B74', 0, .75, 0); bx(g, TRASH_BIN.w + .3, .25, TRASH_BIN.d + .3, '#7C89A6', 0, 1.55, 0); bx(g, TRASH_BIN.w - .8, .1, TRASH_BIN.d - .8, '#20242F', 0, 1.69, 0);
-  return g;
-}
+const leafBinMesh = parent => binMesh(parent, LEAF_BIN, '#2F7D4F', '#4FA574', '#1B3B2A');
+const trashBinMesh = parent => binMesh(parent, TRASH_BIN, '#4F5B74', '#7C89A6', '#20242F');
 function litterMesh(kind, color) {
   const m = new THREE.MeshLambertMaterial({ color }); let o;
   if (kind === 'can') o = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .5, 10), m);

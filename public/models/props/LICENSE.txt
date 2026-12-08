@@ -7,3 +7,5 @@ rod.glb — Joran Lama (first rod) model, from user-supplied FishingRod.glb (sli
 backpack.glb — avatar backpack, from user-supplied Backpack.obj (scripts/build-backpack.mjs: bag only, decimated to ~3.9k tris, tinted in game). Source/licence UNCONFIRMED: verify before 12 Dis.
 
 atv.glb — ATV in the Min House Camp ATV game, from user-supplied ATV.FBX + atlas JPG (scripts/build-atv.cjs: 4.9k tris, texture 512x256, wheels split for spin/steer). Atlas has small stickers; no brand logos seen. Source/licence UNCONFIRMED: verify before 12 Dis.
+
+dumpster.glb — litter and leaf bins in the Halaman Masjid sweeping game, from user-supplied dumpster_obj.obj (Blender export, no .mtl supplied; scripts/build-dumpster.mjs: body, lid and wheel meshes, 4.9k tris, tinted in game). Source/licence UNCONFIRMED: verify before 12 Dis.
