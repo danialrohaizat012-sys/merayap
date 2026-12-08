@@ -4183,6 +4183,19 @@ function renderCity(dt) {
     if (guided && l.p.name !== 'Ikan Bakar Pok Su' && l.p.name !== 'Meney Gaming') l.el.style.display = 'none';
     else placeLabel(l.el, l.p.pos, cityCam, LABEL_MAX);
   });
+  // declutter: on a phone only the nearest few labels stay, none sit under the top HUD, and edge ones are pulled inside the screen instead of being cut off
+  if (!guided) {
+    const shown = cityLabels.filter(l => l.el.style.display !== 'none').map(l => ({ l, d: cityCam.position.distanceTo(l.p.pos) })).sort((a, b) => a.d - b.d);
+    const kept = [];
+    shown.forEach((o, i) => {
+      const top = parseFloat(o.l.el.style.top) || 0, left = parseFloat(o.l.el.style.left) || 0;
+      if ((i >= 7 && o.l.p !== missionPlace) || top < 150) { o.l.el.style.display = 'none'; return; }
+      const w = o.l.el.offsetWidth || 100, h = o.l.el.offsetHeight || 36, half = w / 2 + 6, x = Math.min(W - half, Math.max(half, left));
+      const r = { x0: x - w / 2, x1: x + w / 2, y0: top - h, y1: top };
+      if (o.l.p !== missionPlace && kept.some(k => r.x0 < k.x1 && r.x1 > k.x0 && r.y0 < k.y1 && r.y1 > k.y0)) { o.l.el.style.display = 'none'; return; } // nearer labels win, no stacking
+      kept.push(r); o.l.el.style.left = x + 'px';
+    });
+  }
   copLabels.forEach(l => { if (guided) { l.el.style.display = 'none'; return; } tmpV.copy(l.g.position); tmpV.y = 4.3; placeLabel(l.el, tmpV, cityCam, 70); });
   copCool = Math.max(0, copCool - dt); if (!guided) npcChat(dt);
   if (!guided && mode === 'city' && !drv && copCool <= 0) for (const c of COPS) if (Math.hypot(c.position.x - player.position.x, c.position.z - player.position.z) < 6) {
