@@ -2,6 +2,7 @@
 import { sfx } from './sfx.js';
 import { startSapu3D } from './sapu3d.js';
 import { startKenduri3D } from './kenduri3d.js';
+import { startPhoneRepair3D } from './phonerepair3d.js';
 //   pasar: tap the groceries Mek Nab ordered as they slide past      sapu: sweep leaves into the bin with your finger
 //   litar: rotate wire tiles so power reaches every lamp              talam: serve the right dish to each guest before they lose patience
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -186,6 +187,12 @@ const GAMES = {
     },
   },
 
+  repair: {
+    // 3D phone-repair bench at Fix Mobile (see phonerepair3d.js)
+    title: 'Repair Telefon', intro: 'Ikut turutan kerja tukang telefon sebenar. Panaskan, buka, cabut bateri dahulu, tukar alat ganti, kemudian pasang semula.',
+    start(ctx) { const g = startPhoneRepair3D(ctx); if (import.meta.env.DEV) window.__repair = g; return g; },
+  },
+
   talam: {
     // 3D kenduri at Wakaf Che Yeh with NPC guests and a closing scene (see kenduri3d.js)
     title: 'Kenduri Besar', intro: 'Tetamu dah ramai di kenduri! Guna butang bulat untuk berjalan. Ambil hidangan di kaunter belakang, kemudian hantar kepada tetamu yang memintanya sebelum mereka hilang sabar. Hidang 10 tetamu. Siapa yang kau tolong tadi turut hadir dan buat tetamu lebih sabar.',
@@ -308,7 +315,7 @@ export function playMini(kind, opts = {}) {
     const card = (html, ...btns) => { const el = document.createElement('div'); el.className = 'mg-card'; el.innerHTML = `<div>${html}</div>`; btns.forEach(([txt, cls, fn]) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = () => { el.remove(); fn(); }; el.firstChild.append(b); }); stage.append(el); };
     const run = () => {
       stage.querySelectorAll(':scope > :not(.mg-card)').forEach(n => n.remove()); finished = false; last = 0;
-      const ctx = { opts, stage, hud, win: bonus => { cancelAnimationFrame(raf); try { sfx.fish(); } catch (e) {} buzz([40, 50, 80]); card(`<h2>Siap!</h2><p>${bonus ? 'Bagus! Bonus +' + bonus + ' Pitis.' : 'Kerja siap. Lain kali cuba lebih cepat atau tanpa silap untuk bonus!'}</p>`, ['Teruskan', 'red', () => done({ win: true, bonus })]); }, lose: msg => { cancelAnimationFrame(raf); try { sfx.hit(); } catch (e) {} card(`<h2>Belum berjaya</h2><p>${msg}</p>`, ['Cuba lagi', 'red', run], ['Keluar', 'line', () => done({ win: false, bonus: 0 })]); } };
+      const ctx = { opts, stage, hud, win: (bonus, msg) => { cancelAnimationFrame(raf); try { sfx.fish(); } catch (e) {} buzz([40, 50, 80]); card(msg ? msg + `<p>${bonus ? 'Bayaran +' + bonus + ' Pitis.' : ''}</p>` : `<h2>Siap!</h2><p>${bonus ? 'Bagus! Bonus +' + bonus + ' Pitis.' : 'Kerja siap. Lain kali cuba lebih cepat atau tanpa silap untuk bonus!'}</p>`, ['Teruskan', 'red', () => done({ win: true, bonus })]); }, lose: msg => { cancelAnimationFrame(raf); try { sfx.hit(); } catch (e) {} card(`<h2>Belum berjaya</h2><p>${msg}</p>`, ['Cuba lagi', 'red', run], ['Keluar', 'line', () => done({ win: false, bonus: 0 })]); } };
       game?.stop(); game = G.start(ctx);
       const tick = now => { raf = requestAnimationFrame(tick); const dt = Math.min(.05, last ? (now - last) / 1000 : 0); last = now; game.loop(dt); }; raf = requestAnimationFrame(tick);
     };
