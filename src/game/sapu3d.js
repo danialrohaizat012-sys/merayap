@@ -14,6 +14,7 @@ const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} try { Array.isA
 
 // yard bounds (metres) and the two bins, front edge of the screen
 const X0 = -8.2, X1 = 8.2, Z0 = 4.4, Z1 = 15.2; // Z0 is the north limit of everything that moves: the mosque plinth ends at z 3.1 and the planters sit against it
+const LM = .9, LX0 = X0 + LM, LX1 = X1 - LM, LZ0 = Z0 + LM, LZ1 = Z1 - LM; // leaves stop this far from the walls so the broom can always get behind them: a leaf pinned in a corner could never be swept out
 const FZ0 = 2.8; // the tiled forecourt itself starts at the plinth
 const LEAF_ZMAX = 11.4; // leaves stay in front of the bins (the player cannot walk behind them)
 const LEAF_BIN = { x: 5.6, z: 12.5, w: 3.2, d: 1.8 }, TRASH_BIN = { x: -5.6, z: 12.5, w: 2.8, d: 1.8 }; // front (north) edge of both stays at z 11.6
@@ -203,7 +204,7 @@ export function startSapu3D(ctx) {
   let dead = false, left = 95, round = 0, wind = 6, gust = 0, gustDir = 1, banner = 0, extra = 0, meter = 0, comboT = 0, tiup = 0, time = 0, W = 0, H = 0, hintT = 7;
   const startRound = () => {
     const R = ROUNDS[round]; extra = 0; leaves.length = 0; litter.forEach(t => scene.remove(t.m)); litter.length = 0;
-    for (let i = 0; i < R.lv; i++) mkLeaf(rnd(X0 + 1, X1 - 1), rnd(Z0 + 1, 10.5));
+    for (let i = 0; i < R.lv; i++) mkLeaf(rnd(LX0, LX1), rnd(LZ0, 10.5));
     for (let i = 0; i < R.lt; i++) { let x, z; do { x = rnd(X0 + 2, X1 - 2); z = rnd(Z0 + 2, 10); } while (Math.hypot(x - P.x, z - P.z) < 2.5); mkLitter(x, z); }
     wind = R.gap; banner = 1.5; bn.textContent = 'Pusingan ' + (round + 1) + '/3';
   };
@@ -262,14 +263,14 @@ export function startSapu3D(ctx) {
     me.position.set(P.x, Math.abs(Math.sin(P.walk)) * (moving ? .08 : 0), P.z); me.rotation.y = P.a; P.walk += dt * (moving ? 14 : 0);
     if (rig) { const want = moving ? 'Walk' : 'Idle'; if (want !== rigAct) { try { rig.play(want, .12); rigAct = want; } catch (e) {} } rig.mixer.update(dt); }
     me.userData.pivot.rotation.z = moving ? Math.sin(P.walk) * .35 : 0; me.userData.body.rotation.z = moving ? Math.sin(P.walk) * .04 : 0;
-    const bcx = P.x + Math.sin(P.a) * 1.75, bcz = P.z + Math.cos(P.a) * 1.75, BR = 1.55;
+    const bcx = P.x + Math.sin(P.a) * 1.75, bcz = P.z + Math.cos(P.a) * 1.75, BR = 1.8;
     // blower: leaves fly to the green bin
     if (tiup > 0) { tiup -= dt; for (const l of leaves) if (!l.in) { const dx = LEAF_BIN.x - l.x, dz = LEAF_BIN.z - l.z, d = Math.hypot(dx, dz) || 1; l.vx += dx / d * 28 * dt; l.vz += dz / d * 28 * dt; } }
     for (const l of leaves) {
       if (l.in) { l.pop += dt; continue; }
       if (moving) { const dx = l.x - bcx, dz = l.z - bcz, d = Math.hypot(dx, dz); if (d < BR) { const f = 1 - d / BR, k = Math.min(1, dt * 14 * (.4 + f)); l.vx += (P.fx * sp * 1.15 + dx / (d || 1) * 1.5 - l.vx) * k; l.vz += (P.fz * sp * 1.15 + dz / (d || 1) * 1.5 - l.vz) * k; l.a += f * dt * 8; } }
       l.x += l.vx * dt; l.z += l.vz * dt; const fr = Math.pow(.04, dt); l.vx *= fr; l.vz *= fr;
-      if (l.x < X0) { l.x = X0; l.vx = Math.abs(l.vx) * .5; } if (l.x > X1) { l.x = X1; l.vx = -Math.abs(l.vx) * .5; } if (l.z < Z0) { l.z = Z0; l.vz = Math.abs(l.vz) * .5; } if (l.z > Z1) { l.z = Z1; l.vz = -Math.abs(l.vz) * .5; }
+      if (l.x < LX0) { l.x = LX0; l.vx = Math.abs(l.vx) * .5; } if (l.x > LX1) { l.x = LX1; l.vx = -Math.abs(l.vx) * .5; } if (l.z < LZ0) { l.z = LZ0; l.vz = Math.abs(l.vz) * .5; } if (l.z > LZ1) { l.z = LZ1; l.vz = -Math.abs(l.vz) * .5; }
       if (inRect(TRASH_BIN, l.x, l.z)) { l.z = TRASH_BIN.z - TRASH_BIN.d / 2 - .05; l.vz = -Math.abs(l.vz) * .6 - 1; } // the litter bin does not take leaves
       if (inRect(LEAF_BIN, l.x, l.z)) { l.in = true; buzz(12); if (comboT > 0) meter = Math.min(5, meter + 1); else meter = Math.max(meter, 1); comboT = 1.6; }
       if (!l.in && l.z > LEAF_ZMAX && Math.abs(l.x - LEAF_BIN.x) > LEAF_BIN.w / 2 - .15) { l.z = LEAF_ZMAX; l.vz = -Math.abs(l.vz) * .5; } // the strip behind and beside the bins cannot be reached with the broom: never let a leaf stay there
