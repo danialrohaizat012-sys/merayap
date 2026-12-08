@@ -3,6 +3,7 @@ import { sfx } from './sfx.js';
 import { startSapu3D } from './sapu3d.js';
 import { startKenduri3D } from './kenduri3d.js';
 import { startPhoneRepair3D } from './phonerepair3d.js';
+import { startPasar3D } from './pasar3d.js';
 //   pasar: tap the groceries Mek Nab ordered as they slide past      sapu: sweep leaves into the bin with your finger
 //   litar: rotate wire tiles so power reaches every lamp              talam: serve the right dish to each guest before they lose patience
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -70,60 +71,9 @@ const CSS = `
 
 const GAMES = {
   pasar: {
-    // Shopping run, in the spirit of Cart Life / order-queue games: a list, a tight budget, three stalls, wilted bargains to avoid, haggling with a timing bar.
-    title: 'Pasar Siti Khadijah', intro: 'Mek Nab bagi senarai beli-belah dan duit terhad. Cari barang SEGAR di tiga gerai. Barang lembik murah tapi Mek Nab tak mahu. Tawar harga kalau berani, lepas tu tekan Bayar!', time: 75, lives: 3,
-    start(ctx) {
-      const { stage, hud, win, lose } = ctx;
-      const STALL = {
-        sayur: { n: 'Gerai Sayur', ic: '🥬', it: [['🥬', 'Bayam', 2], ['🥒', 'Timun', 3], ['🍆', 'Terung', 4], ['🥦', 'Brokoli', 5], ['🥕', 'Lobak', 3], ['🌽', 'Jagung', 4]] },
-        rempah: { n: 'Gerai Rempah', ic: '🌶️', it: [['🌶️', 'Cili', 2], ['🧅', 'Bawang', 3], ['🧄', 'Bawang putih', 3], ['🫚', 'Halia', 4], ['🍋', 'Limau', 2], ['🥥', 'Kelapa', 5]] },
-        ikan: { n: 'Gerai Ikan', ic: '🐟', it: [['🐟', 'Ikan kembung', 6], ['🦐', 'Udang', 9], ['🦑', 'Sotong', 8], ['🐠', 'Ikan selar', 5], ['🦀', 'Ketam', 10], ['🍤', 'Udang kering', 4]] },
-      };
-      const keys = ['sayur', 'rempah', 'ikan'], RM = v => 'RM' + (Math.round(v * 2) / 2).toString().replace(/\.0$/, '');
-      // shelves: every card has a fixed freshness; the wanted ones are always fresh somewhere
-      const shelf = {}; keys.forEach(k => { shelf[k] = STALL[k].it.map(([e, n, pr]) => ({ e, n, pr, fresh: Math.random() > .34, k })); });
-      const list = []; const picks = []; keys.forEach(k => { const c = pick(shelf[k].map((x, i) => i)); picks.push([k, c]); });
-      while (picks.length < 4) { const k = pick(keys), c = (Math.random() * 6) | 0; if (!picks.some(q => q[0] === k && q[1] === c)) picks.push([k, c]); }
-      picks.forEach(([k, c]) => { const card = shelf[k][c]; card.fresh = true; list.push({ card, qty: 1 + (Math.random() < .45 ? 1 : 0), got: 0 }); });
-      const total0 = list.reduce((a, l) => a + l.card.pr * l.qty, 0), budget = Math.ceil(total0 * 1.12) + 1;
-      const mod = { sayur: 1, rempah: 1, ikan: 1 }, hag = {}; let tab = 'sayur', basket = [], lives = 3, left = 75, dead = false, mistakes = 0, bar = null;
-      const price = c => Math.max(1, Math.round(c.pr * mod[c.k] * (c.fresh ? 1 : .6) * 2) / 2);
-      const root = document.createElement('div'); root.className = 'pz'; stage.append(root);
-      root.innerHTML = '<div class="pz-list"></div><div class="pz-tabs"></div><div class="pz-shelf"></div><div class="pz-bot"><div class="pz-bk"></div><div class="pz-row"><b class="pz-tot"></b><button class="btn red pz-pay">Bayar</button></div></div>';
-      const $l = root.querySelector('.pz-list'), $t = root.querySelector('.pz-tabs'), $s = root.querySelector('.pz-shelf'), $b = root.querySelector('.pz-bk'), $tot = root.querySelector('.pz-tot');
-      const totalNow = () => basket.reduce((a, x) => a + x.p, 0);
-      const have = (card) => basket.filter(x => x.card === card && card.fresh).length;
-      const paint = () => {
-        $l.innerHTML = '<span class="pz-h">Senarai Mek Nab</span>' + list.map(l => { const g = have(l.card); return `<b class="${g === l.qty ? 'ok' : g > l.qty ? 'bad' : ''}">${l.qty}× ${l.card.e} <small>${g}/${l.qty}</small></b>`; }).join('');
-        $t.innerHTML = keys.map(k => `<button class="${k === tab ? 'on' : ''}" data-k="${k}">${STALL[k].ic} ${STALL[k].n}</button>`).join('') + `<button class="pz-hag" ${hag[tab] ? 'disabled' : ''}>🗣 Tawar${hag[tab] ? ' · ' + hag[tab] : ''}</button>`;
-        $s.innerHTML = shelf[tab].map((c, i) => { const n = basket.filter(x => x.card === c).length; return `<button class="pz-card ${c.fresh ? '' : 'wilt'}" data-i="${i}"><span class="e">${c.e}</span><span class="n">${c.n}</span><span class="p">${RM(price(c))}</span>${c.fresh ? '' : '<i>Lembik</i>'}${n ? `<u>${n}</u>` : ''}</button>`; }).join('');
-        $b.innerHTML = basket.length ? basket.map((x, i) => `<button data-b="${i}">${x.card.e}</button>`).join('') : '<small>Bakul kosong. Ketik barang untuk beli. Ketik bakul untuk buang.</small>';
-        const over = totalNow() > budget; $tot.className = 'pz-tot' + (over ? ' over' : ''); $tot.textContent = RM(totalNow()) + ' / ' + RM(budget);
-        hud.textContent = '❤'.repeat(lives) + ' · ' + Math.ceil(Math.max(0, left)) + 's';
-      };
-      $t.onclick = e => { const b = e.target.closest('button'); if (!b || dead || bar) return; if (b.dataset.k) { tab = b.dataset.k; paint(); buzz(8); } else if (b.classList.contains('pz-hag') && !hag[tab]) startHaggle(); };
-      $s.onclick = e => { const b = e.target.closest('.pz-card'); if (!b || dead || bar) return; const c = shelf[tab][+b.dataset.i]; basket.push({ card: c, p: price(c) }); buzz(20); paint(); };
-      $b.onclick = e => { const b = e.target.closest('button'); if (!b || dead || bar) return; basket.splice(+b.dataset.b, 1); buzz(8); paint(); };
-      const note = (txt, ok) => { const n = document.createElement('div'); n.className = 'pz-note' + (ok ? ' ok' : ''); n.textContent = txt; root.append(n); setTimeout(() => n.remove(), 1800); };
-      function startHaggle() {
-        const o = document.createElement('div'); o.className = 'pz-hg'; o.innerHTML = '<div><b>Tawar harga!</b><p>Tekan Tawar! bila penanda dalam kawasan hijau.</p><div class="pz-bar"><i class="g"></i><i class="y l"></i><i class="y r"></i><em></em></div><button class="btn red">Tawar!</button></div>'; root.append(o);
-        bar = { o, t: 0, sp: 1.25 + Math.random() * .5 }; const k = tab; const em = o.querySelector('em');
-        bar.upd = dt => { bar.t += dt * bar.sp; const x = (Math.sin(bar.t * Math.PI * 1.1) + 1) / 2; bar.x = x; em.style.left = (x * 100) + '%'; };
-        o.querySelector('button').onclick = () => {
-          const d = Math.abs(bar.x - .5), res = d < .09 ? 'great' : d < .22 ? 'ok' : 'bad'; mod[k] = res === 'great' ? .7 : res === 'ok' ? .88 : 1.2; hag[k] = res === 'great' ? '−30%' : res === 'ok' ? '−12%' : '+20%';
-          buzz(res === 'bad' ? [60, 40, 60] : 24); note(res === 'great' ? 'Pak Cik: Okey, murah sikit!' : res === 'ok' ? 'Pak Cik: Boleh la, kurang sikit.' : 'Pak Cik: Mahal naik pula!', res !== 'bad'); o.remove(); bar = null; paint();
-        };
-      }
-      root.querySelector('.pz-pay').onclick = () => {
-        if (dead || bar) return; const wrong = basket.some(x => !x.card.fresh) || basket.some(x => !list.some(l => l.card === x.card)) || list.some(l => have(l.card) > l.qty), missing = list.some(l => have(l.card) < l.qty);
-        if (missing) { note('Belum cukup. Tengok senarai Mek Nab.', false); buzz([30, 30]); return; }
-        if (wrong) { mistakes++; lives--; buzz([60, 40, 60]); note(basket.some(x => !x.card.fresh) ? 'Mek Nab: Eh, ni lembik! Buang.' : 'Mek Nab: Eh, ni bukan yang aku minta!', false); if (lives <= 0) { dead = true; lose('Mek Nab marah. Cuba lagi!'); } paint(); return; }
-        if (totalNow() > budget) { note('Duit tak cukup! Tawar atau buang sesuatu.', false); buzz([30, 30]); return; }
-        dead = true; win(mistakes === 0 && budget - totalNow() >= 2 && left > 15 ? 35 : 0);
-      };
-      paint();
-      return { loop(dt) { if (dead) return; if (bar) { bar.upd(dt); return; } left -= dt; if (left <= 0) { dead = true; lose('Masa habis. Mek Nab dah menunggu!'); return; } hud.textContent = '❤'.repeat(lives) + ' · ' + Math.ceil(Math.max(0, left)) + 's'; }, stop() { dead = true; } };
-    },
+    // 3D market run with haggling, stale produce, a rival shopper and a cat thief (see pasar3d.js)
+    title: 'Pasar Siti Khadijah', intro: 'Mek Nab beri senarai dan duit yang tak cukup untuk harga biasa. Berjalan di pasar, periksa barang, tawar harga dan bayar di Kaunter sebelum masa tamat.',
+    start(ctx) { const g = startPasar3D(ctx); if (import.meta.env.DEV) window.__pasarG = g; return g; },
   },
 
   sapu: {
