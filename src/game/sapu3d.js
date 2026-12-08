@@ -13,7 +13,8 @@ const pick = a => a[(Math.random() * a.length) | 0];
 const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} try { Array.isArray(p) ? (p.length > 2 ? sfx.stamp() : sfx.slip()) : (p >= 20 ? sfx.coin() : sfx.tick(p)); } catch (e) {} };
 
 // yard bounds (metres) and the two bins, front edge of the screen
-const X0 = -8.2, X1 = 8.2, Z0 = -2.2, Z1 = 15.2;
+const X0 = -8.2, X1 = 8.2, Z0 = 4.4, Z1 = 15.2; // Z0 is the north limit of everything that moves: the mosque plinth ends at z 3.1 and the planters sit against it
+const FZ0 = 2.8; // the tiled forecourt itself starts at the plinth
 const LEAF_ZMAX = 11.4; // leaves stay in front of the bins (the player cannot walk behind them)
 const LEAF_BIN = { x: 5.6, z: 12.5, w: 3.2, d: 1.8 }, TRASH_BIN = { x: -5.6, z: 12.5, w: 2.8, d: 1.8 }; // front (north) edge of both stays at z 11.6
 const ROUNDS = [{ lv: 20, lt: 2, gap: 8 }, { lv: 28, lt: 3, gap: 6.5 }, { lv: 36, lt: 4, gap: 5.2 }];
@@ -153,15 +154,15 @@ export function startSapu3D(ctx) {
 
   // ground: grass all round, tiled forecourt, a low front wall behind the bins
   const grass = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ color: '#6FB24F' })); grass.rotation.x = -Math.PI / 2; grass.position.y = -.03; scene.add(grass);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0 + 1.6, Z1 - Z0 + .6), new THREE.MeshLambertMaterial({ map: tileTexture() })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, (Z0 + Z1) / 2); scene.add(floor);
-  bx(scene, X1 - X0 + 2.4, .25, .5, '#6B3A24', 0, .12, Z1 + .5); bx(scene, .5, .25, Z1 - Z0 + 1, '#6B3A24', X0 - .9, .12, (Z0 + Z1) / 2); bx(scene, .5, .25, Z1 - Z0 + 1, '#6B3A24', X1 + .9, .12, (Z0 + Z1) / 2);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0 + 1.6, Z1 - FZ0 + .6), new THREE.MeshLambertMaterial({ map: tileTexture() })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, (FZ0 + Z1) / 2); scene.add(floor);
+  bx(scene, X1 - X0 + 2.4, .25, .5, '#6B3A24', 0, .12, Z1 + .5); bx(scene, .5, .25, Z1 - FZ0 + 1, '#6B3A24', X0 - .9, .12, (FZ0 + Z1) / 2); bx(scene, .5, .25, Z1 - FZ0 + 1, '#6B3A24', X1 + .9, .12, (FZ0 + Z1) / 2);
   buildMosque(scene);
   const leafBin = leafBinMesh(scene), trashBin = trashBinMesh(scene);
   const lbl1 = labelSprite(T_('TONG DAUN'), '#2F7D4F', '#FFF7E6'); lbl1.position.set(LEAF_BIN.x, 3.2, LEAF_BIN.z); scene.add(lbl1);
   const lbl2 = labelSprite(T_('SAMPAH'), '#4F5B74', '#FFF7E6', 2.8); lbl2.position.set(TRASH_BIN.x, 3.2, TRASH_BIN.z); scene.add(lbl2);
   // two trees at the sides that the leaves "come from", and planters under the mosque
   const trees = [-1, 1].map(sd => { const g = new THREE.Group(); g.position.set(sd * 9.6, 0, 5.5); scene.add(g); bx(g, .55, 3.4, .55, '#7A5030', 0, 1.7, 0); const cn = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4, 0), new THREE.MeshLambertMaterial({ color: '#4E9A3F', flatShading: true })); cn.position.y = 4.4; cn.scale.y = .8; g.add(cn); return { g, cn, sd }; });
-  [-6, -2, 2, 6].forEach(px => bx(scene, 2.2, .5, .8, '#4C9A52', px, .25, 4.6));
+  [-6, -2, 2, 6].forEach(px => bx(scene, 2.2, .5, .8, '#4C9A52', px, .25, 3.75));
 
   // player
   const me = buildChar(); scene.add(me);
@@ -183,7 +184,7 @@ export function startSapu3D(ctx) {
 
   // overlay (DOM) for banner / wind warning / blower meter
   const ov = document.createElement('div'); ov.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:3;font-family:"Baloo 2",system-ui,sans-serif;color:#FFF7E6;font-weight:800';
-  ov.innerHTML = '<div class="sp3-bn" style="position:absolute;left:0;right:0;top:36%;text-align:center;font-size:36px;background:rgba(10,16,48,.7);padding:10px 0;opacity:0"></div><div class="sp3-wind" style="position:absolute;left:0;right:0;top:12px;text-align:center;font-size:28px;color:#FF6A5E;text-shadow:0 2px 0 rgba(0,0,0,.35);opacity:0"><b>ANGIN</b> <i style="font-style:normal"></i></div><div style="position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:6px;font-size:13px"><div style="width:120px;height:12px;background:rgba(0,0,0,.35);border-radius:6px;overflow:hidden"><i class="sp3-m" style="display:block;height:100%;width:0;background:#7AE2FF"></i></div><span>TIUP</span></div><div class="sp3-hint" style="position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:15px;opacity:.9;text-shadow:0 1px 0 rgba(0,0,0,.5)">Seret jari di halaman untuk berjalan dan menyapu</div>';
+  ov.innerHTML = '<div class="sp3-bn" style="position:absolute;left:0;right:0;top:36%;text-align:center;font-size:36px;background:rgba(10,16,48,.7);padding:10px 0;opacity:0"></div><div class="sp3-wind" style="position:absolute;left:0;right:0;top:12px;text-align:center;font-size:28px;color:#FF6A5E;text-shadow:0 2px 0 rgba(0,0,0,.35);opacity:0"><b>ANGIN</b> <i style="font-style:normal"></i></div><div style="position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:6px;font-size:13px"><div style="width:120px;height:12px;background:rgba(0,0,0,.35);border-radius:6px;overflow:hidden"><i class="sp3-m" style="display:block;height:100%;width:0;background:#7AE2FF"></i></div><span>TIUP</span></div><div class="sp3-hint" style="position:absolute;left:0;right:0;bottom:170px;text-align:center;font-size:15px;opacity:.9;text-shadow:0 1px 0 rgba(0,0,0,.5)">Guna butang bulat untuk berjalan dan menyapu. Seret sampah ke tong sampah.</div>';
   stage.append(ov); const bn = ov.querySelector('.sp3-bn'), wdEl = ov.querySelector('.sp3-wind'), wdArrow = wdEl.querySelector('i'), meterEl = ov.querySelector('.sp3-m'), hintEl = ov.querySelector('.sp3-hint');
   const bt = document.createElement('button'); bt.className = 'sp-tiup'; bt.hidden = true; bt.textContent = '💨 Tiup!'; stage.append(bt);
 
@@ -195,6 +196,16 @@ export function startSapu3D(ctx) {
     wind = R.gap; banner = 1.5; bn.textContent = 'Pusingan ' + (round + 1) + '/3';
   };
   startRound();
+  // fixed-position walking stick (bottom-left, sized for portrait or landscape by CSS): it never follows the thumb, so it stays where the thumb expects it
+  const stickEl = document.createElement('div'); stickEl.className = 'sp-stick'; stickEl.innerHTML = '<div class="sp-knob"></div>'; stage.append(stickEl);
+  const knobEl = stickEl.firstChild, SV = { x: 0, y: 0 }; let stickId = null; const KEYS = {};
+  const stickMove = e => { const r = stickEl.getBoundingClientRect(), R = r.width / 2 - 6; let dx = (e.clientX - (r.left + r.width / 2)) / R, dy = (e.clientY - (r.top + r.height / 2)) / R; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } SV.x = dx; SV.y = dy; knobEl.style.transform = `translate(${dx * R}px,${dy * R}px)`; };
+  const stickEnd = e => { if (e.pointerId !== stickId) return; stickId = null; SV.x = SV.y = 0; knobEl.style.transform = ''; };
+  stickEl.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); stickId = e.pointerId; try { stickEl.setPointerCapture(e.pointerId); } catch (er) {} hintT = 0; hintEl.style.opacity = 0; stickMove(e); };
+  stickEl.onpointermove = e => { if (e.pointerId === stickId) stickMove(e); };
+  stickEl.onpointerup = stickEl.onpointercancel = stickEnd;
+  const keyDn = e => { KEYS[e.key.toLowerCase()] = true; }, keyUp = e => { KEYS[e.key.toLowerCase()] = false; };
+  window.addEventListener('keydown', keyDn); window.addEventListener('keyup', keyUp);
   bt.onclick = () => { if (meter < 5 || dead) return; meter = 0; tiup = .9; buzz([20, 30, 40]); };
 
   // camera fit: the whole forecourt (and the mosque front) must fit the portrait width; wider screens get closer
@@ -213,9 +224,9 @@ export function startSapu3D(ctx) {
   cv.onpointerdown = e => {
     cv.setPointerCapture(e.pointerId); const g = ground(e); if (!g) return; down = true; hintT = 0; hintEl.style.opacity = 0; grab = null;
     let best = 1.6; for (const t of litter) { if (t.in) continue; const d = Math.hypot(t.x - g.x, t.z - g.z); if (d < best) { best = d; grab = t; } }
-    if (grab) { grab.drag = true; buzz(10); } else { P.tx = g.x; P.tz = g.z; }
+    if (grab) { grab.drag = true; buzz(10); }
   };
-  cv.onpointermove = e => { if (!down) return; const g = ground(e); if (!g) return; if (grab) { grab.x = Math.max(X0, Math.min(X1, g.x)); grab.z = Math.max(Z0, Math.min(Z1 + .5, g.z)); } else { P.tx = g.x; P.tz = g.z; } };
+  cv.onpointermove = e => { if (!down || !grab) return; const g = ground(e); if (!g) return; grab.x = Math.max(X0, Math.min(X1, g.x)); grab.z = Math.max(Z0, Math.min(Z1 + .5, g.z)); };
   const up = () => { down = false; if (grab) { grab.drag = false; if (inRect(TRASH_BIN, grab.x, grab.z, .5)) { grab.in = true; buzz(20); } else grab.z = Math.min(grab.z, 11); grab = null; } P.tx = null; P.tz = null; };
   cv.onpointerup = cv.onpointercancel = up;
 
@@ -230,7 +241,8 @@ export function startSapu3D(ctx) {
     }
     // player walks toward the finger; the broom zone sits ahead of the body
     let moving = false, sp = 0;
-    if (P.tx != null) { const dx = P.tx - P.x, dz = P.tz - P.z, d = Math.hypot(dx, dz); if (d > .35) { sp = Math.min(8.5, d * 6); P.fx = dx / d; P.fz = dz / d; P.vx = P.fx * sp; P.vz = P.fz * sp; moving = true; } }
+    { let vx = SV.x, vy = SV.y; if (KEYS.arrowleft || KEYS.a) vx -= 1; if (KEYS.arrowright || KEYS.d) vx += 1; if (KEYS.arrowup || KEYS.w) vy -= 1; if (KEYS.arrowdown || KEYS.s) vy += 1; // screen right = +x, screen up = -z
+      const mag = Math.min(1, Math.hypot(vx, vy)); if (mag > .15) { const n = Math.hypot(vx, vy); sp = 8.5 * mag; P.fx = vx / n; P.fz = vy / n; P.vx = P.fx * sp; P.vz = P.fz * sp; moving = true; } }
     if (!moving) { P.vx *= .6; P.vz *= .6; } else { P.x += P.vx * dt; P.z += P.vz * dt; }
     P.x = Math.max(X0 + .4, Math.min(X1 - .4, P.x)); P.z = Math.max(Z0 + .4, Math.min(Z1 - .4, P.z));
     for (const b of [LEAF_BIN, TRASH_BIN]) if (inRect(b, P.x, P.z, .6)) { P.z = b.z - b.d / 2 - .6; } // bins are solid
@@ -266,7 +278,7 @@ export function startSapu3D(ctx) {
     if (left <= 0) { dead = true; lose('Masa habis. Halaman masih kotor!'); }
   };
   return {
-    loop, stop() { dead = true; try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} cv.remove(); ov.remove(); bt.remove(); },
+    loop, stop() { dead = true; window.removeEventListener('keydown', keyDn); window.removeEventListener('keyup', keyUp); stickEl.remove(); try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} cv.remove(); ov.remove(); bt.remove(); },
     // test hook
     _dbg: { P, leaves, litter, get round() { return round; }, scene, cam, renderer },
   };

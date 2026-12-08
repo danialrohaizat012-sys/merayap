@@ -645,7 +645,7 @@ export const EN_GAME: Record<string, string> = {
  "Mek Nab marah. Cuba lagi!": "Mek Nab is angry. Try again!",
  "Masa habis. Mek Nab dah menunggu!": "Time's up. Mek Nab is waiting!",
  "💨 Tiup!": "💨 Blow!",
- "Seret jari di halaman untuk berjalan dan menyapu": "Drag your finger in the yard to walk and sweep",
+ "Guna butang bulat untuk berjalan dan menyapu. Seret sampah ke tong sampah.": "Use the round stick to walk and sweep. Drag litter into the litter bin.",
  "TONG DAUN": "LEAF BIN",
  "SAMPAH": "LITTER BIN",
  "Masa habis. Halaman masih kotor!": "Time's up. The yard is still dirty!",
