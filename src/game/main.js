@@ -770,7 +770,7 @@ function saniBus(px, pz, dir) {
   box(29, .3, 11.4, '#3E4C46', x, 5.5, z - 1.6); box(29.4, .25, 11.8, '#5B6D64', x, 5.7, z - 1.6, { cast: false });
   prismMesh(10, 2.6, 22, GREENR, x, 5.8, z - 1.6); box(22, 1.1, .3, '#2F7A58', x, 6.3, z + 3.9, { cast: false }); box(22.2, .2, .4, '#2A6B4D', x, 5.9, z + 3.95, { cast: false });
   // name board (real text on the real terminal), ticket booths (red and blue), kiosk, benches
-  sign('TERMINAL BAS KOTA BHARU', '#2E8B57', '#FFFFFF', x, 4.6, z + 3.8, 12);
+  sign('TERMINAL BAS KOTA BHARU', '#2E8B57', '#FFFFFF', x, 4.6, z + 4.95, 12); // in front of the steel poles (z+4.4), not behind them
   box(4.2, 2.7, 2.6, '#C8332B', x - 1.6, 1.75, z - 2.5); box(4.3, .5, 2.7, '#F4EFE6', x - 1.6, 2.7, z - 2.5, { cast: false }); sign('SANI', '#E03E36', '#FFFFFF', x - 1.6, 3.4, z - 1.15, 3, 0);
   box(3.4, 2.7, 2.6, '#1E3F8F', x + 2.3, 1.75, z - 2.5); box(2.6, 1.2, 1.2, '#F4EFE6', x + 2.3, 1.0, z - .6);
   box(1.4, 2.6, 1, '#EDEDED', x - 6.2, 1.7, z - 1); box(5, .7, 1.3, '#8A5A3A', x + 8, .8, z - 3); box(5, .7, 1.3, '#8A5A3A', x - 9, .8, z - 3);
@@ -931,7 +931,7 @@ poi({ name: 'Meney Gaming', kind: 'v', pos: new THREE.Vector3(22, 13, 0), r: 11,
   box(w - 2.6, 3.4, .3, YEL, x, 1.8, fz - .1); box(4.2, 2.9, .2, '#0E0E10', x - 1.3, 1.6, fz - .3); box(1.5, 2.6, .2, '#EBDDAF', x + 2.6, 1.4, fz - .3);
   box(5.2, .06, .2, '#E8E8E8', x - 1.3, 1.2, fz - .42, { cast: false });
   // black signboard (front) and welcome board
-  const sg = new THREE.Mesh(new THREE.PlaneGeometry(w - .2, (w - .2) / 4), sm); sg.position.set(x, 5.9, fz - .35); sg.rotation.y = Math.PI; city.add(sg);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(w - .2, (w - .2) / 4), sm); sg.position.set(x, 5.9, fz - .95); sg.rotation.y = Math.PI; // in front of the side pillars (their face is at fz-.8), or they cut off the ends of the board city.add(sg);
   box(w - .1, (w - .2) / 4 + .2, .3, INK, x, 5.9, fz - .15, { cast: false }); sg.position.z = fz - .35;
   sign('WELCOME TO FIXMOBILE', INK, '#FFFFFF', x, 3.9, fz - .4, 5.4, Math.PI);
   // banner
@@ -1037,10 +1037,10 @@ poi({ name: 'KB Tackle', kind: 'l', pos: new THREE.Vector3(48, 8, 105), r: 9, st
     gable(BW + .2, 2.1, .6, GABLE, cx, 7.45, zb + 4.9); gable(BW - .8, 1.5, .62, '#2A2018', cx, 7.6, zb + 4.95);
     gable(BW, 2.0, 8, GABLE, cx, 7.45, zb - 4.2);
   }
-  sign('PERPUSTAKAAN AWAM KELANTAN', '#F7F5EE', '#2B3A4A', x, 8.4, zb + 5.4, 10);
+  sign('PERPUSTAKAAN AWAM KELANTAN', '#F7F5EE', '#2B3A4A', x, 8.4, zb + 6.1, 10); // clear of the gable teeth (they reach z+5.5)
   box(2.4, 1.1, .1, '#2B5FA8', x - 9.6, .9, zb + 4.4, { cast: false }); // entrance sign
   { const grp = new THREE.Group(); grp.position.set(x, 0, zb); grp.rotation.y = Math.PI; const kids = city.children.slice(n0); kids.forEach(o => { o.position.x -= x; o.position.z -= zb; grp.add(o); }); city.add(grp); }
-  sign('PERPUSTAKAAN AWAM KELANTAN', '#F7F5EE', '#2B3A4A', x, 8.6, zb + 4.7, 10); // second name board on the south side, readable from the default camera
+  sign('PERPUSTAKAAN AWAM KELANTAN', '#F7F5EE', '#2B3A4A', x, 8.6, zb + 5.3, 10); // second name board on the south side, readable from the default camera
   addCol(x, zb, 23.4, 9.8);
   poi({ name: 'Pustaka Awam KB', kind: 'l', pos: new THREE.Vector3(x, 12, z), r: 13, stamp: 'Pustaka Awam', sub: 'Dibuka tidak lama lagi', game: 'soon', mg: 'Mini game', shelf: true, desc: 'Perpustakaan awam Kota Bharu. Bangunan sementara dengan bentuk anggaran. Bahagian dalam dan mini game akan dibuka tidak lama lagi.', at: [x, z - 5.5] });
 })();
@@ -4389,11 +4389,18 @@ function anglersTick(t) { ANGLERS.forEach(a => { const d = Math.sin(t * 1.7 + a.
   const clash = (pt, m, rm) => { const [x, z] = pt; return bigCols.some(c => x > c[0] - m && x < c[1] + m && z > c[2] - m && z < c[3] + m) || onRoad(pt, rm) || (!inKart(pt) && isEx(x, z)) || hitCol(pt); };
   for (let i = treePts.length - 1; i >= 0; i--) if (clash(treePts[i], 4.8, 5.4)) { const [tx, tz] = treePts[i]; const ci = colliders.findIndex(c => Math.abs(c[0] - (tx - .7)) < .01 && Math.abs(c[2] - (tz - .7)) < .01); if (ci >= 0) colliders.splice(ci, 1); treePts.splice(i, 1); }
   for (let i = palmPts.length - 1; i >= 0; i--) if (clash(palmPts[i], 3, 2.6)) palmPts.splice(i, 1);
+  // keep trees and palms out of the reading zone in front of every sign and billboard (8 m deep, a little wider than the board)
+  const faces = []; { city.traverse(m => { if (m.isMesh && m.geometry.type === 'PlaneGeometry' && m.material && m.material.map && m.material.map.isCanvasTexture && m.geometry.parameters.width * m.getWorldScale(new THREE.Vector3()).x >= 1.2) { const wp = m.getWorldPosition(new THREE.Vector3()), nn = new THREE.Vector3(0, 0, 1).applyQuaternion(m.getWorldQuaternion(new THREE.Quaternion())); if (Math.abs(nn.y) < .5) faces.push({ x: wp.x, z: wp.z, nx: nn.x, nz: nn.z, hw: m.geometry.parameters.width * m.getWorldScale(new THREE.Vector3()).x / 2 + 1.8 }); } });
+    const inFront = ([x, z], f) => { const dx = x - f.x, dz = z - f.z, along = dx * f.nx + dz * f.nz, side = Math.abs(-dx * f.nz + dz * f.nx); return along > -1 && along < 8 && side < f.hw; };
+    for (let i = treePts.length - 1; i >= 0; i--) if (faces.some(f => inFront(treePts[i], f))) { const [tx, tz] = treePts[i]; const ci = colliders.findIndex(c => Math.abs(c[0] - (tx - .7)) < .01 && Math.abs(c[2] - (tz - .7)) < .01); if (ci >= 0) colliders.splice(ci, 1); treePts.splice(i, 1); }
+    for (let i = palmPts.length - 1; i >= 0; i--) if (faces.some(f => inFront(palmPts[i], f))) palmPts.splice(i, 1); }
+  const signZone = pt => faces.some(f => { const dx = pt[0] - f.x, dz = pt[1] - f.z, along = dx * f.nx + dz * f.nz, side = Math.abs(-dx * f.nz + dz * f.nx); return along > -1 && along < 8 && side < f.hw; });
   // replant: fill open grass with fresh trees that pass the same checks (keeps the town green after the clean-up)
   { let sd = 29; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let n = 0, k = 0; n < 4000 && k < 24; n++) {
       const pt = [-90 + rn() * 190, -80 + rn() * 195];
       if (clash(pt, 4.8, 5.4) || blockedFootprint(pt[0], pt[1], 2.5, 2.5) || pt[0] > 99 || Math.abs(pt[0] - riverX(pt[1])) < 16 || treePts.some(q => Math.hypot(q[0] - pt[0], q[1] - pt[1]) < 9) || palmPts.some(q => Math.hypot(q[0] - pt[0], q[1] - pt[1]) < 3.5)) continue;
+      if (signZone(pt)) continue;
       treePts.push(pt); addCol(pt[0], pt[1], 1.4, 1.4); k++;
     } }
   // tree kinds: big rain trees, mango trees, young rain trees; each variant is one merged, vertex-coloured geometry
