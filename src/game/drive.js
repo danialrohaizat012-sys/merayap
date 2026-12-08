@@ -55,14 +55,33 @@ export function stepCar(d, T, input, dt, blocked) {
   d.va += slip * Math.min(1, gripRate * dt);
   if (d.v > 0) d.v *= 1 - Math.min(.5, Math.abs(slip) * .45) * dt; // sliding scrubs speed
   d.slip = slip;
-  let hit = false;
+  let hit = false, graze = false;
   const step = d.v * dt, nx = d.x + Math.cos(d.va) * step, nz = d.z + Math.sin(d.va) * step;
   if (!blocked(nx, nz, na)) { d.x = nx; d.z = nz; d.a = na; }
-  else if (!blocked(d.x, d.z, na)) { d.a = na; d.va = na; hit = true; }
-  else if (!blocked(nx, d.z, d.a)) { d.x = nx; d.va = d.a; hit = true; }
-  else if (!blocked(d.x, nz, d.a)) { d.z = nz; d.va = d.a; hit = true; }
-  else { d.va = d.a; hit = true; }
-  if (hit) { const imp = Math.abs(d.v); d.v *= -.2; d.va = d.a; return imp; }
+  else {
+    hit = true; const imp = Math.abs(d.v), ox = d.x, oz = d.z;
+    // glancing blow: try to carry on along the obstacle at a slight angle instead of stopping dead, so scraping a wall feels like scraping, not like hitting it
+    if (!d.inHit) d.aHit0 = d.a; d.inHit = 2; // contact started: remember the heading so a wall can only turn the car a little (it must never spin the car round while the gas is held)
+    for (const k of Math.abs(d.a - d.aHit0) < .5 ? [.3, -.3, .6, -.6] : []) {
+      const a2 = d.va + k, sx = d.x + Math.cos(a2) * step, sz = d.z + Math.sin(a2) * step;
+      if (!blocked(sx, sz, d.a + k * .25)) { d.x = sx; d.z = sz; d.a += k * .25; d.va = d.a; graze = true; break; }
+    }
+    if (!graze) {
+      if (!blocked(nx, d.z, d.a)) { d.x = nx; d.va = d.a; graze = true; }
+      else if (!blocked(d.x, nz, d.a)) { d.z = nz; d.va = d.a; graze = true; }
+      else if (!blocked(d.x, d.z, na)) { d.a = na; d.va = na; }
+      else d.va = d.a;
+    }
+    if (graze && Math.hypot(d.x - ox, d.z - oz) < Math.abs(step) * .35) graze = false; // it only 'slid' on the spot: that is a head-on hit
+    if (graze) d.v *= .8; // scraping costs some speed
+    else { // head-on: stop with a small recoil instead of a big bounce, then ease back out of the contact
+      d.v *= -.12; const bx = d.x - Math.cos(d.a) * .12, bz = d.z - Math.sin(d.a) * .12;
+      if (imp > 3 && !blocked(bx, bz, d.a)) { d.x = bx; d.z = bz; }
+    }
+    d.hit = { imp, graze };
+    return graze ? imp * .6 : imp;
+  }
+  if (d.inHit && --d.inHit <= 0) d.inHit = 0;
   return 0;
 }
 

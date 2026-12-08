@@ -500,7 +500,7 @@ export const EN_GAME: Record<string, string> = {
  "Kereta dihantar ke garaj tepi rumah Danial. Pitis tiada nilai tunai.": "The car is delivered to the garage beside Danial's house. Pitis has no cash value.",
  "Kereta kau sedang dihantar ke rumah Danial…": "Your car is on its way to Danial's house…",
  "Abe Din Auto": "Abe Din Auto",
- "Seret jari ke depan untuk pandu, ke tepi untuk pusing. Tekan Turun bila dah sampai.": "Drag your thumb forward to drive and sideways to steer. Tap Get out when you arrive.",
+ "Tahan Gas untuk pecut dan Brek untuk berhenti. Seret bulatan kuning ke kiri atau kanan untuk pusing. Berhenti dulu sebelum tekan Turun.": "Hold Gas to speed up and Brek to stop. Drag the yellow circle left or right to steer. Stop before you tap Get out.",
  "Bilik Pameran Kereta": "Car Showroom",
  "Masuk bilik pameran": "Enter the showroom",
  "Beli kereta dengan Pitis. Kereta akan dihantar ke garaj tepi rumah Danial, dan kau boleh memandunya keliling Kota Bharu.": "Buy a car with Pitis. It is delivered to the garage beside Danial's house, and you can drive it around Kota Bharu.",

@@ -3402,7 +3402,7 @@ function collide(x, z) {
 
 /* ---------------- Cars: Abe Din Auto showroom, Garaj Danial, driving ---------------- */
 const wpFind = n => POIS.find(p => p.name === n) || (n === GARAGE.name ? GARAGE : n === PAYA.name || n === SHOP.name ? PAYA : null);
-let myCar = null, myBike = null, drv = null, carPrompt = false, carHit = 0, spdT = 0;
+let myCar = null, myBike = null, drv = null, carPrompt = false, carHit = 0, spdT = 0, camShake = 0;
 // The garage beside Danial's house has two bays: the car (flags.car) and the motorbike (flags.bike). Each remembers where it is parked.
 const homePose = slot => ({ x: GARAGE.x, z: GARAGE.z + (slot === 'bike' ? 2.1 : -1.9), a: 0 });
 const poses = { car: homePose('car'), bike: homePose('bike') };
@@ -3488,7 +3488,7 @@ function enterCar(want) {
   if (!slot || drv || mode !== 'city') return;
   const m = slotObj(slot), oc = ownedCar(slot); if (!m || !oc) return;
   const P = poses[slot]; beginDrive({ T: CARS[oc.type], model: m, slot, x: P.x, z: P.z, a: P.a });
-  if (!S.flags.carTip) { S.flags.carTip = 1; save(); toast('Seret jari ke depan untuk pandu, ke tepi untuk pusing. Tekan Turun bila dah sampai.', 5); }
+  if (!S.flags.carTip) { S.flags.carTip = 1; save(); toast('Tahan Gas untuk pecut dan Brek untuk berhenti. Seret bulatan kuning ke kiri atau kanan untuk pusing. Berhenti dulu sebelum tekan Turun.', 5); }
 }
 function beginDrive(sp) {
   $('app').classList.add('driving'); applyCtl(false); tiltBase = null; if (CTL === 'tilt') tiltStart(); DP.steer = 0; DP.gas = DP.brk = DP.drift = false; padSync();
@@ -3648,7 +3648,9 @@ function driveFrame(dt) {
   st = Math.max(-1, Math.min(1, Math.abs(st) < .06 ? 0 : st));
   d.steer = (d.steer || 0) + (st - (d.steer || 0)) * Math.min(1, dt * 9); // smoothed wheel
   const imp = stepCar(d, d.T, { thr, steer: d.steer, hb }, dt, carBlocked); skidMarks(d, dt);
-  if (imp > 6 && carHit <= 0) { carHit = .35; sfx.click(); if (d.test) testPenalty(2, 'Melanggar!'); if (d.amb && AMB.run) { AMB.run.left -= 8; toast(T_('Langgar! -8 saat'), 1.6); } }
+  const firstHit = imp > 2.5 && carHit <= 0;
+  if (firstHit) { carHit = .35; const k = Math.min(1, imp / 22); sfx.crash(.4 + k); camShake = Math.max(camShake, .1 + k * .5); try { if (imp > 8) navigator.vibrate && navigator.vibrate(30 + k * 60); } catch (e) {} }
+  if (firstHit && imp > 6) { if (d.test) testPenalty(2, 'Melanggar!'); if (d.amb && AMB.run) { AMB.run.left -= 8; toast(T_('Langgar! -8 saat'), 1.6); } }
   carHit -= dt; d.thr = thr;
   d.stuckT = thr > 0 && Math.abs(d.v) < .6 && !d.test ? (d.stuckT || 0) + dt : 0; { const sh = d.stuckT > 4; if ($('stuckBtn').hidden === sh) $('stuckBtn').hidden = !sh; }
   { const [ex0, ez0] = nearestWalkable(d.x, d.z); player.position.set(ex0, 0, ez0); } if (!d.test && d.slot) { const P = poses[d.slot]; P.x = d.x; P.z = d.z; P.a = d.a; }
@@ -3665,7 +3667,8 @@ function carUI(dt) {
     if (drv) { show = true; label = drv.test ? 'Tamat ujian' : drv.amb ? 'Henti misi' : drv.T.bike ? 'Turun motor' : 'Turun kereta'; }
     else if (!nearPOI) { const ns = nearVehicle(); if (ns) { show = true; label = ns === 'bike' ? 'Naik motor' : 'Naik kereta'; } }
   }
-  carPrompt = show; $('carBtn').hidden = !show; if (show && $('carBtn').dataset.l !== label) { $('carBtn').dataset.l = label; $('carBtn').textContent = T_(label); }
+  // Turun only works when (nearly) stopped
+  carPrompt = show; $('carBtn').hidden = !show; $('carBtn').disabled = !!drv && !drv.test && !drv.amb && Math.abs(drv.v) > 6; if (show && $('carBtn').dataset.l !== label) { $('carBtn').dataset.l = label; $('carBtn').textContent = T_(label); }
   $('hornBtn').hidden = !drv; $('ctlBtn').hidden = !drv; $('viewBtn').hidden = !drv || !!drv.amb || !!drv.T.bike; $('carSpd').hidden = !drv;
   if (drv && (spdT -= dt) <= 0) { spdT = .12; $('carSpd').textContent = Math.round(Math.abs(drv.v) * 3.2) + ' km/j'; }
   { const nc = Math.hypot(player.position.x - 193, player.position.z - 145) < 14; cafeRoof.forEach(m => { m.opacity += ((nc ? .14 : 1) - m.opacity) * Math.min(1, dt * 5); }); }
@@ -4142,6 +4145,7 @@ function renderCity(dt) {
   if (esc) updateEscort(dt);
   if (wv === 2 && !drv && (nsc || mode !== 'city') && !player.visible) { player.visible = true; playerRing.visible = true; }
   if (nsc) npcSceneCam(dt); else if (drv && drv.fp) cockpitCam(dt); else if (wv && mode === 'city' && !drv && !(welcome && !welcome.loading && welcome.phase !== 'leave')) walkCam(dt, land); else if (welcome && !welcome.loading && welcome.phase !== 'leave') { updateWelcome(dt); if (welcome) welcomeCam(dt); } else { { const f0 = land ? 48 : 40; if (cityCam.fov !== f0 || cityCam.near < .4) { cityCam.fov = f0; cityCam.near = .5; cityCam.updateProjectionMatrix(); } } if (!drv && !player.visible && !welcome && mode === 'city') { player.visible = true; playerRing.visible = true; } tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, player.position.y + 2, player.position.z + tmpV2.z); if (welcome && !welcome.loading) updateWelcome(dt); }
+  if (camShake > 0) { camShake = Math.max(0, camShake - dt * 1.6); if (drv) { const a = camShake * .22; cityCam.position.x += (Math.random() - .5) * a; cityCam.position.y += (Math.random() - .5) * a * .6; cityCam.position.z += (Math.random() - .5) * a; } }
   if (miniOpen && (frameN++ & 1) === 0) drawMini();
   sun.position.set(player.position.x - 40, 80, player.position.z + 30); sun.target.position.copy(player.position);
   // ambient life
