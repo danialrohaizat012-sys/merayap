@@ -1,6 +1,7 @@
 // Story quest minigames (2D, light on phones). playMini(kind) resolves { win, bonus } when the player finishes or quits.
 import { sfx } from './sfx.js';
 import { startSapu3D } from './sapu3d.js';
+import { startKenduri3D } from './kenduri3d.js';
 //   pasar: tap the groceries Mek Nab ordered as they slide past      sapu: sweep leaves into the bin with your finger
 //   litar: rotate wire tiles so power reaches every lamp              talam: serve the right dish to each guest before they lose patience
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -186,31 +187,9 @@ const GAMES = {
   },
 
   talam: {
-    title: 'Kenduri Besar', intro: 'Tetamu dah lapar! Ketik hidangan di bawah, kemudian ketik meja tetamu yang minta hidangan itu. Hidang 8 tetamu sebelum mereka marah.', time: 70, lives: 3,
-    start(ctx) {
-      const { stage, hud, win, lose } = ctx; const dishes = ['🍛', '🐟', '🥤', '🍡'], guests = ['🧑', '👵', '👩', '🧔', '👴', '👧'];
-      const GOAL = 8; let served = 0, lives = 3, left = 70, mistakes = 0, sel = null, dead = false;
-      const dEl = document.createElement('div'); dEl.className = 'dishes'; stage.append(dEl);
-      dEl.innerHTML = dishes.map((d, i) => `<button data-i="${i}">${d}</button>`).join('');
-      const pos = [[3, 3], [53, 3], [3, 40], [53, 40]], tables = pos.map(([x, y]) => { const el = document.createElement('div'); el.className = 'tbl empty'; el.style.left = x + '%'; el.style.top = y + '%'; el.innerHTML = '<span></span><span class="o"></span><div class="pat"><i></i></div>'; stage.append(el); return { el, want: null, pat: 0, max: 0, wait: rnd(.3, 1.5) }; });
-      dEl.onpointerdown = e => { const b = e.target.closest('button'); if (!b || dead) return; sel = +b.dataset.i; [...dEl.children].forEach(x => x.classList.toggle('sel', x === b)); buzz(8); };
-      tables.forEach(t => t.el.onpointerdown = () => {
-        if (dead || t.want === null) return; if (sel === null) return;
-        if (sel === t.want) { served++; buzz(20); t.el.querySelector('.o').textContent = '✅'; t.want = null; t.wait = rnd(.6, 1.6); setTimeout(() => { if (t.want === null) { t.el.className = 'tbl empty'; t.el.children[0].textContent = ''; t.el.children[1].textContent = ''; } }, 400); }
-        else { mistakes++; lives--; buzz([60, 40, 60]); t.el.classList.add('shake'); setTimeout(() => t.el.classList.remove('shake'), 300); }
-        if (served >= GOAL) { dead = true; win(mistakes <= 1 ? 60 : 0); } else if (lives <= 0) { dead = true; lose('Tetamu marah! Cuba lagi!'); }
-      });
-      const paint = () => { hud.textContent = '🍽 ' + served + '/' + GOAL + ' · ' + '❤'.repeat(lives) + ' · ' + Math.ceil(Math.max(0, left)) + 's'; };
-      const loop = dt => {
-        if (dead) return; left -= dt;
-        for (const t of tables) {
-          if (t.want === null) { if (!t.el.classList.contains('empty') && t.el.children[1].textContent === '✅') continue; t.wait -= dt; if (t.wait <= 0 && tables.filter(x => x.want !== null).length < 3 + (served > 3 ? 1 : 0)) { t.want = (Math.random() * dishes.length) | 0; t.max = t.pat = Math.max(7, 13 - served * .6); t.el.className = 'tbl'; t.el.children[0].textContent = pick(guests); t.el.children[1].textContent = '💬' + dishes[t.want]; } }
-          else { t.pat -= dt; const f = clamp(t.pat / t.max, 0, 1), bar = t.el.querySelector('.pat i'); bar.style.width = f * 100 + '%'; bar.style.background = f > .5 ? '#4ADE80' : f > .25 ? '#FFC93C' : '#F0504A'; if (t.pat <= 0) { mistakes++; lives--; t.want = null; t.wait = rnd(1, 2); t.el.className = 'tbl empty'; t.el.children[0].textContent = ''; t.el.children[1].textContent = ''; buzz([60, 40, 60]); if (lives <= 0) { dead = true; lose('Tetamu marah! Cuba lagi!'); return; } } }
-        }
-        if (left <= 0) { dead = true; lose('Masa habis. Cuba lagi!'); } paint();
-      };
-      paint(); return { loop, stop() { dead = true; } };
-    },
+    // 3D kenduri at Wakaf Che Yeh with NPC guests and a closing scene (see kenduri3d.js)
+    title: 'Kenduri Besar', intro: 'Tetamu dah ramai di kenduri! Guna butang bulat untuk berjalan. Ambil hidangan di kaunter belakang, kemudian hantar kepada tetamu yang memintanya sebelum mereka hilang sabar. Hidang 10 tetamu. Siapa yang kau tolong tadi turut hadir dan buat tetamu lebih sabar.',
+    start(ctx) { const g = startKenduri3D(ctx); if (import.meta.env.DEV) window.__kenduri = g; return g; },
   },
 };
 

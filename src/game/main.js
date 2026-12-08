@@ -2057,7 +2057,7 @@ function startTask(index, place) {
   if (task && task.index === index) { toast(T.hint, 4); return true; }
   if (T.mini) {
     clearTask(); $('coach').hidden = true; mode = 'ui'; joy.hidden = true; joyId = null;
-    playMini(T.mini, { look: S.look, danial: isDanial() }).then(r => { mode = 'city'; if (r.win && S.mission === index) finishQuest(index, r.bonus); });
+    playMini(T.mini, { look: S.look, danial: isDanial(), help: { mek: S.flags.ch1 === 'bantu', pak: S.flags.ch2 === 'bantu', kak: S.flags.ch3 === 'bantu' } }).then(r => { mode = 'city'; if (r.win && S.mission === index) finishQuest(index, r.bonus); });
     return true;
   }
   clearTask();
