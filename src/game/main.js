@@ -400,7 +400,7 @@ sun.castShadow = QUAL !== 'rendah'; sun.shadow.mapSize.set(1024, 1024); $('qLine
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 200 }); sun.shadow.bias = -0.0008;
 city.add(sun); city.add(sun.target);
 
-const EXT_Z = 258; // southern edge of the walkable map (the old town ended at z 160; the south district runs to ~245)
+const EXT_Z = 345; // southern edge of the walkable map: the south district runs to ~245 and the road on to Min House Camp (z ~330)
 const colliders = []; // [x0,x1,z0,z1]
 const addCol = (x, z, w, d) => colliders.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]);
 function box(w, h, d, color, x, y, z, opt = {}) {
@@ -935,8 +935,8 @@ poi({ name: 'Meney Gaming', kind: 'v', pos: new THREE.Vector3(22, 13, 0), r: 11,
 })();
 poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, stamp: 'Fix Mobile', sub: 'Kedai sebenar · konsep', game: 'soon', mg: 'Repair Telefon', desc: 'Buka skru, tukar skrin dan bateri, sebelum masa tamat.', at: [38, -7] });
 // KB Tackle: the town's fishing shop (walk in for the interior, see tackle.js). Shophouse in navy and sky blue with a striped awning; front faces north (-z).
-(function () {
-  const x = 48, z = 105, w = 11, d = 9, fz = z - d / 2, NAVY = '#14456B', SKY = '#CFE8F5', GOLD = '#FFC93C';
+function buildTackleShop(x, z) { // built after the Map v2 remap (see below), in final coordinates
+  const w = 11, d = 9, fz = z - d / 2, NAVY = '#14456B', SKY = '#CFE8F5', GOLD = '#FFC93C';
   const C = document.createElement('canvas'); C.width = 1024; C.height = 256; const g = C.getContext('2d');
   g.fillStyle = '#0E2A44'; g.fillRect(0, 0, 1024, 256); g.strokeStyle = GOLD; g.lineWidth = 9; g.strokeRect(9, 9, 1006, 238); g.fillStyle = GOLD; g.font = '900 150px "Baloo 2","Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('KB TACKLE', 560, 112);
   g.fillStyle = '#9CD3F0'; g.font = '700 32px sans-serif'; g.fillText('JORAN · UMPAN · PERALATAN MEMANCING', 560, 214);
@@ -958,7 +958,7 @@ poi({ name: 'Fix Mobile', kind: 'v', pos: new THREE.Vector3(38, 12, 0), r: 10, s
   for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.34, 10, 8), new THREE.MeshStandardMaterial({ color: ['#E03E36', '#FFFFFF', '#FFC93C'][i], roughness: .5 })); b.position.set(x + 4.6 + (i % 2) * .5, 3.4 - i * .55, fz - 1.3); city.add(b); }
   sign('MASUK · JORAN & UMPAN', '#FFF1B8', '#0E2A44', x + 5.0, 1.0, fz - 2.6, 1.9, Math.PI);
   addCol(x, z, w, d); ex(x - w / 2 - 1, x + w / 2 + 1, fz - 4, z + d / 2 + 1);
-})();
+}
 poi({ name: 'KB Tackle', kind: 'l', pos: new THREE.Vector3(48, 8, 105), r: 9, stamp: 'KB Tackle', sub: 'Kedai pancing · dalam bandar', game: 'tackle', mg: 'Masuk kedai', desc: 'Kedai joran dan umpan di tengah bandar. Masuk untuk beli joran, umpan dan alat, atau jual hasil tangkapan.', at: [48, 96.5] });
 // Min House Camp (Kampung Pulau, Kubang Kerian): kayak and ATV activities; see minhouse.js. South of the town on the river bank.
 { const pc = buildMinHouse({ city, box, sign, addCol, ex, mat, road, palm });
@@ -4278,6 +4278,9 @@ const WORLD2 = (function () {
   }
   return { map, fx, fz, log };
 })();
+// KB Tackle used to stand in the middle of the x = 50 street once the roads were widened: it is built here, on the open lot west of that street, door facing north
+{ const cp = POIS.find(q => q.name === 'Min House Camp'); if (cp) cp.at = [-30, 314]; } // approach point on the sand path (the old one sat inside the camp building)
+{ const tp = POIS.find(q => q.name === 'KB Tackle'); buildTackleShop(45.5, 126); tp.pos.set(45.5, 8, 126); tp.at = [48.4, 118.5]; }
 // ---- driving-test course (final coordinates, built after the map remap so nothing is shifted): 40 km/j signs, cone gates, stop line + traffic light, parallel bay on the south kerb ----
 (function buildJtCourse() {
   const WL = '#F4F1E8', tx = document.createElement('canvas'); tx.width = tx.height = 128; { const g = tx.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = '#D32F2F'; g.lineWidth = 13; g.beginPath(); g.arc(64, 64, 55, 0, 7); g.stroke(); g.fillStyle = '#1A1B3A'; g.font = '800 58px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('40', 64, 69); }
@@ -4304,6 +4307,7 @@ const CONN_X = 82; // east connector that joins the cross streets
   box(1.4, 1.8, 9, '#BDB7A8', 206, .9, 122.5); box(.5, 2.1, 9.6, '#8F8B82', 206.9, 1.05, 122.5); // headwall where the tali air starts, so it does not just stop in the grass
   road(145, 158, 145, 345, 11); road(205, 116.6, 345, 116.6, 5); // AH18 and Jln Belukar Machang run on to the edge of the world instead of stopping in the grass
   SOUTH_ST.forEach(z => road(-48, z, CONN_X + 7, z)); road(CONN_X, 150, CONN_X, ZS);
+  road(-30, ZS, -30, 293, 8); // the camp's own access road (minhouse.js) was authored on the old grid and is gone after the remap: the road runs from the ring road to the camp's sand path
   // dead ends at the east edge of the old town: a turnaround circle with a small green island instead of a cut-off road
   HZ.forEach((z, hi) => { if (hi === 3) return; const t = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, .12, 28), mat('#4F4F58')); t.position.set(105, .05, z); t.receiveShadow = true; city.add(t); const g = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, .3, 16), mat('#7FBF5A')); g.position.set(105, .15, z); city.add(g); addCol(105, z, 5, 5); });
   Object.assign(LANES, { zMax: ZS - 4 });
@@ -4583,7 +4587,7 @@ function openFishMarket() {
   { const pn = sign('LITAR MOS KART', '#C2410C', '#FFFFFF', archX - .78, 6.7, RZ, 10); pn.rotation.y = -Math.PI / 2; } // faces the traffic coming from town (west)
   for (let i = 0; i < 9; i++) box(.7, .7, 1.4, i % 2 ? '#F4F1E8' : '#E03E36', archX + .05, 7.45, RZ - 8 + i * 2, { cast: false }); // chequered flag band
   for (let x = 108; x <= 150; x += 14) for (const k of [-1, 1]) { const lz = RZ + k * (RW + .9); box(.12, 4.2, .12, '#2F2F3A', x, 2.1, lz); box(.9, .1, .1, '#2F2F3A', x, 4.2, lz - k * .4); bulb(x, 4.1, lz - k * .8, .22); }
-  for (const [sx, tx] of [[62, 'MOS KART →'], [97, 'MOS KART →']]) signPost(tx, '#C2410C', '#FFFFFF', sx, 4.4, RZ - RW - 1.8, 9);
+  for (const [sx, tx] of [[73, 'MOS KART →'], [97, 'MOS KART →']]) signPost(tx, '#C2410C', '#FFFFFF', sx, 4.4, RZ - RW - 1.8, 9); // x = 62 is the north-south street: the sign stands on the corner lot beside it
 })();
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, myBike, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
 if (import.meta.env.DEV) window.__mk = { kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
