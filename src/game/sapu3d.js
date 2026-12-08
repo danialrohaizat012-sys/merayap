@@ -103,11 +103,15 @@ function buildChar() {
   const pivot = new THREE.Group(); pivot.position.set(0, 1.15, .35); body.add(pivot);
   const handle = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 2.2, 6), mt('#8A5A1E')); handle.position.set(0, -.5, .7); handle.rotation.x = Math.PI / 2 - .85; pivot.add(handle);
   const head2 = new THREE.Mesh(new THREE.BoxGeometry(1.2, .12, .5), mt('#D9B24A')); head2.position.set(0, -1.18, 1.45); head2.rotation.x = .12; pivot.add(head2);
+  // the real broom model (public/models/props/broom.glb, origin at the bristle tip, +y along the handle) replaces the two primitives once loaded
+  loadBroom().then(src => { const b = src.clone(true); b.position.set(0, -1.25, 1.55); b.rotation.x = -.698; b.scale.set(1.9, .82, 1.9); b.traverse(o => { if (o.isMesh) o.material = new THREE.MeshLambertMaterial({ vertexColors: true }); }); pivot.remove(handle, head2); pivot.add(b); }).catch(e => console.warn('[merayap] broom model failed, keeping the primitive broom', e));
   for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .8, 6), mt('#2E9D5B')); arm.position.set(sx * .36, 0, .3); arm.rotation.x = Math.PI / 2 - .5; pivot.add(arm); fb.push(arm); }
   root.userData = { body, pivot, fb }; return root;
 }
 
 // Bins: a simple box version shows at once; the real dumpster model (public/models/props/dumpster.glb, 2 m long) replaces it when it has loaded.
+let broomP = null;
+const loadBroom = () => (broomP ||= new GLTFLoader().loadAsync(`${(import.meta.env && import.meta.env.BASE_URL) || '/'}models/props/broom.glb`).then(g => g.scene));
 let dumpsterP = null;
 const loadDumpster = () => (dumpsterP ||= new GLTFLoader().loadAsync(`${(import.meta.env && import.meta.env.BASE_URL) || '/'}models/props/dumpster.glb`).then(g => g.scene));
 function binMesh(parent, B, body, lid, rim) {
