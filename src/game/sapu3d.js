@@ -13,6 +13,7 @@ const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} try { Array.isA
 
 // yard bounds (metres) and the two bins, front edge of the screen
 const X0 = -8.2, X1 = 8.2, Z0 = -2.2, Z1 = 15.2;
+const LEAF_ZMAX = 11.4; // leaves stay in front of the bins (the player cannot walk behind them)
 const LEAF_BIN = { x: 5.6, z: 12.9, w: 3.2, d: 2.6 }, TRASH_BIN = { x: -5.6, z: 12.9, w: 2.8, d: 2.6 };
 const ROUNDS = [{ lv: 20, lt: 2, gap: 8 }, { lv: 28, lt: 3, gap: 6.5 }, { lv: 36, lt: 4, gap: 5.2 }];
 const LEAF_COLS = ['#C98A2B', '#E0A63A', '#8A5A1E', '#6FA33A', '#D8642E'];
@@ -204,7 +205,7 @@ export function startSapu3D(ctx) {
     if (grab) { grab.drag = true; buzz(10); } else { P.tx = g.x; P.tz = g.z; }
   };
   cv.onpointermove = e => { if (!down) return; const g = ground(e); if (!g) return; if (grab) { grab.x = Math.max(X0, Math.min(X1, g.x)); grab.z = Math.max(Z0, Math.min(Z1 + .5, g.z)); } else { P.tx = g.x; P.tz = g.z; } };
-  const up = () => { down = false; if (grab) { grab.drag = false; if (inRect(TRASH_BIN, grab.x, grab.z, .5)) { grab.in = true; buzz(20); } grab = null; } P.tx = null; P.tz = null; };
+  const up = () => { down = false; if (grab) { grab.drag = false; if (inRect(TRASH_BIN, grab.x, grab.z, .5)) { grab.in = true; buzz(20); } else grab.z = Math.min(grab.z, 11); grab = null; } P.tx = null; P.tz = null; };
   cv.onpointerup = cv.onpointercancel = up;
 
   const loop = dt => {
@@ -236,6 +237,7 @@ export function startSapu3D(ctx) {
       if (l.x < X0) { l.x = X0; l.vx = Math.abs(l.vx) * .5; } if (l.x > X1) { l.x = X1; l.vx = -Math.abs(l.vx) * .5; } if (l.z < Z0) { l.z = Z0; l.vz = Math.abs(l.vz) * .5; } if (l.z > Z1) { l.z = Z1; l.vz = -Math.abs(l.vz) * .5; }
       if (inRect(TRASH_BIN, l.x, l.z)) { l.z = TRASH_BIN.z - TRASH_BIN.d / 2 - .05; l.vz = -Math.abs(l.vz) * .6 - 1; } // the litter bin does not take leaves
       if (inRect(LEAF_BIN, l.x, l.z)) { l.in = true; buzz(12); if (comboT > 0) meter = Math.min(5, meter + 1); else meter = Math.max(meter, 1); comboT = 1.6; }
+      if (!l.in && l.z > LEAF_ZMAX && Math.abs(l.x - LEAF_BIN.x) > LEAF_BIN.w / 2 - .15) { l.z = LEAF_ZMAX; l.vz = -Math.abs(l.vz) * .5; } // the strip behind and beside the bins cannot be reached with the broom: never let a leaf stay there
     }
     for (const t of litter) { if (t.in) { t.pop += dt; t.m.position.y = 1.6 - t.pop * 4; t.m.scale.setScalar(Math.max(0, 1 - t.pop * 2.4)); if (t.pop > .5) t.m.visible = false; } else { t.m.position.set(t.x, t.drag ? .9 : 0, t.z); } }
     const leavesLeft = leaves.filter(l => !l.in).length, litterLeft = litter.filter(t => !t.in).length;
