@@ -3732,7 +3732,7 @@ function openCarShop(kind = 'car') {
       <div class="csws">${sw}</div>
       <div class="cspec"><span>Laju</span>${bars(T.max, 24, 38)}<span>Pecutan</span>${bars(T.acc, 14, 20)}<span>Stereng</span>${bars(T.turn, 1.6, 2.3)}</div>
       ${oc ? `<div class="small" style="text-align:center">Kenderaan kau sekarang: ${CARS[oc.type].n}. Tukar baru, yang lama dapat balik ${refund} Pitis.</div>` : ''}
-      ${T.rare ? `<div class="small" style="text-align:center">${locked ? 'Terkunci. Jadi nombor 1 papan Time Attack bulanan Mos Kart untuk satu bulan penuh.' : 'Gelaran Juara Bulanan disahkan. Kau layak beli kereta ini.'}</div>${locked && champ ? `<div class="small" style="text-align:center">${champ.rank ? 'Kau dah ada masa bulan ini. Kejar tempat pertama.' : 'Kau belum catat masa bulan ini.'}</div>` : ''}` : ''}
+      ${T.rare ? `<div class="small" style="text-align:center">${locked ? 'Terkunci. Jadi nombor 1 papan Time Attack bulanan Mos Kart untuk satu bulan penuh.' : (PLAYER && PLAYER.title === 'Pengasas' ? 'Akaun Pengasas: tiada syarat, bayar dengan Pitis sahaja.' : 'Gelaran Juara Bulanan disahkan. Kau layak beli kereta ini.')}</div>${locked && champ ? `<div class="small" style="text-align:center">${champ.rank ? 'Kau dah ada masa bulan ini. Kejar tempat pertama.' : 'Kau belum catat masa bulan ini.'}</div>` : ''}` : ''}
       ${same ? '<div class="btn line" style="opacity:.7;pointer-events:none">Kereta ini dah jadi milik kau</div>'
         : locked ? '<div class="btn line" style="opacity:.7;pointer-events:none">Terkunci · Juara Time Attack</div>'
         : `<button class="btn ${can ? 'red' : 'line'}" data-buy ${can ? '' : 'disabled'}>${pend ? 'Sahkan beli' : 'Beli'} · ${cost} Pitis</button>`}

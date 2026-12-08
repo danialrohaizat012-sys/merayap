@@ -482,6 +482,7 @@ export const EN_GAME: Record<string, string> = {
  "Naik kereta": "Get in the car",
  "Turun kereta": "Get out",
  "Hon": "Horn",
+ "Akaun Pengasas: tiada syarat, bayar dengan Pitis sahaja.": "Founder account: no requirement, just pay with Pitis.",
  "Cari tepi air dulu.": "Find the water's edge first.",
  "Bubu kosong": "Trap is empty",
  "Kamera": "Camera",
