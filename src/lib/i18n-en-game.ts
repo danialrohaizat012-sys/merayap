@@ -3,6 +3,20 @@ import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
 import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
+ "Buku Misi": "Mission Book",
+ "Hari ini": "Today",
+ "Target hari ini": "Today's target",
+ "tugasan": "tasks",
+ "Tamat dalam": "Resets in",
+ "j": "h",
+ "min": "min",
+ "Habiskan semua dan tuntut sehingga": "Finish them all and claim up to",
+ "(termasuk bonus)": "(bonus included)",
+ "Hari berturut-turut": "Day streak",
+ "hari ke-3 +100 Pitis, hari ke-7 +300 Pitis dan lencana": "day 3 +100 Pitis, day 7 +300 Pitis and a badge",
+ "Main 1 perlawanan di Arena Meney": "Play 1 match at Arena Meney",
+ "Lawat 3 tempat berlainan di Kota Bharu": "Visit 3 different places in Kota Bharu",
+ "📖 Misi harian": "📖 Daily missions",
 "Pasang · Kereta": "Mount \u00b7 Car",
 "Pasang · Motor": "Mount \u00b7 Bike",
 "Tanggalkan · Kereta": "Remove \u00b7 Car",
@@ -1005,7 +1019,6 @@ export const EN_GAME: Record<string, string> = {
  "Pro": "Pro",
  "Legenda": "Legend",
  "Masuk Paddock Club": "Enter Paddock Club",
- "Hari ini": "Today",
  "Minggu ini": "This week",
  "Bulan ini": "This month",
  "kau": "you",

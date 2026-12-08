@@ -73,7 +73,15 @@ function storeProgress() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
 }
 const dAdd = (k, n = 1) => { if (dailyAdd(S, k, n)) { save(); dailyDot(); } };
-const dailyDot = () => { const e = document.getElementById('dDot'); if (!e) return; const n = readyCount(S); e.hidden = !n; e.textContent = n; };
+const dailyDot = () => {
+  const n = readyCount(S), e = document.getElementById('dDot'); if (e) { e.hidden = !n; e.textContent = n; }
+  const st = daily(S), c = document.getElementById('dChip'); // the always-visible Buku Misi chip under the quest card
+  if (c) { document.getElementById('dChipN').textContent = st.ids.filter(id => st.claimed[id]).length + '/' + st.ids.length; c.classList.toggle('ready', n > 0); document.getElementById('dChipDot').hidden = !n; }
+};
+const noteVisit = p => { // "visit 3 different places" counts each place once a day
+  const d = myDay(), v = S.flags.vis && S.flags.vis.d === d ? S.flags.vis : (S.flags.vis = { d, n: [] });
+  if (!v.n.includes(p.name)) { v.n.push(p.name); dAdd('visit', 1); }
+};
 const save = () => { S.updated_at = new Date().toISOString(); storeProgress(); queueSync(S); };
 // Google login also controls gameplay access during the closed beta.
 let PLAYER = null; // { player_no, title } once signed in with Google
@@ -2722,7 +2730,10 @@ function openDaily() {
     const nt = nightTask(), nn = st.night, nOn = nightNow(), nrow = `<div class="frow" style="opacity:${nOn || nn.c || nn.p ? 1 : .7}"><b>${ic('moon')} ${T_(nt.t)}</b><span>${nn.p}/${nt.need} · +${nt.r} Pitis · ${T_('7.30 malam hingga 6.30 pagi')}</span>${nn.c ? '<em>Siap</em>' : nightReady(S) ? `<button class="btn red" data-n>${T_('Tuntut')}</button>` : nOn ? '' : `<em>${T_('Bila malam')}</em>`}</div>`;
     const KR = 'Lencana Kaki Rayap', krHave = S.items.includes(KR), krRow = kakiLink || krHave ? `<div class="frow"><b>${T_('Sertai komuniti Kaki Rayap di WhatsApp')}</b><span>${T_('Hadiah khas: Lencana Kaki Rayap (sekali sahaja, kosmetik)')}</span>${krHave ? '<em>Siap</em>' : S.flags.krOpen ? `<button class="btn red" data-k>${T_('Tuntut')}</button>` : `<button class="btn line" data-kj>${T_('Sertai')}</button>`}</div>` : '';
     const bonus = allDone(S) ? (st.bonus ? `<em>${T_('Bonus hari ini dah diambil')}</em>` : `<button class="btn red" data-b>${T_('Tuntut bonus')} +${ALL_BONUS} Pitis</button>`) : `<div class="small">${T_('Siapkan ketiga-tiganya untuk bonus')} +${ALL_BONUS} Pitis. ${T_('Hari ke-3 dan ke-7 berturut-turut dapat lebih.')}</div>`;
-    el.querySelector('.fpc').innerHTML = `<div class="eyebrow">${T_('Tugasan Harian')}</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div>
+    const done = st.ids.filter(id => st.claimed[id]).length, possible = st.ids.reduce((n, id) => n + taskOf(id).r, 0) + ALL_BONUS, left = Math.max(0, Math.round(((new Date(myDay() + 'T00:00:00+08:00').getTime() + 864e5) - Date.now()) / 60000)), lh = Math.floor(left / 60);
+    const dots = [1, 2, 3, 4, 5, 6, 7].map(i => `<div style="display:inline-flex;flex:none;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;font:800 13px var(--body);background:${i <= live ? 'var(--gold)' : 'rgba(255,247,230,.12)'};color:${i <= live ? 'var(--ink)' : '#C9C6E8'};border:2px solid ${i === 3 || i === 7 ? 'var(--gold)' : 'transparent'}">${i}</div>`).join('');
+    el.querySelector('.fpc').innerHTML = `<div class="eyebrow">${T_('Buku Misi')} · ${T_('Hari ini')}</div><div class="pill" style="font-size:22px"><span class="coin">P</span>${S.kupang} Pitis</div>
+      <div class="frow" style="flex-direction:column;align-items:stretch;gap:6px;width:100%;box-sizing:border-box"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-size:15px">${T_('Target hari ini')}: ${done}/${st.ids.length} ${T_('tugasan')}</b><div style="flex:none;font:700 12px var(--body);color:#C9C6E8">${T_('Tamat dalam')} ${lh} ${T_('j')} ${left % 60} ${T_('min')}</div></div><div class="small" style="text-align:left">${T_('Habiskan semua dan tuntut sehingga')} +${possible} Pitis ${T_('(termasuk bonus)')}</div><div style="display:flex;gap:4px;justify-content:space-between">${dots}</div><div class="small" style="text-align:left">${T_('Hari berturut-turut')}: ${live}/7 · ${T_('hari ke-3 +100 Pitis, hari ke-7 +300 Pitis dan lencana')}</div></div>
       <div class="fpl">${rows}</div>${bonus}<div class="eyebrow" style="margin-top:10px">${T_('Tugasan Malam (pilihan)')}</div><div class="fpl">${nrow}</div>${krRow ? `<div class="eyebrow" style="margin-top:10px">${T_('Khas')}</div><div class="fpl">${krRow}</div>` : ''}<div class="small">${T_('Berturut-turut')}: ${live} ${T_('hari')} · ${T_('Hari ke-7 dapat')} ${T_(BADGE)}</div><div class="small">${T_('Tugasan baru setiap hari, ikut waktu Malaysia.')}</div><button class="btn" data-x>${T_('Tutup')}</button>`;
   };
   const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; dailyDot(); }); draw();
@@ -2735,7 +2746,7 @@ function openDaily() {
     if (b) { const r = claimBonus(S); if (r) { S.kupang += r.pay; save(); updateHUD(); sfx.coin(); toast(`+${r.pay} Pitis` + (r.badge ? ' · ' + T_(BADGE) : '') + ` · ${r.streak} ${T_('hari berturut-turut')}`, 4); draw(); } }
   });
 }
-$('nDaily').onclick = openDaily;
+$('nDaily').onclick = openDaily; $('dChip').onclick = openDaily; dailyDot();
 // Mod Gambar: photo mode (photo.js). Freezes the walk (mode 'ui'), hides the HUD, orbit camera + time of day + filter + frame, then save or share.
 let photoHook = null, photoShot = null;
 $('nPhoto').onclick = () => {
@@ -3060,7 +3071,7 @@ const FPS_DAILY_CAP = 150; // Pitis a player can earn from Arena Meney per day (
 function runFps() {
   if (mode === 'fps') return; mode = 'fps'; joy.hidden = true; joyId = null; $('coach').hidden = true; wantLandscape(); const hidden = ['hud', 'nav', 'mini', 'compass', 'prompt', 'hint'].filter(id => $(id) && !$(id).hidden); hidden.forEach(id => { $(id).hidden = true; });
   const back = () => { mode = 'city'; hidden.forEach(id => { $(id).hidden = false; }); updateHUD(); };
-  playFps({ nick: S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Pemain'), onClose: back, onExit: r => { back(); if (r && r.reward) { const day = new Date().toISOString().slice(0, 10), fd = S.flags.fpsDay && S.flags.fpsDay.d === day ? S.flags.fpsDay : (S.flags.fpsDay = { d: day, n: 0 }); r.reward = Math.max(0, Math.min(r.reward, FPS_DAILY_CAP - fd.n)); fd.n += r.reward; if (!r.reward) { toast(T_('Had Pitis FPS hari ini dah penuh. Datang semula esok!')); return; } S.kupang += r.reward; const mp = POIS.find(q => q.name === 'Meney Gaming'); if (mp) giveStamp(mp, true); S.flags.fpsKills = (S.flags.fpsKills || 0) + (r.kills || 0); save(); updateHUD(); toast(T_('Arena Meney') + ': ' + r.kills + ' kill · +' + r.reward + ' Pitis'); } } });
+  playFps({ nick: S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Pemain'), onClose: back, onExit: r => { back(); if (r && r.reward) { dAdd('fps', 1); const day = new Date().toISOString().slice(0, 10), fd = S.flags.fpsDay && S.flags.fpsDay.d === day ? S.flags.fpsDay : (S.flags.fpsDay = { d: day, n: 0 }); r.reward = Math.max(0, Math.min(r.reward, FPS_DAILY_CAP - fd.n)); fd.n += r.reward; if (!r.reward) { toast(T_('Had Pitis FPS hari ini dah penuh. Datang semula esok!')); return; } S.kupang += r.reward; const mp = POIS.find(q => q.name === 'Meney Gaming'); if (mp) giveStamp(mp, true); S.flags.fpsKills = (S.flags.fpsKills || 0) + (r.kills || 0); save(); updateHUD(); toast(T_('Arena Meney') + ': ' + r.kills + ' kill · +' + r.reward + ' Pitis'); } } });
 }
 const clubState = () => (S.flags.club = Object.assign({ joined: false, races: 0, wins: 0, best: 0, col: '#E03E36', num: 7 }, S.flags.club));
 // Google blocks sign-in inside app webviews (TikTok, Instagram, Facebook...): tell the player to open the link in a real browser instead.
@@ -4144,7 +4155,7 @@ function renderCity(dt) {
   smoke.forEach(s => { s.userData.t = (s.userData.t + dt * .35) % 1; const t = s.userData.t; s.position.set(-37.5 + Math.sin(t * 9) * .6, 2.4 + t * 7, 16 + Math.cos(t * 7) * .6); s.scale.setScalar(.5 + t * 1.4); s.material.opacity = .55 * (1 - t); });
   // POIs: proximity, stamps, labels
   let best = null, bd = 1e9;
-  POIS.forEach(p => { const dx = player.position.x - p.at[0], dz = player.position.z - p.at[1], dd = Math.hypot(dx, dz); if (dd < p.r * .6 && dd < bd) { bd = dd; best = p; } if (dd < p.r * .6 && mode === 'city' && !drv && (p.name !== 'Ikan Bakar Pok Su' || S.flags.kstDone)) giveStamp(p); });
+  POIS.forEach(p => { const dx = player.position.x - p.at[0], dz = player.position.z - p.at[1], dd = Math.hypot(dx, dz); if (dd < p.r * .6 && dd < bd) { bd = dd; best = p; } if (dd < p.r * .6 && mode === 'city' && !drv && (p.name !== 'Ikan Bakar Pok Su' || S.flags.kstDone)) { giveStamp(p); if (S.mission >= 1) noteVisit(p); } });
   const guided = firstFishingGuide();
   const atKst = best?.name === 'Ikan Bakar Pok Su';
   nearPOI = mode === 'city' && !drv && (!guided || atKst || best?.game === 'kart' || best?.game === 'fps') ? best : null;

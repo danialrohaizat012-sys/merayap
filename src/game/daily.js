@@ -14,10 +14,12 @@ export const POOL = [
   { id: 'kayak', g: 1, k: 'kayak', need: 1, r: 70, t: 'Habiskan 1 trek kayak di Min House Camp' },
   { id: 'atv', g: 1, k: 'atv', need: 1, r: 70, t: 'Habiskan 1 trek ATV di Min House Camp' },
   { id: 'kart', g: 1, k: 'kart', need: 1, r: 70, t: 'Habiskan 1 perlumbaan di Mos Kart' },
+  { id: 'fps', g: 1, k: 'fps', need: 1, r: 70, t: 'Main 1 perlawanan di Arena Meney' },
   { id: 'batik', g: 2, k: 'batik', need: 1, r: 60, t: 'Buat 1 kain batik di Bengkel Batik, Gelanggang Seni' },
   { id: 'photo', g: 2, k: 'photo', need: 1, r: 50, t: 'Ambil 1 gambar dengan Mod Gambar' },
   { id: 'sight', g: 2, k: 'sight', need: 1, r: 80, t: 'Ambil gambar 1 haiwan laut dari bot' },
   { id: 'market', g: 2, k: 'market', need: 1, r: 50, t: 'Jual ikan di Pasar Ikan Jeti' },
+  { id: 'visit', g: 2, k: 'visit', need: 3, r: 60, t: 'Lawat 3 tempat berlainan di Kota Bharu' },
 ];
 
 // Tugasan Malam: one extra optional task, only counts 7.30 pm to 6.30 am Malaysia time. Not needed for the all-done bonus.

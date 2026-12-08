@@ -310,6 +310,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
   .pill{padding:4px 9px 4px 4px;font-size:14px;white-space:nowrap}.pill.p2{padding:7px 9px;font-size:12px;white-space:nowrap}
   .coin{width:22px;height:22px;font-size:11px}
   #clock{display:none}
+  #dRow{display:none}
   .mission{flex:1 1 auto;min-width:0;max-width:340px;padding:5px 9px;border-width:2px;border-radius:14px;box-shadow:0 3px 0 var(--ink)}
   .mission .k{font-size:9.5px}.mission .t{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mission .d{font-size:11px}
   .mission>div:first-child{min-width:0}
@@ -382,6 +383,8 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .stat{display:inline-flex;align-self:flex-start;gap:6px;align-items:center;border-radius:999px;padding:6px 11px;font:800 12.5px/1 var(--body)}
 .stat.on{background:#D9F7E4;color:#0F6F4A}.stat.off{background:#FFE3DF;color:#8E1F1A}.stat.brk{background:#FFF0C2;color:#7A4A0E}
 #dDot[hidden]{display:none}
+#dChip{position:relative;background:var(--cream);color:var(--ink);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);padding:7px 12px}#dChip b{color:#B3342C}#dChip.ready{animation:dPulse 1.4s ease-in-out infinite}#dChipDot{position:absolute;right:-4px;top:-4px;width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid var(--cream)}@keyframes dPulse{50%{transform:scale(1.07)}}#app.driving #dRow,.looking #dRow{display:none}
+
 .mic{display:inline-block;vertical-align:-.2em;flex:none}.mic.inl{margin:0 .12em}
 .newdot{display:inline-block;margin-left:8px;background:var(--red);color:#fff;border-radius:999px;padding:4px 8px;font:900 11px/1 var(--body);letter-spacing:.1em;vertical-align:middle}
 #whatsnew{background:var(--night);justify-content:flex-start;gap:12px;overflow-y:auto;padding-top:calc(env(safe-area-inset-top,0px) + 22px);z-index:50}
@@ -434,6 +437,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
     <div class="mission" id="mission"><div><div class="k" id="mK">Misi</div><div class="t" id="mT">—</div></div><div class="d" id="mD"></div></div>
     <div class="mission jpjhud" id="ambHud" hidden><div><div class="k">Misi ambulans HRPZ</div><div class="t" id="ambT">—</div></div><div class="d"><span id="ambTime">4:00</span></div></div>
     <div class="mission jpjhud" id="jpjHud" hidden><div><div class="k">Ujian memandu JPJ</div><div class="t" id="jpjStep">—</div></div><div class="d"><span id="jpjPen">0/10</span> mata<br><span id="jpjTime">5:00</span></div></div>
+    <div class="row" id="dRow" style="justify-content:flex-end"><button class="pill p2 chip" id="dChip" aria-label="Buku Misi harian">&#128214; Misi harian <b id="dChipN">0/3</b><i id="dChipDot" hidden></i></button></div>
   </div>
 
   <div id="mini" hidden><canvas id="miniC" width="240" height="274" aria-label="Peta mini Kota Bharu"></canvas><div class="mh"><span id="miniT">Ketik tempat untuk navigasi</span><button id="miniX" aria-label="Tutup peta">✕</button></div></div>
