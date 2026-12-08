@@ -3,6 +3,14 @@ import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
 import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
+  "Kawalan": "Controls",
+  "Kepekaan": "Sensitivity",
+  "Rendah": "Low",
+  "Tinggi": "High",
+  "Joystick terapung": "Floating joystick",
+  "Kiri jalan, kanan pusing": "Left moves, right turns",
+  "Sentuh kiri skrin untuk jalan, kanan untuk pusing dan tengok langit.": "Touch the left of the screen to walk, the right to turn the view and look at the sky.",
+  "Sentuh mana-mana untuk jalan. Jari kedua memusing pandangan.": "Touch anywhere to walk. A second finger turns the view.",
   "Slalom sungai: lalui pintu, tunggang arus dan pusaran, elak tiang. Malam: kelip-kelip.": "River slalom: pass the gates, ride the current and eddies, avoid the poles. At night: fireflies.",
   "Slalom Kampung Pulau": "Kampung Pulau Slalom",
   "Seret jari ke bawah di kiri atau kanan skrin untuk mendayung. Dayung kiri pusing ke kanan. Ketuk untuk dayung pendek.": "Drag a finger down on the left or right of the screen to paddle. A left stroke turns you right. Tap for a short stroke.",
