@@ -482,6 +482,8 @@ export const EN_GAME: Record<string, string> = {
  "Naik kereta": "Get in the car",
  "Turun kereta": "Get out",
  "Hon": "Horn",
+ "Kamera": "Camera",
+ "Condong": "Tilt",
  "Tukar pandangan": "Change view",
  "Abe Din Auto · Bilik Pameran": "Abe Din Auto · Showroom",
  "Hatchback Kecil": "Small Hatchback",
