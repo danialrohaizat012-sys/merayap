@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { nationalCar } from './traffic.js';
 import { packCar, scooterCar } from './packcars.js';
+import { decorate } from './garaj.js';
 
 // Cars sold at Abe Din Auto. Pitis only (no cash value). Generic body shapes, no badges.
 export const CARS = {
@@ -27,11 +28,13 @@ export const BIKE_ORDER = ['skuter'];
 export const CAR_ORDER = ['axia', 'myvi', 'klasik', 'saga', 'jip_lama', 'x50', 'pik4', 'coupe', 'jip4', 'muscle', 'formula'];
 export const TRADE_IN = .5; // old car returns half its price in Pitis when you swap
 
-export const buildCar = (type, color) => {
+const buildBase = (type, color) => {
   const T = CARS[type]; if (T && T.bike) return scooterCar(color) || nationalCar('axia', '#A8ADB4'); // a small hatchback until the scooter file has loaded
   if (T && T.glb) { const c = packCar(T.glb[color] || Object.values(T.glb)[0]); if (c) return c; return nationalCar('myvi', '#A8ADB4'); } // grey hatchback until the pack has loaded
   return nationalCar(type, color);
 };
+
+export const buildCar = (type, color, deco) => { const c = buildBase(type, color); return deco && (deco.stripe || deco.neon) && !(CARS[type] && CARS[type].bike) ? decorate(THREE, c, deco) : c; };
 
 // Arcade driving. d = { x, z, a, v } with heading a: forward = (cos a, sin a) on (x, z); the model's front is +x, so group.rotation.y = -a.
 // input = { thr: -1..1, steer: -1..1 (positive = right) }. blocked(x, z, a) tells whether the car would overlap something there.
@@ -87,7 +90,7 @@ export function stepCar(d, T, input, dt, blocked) {
 
 // Small still image of a car for the showroom, drawn with the game's own renderer into an off-screen target.
 let pv = null;
-export function carPreview(renderer, canvas, type, color, yaw = -.55) {
+export function carPreview(renderer, canvas, type, color, yaw = -.55, deco = null) {
   try {
     const W = 480, H = 270;
     if (!pv) {
@@ -99,7 +102,7 @@ export function carPreview(renderer, canvas, type, color, yaw = -.55) {
       pv = { scene, cam, rt, car: null, buf: new Uint8Array(W * H * 4), W, H };
     }
     if (pv.car) pv.scene.remove(pv.car);
-    pv.car = buildCar(type, color); if (CARS[type] && CARS[type].bike) pv.car.scale.setScalar(1.7); pv.car.rotation.y = yaw; pv.scene.add(pv.car);
+    pv.car = buildCar(type, color, deco); if (CARS[type] && CARS[type].bike) pv.car.scale.setScalar(1.7); pv.car.rotation.y = yaw; pv.scene.add(pv.car);
     const prev = new THREE.Color(); renderer.getClearColor(prev); const pa = renderer.getClearAlpha(), prt = renderer.getRenderTarget();
     renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(pv.rt); renderer.clear(); renderer.render(pv.scene, pv.cam);
     renderer.readRenderTargetPixels(pv.rt, 0, 0, pv.W, pv.H, pv.buf);

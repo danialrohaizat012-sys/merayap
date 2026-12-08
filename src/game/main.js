@@ -46,6 +46,7 @@ import { openLobby } from './kartnet.js';
 const playFps = lazy(() => import('./fps.js'), 'playFps');
 import CHANGELOG from '../data/changelog.json';
 import { music } from './audio.js';
+import { openGaraj } from './garaj.js';
 import { CARS, CAR_ORDER, BIKE_ORDER, TRADE_IN, buildCar, stepCar, carPreview } from './drive.js';
 import { loadPack, loadScooter, scooterCar } from './packcars.js';
 import { openTackle } from './tackle.js';
@@ -3174,7 +3175,7 @@ function runKartOnline() {
 // Open Race: the owned car or scooter, with speed/handling scaled to the circuit (unranked, no Pitis)
 function openVehicle() {
   const oc = ownedCar('car') || ownedCar('bike'); if (!oc) return null; const T = CARS[oc.type];
-  return { make: () => buildCar(oc.type, oc.color), mul: Math.max(.85, Math.min(1.45, .85 + (T.max - 26) * .0215)), acc: Math.max(.9, Math.min(1.5, T.acc / 16)), turn: Math.max(.8, Math.min(1.3, T.turn / 2.05)), scale: T.bike ? 1 : oc.type === 'formula' ? .65 : .72 };
+  return { make: () => buildCar(oc.type, oc.color, oc), mul: Math.max(.85, Math.min(1.45, .85 + (T.max - 26) * .0215)) * (1 + .03 * (oc.eng || 0)), acc: Math.max(.9, Math.min(1.5, T.acc / 16)) * (1 + .03 * (oc.eng || 0)), turn: Math.max(.8, Math.min(1.3, T.turn / 2.05)), scale: T.bike ? 1 : oc.type === 'formula' ? .65 : .72 };
 }
 function runKart(net, opts = {}) {
   if (!kartPath || raceCtl) return; { const tb = document.getElementById('tmBtn'); if (tb) tb.style.display = 'none'; } mode = 'kart'; joy.hidden = true; joyId = null; wantLandscape();
@@ -3216,6 +3217,7 @@ function openSheet(p) {
     ${p.name === 'Ikan Bakar Pok Su' && S.items.includes(OLD_ROD) ? '<button class="btn line" id="fishShop">Kedai Pancing (joran & umpan)</button>' : ''}
     ${p.name === 'Jeti Kuala Besar' ? '<button class="btn line" id="fishMarket">Pasar Ikan Jeti · jual hasil tangkapan</button>' : ''}
     ${p.name === 'Ikan Bakar Pok Su' && S.items.includes(OLD_ROD) && S.flags.fishStock?.count ? `<button class="btn line" id="kstTrade">Jual ${S.flags.fishStock.count} ekor ikan · ${S.flags.fishStock.value} Pitis</button>` : ''}
+    ${p.game === 'cars' ? '<button class="btn line" id="garajBtn">Garaj Abe Din: stok harian, ubah suai &amp; lawat</button>' : ''}
     ${p.game === 'licence' ? '<button class="btn line" id="plateBtn">Nombor Plat (bidaan masa nyata)</button>' : ''}
     ${p.wall ? '<button class="btn line" id="wallBtn">Dinding Perintis</button>' : ''}
     ${p.shelf ? '<button class="btn line" id="shelfBtn">Rak Buku Merayap</button>' : ''}
@@ -3226,6 +3228,7 @@ function openSheet(p) {
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
   if ($('wallBtn')) $('wallBtn').onclick = () => { closeSheet(); openWall(); };
+  if ($('garajBtn')) $('garajBtn').onclick = () => { closeSheet(); openGarajUI(); };
   if ($('plateBtn')) $('plateBtn').onclick = () => { closeSheet(); if (!supabase) { toast('Bidaan plat perlukan sambungan dalam talian.'); return; } openPlates({ supabase, S, toast, overlay, save, updateHUD, T: T_, onPlate: (slot, pl) => { setCarPlate(slotObj(slot), pl); }, vehicles: () => ['car', 'bike'].filter(sl => ownedCar(sl)) }); };
   if ($('shelfBtn')) $('shelfBtn').onclick = () => { closeSheet(); openShelf(); };
   if ($('kstTrade')) $('kstTrade').onclick = kstTrade;
@@ -3505,7 +3508,7 @@ function refreshMyCar(toGarage) { // toGarage: true = park both at home, 'car'/'
       if (toGarage === true || toGarage === slot) Object.assign(poses[slot], homePose(slot));
       if (CARS[oc.type].glb && !refreshMyCar.pk) { refreshMyCar.pk = true; Promise.all([loadPack('shop'), loadPack('rare')]).then(() => refreshMyCar()).catch(() => {}); }
       if (CARS[oc.type].bike && !refreshMyCar.sk) { refreshMyCar.sk = true; loadScooter().then(() => refreshMyCar()).catch(() => {}); }
-      m = new THREE.Group(); m.add(buildCar(oc.type, oc.color)); setCarPlate(m, S.flags[plateKey(slot)]); city.add(m);
+      m = new THREE.Group(); m.add(buildCar(oc.type, oc.color, oc)); setCarPlate(m, S.flags[plateKey(slot)]); city.add(m);
     }
     if (slot === 'bike') myBike = m; else myCar = m;
   }
@@ -3567,7 +3570,7 @@ function enterCar(want) {
   const slot = want || nearVehicle() || (myCar ? 'car' : myBike ? 'bike' : null);
   if (!slot || drv || mode !== 'city') return;
   const m = slotObj(slot), oc = ownedCar(slot); if (!m || !oc) return;
-  const P = poses[slot]; beginDrive({ T: CARS[oc.type], model: m, slot, x: P.x, z: P.z, a: P.a });
+  const P = poses[slot]; beginDrive({ T: oc.eng ? { ...CARS[oc.type], max: CARS[oc.type].max * (1 + .04 * oc.eng), acc: CARS[oc.type].acc * (1 + .04 * oc.eng) } : CARS[oc.type], model: m, slot, x: P.x, z: P.z, a: P.a });
   if (!S.flags.carTip) { S.flags.carTip = 1; save(); toast('Tahan Gas untuk pecut dan Brek untuk berhenti. Seret bulatan kuning ke kiri atau kanan untuk pusing. Berhenti dulu sebelum tekan Turun.', 5); }
 }
 function beginDrive(sp) {
@@ -3802,10 +3805,21 @@ function openCarShop(kind = 'car') {
         if (!row || !row.champion) { champ = { ok: false }; pend = false; draw(); toast('Syarat juara belum dipenuhi.'); return; }
       }
       if (drv) leaveCar();
+      if (kind === 'car' && S.flags.car && S.flags.car.gid && S.flags.gar) S.flags.gar.fleet = S.flags.gar.fleet.filter(e => e.id !== S.flags.car.gid); // the traded-in car leaves the fleet
       S.kupang -= cost; S.flags[kind] = { type, color, price: T.price }; S.wp = GARAGE.name; save(); updateHUD(); sfx.coin();
       el.remove(); mode = was === 'ui' ? 'city' : was; deliverCar(T.n, kind);
     }
   });
+}
+function openGarajUI() {
+  const was = mode; mode = 'ui'; joy.hidden = true; joyId = null; try { sfx.stopLoops && sfx.stopLoops(); } catch (e) {}
+  const rpc = supabase ? (fn, args) => ensureSession().then(ok => (ok ? supabase.rpc(fn, args) : null)) : null;
+  openGaraj({ S, CARS, CAR_ORDER, save, updateHUD, toast, sfx, rpc, nick: () => S.nick || (ACCT_NAME ? ACCT_NAME.split(' ')[0] : 'Pemain'),
+    preview: (cv, type, color, deco) => carPreview(renderer, cv, type, color, -.55, deco),
+    setActive: (e, silent) => { S.flags.car = { type: e.type, color: e.color, price: CARS[e.type].price, gid: e.id, stripe: e.stripe || '', neon: e.neon || '', eng: e.eng || 0 }; if (!silent) { S.wp = GARAGE.name; } if (drv) leaveCar(); save(); refreshMyCar(silent ? false : 'car'); },
+    clearActive: () => { delete S.flags.car; save(); refreshMyCar(); },
+    onClose: () => { mode = was === 'ui' ? 'city' : was; updateHUD(); } });
+  loadPack('shop').then(() => { const g = document.getElementById('garaj'); if (g) g.dispatchEvent(new Event('packload')); }).catch(() => {});
 }
 // Short "on the way" card, then the car appears in the garage and the map points there.
 function deliverCar(name, slot) {
@@ -4731,4 +4745,4 @@ function openFishMarket() {
   for (let x = 108; x <= 150; x += 14) for (const k of [-1, 1]) { const lz = RZ + k * (RW + .9); box(.12, 4.2, .12, '#2F2F3A', x, 2.1, lz); box(.9, .1, .1, '#2F2F3A', x, 4.2, lz - k * .4); bulb(x, 4.1, lz - k * .8, .22); }
 })();
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, myBike, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
-if (import.meta.env.DEV) window.__mk = { places: mapPlaces, setWv: v => { wv = v; }, nav: () => navRoute && navRoute.pts, setYaw: v => { cityYaw = v; }, routeBetween, setTime: m => { timeOverride = m; skyT = 0; }, setPitch: v => { camPitch = v; }, skyDome, startKayak, online, player, startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { garaj: openGarajUI, S, places: mapPlaces, setWv: v => { wv = v; }, nav: () => navRoute && navRoute.pts, setYaw: v => { cityYaw = v; }, routeBetween, setTime: m => { timeOverride = m; skyT = 0; }, setPitch: v => { camPitch = v; }, skyDome, startKayak, online, player, startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
