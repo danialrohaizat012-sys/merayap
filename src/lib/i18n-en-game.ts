@@ -3,6 +3,27 @@ import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
 import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
+  "Peta Kota Bharu": "Map of Kota Bharu",
+  "Peta mini": "Minimap",
+  "Cari tempat…": "Search places…",
+  "Mercu tanda": "Landmarks",
+  "Aktiviti": "Activities",
+  "Belum cop": "No stamp yet",
+  "Lokasi saya": "My location",
+  "Arah peta": "Map direction",
+  "U": "N",
+  "saat": "sec",
+  "minit": "min",
+  "kira-kira": "about",
+  "berjalan": "on foot",
+  "Cop sudah dapat": "Stamp collected",
+  "Berhenti navigasi": "Stop navigation",
+  "Navigasi": "Navigate",
+  "Tiada tempat dijumpai": "No places found",
+  "Navigasi ke": "Navigating to",
+  "ikut garisan biru dan anak panah kuning": "follow the blue line and yellow arrows",
+  "Ketik peta untuk buka peta penuh": "Tap the map to open the full map",
+
   "Kawalan": "Controls",
   "Kepekaan": "Sensitivity",
   "Rendah": "Low",

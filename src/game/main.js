@@ -57,6 +57,8 @@ import { loadAtvModel } from './atvworld.js';
 import { queueSync, loadProgress, flushNow } from '../lib/sync';
 import { supabase, ensureSession, signInWithGoogle, isInAppBrowser, startErrorReporting, accountInfo, signOut } from '../lib/supabase';
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
+import { buildGrid, findPath, progress, sample as sampleRoute } from './nav.js';
+import { createMap, etaText } from './mapui.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('en-US');
@@ -4131,54 +4133,67 @@ function ambTick(dt) {
   const px = player.position.x, pz = player.position.z, cl = v => Math.max(0, Math.min(1, v)), near = (n, r) => { const q = ambPoi(n); return q ? cl(1 - Math.hypot(px - q.at[0], pz - q.at[1]) / r) : 0; };
   ambience.update(dt, { active: true, hour: myMinutes() / 60, river: cl(1 - Math.abs(px - riverX(pz)) / 28), sea: cl((-pz - 28) / 40), town: cl(1 - Math.hypot(px - 16, pz - 30) / 85), kart: cl(1 - Math.hypot(px - 190, pz - 4) / 110), market: near('Wakaf Che Yeh', 50), pasar: near('Pasar Siti Khadijah', 40) });
 }
-/* ---------------- minimap ---------------- */
-const mini = $('miniC'), mctx = mini.getContext('2d');
-const MB = { x0: -96, x1: 290, z0: -90, z1: 350 }; // must cover every POI (Kompleks Belia x 262, Min House Camp z 330)
-let miniOpen = false, frameN = 0;
-try { miniOpen = localStorage.getItem('merayap_mini') === '1'; } catch (e) {}
+/* ---------------- map & navigation ---------------- */
+const mini = $('miniC');
+const MB = { x0: -100, x1: 316, z0: -92, z1: 350 }; // must cover every POI (Kompleks Belia x 262, Min House Camp z 330)
+let miniOpen = true, frameN = 0;
+try { miniOpen = localStorage.getItem('merayap_mini') !== '0'; } catch (e) {}
 function setMini(open) {
   miniOpen = open; $('mini').hidden = !open; $('mapBtn').classList.toggle('on', open);
   try { localStorage.setItem('merayap_mini', open ? '1' : '0'); } catch (e) {}
   if (open) drawMini();
 }
-$('mapBtn').onclick = () => setMini(!miniOpen);
+// street routing: a walkability grid from the real collision test (built on first use), then A* + smoothing
+let navGrid = null, navRoute = null, navKey = '', navT = 0;
+const gridOf = () => navGrid || (navGrid = buildGrid((x, z) => blockedFootprint(x, z, 1.05, 1.05), { x0: MB.x0, x1: 312, z0: -84, z1: EXT_Z }));
+const routeBetween = (fx, fz, tx, tz) => findPath(gridOf(), fx, fz, tx, tz);
+const navTarget = () => { if (firstFishingGuide()) return null; const m = curMission(); return wpFind(S.wp || (m && m.target)) || null; };
+function updateNav(dt) {
+  navT -= dt; const t = mode === 'city' ? navTarget() : null;
+  if (!t || !t.at) { navRoute = null; navKey = ''; return; }
+  const P = player.position, key = t.name || '';
+  if (key !== navKey || (navT <= 0 && (!navRoute || progress(navRoute, P.x, P.z, 1).off > 3))) { navKey = key; navT = navRoute ? 1.2 : 2.5; navRoute = routeBetween(P.x, P.z, t.at[0], t.at[1]); }
+}
+function paintBase(c, B) {
+  const W = B.x1 - B.x0; c.lineJoin = c.lineCap = 'round';
+  c.fillStyle = '#A9CF86'; c.fillRect(B.x0, B.z0, W, B.z1 - B.z0);
+  c.fillStyle = '#4FB3CF'; c.fillRect(B.x0, B.z0, W, -77 - B.z0); c.fillStyle = '#EAD9A6'; c.fillRect(B.x0, -77, W, 6.5); // sea + sand
+  c.fillStyle = '#4FB3CF'; c.beginPath(); for (let z = -71; z <= B.z1; z += 4) c.lineTo(riverX(z) - 8.4, z); for (let z = B.z1; z >= -71; z -= 4) c.lineTo(riverX(z) + 8.4, z); c.closePath(); c.fill(); // river
+  c.strokeStyle = '#4FB3CF'; c.lineWidth = CANAL.half * 2; c.beginPath(); CANAL.pts.forEach(([x, z], i) => i ? c.lineTo(x, z) : c.moveTo(x, z)); c.stroke();
+  c.fillStyle = '#CFC6B2'; c.fillRect(bridgeX - 22, BZ - 7, 44, 14); // bridge
+  const road = (x0, z0, x1, z1) => { c.beginPath(); c.moveTo(x0, z0); c.lineTo(x1, z1); c.strokeStyle = '#C3BBA6'; c.lineWidth = 15; c.stroke(); c.strokeStyle = '#F7F2E7'; c.lineWidth = 12.5; c.stroke(); };
+  HZ.forEach(z => road(-48, z, 107, z)); VX.forEach(x => road(x, -76, x, 245)); SOUTH_ST.forEach(z => road(-48, z, 80, z));
+  c.beginPath(); c.arc(clockCircle.x, clockCircle.z, clockCircle.outer, 0, 7); c.fillStyle = '#F7F2E7'; c.fill(); c.beginPath(); c.arc(clockCircle.x, clockCircle.z, clockCircle.island, 0, 7); c.fillStyle = '#A9CF86'; c.fill();
+  c.fillStyle = '#E2D3BA'; c.strokeStyle = '#BDA98A'; c.lineWidth = .5; // buildings
+  colliders.forEach(([a, b, z0, z1]) => { const w = b - a, h = z1 - z0; if (w < 3 || h < 3 || w > 150 || h > 150) return; c.fillRect(a, z0, w, h); c.strokeRect(a, z0, w, h); });
+}
+const mapPlaces = () => { if (!mapPlaces.c) mapPlaces.c = [...POIS, GARAGE, PAYA]; return mapPlaces.c; };
+const mapUI = createMap({
+  bounds: MB, paintBase, places: mapPlaces, stamped: p => !!p.stamp && S.stamps.includes(p.stamp),
+  player: () => ({ x: player.position.x, z: player.position.z, a: player.rotation.y }), yaw: () => (mode === 'city' ? cityYaw : 0),
+  route: () => navRoute, target: navTarget, routeTo: p => (p.at ? routeBetween(player.position.x, player.position.z, p.at[0], p.at[1]) : null),
+  navigate: name => { S.wp = name; save(); updateHUD(); navKey = ''; toast(name ? T_('Navigasi ke') + ' ' + T_(name) + ': ' + T_('ikut garisan biru dan anak panah kuning') : T_('Navigasi dibatalkan, kembali ke misi'), 3.5); sfx.click(); },
+  isNav: name => S.wp === name, time: () => time, miniOn: () => miniOpen, setMini,
+});
+function drawMini() { mapUI.drawMini(mini); const t = navTarget(); $('miniT').textContent = t ? (S.wp ? T_('Navigasi') + ': ' : T_('Misi') + ': ') + T_(t.name) : T_('Ketik peta untuk buka peta penuh'); }
+$('mapBtn').onclick = () => { sfx.click(); mapUI.open(); };
 $('bagBtn').onclick = openBag; $('stuckBtn').onclick = openStuck;
 $('miniX').onclick = () => setMini(false);
-const mx2 = x => (x - MB.x0) / (MB.x1 - MB.x0) * mini.width, mz2 = z => (z - MB.z0) / (MB.z1 - MB.z0) * mini.height;
-const KIND = { v: '#E03E36', l: '#FFC93C', a: '#1FA5A0' };
-function drawMini() {
-  const c = mctx, w = mini.width, h = mini.height;
-  c.fillStyle = '#7FB069'; c.fillRect(0, 0, w, h);
-  c.strokeStyle = '#3FA9C4'; c.lineWidth = w * .07; c.beginPath();
-  for (let z = MB.z0; z <= MB.z1; z += 6) { const px = mx2(riverX(z)), pz = mz2(z); z === MB.z0 ? c.moveTo(px, pz) : c.lineTo(px, pz); } c.stroke();
-  c.strokeStyle = '#E9E4F2'; c.lineWidth = w * .022;
-  HZ.forEach(z => { c.beginPath(); c.moveTo(mx2(-48), mz2(z)); c.lineTo(mx2(107), mz2(z)); c.stroke(); });
-  VX.forEach(x => { c.beginPath(); c.moveTo(mx2(x), mz2(-76)); c.lineTo(mx2(x), mz2(245)); c.stroke(); });
-  SOUTH_ST.forEach(z => { c.beginPath(); c.moveTo(mx2(-48), mz2(z)); c.lineTo(mx2(80), mz2(z)); c.stroke(); });
-  const m = curMission(), tgtName = S.wp || m.target;
-  POIS.forEach(p => {
-    const px = mx2(p.at[0]), pz = mz2(p.at[1]), got = S.stamps.includes(p.stamp);
-    if (p.name === tgtName) { c.strokeStyle = '#FFF7E6'; c.lineWidth = 3; c.beginPath(); c.arc(px, pz, w * .055 + Math.sin(time * 5) * 2, 0, 7); c.stroke(); }
-    c.fillStyle = KIND[p.kind] || '#FFF'; c.beginPath(); c.arc(px, pz, w * .03, 0, 7); c.fill();
-    c.lineWidth = 2; c.strokeStyle = got ? '#FFF7E6' : '#1A1B3A'; c.stroke();
-  });
-  const px = mx2(player.position.x), pz = mz2(player.position.z), a = player.rotation.y;
-  c.save(); c.translate(px, pz); c.rotate(-a); c.fillStyle = '#FFF7E6'; c.strokeStyle = '#1A1B3A'; c.lineWidth = 2;
-  c.beginPath(); c.moveTo(0, -w * .05); c.lineTo(w * .035, w * .035); c.lineTo(-w * .035, w * .035); c.closePath(); c.fill(); c.stroke(); c.restore();
-  { const gp = mx2(GARAGE.at[0]), gq = mz2(GARAGE.at[1]); if (tgtName === GARAGE.name) { c.strokeStyle = '#FFF7E6'; c.lineWidth = 3; c.beginPath(); c.arc(gp, gq, w * .055 + Math.sin(time * 5) * 2, 0, 7); c.stroke(); c.fillStyle = '#FFC93C'; c.beginPath(); c.arc(gp, gq, w * .03, 0, 7); c.fill(); } }
-  const t = wpFind(tgtName);
-  $('miniT').textContent = t ? (S.wp ? 'Navigasi: ' : 'Misi: ') + t.name : 'Ketik tempat untuk navigasi';
+mini.addEventListener('pointerdown', e => { e.stopPropagation(); sfx.click(); mapUI.open(); });
+
+// ground arrows that lead the way along the route (flowing forward)
+const navArrows = (() => {
+  const sh = new THREE.Shape(); [[-.95, -.55], [0, .35], [.95, -.55], [.95, -1.15], [0, -.25], [-.95, -1.15]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
+  const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); g.scale(1.6, 1, 1.6);
+  const m = new THREE.MeshBasicMaterial({ color: '#FFC93C', transparent: true, opacity: .92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, fog: false });
+  const grp = new THREE.Group(); grp.visible = false; const list = []; for (let i = 0; i < 26; i++) { const a = new THREE.Mesh(g, m); a.renderOrder = 5; a.visible = false; grp.add(a); list.push(a); } city.add(grp);
+  return { grp, list };
+})();
+function updateArrows() {
+  const on = mode === 'city' && navRoute && !firstFishingGuide() && !welcome; navArrows.grp.visible = !!on; if (!on) return;
+  const P = player.position, pts = sampleRoute(navRoute, P.x, P.z, 4, navArrows.list.length, (time * 2.6) % 4, 2);
+  navArrows.list.forEach((a, i) => { const q = pts[i]; if (!q) { a.visible = false; return; } a.visible = true; a.position.set(q.x, bridgeHeight(q.x, q.z) + .14, q.z); a.rotation.y = q.a; a.scale.setScalar(Math.max(.15, 1 - THREE.MathUtils.smoothstep(q.d, 40, 90))); });
 }
-mini.addEventListener('pointerdown', e => {
-  e.stopPropagation();
-  const r = mini.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
-  const wx = MB.x0 + u * (MB.x1 - MB.x0), wz = MB.z0 + v * (MB.z1 - MB.z0);
-  let best = null, bd = 18; POIS.forEach(p => { const d = Math.hypot(p.at[0] - wx, p.at[1] - wz); if (d < bd) { bd = d; best = p; } });
-  if (!best) return;
-  S.wp = S.wp === best.name ? null : best.name; save(); updateHUD();
-  toast(S.wp ? 'Navigasi ke ' + best.name + ': ikut penanda kuning' : 'Navigasi dibatalkan, kembali ke misi');
-  drawMini();
-});
 
 // ---- footprints on the sand ----
 const PRINTS = []; { const g = new THREE.PlaneGeometry(.5, .85); g.rotateX(-Math.PI / 2); for (let i = 0; i < 48; i++) { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#8B7549', transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.visible = false; m.renderOrder = 2; city.add(m); PRINTS.push({ m, life: 0 }); } }
@@ -4232,6 +4247,7 @@ function renderCity(dt) {
   if (wv === 2 && !drv && (nsc || mode !== 'city') && !player.visible) { player.visible = true; playerRing.visible = true; }
   if (nsc) npcSceneCam(dt); else if (drv && drv.fp) cockpitCam(dt); else if (wv && mode === 'city' && !drv && !(welcome && !welcome.loading && welcome.phase !== 'leave')) walkCam(dt, land); else if (welcome && !welcome.loading && welcome.phase !== 'leave') { updateWelcome(dt); if (welcome) welcomeCam(dt); } else { { const f0 = land ? 48 : 40; if (cityCam.fov !== f0 || cityCam.near < .4) { cityCam.fov = f0; cityCam.near = .5; cityCam.updateProjectionMatrix(); } } if (!drv && !player.visible && !welcome && mode === 'city') { player.visible = true; playerRing.visible = true; } tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, player.position.y + 2, player.position.z + tmpV2.z); if (welcome && !welcome.loading) updateWelcome(dt); }
   if (camShake > 0) { camShake = Math.max(0, camShake - dt * 1.6); if (drv) { const a = camShake * .22; cityCam.position.x += (Math.random() - .5) * a; cityCam.position.y += (Math.random() - .5) * a * .6; cityCam.position.z += (Math.random() - .5) * a; } }
+  updateNav(dt); updateArrows();
   if (miniOpen && (frameN++ & 1) === 0) drawMini();
   skyDome.update(dt, cityCam, skyHours, undefined); sun.position.copy(player.position).addScaledVector(lightDir, 90); sun.target.position.copy(player.position);
   // ambient life
@@ -4301,8 +4317,9 @@ function renderCity(dt) {
   if (tgt) {
     marker.visible = !guided; marker.position.set(tgt.pos.x, tgt.pos.y + 4 + Math.sin(time * 3) * .8, tgt.pos.z); marker.rotation.y = time * 2;
     if (guided && kstRoute.length && Math.hypot(player.position.x - kstRoute[0][0], player.position.z - kstRoute[0][1]) < 2) kstRoute.shift();
-    const [tx, tz] = (guided && !S.flags.kstAsk && kstRoute[0]) || tgt.at;
-    let dist = Math.hypot(player.position.x - tx, player.position.z - tz);
+    const nr = !guided && navRoute ? progress(navRoute, player.position.x, player.position.z, 9) : null;
+    const [tx, tz] = (guided && !S.flags.kstAsk && kstRoute[0]) || (nr ? nr.ahead : tgt.at);
+    let dist = nr ? nr.left : Math.hypot(player.position.x - tx, player.position.z - tz);
     if (guided && !S.flags.kstAsk && kstRoute.length) { for (let i = 1; i < kstRoute.length; i++) dist += Math.hypot(kstRoute[i][0] - kstRoute[i - 1][0], kstRoute[i][1] - kstRoute[i - 1][1]); const L = kstRoute[kstRoute.length - 1]; dist += Math.hypot(tgt.at[0] - L[0], tgt.at[1] - L[1]); } // metres shown = what is left of the whole walk, not just the next corner
     if (S.mission === 0 && !S.flags.kstAsk && !S.flags.kstDone && (S.flags.walkMs || 0) < 3) { // first walk: small cheers on the way so the first minute never feels empty
       const dT = Math.hypot(player.position.x - tgt.at[0], player.position.z - tgt.at[1]); if (!firstWalk0 || firstWalk0 < dT) firstWalk0 = dT;
@@ -4310,7 +4327,7 @@ function renderCity(dt) {
       if (ms < 1 && firstWalk0 > 60 && dT < firstWalk0 * .6) { S.flags.walkMs = 1; S.kupang += 10; save(); updateHUD(); sfx.coin(); toast('Bagus! Dah lebih separuh jalan. +10 Pitis', 3.5); }
       else if (ms < 2 && dT < 40) { S.flags.walkMs = 2; save(); toast('Dah nampak kedai Pok Su. Dekati untuk bercakap.', 3.5); }
     }
-    { const dx = tx - player.position.x, dz = tz - player.position.z, c = Math.cos(cityYaw), sn = Math.sin(cityYaw), sx = dx * c - dz * sn, sz = dx * sn + dz * c, rot = Math.atan2(sx, -sz); $('mD').innerHTML = `<svg width="18" height="18" viewBox="0 0 16 16" style="transform:rotate(${rot}rad);vertical-align:-3px;margin-right:5px" aria-hidden="true"><path d="M8 1l6 13-6-3-6 3z" fill="#E03E36" stroke="#1A1B3A" stroke-width="1.4" stroke-linejoin="round"/></svg>` + Math.round(dist * 4) + ' m'; }
+    { const dx = tx - player.position.x, dz = tz - player.position.z, c = Math.cos(cityYaw), sn = Math.sin(cityYaw), sx = dx * c - dz * sn, sz = dx * sn + dz * c, rot = Math.atan2(sx, -sz); $('mD').innerHTML = `<svg width="18" height="18" viewBox="0 0 16 16" style="transform:rotate(${rot}rad);vertical-align:-3px;margin-right:5px" aria-hidden="true"><path d="M8 1l6 13-6-3-6 3z" fill="#E03E36" stroke="#1A1B3A" stroke-width="1.4" stroke-linejoin="round"/></svg>` + Math.round(dist * 4) + ' m' + (nr ? ' · ' + etaText(dist) : ''); }
   } else { marker.visible = false; $('mD').textContent = POIS.filter(q => S.stamps.includes(q.stamp)).length + '/' + POIS.length; }
   if (import.meta.env.DEV && window.__cam) { cityCam.position.set(...window.__cam.p); cityCam.lookAt(...window.__cam.l); if (window.__cam.fov) { cityCam.fov = window.__cam.fov; cityCam.updateProjectionMatrix(); } }
   if (photoHook) { marker.visible = false; player.visible = true; photoHook(cityCam); const P = player.position; for (let k = 0; k < 10 && blockedFootprint(cityCam.position.x, cityCam.position.z, .5, .5) && Math.hypot(cityCam.position.x - P.x, cityCam.position.z - P.z) > 2.2; k++) { cityCam.position.x += (P.x - cityCam.position.x) * .25; cityCam.position.z += (P.z - cityCam.position.z) * .25; } cityCam.lookAt(P.x, P.y + 1.35, P.z); }
@@ -4714,4 +4731,4 @@ function openFishMarket() {
   for (let x = 108; x <= 150; x += 14) for (const k of [-1, 1]) { const lz = RZ + k * (RW + .9); box(.12, 4.2, .12, '#2F2F3A', x, 2.1, lz); box(.9, .1, .1, '#2F2F3A', x, 4.2, lz - k * .4); bulb(x, 4.1, lz - k * .8, .22); }
 })();
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, myBike, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
-if (import.meta.env.DEV) window.__mk = { setTime: m => { timeOverride = m; skyT = 0; }, setPitch: v => { camPitch = v; }, skyDome, startKayak, online, player, startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { places: mapPlaces, setWv: v => { wv = v; }, nav: () => navRoute && navRoute.pts, setYaw: v => { cityYaw = v; }, routeBetween, setTime: m => { timeOverride = m; skyT = 0; }, setPitch: v => { camPitch = v; }, skyDome, startKayak, online, player, startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
