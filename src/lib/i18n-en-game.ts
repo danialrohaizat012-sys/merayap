@@ -3,6 +3,11 @@ import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
 import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
+"Pasang · Kereta": "Mount \u00b7 Car",
+"Pasang · Motor": "Mount \u00b7 Bike",
+"Tanggalkan · Kereta": "Remove \u00b7 Car",
+"Tanggalkan · Motor": "Remove \u00b7 Bike",
+"Plat dipasang.": "Plate mounted.",
 "Beli plat baharu di JPJ": "Buy a new plate at JPJ",
 "Dikunci": "Locked",
 "Dalam bidaan": "In auction",

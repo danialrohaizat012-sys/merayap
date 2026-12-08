@@ -2668,7 +2668,7 @@ function firstKstRoute() { // everyone starts from Danial's house now: along the
   return [[50, 70], [50, 32], [-30, 32], [-30, 16]];
 }
 function goCity() {
-  refreshMyCar(!myCar);
+  refreshMyCar(!myCar && !myBike);
   kstRoute = firstFishingGuide() && !S.flags.kstAsk ? firstKstRoute() : [];
   if (S.flags.introSeen && !S.flags.homeDone && !welcome) { S.flags.homeDone = true; save(); } // interrupted intro: still live at Danial's
   mode = 'city'; yawTween = null; if (!firstFishingGuide() && !cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan, jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); if (!boatsDressed) { boatsDressed = true; dressBoats(boats); } checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
@@ -3085,7 +3085,7 @@ async function submitTa(res, setMsg) { // Time Attack: the best lap goes to the 
 }
 function enterPaddock() { // Mos Kart: the Paddock Club first, the grid from there
   if (!kartPath || raceCtl) return; mode = 'ui'; joy.hidden = true; joyId = null;
-  import('./paddock.js').then(m => m.openPaddock({ club: clubState(), save, toast, onRace: () => { mode = 'city'; runKart(); }, onOnline: () => { mode = 'city'; runKartOnline(); }, onTimeAttack: () => { mode = 'city'; runKart(null, { timeAttack: true }); }, onOpen: ownedCar() ? () => { mode = 'city'; runKart(null, { open: true }); } : null, onClose: () => { mode = 'city'; joy.hidden = false; } })).catch(() => { mode = 'city'; runKart(); });
+  import('./paddock.js').then(m => m.openPaddock({ club: clubState(), save, toast, onRace: () => { mode = 'city'; runKart(); }, onOnline: () => { mode = 'city'; runKartOnline(); }, onTimeAttack: () => { mode = 'city'; runKart(null, { timeAttack: true }); }, onOpen: (ownedCar('car') || ownedCar('bike')) ? () => { mode = 'city'; runKart(null, { open: true }); } : null, onClose: () => { mode = 'city'; joy.hidden = false; } })).catch(() => { mode = 'city'; runKart(); });
 }
 function runKartOnline() {
   if (!kartPath || raceCtl) return; mode = 'ui'; joy.hidden = true; joyId = null; const look = ensureLook();
@@ -3093,7 +3093,7 @@ function runKartOnline() {
 }
 // Open Race: the owned car or scooter, with speed/handling scaled to the circuit (unranked, no Pitis)
 function openVehicle() {
-  const oc = ownedCar(); if (!oc) return null; const T = CARS[oc.type];
+  const oc = ownedCar('car') || ownedCar('bike'); if (!oc) return null; const T = CARS[oc.type];
   return { make: () => buildCar(oc.type, oc.color), mul: Math.max(.85, Math.min(1.45, .85 + (T.max - 26) * .0215)), acc: Math.max(.9, Math.min(1.5, T.acc / 16)), turn: Math.max(.8, Math.min(1.3, T.turn / 2.05)), scale: T.bike ? 1 : oc.type === 'formula' ? .65 : .72 };
 }
 function runKart(net, opts = {}) {
@@ -3146,7 +3146,7 @@ function openSheet(p) {
   if ($('fishBtn')) $('fishBtn').onclick = () => { closeSheet(); if (S.flags.kstAsk) startKstFishing(); else kstAsk(); };
   if ($('kartNet')) $('kartNet').onclick = () => { closeSheet(); runKartOnline(); };
   if ($('wallBtn')) $('wallBtn').onclick = () => { closeSheet(); openWall(); };
-  if ($('plateBtn')) $('plateBtn').onclick = () => { closeSheet(); if (!supabase) { toast('Bidaan plat perlukan sambungan dalam talian.'); return; } openPlates({ supabase, S, toast, overlay, save, updateHUD, T: T_, onPlate: pl => { setCarPlate(myCar, pl); } }); };
+  if ($('plateBtn')) $('plateBtn').onclick = () => { closeSheet(); if (!supabase) { toast('Bidaan plat perlukan sambungan dalam talian.'); return; } openPlates({ supabase, S, toast, overlay, save, updateHUD, T: T_, onPlate: (slot, pl) => { setCarPlate(slotObj(slot), pl); }, vehicles: () => ['car', 'bike'].filter(sl => ownedCar(sl)) }); };
   if ($('shelfBtn')) $('shelfBtn').onclick = () => { closeSheet(); openShelf(); };
   if ($('kstTrade')) $('kstTrade').onclick = kstTrade;
   if ($('fishMarket')) $('fishMarket').onclick = () => { closeSheet(); openFishMarket(); };
@@ -3391,19 +3391,42 @@ function collide(x, z) {
 
 /* ---------------- Cars: Abe Din Auto showroom, Garaj Danial, driving ---------------- */
 const wpFind = n => POIS.find(p => p.name === n) || (n === GARAGE.name ? GARAGE : n === PAYA.name || n === SHOP.name ? PAYA : null);
-let myCar = null, drv = null, carPrompt = false, carHit = 0, spdT = 0;
-const carPose = { x: GARAGE.x, z: GARAGE.z, a: 0 }; // where the car is parked right now (resets to the garage on a fresh load)
-const ownedCar = () => (S.flags.car && CARS[S.flags.car.type] ? S.flags.car : null);
-function refreshMyCar(toGarage) {
-  const oc = ownedCar();
-  if (myCar) { city.remove(myCar); myCar = null; }
-  if (!oc) return;
-  if (toGarage) { carPose.x = GARAGE.x; carPose.z = GARAGE.z; carPose.a = 0; }
-  if (CARS[oc.type].glb && !refreshMyCar.pk) { refreshMyCar.pk = true; Promise.all([loadPack('shop'), loadPack('rare')]).then(() => refreshMyCar()).catch(() => {}); }
-  if (CARS[oc.type].bike && !refreshMyCar.sk) { refreshMyCar.sk = true; loadScooter().then(() => refreshMyCar()).catch(() => {}); }
-  myCar = new THREE.Group(); myCar.add(buildCar(oc.type, oc.color)); setCarPlate(myCar, S.flags.plate); city.add(myCar); placeMyCar();
+let myCar = null, myBike = null, drv = null, carPrompt = false, carHit = 0, spdT = 0;
+// The garage beside Danial's house has two bays: the car (flags.car) and the motorbike (flags.bike). Each remembers where it is parked.
+const homePose = slot => ({ x: GARAGE.x, z: GARAGE.z + (slot === 'bike' ? 2.1 : -1.9), a: 0 });
+const poses = { car: homePose('car'), bike: homePose('bike') };
+const carPose = poses.car;
+const slotObj = slot => (slot === 'bike' ? myBike : myCar);
+const plateKey = slot => (slot === 'bike' ? 'plateBike' : 'plate');
+const ownedCar = (slot = 'car') => { const f = S.flags[slot]; return f && CARS[f.type] && !!CARS[f.type].bike === (slot === 'bike') ? f : null; };
+// older saves kept a scooter in the single car slot: move it to the bike bay (and its plate with it)
+function migrateSlots() {
+  const f = S.flags.car; if (!f || !CARS[f.type] || !CARS[f.type].bike) return;
+  if (!S.flags.bike) { S.flags.bike = f; if (S.flags.plate) { S.flags.plateBike = S.flags.plate; S.flags.plate = ''; } }
+  delete S.flags.car; save();
 }
-function placeMyCar() { if (!myCar) return; myCar.position.set(carPose.x, bridgeHeight(carPose.x, carPose.z), carPose.z); myCar.rotation.y = -carPose.a; }
+function refreshMyCar(toGarage) { // toGarage: true = park both at home, 'car'/'bike' = park just that one
+  migrateSlots();
+  for (const slot of ['car', 'bike']) {
+    const oc = ownedCar(slot), old = slotObj(slot); let m = null;
+    if (old) city.remove(old);
+    if (oc) {
+      if (toGarage === true || toGarage === slot) Object.assign(poses[slot], homePose(slot));
+      if (CARS[oc.type].glb && !refreshMyCar.pk) { refreshMyCar.pk = true; Promise.all([loadPack('shop'), loadPack('rare')]).then(() => refreshMyCar()).catch(() => {}); }
+      if (CARS[oc.type].bike && !refreshMyCar.sk) { refreshMyCar.sk = true; loadScooter().then(() => refreshMyCar()).catch(() => {}); }
+      m = new THREE.Group(); m.add(buildCar(oc.type, oc.color)); setCarPlate(m, S.flags[plateKey(slot)]); city.add(m);
+    }
+    if (slot === 'bike') myBike = m; else myCar = m;
+  }
+  placeMyCar();
+}
+function placeMyCar() { for (const slot of ['car', 'bike']) { const m = slotObj(slot), P = poses[slot]; if (m) { m.position.set(P.x, bridgeHeight(P.x, P.z), P.z); m.rotation.y = -P.a; } } }
+// the parked vehicle the player stands next to (null when none within reach)
+function nearVehicle() {
+  let best = null, bd = 5.5;
+  for (const slot of ['car', 'bike']) { if (!slotObj(slot) || !ownedCar(slot)) continue; const P = poses[slot], d = Math.hypot(player.position.x - P.x, player.position.z - P.z); if (d < bd) { bd = d; best = slot; } }
+  return best;
+}
 // car footprint: three probes along the body plus the two front corners
 function carBlocked(x, z, a) {
   const c = Math.cos(a), sn = Math.sin(a);
@@ -3448,14 +3471,16 @@ function setCarView(fp, persist = true) {
   if (fp && !bk) buildCabin(); camYaw = drv.a; if (cabin) cabin.visible = fp && !bk;
   if (!fp) { cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix(); }
 }
-function enterCar() {
-  if (drv || mode !== 'city' || !myCar || !ownedCar()) return;
-  beginDrive({ T: CARS[ownedCar().type], model: myCar, x: carPose.x, z: carPose.z, a: carPose.a });
+function enterCar(want) {
+  const slot = want || nearVehicle() || (myCar ? 'car' : myBike ? 'bike' : null);
+  if (!slot || drv || mode !== 'city') return;
+  const m = slotObj(slot), oc = ownedCar(slot); if (!m || !oc) return;
+  const P = poses[slot]; beginDrive({ T: CARS[oc.type], model: m, slot, x: P.x, z: P.z, a: P.a });
   if (!S.flags.carTip) { S.flags.carTip = 1; save(); toast('Seret jari ke depan untuk pandu, ke tepi untuk pusing. Tekan Turun bila dah sampai.', 5); }
 }
 function beginDrive(sp) {
   $('app').classList.add('driving'); applyCtl(false); tiltBase = null; if (CTL === 'tilt') tiltStart(); DP.steer = 0; DP.gas = DP.brk = DP.drift = false; padSync();
-  drv = { T: sp.T, model: sp.model, test: !!sp.test, amb: !!sp.amb, x: sp.x, z: sp.z, a: sp.a, v: 0, thr: 0 };
+  drv = { T: sp.T, model: sp.model, slot: sp.slot || null, test: !!sp.test, amb: !!sp.amb, x: sp.x, z: sp.z, a: sp.a, v: 0, thr: 0 };
   player.visible = false; playerRing.visible = false; yawTween = null; $('coach').hidden = true;
   let fp = true; try { fp = localStorage.getItem('mk_carview') !== 'tp'; } catch (e) {} if (sp.amb) fp = false; if (sp.T && sp.T.bike) fp = true; // the ambulance has no cockpit of its own: always start behind it, and do not overwrite the car-view preference
   setCarView(fp, !sp.amb && !(sp.T && sp.T.bike));
@@ -3471,7 +3496,7 @@ function stopDriving() {
 function leaveCar() {
   if (!drv) return;
   const d = drv, c = Math.cos(d.a), sn = Math.sin(d.a); stopDriving();
-  carPose.x = d.x; carPose.z = d.z; carPose.a = d.a; placeMyCar();
+  if (d.slot) { Object.assign(poses[d.slot], { x: d.x, z: d.z, a: d.a }); placeMyCar(); }
   let spot = null; for (const [f, sd] of [[0, -2.8], [0, 2.8], [-3.6, 0], [3.6, 0], [0, -4.4], [0, 4.4]]) { const x = d.x + c * f - sn * sd, z = d.z + sn * f + c * sd; if (!blockedFootprint(x, z, 1, 1)) { spot = [x, z]; break; } }
   player.position.set(spot ? spot[0] : d.x, 0, spot ? spot[1] : d.z); player.rotation.y = Math.atan2(-(-sn), -c) || 0;
   cityYaw = Math.atan2(-c, -sn); cityCam.position.set(d.x, 30, d.z + 24); sfx.click();
@@ -3614,7 +3639,7 @@ function driveFrame(dt) {
   if (imp > 6 && carHit <= 0) { carHit = .35; sfx.click(); if (d.test) testPenalty(2, 'Melanggar!'); if (d.amb && AMB.run) { AMB.run.left -= 8; toast(T_('Langgar! -8 saat'), 1.6); } }
   carHit -= dt; d.thr = thr;
   d.stuckT = thr > 0 && Math.abs(d.v) < .6 && !d.test ? (d.stuckT || 0) + dt : 0; { const sh = d.stuckT > 4; if ($('stuckBtn').hidden === sh) $('stuckBtn').hidden = !sh; }
-  { const [ex0, ez0] = nearestWalkable(d.x, d.z); player.position.set(ex0, 0, ez0); } if (!d.test) { carPose.x = d.x; carPose.z = d.z; carPose.a = d.a; }
+  { const [ex0, ez0] = nearestWalkable(d.x, d.z); player.position.set(ex0, 0, ez0); } if (!d.test && d.slot) { const P = poses[d.slot]; P.x = d.x; P.z = d.z; P.a = d.a; }
   if (d.test) testTick(dt);
   if (d.amb) rescueTick(dt);
   { const myCar = d.model; myCar.position.set(d.x, bridgeHeight(d.x, d.z), d.z); myCar.rotation.y = -d.a; myCar.rotation.z = -(d.steer || 0) * Math.min(1, Math.abs(d.v) / d.T.max) * .05; }
@@ -3623,10 +3648,10 @@ function driveFrame(dt) {
 }
 // bottom prompt: "Naik kereta" next to the parked car, "Turun" + "Hon" + speed while driving
 function carUI(dt) {
-  const oc = ownedCar(); let show = false, label = '';
+  let show = false, label = '';
   if (mode === 'city' && !$('hud').hidden) {
     if (drv) { show = true; label = drv.test ? 'Tamat ujian' : drv.amb ? 'Henti misi' : drv.T.bike ? 'Turun motor' : 'Turun kereta'; }
-    else if (myCar && oc && Math.hypot(player.position.x - carPose.x, player.position.z - carPose.z) < 5.5 && !nearPOI) { show = true; label = CARS[oc.type].bike ? 'Naik motor' : 'Naik kereta'; }
+    else if (!nearPOI) { const ns = nearVehicle(); if (ns) { show = true; label = ns === 'bike' ? 'Naik motor' : 'Naik kereta'; } }
   }
   carPrompt = show; $('carBtn').hidden = !show; if (show && $('carBtn').dataset.l !== label) { $('carBtn').dataset.l = label; $('carBtn').textContent = T_(label); }
   $('hornBtn').hidden = !drv; $('ctlBtn').hidden = !drv; $('viewBtn').hidden = !drv || !!drv.amb || !!drv.T.bike; $('carSpd').hidden = !drv;
@@ -3641,10 +3666,10 @@ window.addEventListener('keydown', e => { if (mode !== 'city') return; if (e.key
 
 function openCarShop(kind = 'car') {
   const bike = kind === 'bike', ORDER = bike ? BIKE_ORDER : CAR_ORDER, was = mode; mode = 'ui'; closeSheet();
-  let type = ownedCar() && ORDER.includes(ownedCar().type) ? ownedCar().type : bike ? 'skuter' : 'myvi', color = CARS[type].colors[0], pend = false, champ = null;
+  let type = ownedCar(kind) && ORDER.includes(ownedCar(kind).type) ? ownedCar(kind).type : bike ? 'skuter' : 'myvi', color = CARS[type].colors[0], pend = false, champ = null;
   const el = overlay('fshop', '<div class="fpc"></div>', () => { mode = was === 'ui' ? 'city' : was; });
   const draw = () => {
-    const T = CARS[type], oc = ownedCar(), refund = oc ? Math.round(CARS[oc.type].price * TRADE_IN) : 0, cost = Math.max(0, T.price - refund);
+    const T = CARS[type], oc = ownedCar(kind), refund = oc ? Math.round(CARS[oc.type].price * TRADE_IN) : 0, cost = Math.max(0, T.price - refund);
     const same = oc && oc.type === type && oc.color === color, locked = !!T.rare && !(champ && champ.ok), can = !locked && S.kupang >= cost;
     const tabs = ORDER.map(id => `<button class="ctab ${id === type ? 'on' : ''}" data-t="${id}">${CARS[id].n}</button>`).join('');
     const sw = T.colors.length < 2 ? '' : T.colors.map(c => `<button class="csw ${c === color ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="Warna"></button>`).join('');
@@ -3673,7 +3698,7 @@ function openCarShop(kind = 'car') {
     if (t) { type = t.dataset.t; color = CARS[type].colors[0]; pend = false; sfx.click(); draw(); return; }
     if (c) { color = c.dataset.c; pend = false; sfx.click(); draw(); return; }
     if (e.target.closest('[data-buy]')) {
-      const T = CARS[type], oc = ownedCar(), refund = oc ? Math.round(CARS[oc.type].price * TRADE_IN) : 0, cost = Math.max(0, T.price - refund);
+      const T = CARS[type], oc = ownedCar(kind), refund = oc ? Math.round(CARS[oc.type].price * TRADE_IN) : 0, cost = Math.max(0, T.price - refund);
       if (S.kupang < cost || (T.rare && !(champ && champ.ok))) return;
       if (!pend) { pend = true; draw(); return; }
       if (T.rare) { // final server check right before paying
@@ -3681,15 +3706,15 @@ function openCarShop(kind = 'car') {
         if (!row || !row.champion) { champ = { ok: false }; pend = false; draw(); toast('Syarat juara belum dipenuhi.'); return; }
       }
       if (drv) leaveCar();
-      S.kupang -= cost; S.flags.car = { type, color, price: T.price }; S.wp = GARAGE.name; save(); updateHUD(); sfx.coin();
-      el.remove(); mode = was === 'ui' ? 'city' : was; deliverCar(T.n);
+      S.kupang -= cost; S.flags[kind] = { type, color, price: T.price }; S.wp = GARAGE.name; save(); updateHUD(); sfx.coin();
+      el.remove(); mode = was === 'ui' ? 'city' : was; deliverCar(T.n, kind);
     }
   });
 }
 // Short "on the way" card, then the car appears in the garage and the map points there.
-function deliverCar(name) {
+function deliverCar(name, slot) {
   const card = document.createElement('div'); card.className = 'carcard'; card.innerHTML = `<div class="eyebrow">Abe Din Auto</div><div class="tag" style="font-size:24px">Kereta kau sedang dihantar ke rumah Danial…</div>`; document.body.appendChild(card);
-  setTimeout(() => { refreshMyCar(true); card.remove(); toast(name + ' dah sampai di garaj tepi rumah Danial! Ikut penanda kuning untuk ambil.', 5.5); sfx.coin(); }, 1800);
+  setTimeout(() => { refreshMyCar(slot || true); card.remove(); toast(name + ' dah sampai di garaj tepi rumah Danial! Ikut penanda kuning untuk ambil.', 5.5); sfx.coin(); }, 1800);
 }
 
 let hudT = 0, carT = 3, qT = 0, qN = 0, qChecked = false;
@@ -3832,11 +3857,11 @@ function openStuck() {
   hit($('stNear'), () => {
     const x = car ? drv.x : player.position.x, z = car ? drv.z : player.position.z, sp = safeSpot(x, z, car ? drv.a : 0, car);
     if (!sp) { toast(T_('Tiada tempat lapang berdekatan. Cuba Balik ke rumah.'), 2.6); return false; }
-    if (car) { drv.x = sp[0]; drv.z = sp[1]; drv.v = 0; if (!drv.test) { carPose.x = sp[0]; carPose.z = sp[1]; } } else player.position.set(sp[0], 0, sp[1]);
+    if (car) { drv.x = sp[0]; drv.z = sp[1]; drv.v = 0; if (!drv.test && drv.slot) { poses[drv.slot].x = sp[0]; poses[drv.slot].z = sp[1]; } } else player.position.set(sp[0], 0, sp[1]);
     cityCam.position.set(sp[0], 30, sp[1] + 24); sfx.click(); done();
   });
   if (canHome) hit($('stHome'), () => {
-    if (car) { stopDriving(); carPose.x = GARAGE.x; carPose.z = GARAGE.z; carPose.a = 0; placeMyCar(); }
+    if (car) { const sl = drv && drv.slot; stopDriving(); if (sl) { Object.assign(poses[sl], homePose(sl)); placeMyCar(); } }
     spawn(S.arrival || 'ecrl'); cityCam.position.set(player.position.x, 30, player.position.z + 24); sfx.click(); done(); toast(T_('Dah sampai rumah.'), 1.6);
   });
 }
@@ -4559,5 +4584,5 @@ function openFishMarket() {
   for (let x = 108; x <= 150; x += 14) for (const k of [-1, 1]) { const lz = RZ + k * (RW + .9); box(.12, 4.2, .12, '#2F2F3A', x, 2.1, lz); box(.9, .1, .1, '#2F2F3A', x, 4.2, lz - k * .4); bulb(x, 4.1, lz - k * .8, .22); }
   for (const [sx, tx] of [[62, 'MOS KART →'], [97, 'MOS KART →']]) signPost(tx, '#C2410C', '#FFFFFF', sx, 4.4, RZ - RW - 1.8, 9);
 })();
-if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
+if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, myBike, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
 if (import.meta.env.DEV) window.__mk = { startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };

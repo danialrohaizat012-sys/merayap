@@ -36,7 +36,7 @@ const nextMin = b => b + Math.max(5, Math.ceil(b * .05));
  * ctx: { supabase, S, toast, overlay, save, updateHUD, onPlate, T }
  */
 export function openPlates(ctx) {
-  const { supabase, S, toast, overlay, save, updateHUD, onPlate, T } = ctx;
+  const { supabase, S, toast, overlay, save, updateHUD, onPlate, T } = ctx; const SLOT_NAME = { car: 'Kereta', bike: 'Motor' }, KEY = { car: 'plate', bike: 'plateBike' };
   const el = overlay('plates', '<div class="fpc"><div class="eyebrow">JPJ Kota Bharu</div><div class="tag" style="font-size:30px">Nombor Plat</div><div id="plBody" class="small">Memuatkan…</div><button class="btn" data-x>Tutup</button></div>');
   const body = el.querySelector('#plBody'); let collected = false, st = null, offset = 0, busy = false, timer = null, poll = null, chan = null, gone = false;
   const left = a => Math.max(0, Math.floor((new Date(a.ends_at).getTime() - (Date.now() + offset)) / 1000));
@@ -54,11 +54,12 @@ export function openPlates(ctx) {
   const rowPlate = p => `<span class="plchip">${esc(fmtPlate(p))}</span>`;
   const draw = () => {
     if (!st || !alive()) return;
-    const mine = st.mine || []; if (S.flags.plate && !mine.includes(S.flags.plate)) { S.flags.plate = ''; save(); onPlate && onPlate(''); }
-    const cur = S.flags.plate || '';
+    const mine = st.mine || []; for (const sl of ['car', 'bike']) if (S.flags[KEY[sl]] && !mine.includes(S.flags[KEY[sl]])) { S.flags[KEY[sl]] = ''; save(); onPlate && onPlate(sl, ''); }
+    const slots = (ctx.vehicles && ctx.vehicles().length ? ctx.vehicles() : ['car']);
     const won = (st.won || []).map(w => `<div class="plrow">${rowPlate(w.plate)}<span>${w.price} Pitis</span><button class="btn red" data-claim="${w.id}">Tuntut</button></div>`).join('');
     const selling = new Set((st.open || []).filter(a => a.seller).map(a => a.plate)), locked = new Set(st.locked || []);
-    const mineH = mine.length ? mine.map(p => `<div class="plrow">${rowPlate(p)}<span>${p === cur ? 'Dipasang' : locked.has(p) ? 'Dikunci' : selling.has(p) ? 'Dalam bidaan' : ''}</span><button class="btn ${p === cur ? 'line' : ''}" data-mount="${p}">${p === cur ? 'Tanggalkan' : 'Pasang'}</button>${locked.has(p) || selling.has(p) ? '' : `<input class="plin" data-sellamt="${p}" type="number" inputmode="numeric" placeholder="Pitis"><button class="btn red" data-sell="${p}">Jual</button>`}</div>`).join('') : '<div class="small">Belum ada plat. Beli satu di bawah.</div>';
+    const mountOn = p => ['car', 'bike'].filter(sl => S.flags[KEY[sl]] === p);
+    const mineH = mine.length ? mine.map(p => `<div class="plrow">${rowPlate(p)}<span>${locked.has(p) ? 'Dikunci' : selling.has(p) ? 'Dalam bidaan' : mountOn(p).length ? 'Dipasang' : ''}</span>${slots.map(sl => `<button class="btn ${S.flags[KEY[sl]] === p ? 'line' : ''}" data-mount="${p}" data-slot="${sl}">${S.flags[KEY[sl]] === p ? 'Tanggalkan' : 'Pasang'} · ${SLOT_NAME[sl]}</button>`).join('')}${locked.has(p) || selling.has(p) ? '' : `<input class="plin" data-sellamt="${p}" type="number" inputmode="numeric" placeholder="Pitis"><button class="btn red" data-sell="${p}">Jual</button>`}</div>`).join('') : '<div class="small">Belum ada plat. Beli satu di bawah.</div>';
     const open = (st.open || []).map(a => { const l = left(a); return `<div class="plrow" data-a="${a.id}">${rowPlate(a.plate)}<span><b>${a.bid}</b> Pitis · ${a.seller ? 'plat kau' : a.mine ? 'kau mendahului' : a.bidder_no ? '#' + String(a.bidder_no).padStart(3, '0') : 'belum ada bidaan'} · ${a.bids}x</span><span class="pltime" data-end="${a.ends_at}">${mmss(l)}</span>${a.seller ? (a.bids ? '' : `<button class="btn line" data-cancel="${a.id}">Batal</button>`) : a.mine ? '' : `<input class="plin" type="number" inputmode="numeric" min="${nextMin(a.bid)}" value="${nextMin(a.bid)}"><button class="btn red" data-bid="${a.id}">Bida</button>`}</div>`; }).join('') || '<div class="small">Tiada plat dalam bidaan sekarang.</div>';
     body.innerHTML = `<div class="pill" style="font-size:20px"><span class="coin">P</span>${st.available} Pitis tersedia</div>
       ${won ? `<h5>Kemenangan belum dituntut</h5>${won}` : ''}
@@ -71,7 +72,7 @@ export function openPlates(ctx) {
   body.addEventListener('click', async e => {
     const t = e.target.closest('button'); if (!t || busy) return;
     try {
-      if (t.dataset.mount !== undefined) { S.flags.plate = S.flags.plate === t.dataset.mount ? '' : t.dataset.mount; save(); onPlate && onPlate(S.flags.plate); draw(); say(S.flags.plate ? 'Plat dipasang pada kereta kau.' : 'Plat ditanggalkan.'); return; }
+      if (t.dataset.mount !== undefined) { const sl = t.dataset.slot || 'car', k = KEY[sl], other = sl === 'car' ? 'bike' : 'car'; const on = S.flags[k] === t.dataset.mount; S.flags[k] = on ? '' : t.dataset.mount; if (!on && S.flags[KEY[other]] === t.dataset.mount) { S.flags[KEY[other]] = ''; onPlate && onPlate(other, ''); } save(); onPlate && onPlate(sl, S.flags[k]); draw(); say(S.flags[k] ? 'Plat dipasang.' : 'Plat ditanggalkan.'); return; }
       busy = true;
       if (t.dataset.claim) { const r = await call('plate_claim', { p_auction: t.dataset.claim }); S.kupang = Math.max(0, S.kupang - r.price); save(); updateHUD(); say('Plat ' + fmtPlate(r.plate) + ' jadi milik kau!'); }
       else if (t.dataset.bid) { const row = t.closest('.plrow'), amt = parseInt(row.querySelector('.plin').value, 10); await call('plate_bid', { p_auction: t.dataset.bid, p_amount: amt }); say('Bidaan diterima.'); }
