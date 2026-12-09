@@ -11,10 +11,10 @@ const LANES = [-2.5, 0, 2.5], D = 400, TIME = 62, SEG = 18, NSEG = 9;
 const DOCS = [{ k: 'kp', n: 'Kad Pengenalan', s: 'KP', col: '#2F7DF6' }, { k: 'sr', n: 'Surat Tawaran', s: 'TAWARAN', col: '#E8782A' }, { k: 'rs', n: 'Resit Yuran', s: 'RESIT', col: '#2E9D5B' }, { k: 'gb', n: 'Gambar Pasport', s: 'FOTO', col: '#8E3FA8' }];
 const CSS = `
 .u3{position:absolute;inset:0;overflow:hidden;background:#9CD3F0;color:#FFF7E6;font-family:"Baloo 2",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
-.u3-top{position:absolute;left:8px;right:8px;top:6px;pointer-events:none;display:flex;flex-direction:column;gap:5px}
+.u3-top{position:absolute;left:54px;right:8px;top:max(10px,env(safe-area-inset-top));pointer-events:none;display:flex;flex-direction:column;gap:5px}
 .u3-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .u3-pill{background:rgba(26,27,58,.86);border:2px solid #FFC93C;border-radius:12px;padding:1px 9px;font:800 15px "Baloo 2",sans-serif}.u3-pill.red{border-color:#E03E36}
-.u3-doc{display:flex;align-items:center;gap:5px;background:rgba(26,27,58,.78);border:2px solid #4A4F80;border-radius:11px;padding:1px 8px;font:800 12px "Baloo 2",sans-serif;opacity:.7;transition:all .2s}.u3-doc i{width:12px;height:12px;border-radius:3px;display:inline-block}.u3-doc.got{opacity:1;border-color:#4ADE80;background:rgba(30,90,55,.92)}
+.u3-doc{display:flex;align-items:center;gap:5px;background:rgba(26,27,58,.78);border:2px solid #4A4F80;border-radius:11px;padding:3px 5px;font-size:0;opacity:.7;transition:all .2s}.u3-doc i{width:18px;height:18px;border-radius:5px;display:inline-block}.u3-doc.got{opacity:1;border-color:#4ADE80;background:rgba(30,90,55,.92)}
 .u3-bar{height:10px;border-radius:6px;background:rgba(26,27,58,.7);overflow:hidden;border:2px solid rgba(255,247,230,.5)}.u3-bar b{display:block;height:100%;background:linear-gradient(90deg,#4ADE80,#FFC93C);width:0}
 .u3-msg{position:absolute;left:12px;right:12px;top:42%;text-align:center;font:800 28px "Baloo 2",sans-serif;text-shadow:0 3px 0 rgba(26,27,58,.8);pointer-events:none;opacity:0;transition:opacity .15s}
 .u3-hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);text-align:center;font:700 14px "Baloo 2",sans-serif;opacity:.9;pointer-events:none;text-shadow:0 2px 0 rgba(26,27,58,.8)}

@@ -14,6 +14,9 @@ const pick = a => a[(Math.random() * a.length) | 0];
 const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} try { Array.isArray(p) ? (p.length > 2 ? sfx.stamp() : sfx.slip()) : (p >= 20 ? sfx.coin() : sfx.tick(p)); } catch (e) {} };
 
 const CSS = `
+#mgame.full .mg-top{position:absolute;left:0;right:0;top:0;z-index:7;pointer-events:none;padding:max(8px,env(safe-area-inset-top)) 8px 0}
+#mgame.full .mg-x{pointer-events:auto;width:38px;height:38px;font-size:20px;background:rgba(26,27,58,.8)}
+#mgame.full .mg-title{display:none}
 #mgame{position:fixed;inset:0;z-index:60;background:linear-gradient(#1B2250,#0A1030);color:#FFF7E6;font-family:"Baloo 2",system-ui,sans-serif;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 #mgame .mg-top{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 8px}
 #mgame .mg-x{width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#FFF7E6;font:800 22px/1 sans-serif;cursor:pointer}
@@ -154,12 +157,12 @@ const GAMES = {
 
 // UMK registration: 3D three-lane campus run (see umk3d.js). Replaces the old Papers-Please style desk.
 GAMES.umk = {
-  title: 'Larian Daftar UMK', intro: 'Aisyah lewat nak daftar! Bantu dia lari di jalan kampus, kutip 4 dokumen (Kad Pengenalan, Surat Tawaran, Resit, Gambar) dan sampai ke kaunter sebelum masa tamat. Seret ke kiri atau kanan untuk tukar lorong, seret ke atas untuk lompat. Elak motosikal, kon dan papan sekat.', time: 0,
+  full: true, title: 'Larian Daftar UMK', intro: 'Aisyah lewat nak daftar! Bantu dia lari di jalan kampus, kutip 4 dokumen (Kad Pengenalan, Surat Tawaran, Resit, Gambar) dan sampai ke kaunter sebelum masa tamat. Seret ke kiri atau kanan untuk tukar lorong, seret ke atas untuk lompat. Elak motosikal, kon dan papan sekat.', time: 0,
   start(ctx) { const g = startUmk3D(ctx); if (import.meta.env.DEV) window.__umkG = g; return g; },
 };
 // HRPZ hospital ward: 3D triage rush (see hrpz3d.js). Replaces the old card-sorting game.
 GAMES.hrpz = {
-  title: 'Wad Kecemasan HRPZ', intro: 'Hospital sesak! Ketik pesakit, kemudian ketik bilik yang betul: Farmasi untuk ubat, X-Ray untuk patah, Wad untuk demam, Kecemasan untuk kes berdarah. Rawat 14 pesakit sebelum masa tamat. Jangan biar 3 orang marah dan pergi.', time: 0,
+  full: true, title: 'Wad Kecemasan HRPZ', intro: 'Hospital sesak! Ketik pesakit, kemudian ketik bilik yang betul: Farmasi untuk ubat, X-Ray untuk patah, Wad untuk demam, Kecemasan untuk kes berdarah. Rawat 14 pesakit sebelum masa tamat. Jangan biar 3 orang marah dan pergi.', time: 0,
   start(ctx) { const g = startHrpz3D(ctx); if (import.meta.env.DEV) window.__hrpzG = g; return g; },
 };
 
@@ -167,7 +170,7 @@ export function playMini(kind, opts = {}) {
   const G = GAMES[kind]; if (!G) return Promise.resolve({ win: true, bonus: 0 });
   if (!document.getElementById('mgCss')) { const s = document.createElement('style'); s.id = 'mgCss'; s.textContent = CSS; document.head.append(s); }
   return new Promise(resolve => {
-    const root = document.createElement('div'); root.id = 'mgame';
+    const root = document.createElement('div'); root.id = 'mgame'; if (G.full) root.classList.add('full');
     root.innerHTML = `<div class="mg-top"><button class="mg-x" aria-label="Keluar">×</button><div class="mg-title">${G.title}</div><div class="mg-hud"></div></div><div class="mg-stage"></div>`;
     document.body.append(root);
     const stage = root.querySelector('.mg-stage'), hud = root.querySelector('.mg-hud'); let game = null, raf = 0, last = 0, finished = false;

@@ -22,7 +22,7 @@ const COMPLAINTS = [
 ];
 const CSS = `
 .h3{position:absolute;inset:0;overflow:hidden;background:#CFE8EE;color:#FFF7E6;font-family:"Baloo 2",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
-.h3-top{position:absolute;left:8px;right:8px;top:6px;pointer-events:none;display:flex;flex-direction:column;gap:5px}
+.h3-top{position:absolute;left:54px;right:8px;top:max(10px,env(safe-area-inset-top));pointer-events:none;display:flex;flex-direction:column;gap:5px}
 .h3-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .h3-pill{background:rgba(26,27,58,.86);border:2px solid #FFC93C;border-radius:12px;padding:1px 9px;font:800 15px "Baloo 2",sans-serif}.h3-pill.red{border-color:#E03E36}
 .h3-bar{height:10px;border-radius:6px;background:rgba(26,27,58,.7);overflow:hidden;border:2px solid rgba(255,247,230,.5)}.h3-bar b{display:block;height:100%;background:linear-gradient(90deg,#4ADE80,#FFC93C);width:0}
