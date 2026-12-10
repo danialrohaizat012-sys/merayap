@@ -27,6 +27,8 @@ const loadLeafGeo = () => (leafGeoP ||= new GLTFLoader().loadAsync(`${BASE()}mod
 let cans = null; // name -> mesh once cans.glb has loaded
 const loadCans = () => (cansP ||= new GLTFLoader().loadAsync(`${BASE()}models/props/cans.glb`).then(g => { cans = {}; g.scene.traverse(o => { if (o.isMesh) cans[o.name] = o; }); canWait.splice(0).forEach(fn => fn()); }).catch(e => console.warn('[merayap] cans model failed, keeping simple shapes', e)));
 function canMesh(kind) { const src = cans[kind]; const m = new THREE.Mesh(src.geometry, new THREE.MeshLambertMaterial({ vertexColors: true })); m.material.side = THREE.DoubleSide; m.scale.setScalar(1.4); return m; }
+let litterLearned = false; try { litterLearned = localStorage.getItem('sapu_lit') === '1'; } catch (e) {} // once a player has binned litter, the finger-drag tutorial stays away
+const learnLitter = () => { litterLearned = true; try { localStorage.setItem('sapu_lit', '1'); } catch (e) {} };
 const inRect = (b, x, z, pad = 0) => Math.abs(x - b.x) < b.w / 2 + pad && Math.abs(z - b.z) < b.d / 2 + pad;
 
 function bx(parent, w, h, d, color, x, y, z, extra) {
@@ -193,16 +195,17 @@ export function startSapu3D(ctx) {
   loadCans(); loadLeafGeo().then(L => { if (dead || !L) return; L.geo.scale(1.15, 1.15, 1.15); im.geometry = L.geo; im.material = new THREE.MeshLambertMaterial({ map: L.map, alphaTest: .5, side: THREE.DoubleSide }); }).catch(e => console.warn('[merayap] leaf model failed, keeping flat leaves', e));
   const leaves = [], litter = [], dummy = new THREE.Object3D(), col = new THREE.Color();
   const mkLeaf = (x, z) => leaves.push({ x, z, vx: 0, vz: 0, a: rnd(0, 6.28), y: .04 + Math.random() * .02, c: pick(LEAF_COLS), in: false, pop: 0 });
-  const mkLitter = (x, z) => { const [kind, color] = pick(LITTER), m = litterMesh(kind, color); m.position.set(x, 0, z); m.rotation.y = rnd(0, 6.28); scene.add(m); litter.push({ m, x, z, in: false, pop: 0, drag: false }); };
+  const mkLitter = (x, z) => { const [kind, color] = pick(LITTER), m = litterMesh(kind, color); m.position.set(x, 0, z); m.rotation.y = rnd(0, 6.28); scene.add(m); const ring = new THREE.Mesh(new THREE.RingGeometry(.6, .82, 24), new THREE.MeshBasicMaterial({ color: '#FFC93C', transparent: true, opacity: .95, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; m.add(ring);
+    litter.push({ m, x, z, vx: 0, vz: 0, ring, in: false, pop: 0, drag: false }); };
 
   // overlay (DOM) for banner / wind warning / blower meter
   const ov = document.createElement('div'); ov.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:3;font-family:"Baloo 2",system-ui,sans-serif;color:#FFF7E6;font-weight:800';
-  ov.innerHTML = '<div class="sp3-bn" style="position:absolute;left:0;right:0;top:36%;text-align:center;font-size:36px;background:rgba(10,16,48,.7);padding:10px 0;opacity:0"></div><div class="sp3-wind" style="position:absolute;left:0;right:0;top:12px;text-align:center;font-size:28px;color:#FF6A5E;text-shadow:0 2px 0 rgba(0,0,0,.35);opacity:0"><b>ANGIN</b> <i style="font-style:normal"></i></div><div style="position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:6px;font-size:13px"><div style="width:120px;height:12px;background:rgba(0,0,0,.35);border-radius:6px;overflow:hidden"><i class="sp3-m" style="display:block;height:100%;width:0;background:#7AE2FF"></i></div><span>TIUP</span></div><div class="sp3-hint" style="position:absolute;left:0;right:0;bottom:170px;text-align:center;font-size:15px;opacity:.9;text-shadow:0 1px 0 rgba(0,0,0,.5)">Guna butang bulat untuk berjalan dan menyapu. Seret sampah ke tong sampah.</div>';
-  stage.append(ov); const bn = ov.querySelector('.sp3-bn'), wdEl = ov.querySelector('.sp3-wind'), wdArrow = wdEl.querySelector('i'), meterEl = ov.querySelector('.sp3-m'), hintEl = ov.querySelector('.sp3-hint');
+  ov.innerHTML = '<div class="sp3-bn" style="position:absolute;left:0;right:0;top:36%;text-align:center;font-size:36px;background:rgba(10,16,48,.7);padding:10px 0;opacity:0"></div><div class="sp3-wind" style="position:absolute;left:0;right:0;top:12px;text-align:center;font-size:28px;color:#FF6A5E;text-shadow:0 2px 0 rgba(0,0,0,.35);opacity:0"><b>ANGIN</b> <i style="font-style:normal"></i></div><div style="position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:6px;font-size:13px"><div style="width:120px;height:12px;background:rgba(0,0,0,.35);border-radius:6px;overflow:hidden"><i class="sp3-m" style="display:block;height:100%;width:0;background:#7AE2FF"></i></div><span>TIUP</span></div><div class="sp3-hint" style="position:absolute;left:12px;right:12px;bottom:170px;text-align:center;font-size:16px;line-height:1.25;opacity:.95;text-shadow:0 1px 0 rgba(0,0,0,.6)">Butang bulat: jalan dan sapu daun ke TONG DAUN.<br>Tin dan sampah (bulatan kuning): <u>tekan dan tarik dengan jari</u> ke TONG SAMPAH, atau tolak dengan penyapu.</div><div class="sp3-hand" style="position:absolute;left:0;top:0;font-size:46px;line-height:1;opacity:0;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45));will-change:transform">👆</div>';
+  stage.append(ov); const bn = ov.querySelector('.sp3-bn'), wdEl = ov.querySelector('.sp3-wind'), wdArrow = wdEl.querySelector('i'), meterEl = ov.querySelector('.sp3-m'), hintEl = ov.querySelector('.sp3-hint'), handEl = ov.querySelector('.sp3-hand');
   const bt = document.createElement('button'); bt.className = 'sp-tiup'; bt.hidden = true; bt.textContent = '💨 Tiup!'; stage.append(bt);
 
   let dead = false, left = 143, // 95 s x 1.5, one shared clock for the three rounds
-     round = 0, wind = 6, gust = 0, gustDir = 1, banner = 0, extra = 0, meter = 0, comboT = 0, tiup = 0, time = 0, W = 0, H = 0, hintT = 7;
+     round = 0, wind = 6, gust = 0, gustDir = 1, banner = 0, extra = 0, meter = 0, comboT = 0, tiup = 0, time = 0, W = 0, H = 0, hintT = 12;
   const startRound = () => {
     const R = ROUNDS[round]; extra = 0; leaves.length = 0; litter.forEach(t => scene.remove(t.m)); litter.length = 0;
     for (let i = 0; i < R.lv; i++) mkLeaf(rnd(LX0, LX1), rnd(LZ0, 10.5));
@@ -241,7 +244,7 @@ export function startSapu3D(ctx) {
     if (grab) { grab.drag = true; buzz(10); }
   };
   cv.onpointermove = e => { if (!down || !grab) return; const g = ground(e); if (!g) return; grab.x = Math.max(X0, Math.min(X1, g.x)); grab.z = Math.max(Z0, Math.min(Z1 + .5, g.z)); };
-  const up = () => { down = false; if (grab) { grab.drag = false; if (inRect(TRASH_BIN, grab.x, grab.z, .5)) { grab.in = true; buzz(20); } else grab.z = Math.min(grab.z, 11); grab = null; } P.tx = null; P.tz = null; };
+  const up = () => { down = false; if (grab) { grab.drag = false; if (inRect(TRASH_BIN, grab.x, grab.z, .5)) { grab.in = true; buzz(20); learnLitter(); } else grab.z = Math.min(grab.z, 11); grab = null; } P.tx = null; P.tz = null; };
   cv.onpointerup = cv.onpointercancel = up;
 
   const loop = dt => {
@@ -275,6 +278,22 @@ export function startSapu3D(ctx) {
       if (inRect(TRASH_BIN, l.x, l.z)) { l.z = TRASH_BIN.z - TRASH_BIN.d / 2 - .05; l.vz = -Math.abs(l.vz) * .6 - 1; } // the litter bin does not take leaves
       if (inRect(LEAF_BIN, l.x, l.z)) { l.in = true; buzz(12); if (comboT > 0) meter = Math.min(5, meter + 1); else meter = Math.max(meter, 1); comboT = 1.6; }
       if (!l.in && l.z > LEAF_ZMAX && Math.abs(l.x - LEAF_BIN.x) > LEAF_BIN.w / 2 - .15) { l.z = LEAF_ZMAX; l.vz = -Math.abs(l.vz) * .5; } // the strip behind and beside the bins cannot be reached with the broom: never let a leaf stay there
+    }
+    for (const t of litter) { // tins and litter are heavier than leaves, but the broom can still shove them into the litter bin
+      if (t.in || t.drag) continue;
+      if (moving) { const dx = t.x - bcx, dz = t.z - bcz, d = Math.hypot(dx, dz); if (d < BR + .3) { const f = 1 - d / (BR + .3), k = Math.min(1, dt * 9 * (.4 + f)); t.vx += (P.fx * sp * .9 + dx / (d || 1) - t.vx) * k; t.vz += (P.fz * sp * .9 + dz / (d || 1) - t.vz) * k; } }
+      t.x += t.vx * dt; t.z += t.vz * dt; const fr = Math.pow(.02, dt); t.vx *= fr; t.vz *= fr;
+      if (t.x < LX0) { t.x = LX0; t.vx = Math.abs(t.vx) * .4; } if (t.x > LX1) { t.x = LX1; t.vx = -Math.abs(t.vx) * .4; } if (t.z < LZ0) { t.z = LZ0; t.vz = Math.abs(t.vz) * .4; }
+      if (inRect(LEAF_BIN, t.x, t.z)) { t.z = LEAF_BIN.z - LEAF_BIN.d / 2 - .05; t.vz = -Math.abs(t.vz) * .5; }
+      if (t.z > LEAF_ZMAX && Math.abs(t.x - TRASH_BIN.x) > TRASH_BIN.w / 2 - .15) { t.z = LEAF_ZMAX; t.vz = -Math.abs(t.vz) * .4; }
+      if (inRect(TRASH_BIN, t.x, t.z)) { t.in = true; buzz(20); learnLitter(); }
+    }
+    for (const t of litter) { t.ring.visible = !t.in && !t.drag; t.ring.scale.setScalar(1 + .15 * Math.sin(time * 5)); }
+    { // finger-drag lesson: a hand slides from the nearest tin to the litter bin until the player has binned one
+      const tg = !litterLearned && !grab ? litter.find(t => !t.in) : null;
+      if (tg) { const ph = (time % 2.8) / 2.8, k = ph < .2 ? 0 : ph > .8 ? 1 : (ph - .2) / .6, e = k * k * (3 - 2 * k), v = new THREE.Vector3(tg.x + (TRASH_BIN.x - tg.x) * e, .3, tg.z + (TRASH_BIN.z - .6 - tg.z) * e).project(cam);
+        handEl.style.transform = `translate(${(v.x * .5 + .5) * W - 18}px,${(-v.y * .5 + .5) * H - 6}px) scale(${ph > .2 && ph < .8 ? .88 : 1})`; handEl.style.opacity = ph < .1 ? ph * 10 : ph > .9 ? (1 - ph) * 10 : 1; } else handEl.style.opacity = 0;
+      const pu = grab ? 1 + .12 * Math.sin(time * 12) : 1; lbl2.scale.set(2.8 * pu, 2.8 * pu * 80 / 256, 1);
     }
     for (const t of litter) { if (t.in) { t.pop += dt; t.m.position.y = 1.6 - t.pop * 4; t.m.scale.setScalar(Math.max(0, 1 - t.pop * 2.4)); if (t.pop > .5) t.m.visible = false; } else { t.m.position.set(t.x, t.drag ? .9 : 0, t.z); } }
     const leavesLeft = leaves.filter(l => !l.in).length, litterLeft = litter.filter(t => !t.in).length;

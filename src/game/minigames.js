@@ -83,7 +83,7 @@ const GAMES = {
 
   sapu: {
     // 3D yard sweep in the mosque forecourt (see sapu3d.js)
-    title: 'Halaman Masjid Muhammadi', intro: 'Halaman masjid kotor! Sentuh dan seret jari di halaman untuk berjalan dan menyapu DAUN ke tong hijau. SAMPAH (tin, plastik) tak boleh disapu: seret ke tong sampah. Awas angin! Sapu cepat berturut-turut untuk dapat Tiup. 3 pusingan.', time: 95,
+    title: 'Halaman Masjid Muhammadi', intro: 'Halaman masjid kotor! Guna butang bulat untuk berjalan dan menyapu DAUN ke tong hijau. TIN dan SAMPAH (ada bulatan kuning): tekan dengan jari lalu TARIK ke tong sampah, atau tolak dengan penyapu. Awas angin! Sapu cepat berturut-turut untuk dapat Tiup. 3 pusingan.', time: 95,
     start(ctx) { const g = startSapu3D(ctx); if (import.meta.env.DEV) window.__sapu = g; return g; },
   },
 
