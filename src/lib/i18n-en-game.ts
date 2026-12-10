@@ -591,6 +591,7 @@ export const EN_GAME: Record<string, string> = {
  "Okey, aku pandu ambulans": "OK, I'll drive the ambulance",
  "Misi ambulans HRPZ": "HRPZ ambulance mission",
  "Ambil pesakit": "Pick up the patient",
+ "Pesakit": "Patient",
  "Bawa ke hospital": "Take to hospital",
  "Henti misi": "Stop mission",
  "Langgar! -8 saat": "Crash! -8 seconds",

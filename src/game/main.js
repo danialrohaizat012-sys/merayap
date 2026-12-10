@@ -3684,7 +3684,7 @@ function rescueTick(dt) {
   }
   if (r.left <= 0) return rescueEnd(false, 'Masa tamat. Pesakit dihantar oleh pasukan lain. Cuba lagi!');
   if ((r.hudT -= dt) <= 0) {
-    r.hudT = .15; const rel = Math.atan2(tgt.z - d.z, tgt.x - d.x) - d.a, s2 = Math.max(0, Math.ceil(r.left));
+    r.hudT = .15; const nx = navRoute && AMB.run ? progress(navRoute, d.x, d.z, 16).ahead : null, rel = Math.atan2((nx ? nx[1] : tgt.z) - d.z, (nx ? nx[0] : tgt.x) - d.x) - d.a, s2 = Math.max(0, Math.ceil(r.left));
     $('ambT').innerHTML = `<span style="display:inline-block;transform:rotate(${rel}rad)">&#10148;</span> ` + T_(r.stage === 'go' ? 'Ambil pesakit' : 'Bawa ke hospital') + ' · ' + Math.round(dist) + ' m';
     $('ambTime').textContent = Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0');
   }
@@ -4163,11 +4163,12 @@ function setMini(open) {
 let navGrid = null, navRoute = null, navKey = '', navT = 0;
 const gridOf = () => navGrid || (navGrid = buildGrid((x, z) => blockedFootprint(x, z, 1.05, 1.05), { x0: MB.x0, x1: 312, z0: -84, z1: EXT_Z }));
 const routeBetween = (fx, fz, tx, tz) => findPath(gridOf(), fx, fz, tx, tz);
-const navTarget = () => { if (firstFishingGuide()) return null; const m = curMission(); return wpFind(S.wp || (m && m.target)) || null; };
+const navMe = () => (drv ? { x: drv.x, z: drv.z } : player.position); // the car while driving, else the walker
+const navTarget = () => { if (AMB.run) { const r = AMB.run, q = r.stage === 'go' ? r.spot : r.bay; return { name: r.stage === 'go' ? 'Pesakit' : 'HRPZ', at: [q.x, q.z] }; } if (firstFishingGuide()) return null; const m = curMission(); return wpFind(S.wp || (m && m.target)) || null; };
 function updateNav(dt) {
   navT -= dt; const t = mode === 'city' ? navTarget() : null;
   if (!t || !t.at) { navRoute = null; navKey = ''; return; }
-  const P = player.position, key = t.name || '';
+  const P = navMe(), key = t.name || '';
   if (key !== navKey || (navT <= 0 && (!navRoute || progress(navRoute, P.x, P.z, 1).off > 3))) { navKey = key; navT = navRoute ? 1.2 : 2.5; navRoute = routeBetween(P.x, P.z, t.at[0], t.at[1]); }
 }
 function paintBase(c, B) {
@@ -4186,7 +4187,7 @@ function paintBase(c, B) {
 const mapPlaces = () => { if (!mapPlaces.c) mapPlaces.c = [...POIS, GARAGE, PAYA]; return mapPlaces.c; };
 const mapUI = createMap({
   bounds: MB, paintBase, places: mapPlaces, stamped: p => !!p.stamp && S.stamps.includes(p.stamp),
-  player: () => ({ x: player.position.x, z: player.position.z, a: player.rotation.y }), yaw: () => (mode === 'city' ? cityYaw : 0),
+  player: () => (drv ? { x: drv.x, z: drv.z, a: Math.atan2(Math.sin(drv.a), Math.cos(drv.a)) } : { x: player.position.x, z: player.position.z, a: player.rotation.y }), yaw: () => (mode === 'city' ? cityYaw : 0),
   route: () => navRoute, target: navTarget, routeTo: p => (p.at ? routeBetween(player.position.x, player.position.z, p.at[0], p.at[1]) : null),
   navigate: name => { S.wp = name; save(); updateHUD(); navKey = ''; toast(name ? T_('Navigasi ke') + ' ' + T_(name) + ': ' + T_('ikut garisan biru dan anak panah kuning') : T_('Navigasi dibatalkan, kembali ke misi'), 3.5); sfx.click(); },
   isNav: name => S.wp === name, time: () => time, miniOn: () => miniOpen, setMini,
@@ -4207,7 +4208,7 @@ const navArrows = (() => {
 })();
 function updateArrows() {
   const on = mode === 'city' && navRoute && !firstFishingGuide() && !welcome; navArrows.grp.visible = !!on; if (!on) return;
-  const P = player.position, pts = sampleRoute(navRoute, P.x, P.z, 4, navArrows.list.length, (time * 2.6) % 4, 2);
+  const P = navMe(), pts = sampleRoute(navRoute, P.x, P.z, 4, navArrows.list.length, (time * 2.6) % 4, 2);
   navArrows.list.forEach((a, i) => { const q = pts[i]; if (!q) { a.visible = false; return; } a.visible = true; a.position.set(q.x, bridgeHeight(q.x, q.z) + .14, q.z); a.rotation.y = q.a; a.scale.setScalar(Math.max(.15, 1 - THREE.MathUtils.smoothstep(q.d, 40, 90))); });
 }
 
@@ -4747,4 +4748,4 @@ function openFishMarket() {
   for (let x = 108; x <= 150; x += 14) for (const k of [-1, 1]) { const lz = RZ + k * (RW + .9); box(.12, 4.2, .12, '#2F2F3A', x, 2.1, lz); box(.9, .1, .1, '#2F2F3A', x, 4.2, lz - k * .4); bulb(x, 4.1, lz - k * .8, .22); }
 })();
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, myBike, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
-if (import.meta.env.DEV) window.__mk = { mini: (k, o) => playMini(k, o || {}), garaj: openGarajUI, S, places: mapPlaces, setWv: v => { wv = v; }, nav: () => navRoute && navRoute.pts, setYaw: v => { cityYaw = v; }, routeBetween, setTime: m => { timeOverride = m; skyT = 0; }, setPitch: v => { camPitch = v; }, skyDome, startKayak, online, player, startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { rescue: () => { mode = 'city'; rescueStart({}, () => {}); }, amb: () => AMB.run && { stage: AMB.run.stage, spot: AMB.run.spot, bay: AMB.run.bay, drv: drv && { x: drv.x, z: drv.z, a: drv.a } }, mini: (k, o) => playMini(k, o || {}), garaj: openGarajUI, S, places: mapPlaces, setWv: v => { wv = v; }, nav: () => navRoute && navRoute.pts, setYaw: v => { cityYaw = v; }, routeBetween, setTime: m => { timeOverride = m; skyT = 0; }, setPitch: v => { camPitch = v; }, skyDome, startKayak, online, player, startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
