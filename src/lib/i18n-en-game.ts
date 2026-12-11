@@ -3,6 +3,9 @@ import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
 import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
+  "Oyen merayap di Kota Bharu": "Oyen roams Kota Bharu",
+  "Oyen dalam quest Pasar Siti Khadijah kini menggunakan model 3D baharu.": "Oyen in the Pasar Siti Khadijah quest now has a new 3D model.",
+  "Seekor Oyen turut meronda di bandar, dengan animasi berjalan.": "One Oyen also roams the city with a walking animation.",
   "Rupa polis trafik baharu": "New traffic police appearance",
   "Polis trafik kini memakai model 3D dengan tekstur terperinci dan animasi rondaan.": "Traffic police now have a detailed textured 3D model and patrol animations.",
   "Larian Daftar UMK": "UMK Registration Run",

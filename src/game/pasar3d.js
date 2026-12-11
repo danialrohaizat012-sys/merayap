@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { t as T_ } from '../lib/i18n';
 import { sfx } from './sfx.js';
+import { createOyen } from './oyen.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = a => a[(Math.random() * a.length) | 0];
@@ -118,7 +119,7 @@ export function startPasar3D(ctx) {
   const crowd = []; for (let i = 0; i < 5; i++) { const p = person(pick(['#B8473A', '#2F7DB5', '#8A5A2B', '#E8B13A', '#5B2C83']), pick(['#E8B48A', '#C99A6E', '#7A4A2E']), pick(['#7A1F3A', '#2E5E8A', null])); p.position.set(rnd(-12, 12), 0, rnd(-3, 7)); crowd.push({ g: p, tx: rnd(-12, 12), tz: rnd(-3, 7), sp: rnd(.8, 1.4) }); }
   const rival = person('#E03E36', '#E8B48A', '#E03E36'); rival.position.set(-14, 0, 4); const rv = { g: rival, tx: -14, tz: 4, state: 'idle', t: rnd(16, 24), target: null, warn: 0 };
   { const m = new THREE.Mesh(new THREE.ConeGeometry(.18, .4, 8), new THREE.MeshBasicMaterial({ color: '#E03E36' })); m.rotation.x = Math.PI; m.position.y = 2.4; rival.add(m); rv.mark = m; }
-  const cat = new THREE.Group(); { B(.5, .3, .25, M('#E8872B'), 0, .22, 0, cat); const h = new THREE.Mesh(new THREE.SphereGeometry(.17, 8, 6), M('#E8872B')); h.position.set(.3, .35, 0); cat.add(h); B(.4, .06, .06, M('#E8872B'), -.4, .3, 0, cat); } cat.visible = false; scene.add(cat);
+  const oyen = createOyen(.48), cat = oyen.root; cat.visible = false; scene.add(cat);
 
   // ---------------- UI ----------------
   root.insertAdjacentHTML('beforeend', `<div class="ps-top"><div class="ps-row"><span class="ps-pill" id="psCash"></span><span class="ps-pill fl" id="psTime"></span><span class="ps-pill red" id="psHp"></span></div><div class="ps-list" id="psList"></div></div><div class="ps-msg"></div><div class="ps-stick"><i></i></div><button class="ps-act"></button><button class="ps-cat">${T_('Kucing! Halau!')}</button>`);
@@ -203,7 +204,7 @@ export function startPasar3D(ctx) {
       else { if (step(rival, rv.tx, rv.tz, 4.8, dt)) { rv.state = 'idle'; rv.t = rnd(20, 30); } }
       // cat thief: shoo it in time or lose a fish item
       catT -= dt; if (catT <= 0 && !catAct && basket.some(b => ['ikan', 'udang', 'sotong', 'ketam'].includes(b.p.kind))) { catAct = { t: 3.2 }; catT = rnd(35, 60); cat.visible = true; cat.position.set(me.position.x + 4, 0, me.position.z + 1); $cat.classList.add('on'); say('Kucing nak curi ikan! Halau cepat!', 'bad', 2); sfx.hit(); }
-      if (catAct) { catAct.t -= dt; cat.position.x = lerp(cat.position.x, me.position.x + .6, .06); cat.position.z = lerp(cat.position.z, me.position.z, .06); if (catAct.t <= 0) { const i = basket.findIndex(b => ['ikan', 'udang', 'sotong', 'ketam'].includes(b.p.kind)); if (i >= 0) { const b = basket.splice(i, 1)[0]; say(`${T_('Kucing curi')} ${b.p.e}!`, 'bad', 3); buzz([80, 40, 80]); } cat.visible = false; $cat.classList.remove('on'); catAct = null; paintTop(); } }
+      if (catAct) { catAct.t -= dt; cat.rotation.y = Math.atan2(me.position.x + .6 - cat.position.x, me.position.z - cat.position.z); oyen.update(dt, true); cat.position.x = lerp(cat.position.x, me.position.x + .6, .06); cat.position.z = lerp(cat.position.z, me.position.z, .06); if (catAct.t <= 0) { const i = basket.findIndex(b => ['ikan', 'udang', 'sotong', 'ketam'].includes(b.p.kind)); if (i >= 0) { const b = basket.splice(i, 1)[0]; say(`${T_('Kucing curi')} ${b.p.e}!`, 'bad', 3); buzz([80, 40, 80]); } cat.visible = false; $cat.classList.remove('on'); catAct = null; paintTop(); } }
       stalls.forEach(s => { if (s.hagCool > 0) { s.hagCool -= dt; if (s.hagCool <= 0) s.pat = 2; } });
       paintTop();
     }
@@ -221,7 +222,7 @@ export function startPasar3D(ctx) {
   const card = document.createElement('div'); card.className = 'ps-card'; card.innerHTML = `<div><h3>${T_('Pasar Siti Khadijah')}</h3><p>${T_('Mek Nab beri senarai dan duit yang tak cukup untuk harga biasa. Kamu mesti pandai berunding.')}</p><ul><li>${T_('Gunakan joystick untuk berjalan ke gerai')}</li><li>${T_('Periksa barang (👃 terhad). Yang murah selalunya lembik')}</li><li>${T_('Tawar harga. Setiap penjual ada perangai berbeza')}</li><li>${T_('Hati-hati Kak Kiah yang mengambil stok terakhir, dan kucing pencuri')}</li><li>${T_('Bayar di Kaunter sebelum masa tamat')}</li></ul><button class="ps-go">${T_('Mula')}</button></div>`;
   root.append(card); card.querySelector('button').onclick = () => { card.remove(); started = true; sfx.click(); say('Cari gerai pertama. Ketik Lihat gerai bila dekat.', '', 3); };
   paintTop();
-  const api = { loop, stop() { dead = true; sfx.stopLoops(); ro.disconnect(); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} root.remove(); } };
+  const api = { loop, stop() { dead = true; oyen.stop(); sfx.stopLoops(); ro.disconnect(); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} root.remove(); } };
   if (import.meta.env.DEV) window.__pasar = { st: () => ({ cash, left, strikes, hidu, basket, list, stalls, me, rv, catAct }), me, stalls, list, openSheet, checkout, buy, tp: (x, z) => me.position.set(x, 0, z), setLeft: v => { left = v; } };
   return api;
 }

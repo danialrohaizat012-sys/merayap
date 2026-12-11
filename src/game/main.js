@@ -24,6 +24,7 @@ import { createOnline, EMOTES } from './online.js';
 import { submitScore, openBoard } from './board.js';
 import { createSky } from './sky.js';
 import * as CB from './chibi.js';
+import { createOyen } from './oyen.js';
 import { mountStats, startPresence } from '../lib/stats';
 import { initI18n, getLang, setLang, t as T_ } from '../lib/i18n';
 import { playGrill } from './grill2.js';
@@ -2710,7 +2711,7 @@ function goCity() {
   refreshMyCar(!myCar && !myBike);
   kstRoute = firstFishingGuide() && !S.flags.kstAsk ? firstKstRoute() : [];
   if (S.flags.introSeen && !S.flags.homeDone && !welcome) { S.flags.homeDone = true; save(); } // interrupted intro: still live at Danial's
-  mode = 'city'; yawTween = null; if (!firstFishingGuide() && !cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan, jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); if (!boatsDressed) { boatsDressed = true; dressBoats(boats); } checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
+  mode = 'city'; yawTween = null; if (!firstFishingGuide() && !cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan, jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); startCityOyen(); if (!boatsDressed) { boatsDressed = true; dressBoats(boats); } checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
   stateLabels.forEach(l => l.el.style.display = 'none'); updateHUD();
   if (shouldWelcome()) startWelcome(); else startCoach();
   if (!firstFishingGuide() && !S.seenHint && S.flags.tuto) { $('hint').hidden = false; S.seenHint = true; save(); setTimeout(() => $('hint').hidden = true, 6000); }
@@ -4163,6 +4164,40 @@ function setMini(open) {
 let navGrid = null, navRoute = null, navKey = '', navT = 0;
 const gridOf = () => navGrid || (navGrid = buildGrid((x, z) => blockedFootprint(x, z, 1.05, 1.05), { x0: MB.x0, x1: 312, z0: -84, z1: EXT_Z }));
 const routeBetween = (fx, fz, tx, tz) => findPath(gridOf(), fx, fz, tx, tz);
+// One Oyen wanders the streets around the market and mosque, using the same collision grid as players.
+let cityOyen = null;
+function startCityOyen() {
+  if (cityOyen) return;
+  const market = wpFind('Pasar Siti Khadijah'), mosque = wpFind('Masjid Muhammadi');
+  if (!market?.at) return;
+  const [x, z] = nearestWalkable(...market.at);
+  const cat = createOyen(.95);
+  cat.root.position.set(x, bridgeHeight(x, z), z);
+  city.add(cat.root);
+  const spots = [market.at, [x + 12, z], mosque?.at, [x - 12, z + 8]].filter(Boolean).map(q => nearestWalkable(...q));
+  cityOyen = { cat, spots, target: 0, path: [], index: 0, wait: 1 };
+}
+function updateCityOyen(dt) {
+  if (!cityOyen) return;
+  const { cat, spots } = cityOyen, p = cat.root.position;
+  const state = cityOyen;
+  if (state.wait > 0) { state.wait -= dt; cat.update(dt, false); return; }
+  if (state.index >= state.path.length) {
+    state.target = (state.target + 1) % spots.length;
+    const [x, z] = spots[state.target];
+    state.path = routeBetween(p.x, p.z, x, z)?.pts.slice(1) || [];
+    state.index = 0;
+    if (!state.path.length) { state.wait = 1; return; }
+  }
+  const [x, z] = state.path[state.index], dx = x - p.x, dz = z - p.z, distance = Math.hypot(dx, dz);
+  if (distance < .15) { state.index++; if (state.index >= state.path.length) state.wait = 2.5; cat.update(dt, false); return; }
+  const step = Math.min(distance, dt * 2.1), nx = p.x + dx / distance * step, nz = p.z + dz / distance * step;
+  if (blockedFootprint(nx, nz, .32, .32)) { state.path = []; state.index = 0; state.wait = 1; cat.update(dt, false); return; }
+  if (traffic.hitsCar(nx, nz)) { cat.update(dt, false); return; }
+  p.set(nx, bridgeHeight(nx, nz), nz);
+  cat.root.rotation.y = Math.atan2(dx, dz);
+  cat.update(dt, true);
+}
 const navMe = () => (drv ? { x: drv.x, z: drv.z } : player.position); // the car while driving, else the walker
 const navTarget = () => { if (AMB.run) { const r = AMB.run, q = r.stage === 'go' ? r.spot : r.bay; return { name: r.stage === 'go' ? 'Pesakit' : 'HRPZ', at: [q.x, q.z] }; } if (firstFishingGuide()) return S.flags.kstAsk ? null : wpFind('Ikan Bakar Pok Su'); const m = curMission(); return wpFind(S.wp || (m && m.target)) || null; };
 function updateNav(dt) {
@@ -4271,7 +4306,7 @@ function renderCity(dt) {
   seaWater.clock.value = riverWater.clock.value = canalWater.clock.value = time;
   const sp = cSeaGeo.attributes.position.array; for (let i = 0; i < sp.length; i += 3) sp[i + 1] = cSeaBase[i + 1] + Math.sin(cSeaBase[i] * .08 + time * 1.3) * .35; cSeaGeo.attributes.position.needsUpdate = true;
   boats.forEach((boat, i) => positionBoat(boat, i, time, riverX, -1.15)); jetBoats.forEach((b, i) => { b.position.y = -1.1 + Math.sin(time * 1.1 + i * 2) * .07; b.rotation.z = Math.sin(time * .9 + i) * .035; b.rotation.x = Math.sin(time * .7 + i * 1.7) * .02; }); anglersTick(time);
-  traffic.update(dt, player.position, bridgeHeight); fishFx.update(dt);
+  traffic.update(dt, player.position, bridgeHeight); updateCityOyen(dt); fishFx.update(dt);
   if (bubuMesh && bubuMesh.userData.rest && S.flags.bubu) { const w = (S.flags.bubu.wy ?? waterLevel(S.flags.bubu.zone) + .05), tt = performance.now() / 1000; bubuMesh.position.y = w + Math.sin(tt * 1.6) * .05; bubuMesh.rotation.z = Math.sin(tt * 1.1) * .06; }
   if (kartPath) karts.forEach(k => { const u = k.userData; u.t += dt * u.sp; const q = kartPath.at(u.t); k.position.set(q.p.x, .3, q.p.z); k.rotation.y = Math.atan2(-q.d.z, q.d.x); });
   if (city.userData.fishStall) { const fs = city.userData.fishStall; fs.userData.update(performance.now() / 1000); fs.userData.fade(Math.hypot(player.position.x - fs.position.x, player.position.z - fs.position.z) < 17, dt); }
