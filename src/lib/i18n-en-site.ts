@@ -1,6 +1,8 @@
 // English strings for the website, privacy and vendor-terms pages. Key = exact Malay source text.
 // Brand words stay in BM: Merayap, Kaki Rayap, Perintis, Pitis, Cop, Pasport.
 export const EN_SITE: Record<string, string> = {
+  "Rupa polis trafik baharu": "New traffic police appearance",
+  "Polis trafik kini memakai model 3D dengan tekstur terperinci dan animasi rondaan.": "Traffic police now have a detailed textured 3D model and patrol animations.",
  'Dibina ikut tempat sebenar': 'Built from the real places',
  'Mercu tanda Kota Bharu, bentuknya kau kenal.': 'Kota Bharu landmarks, shapes you will recognise.',
  'Setiap bangunan dilukis semula ikut gambar sebenar: Menara Jam, Masjid Muhammadi, Pasar Siti Khadijah, Terminal Bas Lembah Sireh, Stesen ECRL Tunjong dan keretapi, Lapangan Terbang, Perpustakaan Awam, HRPZ, Tambatan Diraja dan banyak lagi.': 'Every building is redrawn from real photos: the Clock Tower, Masjid Muhammadi, Pasar Siti Khadijah, Lembah Sireh Bus Terminal, ECRL Tunjong station and train, the Airport, the Public Library, HRPZ, Tambatan Diraja and more.',

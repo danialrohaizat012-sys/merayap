@@ -1762,7 +1762,7 @@ let copsDressed = false;
 function dressCops() { // upgrade the patrol and pedestrian cylinders to the chibi character models once the city is entered
   if (copsDressed) return; copsDressed = true; loadSedans(cars); loadPack('traffic').then(() => loadSedans(cars)).catch(() => {});
   const done = (g, slow) => ok => { if (ok) { const r = g.userData.rig; if (r.actions.Walk) r.actions.Walk.timeScale = slow; r.play('Walk', .1); } };
-  // police: Kenney's uniformed officer (Che Mat) already wears a cap; the others get our cap and a hi-vis vest
+  // Police use the textured patrol model, with these chibi looks as loading fallbacks.
   const cops = [{ style: 'kn', cv: 'mc', head: 'none' }, { style: 'kn', cv: 'fa', head: 'topi_polis' }, { style: 'kn', cv: 'ma', head: 'topi_polis' }];
   COPS.forEach((g, i) => dressModel(g, Object.assign({ sex: i === 1 ? 'p' : 'l', vest: true, acc: 'none', skirt: null, tunic: null }, cops[i])).then(done(g, .8)));
   const pool = [['kn', 'fa'], ['kn', 'fb'], ['kn', 'fc'], ['kn', 'fd'], ['kn', 'fe'], ['kn', 'ff'], ['kn', 'ma'], ['kn', 'mb'], ['kn', 'md'], ['kn', 'me'], ['kn', 'mf'], ['kk', 'Rogue'], ['kk', 'Rogue_Hooded'], ['kk', 'Knight'], ['kk', 'Barbarian'], ['kk', 'Mage']];
@@ -1881,7 +1881,7 @@ function dressInto(g, LK) {
 async function dressModel(g, look, danial = false) {
   const tok = (g.userData.tok = (g.userData.tok || 0) + 1);
   try {
-    const c = await (danial ? CB.buildDanial() : CB.buildChibi(look));
+    const c = await (danial ? CB.buildDanial() : g.userData.cop ? CB.buildPolice().catch(() => CB.buildChibi(look)) : CB.buildChibi(look));
     if (g.userData.tok !== tok) { CB.disposeChar(c); return false; }
     CB.disposeChar(g.userData.model);
     while (g.children.length) g.remove(g.children[0]);

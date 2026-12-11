@@ -3,6 +3,8 @@ import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
 import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
+  "Rupa polis trafik baharu": "New traffic police appearance",
+  "Polis trafik kini memakai model 3D dengan tekstur terperinci dan animasi rondaan.": "Traffic police now have a detailed textured 3D model and patrol animations.",
   "Larian Daftar UMK": "UMK Registration Run",
   "Aisyah lewat nak daftar! Bantu dia lari di jalan kampus, kutip 4 dokumen (Kad Pengenalan, Surat Tawaran, Resit, Gambar) dan sampai ke kaunter sebelum masa tamat. Seret ke kiri atau kanan untuk tukar lorong, seret ke atas untuk lompat. Elak motosikal, kon dan papan sekat.": "Aisyah is late to register! Help her run down the campus road, collect the 4 documents (ID card, offer letter, receipt, photo) and reach the counter before time runs out. Swipe left or right to change lane, swipe up to jump. Avoid motorbikes, cones and signboards.",
   "Wad Kecemasan HRPZ": "HRPZ Emergency Ward",

@@ -187,6 +187,24 @@ function animate(root, clips) {
   };
 }
 
+// Textured police patrol model supplied by the project owner. Share one asset across all patrols.
+export async function buildPolice() {
+  const model = await load('police');
+  const m = SkeletonUtils.clone(model.scene);
+  m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  m.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(m);
+  const height = bounds.max.y - bounds.min.y;
+  if (!Number.isFinite(height) || height <= 0) throw new Error('Invalid police model bounds');
+  m.position.y -= bounds.min.y;
+  const root = new THREE.Group();
+  root.add(m);
+  root.scale.setScalar(TARGET_H / height);
+  const rig = animate(m, model.animations);
+  rig.root = root;
+  return { root, rig, chibi: true };
+}
+
 export async function buildDanial() {
   const model = await load('danial');
   const root = SkeletonUtils.clone(model.scene);
