@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Merayap KB · Game 3D Kota Bharu dalam browser</title>
-<meta name="description" content="Merayap Kota Bharu dalam 3D: siapkan quest di mercu tanda, tolong NPC, singgah kedai sebenar. Percuma, terus dari browser. Akses jemputan Perintis, dibuka umum 12 Disember.">
+<meta name="description" content="Merayap Kota Bharu dalam 3D: siapkan quest di mercu tanda, tolong NPC, singgah kedai sebenar. Percuma, terus dari browser. Kini dibuka kepada semua.">
 <link rel="canonical" href="https://merayap.my/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2">
@@ -16,14 +16,14 @@
 <meta property="og:url" content="https://merayap.my/">
 <meta property="og:title" content="Merayap KB · Kota Bharu dalam 3D">
 <meta property="og:description" content="Siapkan quest di mercu tanda, tolong NPC, singgah kedai sebenar. Percuma, terus dari browser.">
-<meta property="og:image" content="https://merayap.my/img/og-v4.jpg">
+<meta property="og:image" content="https://merayap.my/img/og-public.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Kota Bharu 3D waktu senja dengan logo Merayap KB">
+<meta property="og:image:alt" content="Merayap KB kini dibuka kepada semua">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Merayap KB · Kota Bharu dalam 3D">
 <meta name="twitter:description" content="Siapkan quest di mercu tanda, tolong NPC, singgah kedai sebenar. Percuma, terus dari browser.">
-<meta name="twitter:image" content="https://merayap.my/img/og-v4.jpg">
+<meta name="twitter:image" content="https://merayap.my/img/og-public.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
@@ -103,112 +103,79 @@ footer a{color:var(--gold);font-weight:800}
 .cl .more{align-self:flex-start}
 footer{padding-block:40px;color:var(--muted);font-size:15px}
 .faq{display:flex;flex-direction:column;gap:10px;margin-top:18px}.faq details{background:#fff;border:2px solid #E9DCC0;border-radius:16px;padding:14px 18px}.faq summary{font:800 19px/1.3 var(--display);cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}.faq summary::after{content:'+';font-weight:800;color:var(--red)}.faq details[open] summary::after{content:'\2212'}.faq p{margin:10px 0 0;color:#4A4A63!important;line-height:1.5}
-footer .wrap{display:flex;flex-direction:column;gap:6px;font-size:14px}footer small{opacity:.7;font-size:12px;line-height:1.4}label.chk a,label a{color:var(--red)}</style>
+footer .wrap{display:flex;flex-direction:column;gap:6px;font-size:14px}footer small{opacity:.7;font-size:12px;line-height:1.4}label.chk a,label a{color:var(--red)}
+/* Public launch layout */
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+.topbar{position:absolute;inset:0 0 auto;z-index:2;padding:18px 0}
+.topbar .wrap{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:14px;padding-block:0;padding-right:125px;width:100%}
+.topbrand{display:flex;align-items:center;gap:8px;font:800 22px/1 var(--display);color:var(--cream);text-decoration:none}
+.topbrand img{width:34px;height:34px}.topnav{display:flex;gap:20px;align-items:center}.topnav a{font:800 14px/1 var(--body);color:var(--cream);text-decoration:none}
+.hero{min-height:clamp(530px,76vh,720px);align-items:center;background:linear-gradient(90deg,rgba(15,16,38,.94) 0%,rgba(26,27,58,.85) 36%,rgba(26,27,58,.22) 75%),linear-gradient(0deg,var(--night),transparent 28%),url(/img/public-city.jpg) center/cover}
+.hero .wrap.hero-content{width:100%;padding-block:116px 70px;gap:16px;align-items:flex-start}
+.hero h1{max-width:650px;font-size:clamp(38px,5vw,64px)}.hero .logo b{font-size:clamp(46px,7vw,78px)}.hero .logo img{height:clamp(48px,7vw,80px)}.hero .logo span{font-size:24px}
+.launch{background:#E8F8D1;color:#283C21;box-shadow:none;display:inline-flex;align-items:center;gap:8px}.launch::before{content:'';width:8px;height:8px;border-radius:50%;background:#438D30}
+.hero-description{margin:0;max-width:540px;color:#E8E0FF;font-size:18px}
+.hero .btns{align-items:center}.hero .btn.ghost{box-shadow:none}.hero .qlinks{opacity:.85}
+section{padding-block:58px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:18px}.section-head p{max-width:490px;margin:0;color:var(--muted)}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.game-card{display:flex;flex-direction:column;overflow:hidden;border-radius:22px;background:#26285A;border:1px solid rgba(255,255,255,.08)}
+.game-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}.game-card img[src$="public-fishing.jpg"]{object-fit:contain;background:linear-gradient(120deg,#2C5551,#193B42)}.game-card .caption{padding:16px 18px 19px}.game-card h3{margin:0 0 3px;font:800 24px/1.1 var(--display)}.game-card p{margin:0;color:var(--muted);font-size:15px;line-height:1.45}
+.community{background:linear-gradient(120deg,#272658,#1A1B3A);border-block:1px solid rgba(255,255,255,.08)}.community .wrap{display:grid;grid-template-columns:1fr .8fr;gap:32px;align-items:center}
+.community h2{font-size:clamp(36px,5vw,56px)}.community .tagline{font:800 clamp(28px,4vw,44px)/1 var(--display);color:var(--gold);margin:12px 0}.community p{color:var(--muted);max-width:620px;margin:12px 0 22px}
+.roadmini{display:grid;gap:10px}.roadmini div{background:rgba(255,255,255,.07);border-radius:15px;padding:12px 15px;display:flex;gap:12px;align-items:center}.roadmini b{color:var(--gold);font:800 16px var(--display);min-width:58px}.roadmini span{font:700 15px/1.35 var(--body)}
+.business-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.bizcard{background:white;border:1px solid #E7D9BD;border-radius:20px;padding:20px}.bizcard b{font:800 26px/1.1 var(--display)}.bizcard h3{margin:4px 0;font:800 19px/1.2 var(--display)}.bizcard p{margin:8px 0;color:#5A4E6E;font-size:15px}.bizcard .btn{height:auto;min-height:46px;padding:10px 14px;font-size:16px;width:100%;box-shadow:0 4px 0 var(--gold-d)}
+.vendor-wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:34px;align-items:start}.vendor-wrap form{max-width:none;min-width:0}.vendor-details{background:white;border:1px solid #E9DCC0;border-radius:20px;padding:16px 20px;color:var(--ink)}.vendor-details summary{cursor:pointer;font:800 20px var(--display)}.vendor-details form{margin-top:16px}
+.sand .eb{color:var(--red)}.footer-cta{text-align:center;padding-block:48px}.footer-cta .btns{justify-content:center;margin-top:18px}
+@media(max-width:700px){.topbar .wrap{padding-left:18px;padding-right:105px}.topnav{gap:12px}.topnav a{font-size:12px}.topbrand{font-size:19px}.topbrand img{width:30px;height:30px}.hero{min-height:650px;background:linear-gradient(0deg,var(--night) 0%,rgba(26,27,58,.9) 36%,rgba(26,27,58,.12) 100%),url(/img/public-city.jpg) 55% center/cover;align-items:flex-end}.hero .wrap.hero-content{padding-block:160px 35px}.hero .logo{gap:7px;max-width:100%}.hero .logo b{font-size:clamp(39px,12vw,50px)}.hero .logo img{height:48px}.hero .logo span{font-size:21px}.hero h1{font-size:38px}.hero-description{font-size:16px}.hero .btns{width:100%;gap:10px}.hero .btns .btn{padding:0 17px;font-size:19px;min-height:52px;height:auto}.section-head{align-items:flex-start;flex-direction:column;gap:10px}.gallery{grid-template-columns:1fr;gap:14px}.community .wrap,.vendor-wrap{grid-template-columns:1fr;gap:24px}.business-grid{grid-template-columns:1fr}.bizcard{padding:18px}.topnav a:first-child{display:none}section{padding-block:40px}}
+@media(max-width:380px){.hero .logo b{font-size:42px}.hero h1{font-size:34px}.hero .btns .btn{width:100%}}
+</style>
 </head>
 <body>
-<header class="hero">
-  <div class="wrap">
-    <div class="launch">Akses Perintis · Dibuka umum 12 Dis</div>
+<header class="hero" id="utama">
+  <nav class="topbar" aria-label="Navigasi utama"><div class="wrap"><a href="#utama" class="topbrand"><img src="/logo-mark.svg?v=2" alt="">Merayap</a><div class="topnav"><a href="#quest">Game</a><a href="#komuniti">Komuniti</a><a href="#bisnes">Untuk bisnes</a></div></div></nav>
+  <div class="wrap hero-content">
+    <div class="launch">Kini dibuka kepada semua</div>
     <div class="logo"><img src="/logo-mark.svg?v=2" alt="" width="120" height="120"><b>Merayap</b><span>KB</span></div>
     <h1>Kota Bharu sebenar, dalam game.</h1>
-    <p style="margin:0;max-width:560px;color:#E8E0FF">Siapkan quest, tolong orang kampung, singgah kedai sebenar. Percuma, terus dari browser.</p>
-    <div class="btns"><a class="btn" href="/kb/">Masuk Merayap</a><a class="btn ghost" href="#beta">Jadi Perintis (beta tester)</a></div>
-    <div class="gstats" id="gameStats" hidden><span class="gs"><b id="gsTotal">0</b><span>kaki rayap dah singgah</span></span><span class="gs"><i class="dot"></i><b id="gsOn">0</b><span>tengah merayap sekarang</span></span></div><div class="qlinks"><button type="button" id="oFb">Lapor isu / idea</button><button type="button" id="oVendor">Jadi vendor</button><button type="button" id="oBoard">Sewa papan iklan</button></div>
+    <p class="hero-description">Terokai bandar, selesaikan misi, main mini game dan kumpul Cop Pasport. Percuma, terus dari browser.</p>
+    <div class="btns"><a class="btn" href="/kb/">Mula Merayap</a><button class="btn ghost" type="button" id="oFb">Kongsi idea</button></div>
+    <div class="gstats" id="gameStats" hidden><span class="gs"><b id="gsTotal">0</b><span>kaki rayap dah singgah</span></span><span class="gs"><i class="dot"></i><b id="gsOn">0</b><span>tengah merayap sekarang</span></span></div>
+    <div class="qlinks"><span>Percuma · Tiada muat turun · Main di telefon atau komputer</span></div>
   </div>
 </header>
 
-<section id="demo" style="padding-bottom:0">
-  <div class="wrap" style="display:flex;flex-direction:column;gap:16px">
-    <div class="eb" style="color:var(--red)">Tengok game dalam aksi</div>
-    <video src="/video/merayap-demo.mp4" poster="/video/poster.jpg" muted loop playsinline autoplay preload="none" aria-label="Rakaman permainan Merayap: jalan-jalan di Kota Bharu, lumba kart dan Arena FPS" style="width:100%;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.18);background:#111;aspect-ratio:16/9"></video>
-  </div>
-</section>
-
-<section id="misi">
-  <div class="wrap split">
-    <div style="display:flex;flex-direction:column;gap:20px">
-      <div class="eb">Misi Merayap</div>
-      <h2>Bawa orang ke kedai tempatan. Tunjuk Kelantan kepada dunia.</h2>
-      <ul class="ticks">
-        <li><i>1</i><div><b>Sokong peniaga</b>Kedai sebenar Kota Bharu, dalam daerah yang betul.</div></li>
-        <li><i>2</i><div><b>Sokong pelancongan</b>Kenal mercu tanda dalam game, datang kemudian.</div></li>
-        <li><i>3</i><div><b>Seronok dulu</b>Ini game, bukan iklan. Tiada paksaan bayar.</div></li>
-      </ul>
-      <p class="honest"><b>Telus:</b> Merayap percuma untuk pemain. Pendapatan kami datang daripada vendor dan sewaan papan iklan. Pitis tiada nilai tunai.</p>
-      <p class="honest"><b>Siapa di sebalik Merayap?</b> Seorang pembangun solo, dan ini projek game indie pertamanya. Bukan projek kerajaan atau agensi rasmi.</p>
-    </div>
-    <div class="shot"><img src="/img/phones3.jpg" alt="Skrin game Merayap: pasport dengan cop unik, memancing di sungai dan profil pemain" loading="lazy"></div>
-  </div>
-</section>
-
-<section class="sand" id="quest">
+<section id="quest">
   <div class="wrap" style="display:flex;flex-direction:column;gap:22px">
-    <div class="eb" style="color:var(--red)">Cara main</div>
-    <h2>Jalan-jalan di bandar, siapkan quest, kumpul cop.</h2>
-    <div class="tiles">
-      <div class="tile" style="background-image:url(/img/masjid_dusk.jpg)"><span class="qtag">Main quest</span><h3>Di mercu tanda</h3><p>Pasar Siti Khadijah, Masjid Muhammadi, JPJ, HRPZ dan Kenduri Besar. Siap semua, jajahan baru dibuka.</p></div>
-      <div class="tile" style="background-image:url(/img/pasar.jpg)"><span class="qtag side">Side quest</span><h3>Tolong orang kampung</h3><p>Dapat Pitis dan baju baru untuk watak kau.</p></div>
-      <div class="tile" style="background-image:url(/img/g_kst.jpg)"><span class="qtag" style="background:var(--gold);color:var(--ink)">Kedai rakan</span><h3>Memancing, lesen & Cop</h3><p>Pancing ikan, duduki ujian lesen JPJ dan sepak penalti. Setiap tempat ada cop pasport sendiri.</p></div>
-      <div class="tile" style="background-image:url(/img/g_fps.jpg)"><span class="qtag" style="background:var(--red);color:#fff">Multiplayer</span><h3>Arena FPS & kart online</h3><p>Tembak-menembak di Meney Gaming dan lumba kart dengan kawan. Cipta bilik, kongsi kod di WhatsApp.</p></div>
+    <div class="eb">Dunia Merayap</div>
+    <div class="section-head"><h2>Banyak cara untuk merayap.</h2><p>Tengok sendiri apa yang boleh kau buat dalam Kota Bharu maya.</p></div>
+    <div class="gallery">
+      <article class="game-card"><img src="/img/public-explore.jpg" alt="Paparan permainan bandar Kota Bharu" loading="lazy"><div class="caption"><h3>Terokai Kota Bharu</h3><p>Singgah mercu tanda dan kedai tempatan, selesaikan misi serta jumpa NPC.</p></div></article>
+      <article class="game-card"><img src="/img/public-pasar.jpg" alt="Paparan mini game Pasar Siti Khadijah" loading="lazy"><div class="caption"><h3>Quest & mini game</h3><p>Beli barang di pasar, bantu penduduk, rawat pesakit dan meriahkan kenduri.</p></div></article>
+      <article class="game-card"><img src="/img/public-fishing.jpg" alt="Paparan mini game memancing" loading="lazy"><div class="caption"><h3>Memancing & kumpul Pitis</h3><p>Pancing ikan di sungai, kumpul hasil tangkapan dan lengkapkan Pasport.</p></div></article>
+      <article class="game-card"><img src="/img/public-kart.jpg" alt="Paparan perlumbaan kart" loading="lazy"><div class="caption"><h3>Cabaran bersama kawan</h3><p>Lumba di Mos Kart, cuba Arena FPS atau sepak penalti di Stadium.</p></div></article>
     </div>
+    <p style="margin:0;font-size:14px;color:var(--muted)">Paparan daripada game. Rupa dan kedudukan mercu tanda serta kedai disesuaikan untuk dunia game.</p>
   </div>
 </section>
 
-
-<section id="mercu-tanda">
-  <div class="wrap" style="display:flex;flex-direction:column;gap:22px">
-    <div class="eb">Dibina ikut tempat sebenar</div>
-    <h2>Mercu tanda Kota Bharu, bentuknya kau kenal.</h2>
-    <p style="margin:0;color:var(--muted);max-width:680px">Setiap bangunan dilukis semula ikut gambar sebenar: Menara Jam, Masjid Muhammadi, Pasar Siti Khadijah, Terminal Bas Lembah Sireh, Stesen ECRL Tunjong dan keretapi, Lapangan Terbang, Perpustakaan Awam, HRPZ, Tambatan Diraja dan banyak lagi.</p>
-    <div class="tiles">
-      <div class="tile" style="background-image:url(/img/lm_hrpz.jpg)"><span class="qtag" style="background:var(--teal);color:#fff">Main quest 6</span><h3>HRPZ</h3><p>Hospital Raja Perempuan Zainab II dengan menara kembar dan blok kecemasan.</p></div>
-      <div class="tile" style="background-image:url(/img/lm_tambatan.jpg)"><span class="qtag" style="background:var(--gold);color:var(--ink)">Tepi sungai</span><h3>Tambatan Diraja</h3><p>Gerbang kuning, jeti berpagar dan menara jam di Sungai Kelantan.</p></div>
-      <div class="tile" style="background-image:url(/img/lm_lapangan.jpg)"><span class="qtag" style="background:var(--red);color:#fff">Tiba di sini</span><h3>Lapangan Terbang</h3><p>Datang dengan kapal terbang, bas atau ECRL, ikut cara kau.</p></div>
-    </div>
-    <p class="honest" style="margin:0"><b>Telus:</b> Ini model gaya game, bukan salinan tepat. Kedudukan dalam bandar adalah anggaran. Logo rasmi tidak digunakan.</p>
-  </div>
-</section>
-
-<section>
-  <div class="wrap split">
-    <div style="display:flex;flex-direction:column;gap:16px">
-      <div class="eb">Peta sebenar · dalam kabus</div>
-      <h2>Kelantan ikut bentuk dan sempadan daerah sebenar. KB dibuka dulu.</h2>
-      <p style="margin:0;color:var(--muted)">Jadi perantau atau pelancong. Tiba naik ECRL di Tunjong, bas di Lembah Sireh, atau kapal terbang di Pengkalan Chepa.</p>
-    </div>
-    <div class="shot"><img src="/img/kelantan_map.jpg" alt="Peta 3D Kelantan, Kota Bharu terbuka, jajahan lain dalam kabus" loading="lazy"></div>
-  </div>
-</section>
-
-<section id="peta-jalan" style="padding-top:0">
-  <div class="wrap" style="display:flex;flex-direction:column;gap:18px">
-    <div class="eb">Peta jalan</div>
-    <h2>Lepas KB, ke mana? Kau yang tentukan.</h2>
-    <div class="chev">
-      <div style="background:var(--gold)"><small>Dis 2026</small><b>Beta KB</b><span>Quest, Pasport, kart, FPS, nombor pemain</span></div>
-      <div style="background:#FFE6A3"><small>Seterusnya</small><b>KB penuh</b><span>Semua mercu tanda & kedai</span></div>
-      <div style="background:#9FE0DC"><small>Bila ramai main</small><b>Kelantan</b><span>Pasir Mas, Tumpat, Bachok…</span></div>
-      <div style="background:#F6B7B2"><small>Bila ramai main</small><b>Edisi lain</b><span>KT, Kuantan, Seremban, KL</span></div>
-    </div>
+<section class="community" id="komuniti">
+  <div class="wrap">
+    <div><div class="eb">Misi Merayap</div><h2>Kenali Malaysia, bermula di Kota Bharu.</h2><div class="tagline">#Inigamekito</div><p>Merayap dibina untuk menghubungkan pemain, peniaga tempatan dan tempat menarik. Ada idea untuk misi, kedai atau jajahan baharu? Kongsi dengan kami.</p><button type="button" class="btn" id="oIdea">Jom kongsi idea</button></div>
+    <div class="roadmini"><div><b>Sekarang</b><span>Kota Bharu dibuka kepada semua.</span></div><div><b>Seterusnya</b><span>Lebih banyak tempat, mini game dan aktiviti di KB.</span></div><div><b>Impian</b><span>Kelantan dan seluruh Malaysia, satu bandar pada satu masa.</span></div></div>
   </div>
 </section>
 
 <section class="sand" id="bisnes">
-  <div class="wrap split">
-    <div style="display:flex;flex-direction:column;gap:18px">
-      <div class="eb" style="color:var(--red)">Untuk bisnes</div>
-      <h2>Kedai anda, dalam game Kota Bharu.</h2>
-      <ul class="ticks">
-        <li><i><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.2" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Percubaan 30 hari percuma</b>Untuk vendor edisi pertama bersama beta tester sahaja. Tempat terhad, kami pilih sendiri.</div></li>
-        <li><i><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.2" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Pakej berbayar</b>Dibuka mulai 1 Januari 2027. Kedai RM50 sebulan.</div></li>
-        <li><i><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.2" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Kedai anda dalam peta & minigame</b>Dengan pautan ke Google Maps, media sosial, laman web atau WhatsApp kedai.</div></li>
-        <li><i><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.2" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Papan iklan dalam game</b>Di lokasi strategik sekitar bandar. RM10 sebulan, mulai 1 Januari 2027.</div></li>
-        <li><i><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.2" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Landing page (pilihan)</b>RM100 sekali bayar, mulai 1 Januari 2027.</div></li>
-      </ul>
-      <p style="margin:0;font-size:14px;color:#5A4E6E">Merayap tidak menjanjikan trafik atau jualan. Ini salah satu inisiatif pemasaran segar daripada pihak Merayap.</p>
-      <p style="margin:0">Hubungi kami: <a id="contact" style="color:var(--red)" href="https://wa.me/60199400004" target="_blank" rel="noopener">WhatsApp Danial · 019-940 0004</a></p>
+  <div class="wrap" style="display:flex;flex-direction:column;gap:18px">
+    <div class="eb">Untuk bisnes</div><h2>Bawa perniagaan anda ke Merayap.</h2>
+    <p style="margin:0;color:#5A4E6E">Kenalkan kedai dan jenama anda kepada komuniti pemain. Pakej berbayar bermula 1 Januari 2027.</p>
+    <div class="business-grid">
+      <article class="bizcard"><b>RM50/bulan</b><h3>Rakan Vendor</h3><p>Kedai dalam peta, pautan ke perniagaan dan peluang aktiviti dalam game.</p><button class="btn" id="oVendor" type="button">Mohon jadi vendor</button></article>
+      <article class="bizcard"><b>RM10/bulan</b><h3>Papan iklan</h3><p>Promosi visual di lokasi strategik dalam bandar.</p><button class="btn" id="oBoard" type="button">Minat sewa papan iklan</button></article>
+      <article class="bizcard"><b>RM100</b><h3>Landing page</h3><p>Laman ringkas perniagaan anda. Bayaran sekali sahaja.</p><a class="btn" href="https://wa.me/60199400004" target="_blank" rel="noopener">Hubungi Danial</a></article>
     </div>
-    <div class="shot"><img src="/img/g_jalan.jpg" alt="Jalan di Kota Bharu dalam game dengan kedai rakan dan papan iklan untuk disewa" loading="lazy"></div>
+    <p style="margin:0;font-size:14px;color:#5A4E6E">Merayap tidak menjamin trafik atau jualan. Percubaan vendor edisi pertama terhad dan tertakluk kepada pemilihan.</p>
   </div>
 </section>
 
@@ -223,34 +190,33 @@ footer .wrap{display:flex;flex-direction:column;gap:6px;font-size:14px}footer sm
 
 <section class="sand" id="faq">
   <div class="wrap">
-    <div class="eyebrow">Soalan lazim</div>
+    <div class="eb">Soalan lazim</div>
     <h2>Sebelum kau mula.</h2>
     <div class="faq">
       <details><summary>Betul ke percuma?</summary><p>Ya. Main terus dari browser, tiada muat turun. Tiada bayaran untuk pemain.</p></details>
-      <details open><summary>Kena daftar ke?</summary><p>Buat masa ini, akses main untuk Perintis yang dijemput. Log masuk dengan Google dan gunakan kod jemputan untuk masuk. Merayap dijadualkan dibuka kepada umum pada 12 Dis 2026.</p></details>
+      <details open><summary>Kena daftar ke?</summary><p>Tidak. Tekan Mula Merayap untuk mula bermain. Log masuk dengan Google jika mahu menyimpan progres merentas peranti.</p></details>
       <details><summary>Telefon apa boleh guna?</summary><p>Telefon biasa dengan browser Chrome atau Safari. Ada mod grafik rendah untuk telefon ringan, dan mod landskap bila telefon dipusing. Pasang ke skrin utama untuk main skrin penuh.</p></details>
       <details><summary>Boleh main dalam bahasa Inggeris?</summary><p>Boleh. Tukar BM | EN di game atau laman web. Nama tempat dan istilah Merayap kekal dalam Bahasa Melayu.</p></details>
       <details><summary>Ada multiplayer?</summary><p>Ada. Arena FPS di Meney Gaming dan lumba kart di Mos Kart boleh dimain bersama kawan. Cipta bilik dan kongsi kod di WhatsApp.</p></details>
       <details><summary>Lokasi kedai betul ke?</summary><p>Kedai sebenar dan daerah yang betul. Kedudukan tepat dalam bandar belum disahkan, jadi kami tak dakwa ia tepat.</p></details>
       <details><summary>Merayap ni projek kerajaan ke?</summary><p>Bukan. Merayap dibuat oleh seorang pembangun solo sebagai projek game indie pertamanya. Ia tiada kaitan dengan kerajaan atau agensi rasmi.</p></details>
       <details><summary>Pitis boleh ditukar duit?</summary><p>Tak. Pitis tiada nilai tunai dan hanya untuk digunakan dalam game.</p></details>
-      <details><summary>Macam mana nak jadi Perintis (beta tester)?</summary><p>Daftar di bahagian bawah. Terhad 100 orang; kod jemputan dihantar melalui WhatsApp. Nombor pemain bawah #101 kekal selamanya.</p></details>
-      <details><summary>Saya ada kedai. Boleh sertai?</summary><p>Percubaan percuma terhad kepada vendor edisi pertama bersama beta tester. Pakej berbayar dibuka mulai 1 Januari 2027. Satu kedai setiap kategori setiap musim.</p></details>
+      <details><summary>Siapa itu Perintis?</summary><p>Perintis ialah pemain awal yang membantu menguji Merayap sebelum dibuka kepada umum. Terima kasih atas sumbangan mereka!</p></details>
+      <details><summary>Saya ada kedai. Boleh sertai?</summary><p>Ya. Hantar permohonan vendor di bawah. Pakej berbayar dibuka mulai 1 Januari 2027.</p></details>
     </div>
   </div>
 </section>
 <section class="sand" id="beta" style="border-top:2px solid #E9DCC0">
   <div class="wrap" style="display:flex;flex-direction:column;gap:18px">
-    <div class="eb" style="color:var(--red)">Sertai Merayap</div>
-    <h2>Main dulu, atau bawa kedai anda.</h2>
-    <div class="tabs" role="tablist"><button type="button" role="tab" id="tabBeta" aria-selected="true">Beta tester (Perintis)</button><button type="button" role="tab" id="tabVendor" aria-selected="false">Vendor / kedai</button></div>
-    <p id="slotInfo" class="msg" style="margin:0"></p>
+    <div class="eb" style="color:var(--red)">Rakan Vendor</div>
+    <h2>Mohon jadi Rakan Vendor.</h2>
+    <details id="vendorDetails" class="vendor-details"><summary>Buka borang permohonan</summary><p id="slotInfo" class="msg" style="margin:12px 0"></p>
     <form id="betaForm" novalidate>
       <div class="hp" aria-hidden="true"><label for="fWeb">Laman web</label><input id="fWeb" name="website" tabindex="-1" autocomplete="off"></div>
       <label for="fName">Nama</label><input id="fName" name="name" autocomplete="name" required>
       <label for="fPhone">No. telefon (WhatsApp)</label><input id="fPhone" name="phone" inputmode="tel" autocomplete="tel" placeholder="012-345 6789" required>
       <label for="fEmail">Emel</label><input id="fEmail" name="email" type="email" inputmode="email" autocomplete="email" required>
-      <div id="vFields" hidden>
+      <div id="vFields">
         <label for="fBtype">Jenis perniagaan</label><input id="fBtype" name="btype" placeholder="contoh: kafe, kedai kraf, ikan bakar">
         <label for="fBname">Nama perniagaan</label><input id="fBname" name="bname">
         <label for="fSocial">Link media sosial (Facebook / Instagram / TikTok)</label><input id="fSocial" name="social" inputmode="url" placeholder="https://">
@@ -260,9 +226,9 @@ footer .wrap{display:flex;flex-direction:column;gap:6px;font-size:14px}footer sm
         <label class="chk"><input id="fTerms" type="checkbox"> Saya faham percubaan 30 hari ini percuma dan Merayap tidak menjanjikan trafik atau jualan. Ia inisiatif pemasaran daripada pihak Merayap. <a href="/syarat-vendor/" target="_blank">Baca syarat</a></label>
       </div>
       <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4"><input id="bConsent" type="checkbox" required style="height:22px;width:22px;flex:none"> Saya setuju data ini disimpan dan saya dihubungi tentang MerayapKB (PDPA). <a href="/privasi/" target="_blank">Dasar Privasi</a></label>
-      <button class="btn" type="submit" id="fSubmit">Daftar</button>
+      <button class="btn" type="submit" id="fSubmit">Hantar permohonan</button>
       <div class="msg" id="bMsg" role="status" aria-live="polite"></div>
-    </form>
+    </form></details>
   </div>
 </section>
 
@@ -276,7 +242,8 @@ footer .wrap{display:flex;flex-direction:column;gap:6px;font-size:14px}footer sm
   <div class="msg" id="fbRes" role="status" aria-live="polite"></div>
   <div class="btns"><button class="btn" type="submit" id="fbSend">Hantar</button><button class="btn" type="button" data-close style="background:#fff">Tutup</button></div>
 </form></dialog>
-<footer><div class="wrap"><div><a href="/privasi/">Dasar Privasi</a> · <a href="/syarat-vendor/">Syarat Vendor</a></div><div>Develop by <a href="https://binalab.my" target="_blank" rel="noopener">BinaLab</a></div><small>Visual konsep. Kedudukan kedai adalah anggaran dan nama vendor sekadar contoh.</small><small>Rujukan susun atur jalan: data peta <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small></div></footer>
+<section class="footer-cta"><div class="wrap"><h2>Dah sedia untuk merayap?</h2><div class="btns"><a class="btn" href="/kb/">Mula Merayap</a><button class="btn ghost" id="oReport" type="button">Lapor isu</button></div></div></section>
+<footer><div class="wrap"><div><a href="/privasi/">Dasar Privasi</a> · <a href="/syarat-vendor/">Syarat Vendor</a></div><div>Develop by <a href="https://binalab.my" target="_blank" rel="noopener">BinaLab</a></div><small>Merayap ialah projek game indie, bukan projek kerajaan. Pitis tiada nilai tunai. Kedudukan kedai dan mercu tanda dalam game ialah anggaran.</small><small>Rujukan susun atur jalan: data peta <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small></div></footer>
 <script type="module" src="/src/site/main.ts"></script>
 </body>
 </html>

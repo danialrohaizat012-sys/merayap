@@ -3,6 +3,10 @@ import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
 import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
+  "Laman Merayap untuk semua": "Merayap website for everyone",
+  "Laman utama dikemas kini selepas pembukaan umum.": "The homepage has been updated after public launch.",
+  "Galeri permainan terkini menggantikan video lama, dengan ruang untuk kongsi idea dan permohonan vendor.": "An up-to-date gameplay gallery replaces the old video, with space to share ideas and apply as a vendor.",
+
   "Oyen merayap di Kota Bharu": "Oyen roams Kota Bharu",
   "Oyen dalam quest Pasar Siti Khadijah kini menggunakan model 3D baharu.": "Oyen in the Pasar Siti Khadijah quest now has a new 3D model.",
   "Seekor Oyen turut meronda di bandar, dengan animasi berjalan.": "One Oyen also roams the city with a walking animation.",
