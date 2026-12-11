@@ -3,6 +3,10 @@ import { tr } from './i18n';
 import { BOOKS_EN } from '../game/books.js';
 import { WILD_EN } from '../game/seawild.js';
 export const EN_GAME: Record<string, string> = {
+  "Permohonan vendor ditutup sementara": "Vendor applications temporarily closed",
+  "Borang Rakan Vendor dikeluarkan daripada laman utama.": "The Rakan Vendor application form has been removed from the homepage.",
+  "Butang vendor dan sewa papan iklan kekal dengan notis Coming Soon.": "The vendor and billboard rental buttons remain with a Coming Soon notice.",
+
   "Laman Merayap untuk semua": "Merayap website for everyone",
   "Laman utama dikemas kini selepas pembukaan umum.": "The homepage has been updated after public launch.",
   "Galeri permainan terkini menggantikan video lama, dengan ruang untuk kongsi idea dan permohonan vendor.": "An up-to-date gameplay gallery replaces the old video, with space to share ideas and apply as a vendor.",

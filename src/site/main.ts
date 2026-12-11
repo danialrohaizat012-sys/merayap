@@ -7,65 +7,6 @@ import { mountStats } from '../lib/stats';
 
 initI18n(EN_SITE, PAT_SITE); mountLangSwitch(); mountStats();
 
-const form = document.getElementById('betaForm') as HTMLFormElement | null;
-const msg = document.getElementById('bMsg') as HTMLElement | null;
-const slotInfo = document.getElementById('slotInfo') as HTMLElement | null;
-const vFields = document.getElementById('vFields') as HTMLElement | null;
-const VENDOR_OPEN = true; // first-edition trial; paid packages begin 1 January
-function render() {
-  if (!form || !slotInfo || !vFields) return;
-  vFields.hidden = false;
-  form.hidden = !VENDOR_OPEN;
-  slotInfo.textContent = VENDOR_OPEN ? 'Percubaan 30 hari percuma untuk vendor edisi pertama, tertakluk kepada pemilihan. Pakej berbayar bermula 1 Januari 2027.' : 'Permohonan vendor belum dibuka.';
-}
-render();
-const vendorDetails = document.getElementById('vendorDetails') as HTMLDetailsElement | null;
-if (location.hash === '#vendor' || location.hash === '#beta') { if (vendorDetails) vendorDetails.open = true; document.getElementById('beta')?.scrollIntoView(); }
-
-form?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  if (!msg) return;
-  const fd = new FormData(form);
-  const v = (k: string) => String(fd.get(k) ?? '').trim();
-  const consent = (document.getElementById('bConsent') as HTMLInputElement).checked;
-  if (v('name').length < 2) { msg.textContent = 'Tulis nama dulu.'; return; }
-  if (v('phone').replace(/\D/g, '').length < 9) { msg.textContent = 'Nombor telefon tu macam tak lengkap.'; return; }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) { msg.textContent = 'Emel tu macam tak betul.'; return; }
-  if ((v('btype').length < 2 || v('bname').length < 2)) { msg.textContent = 'Isi jenis dan nama perniagaan.'; return; }
-  if (!consent) { msg.textContent = 'Tandakan persetujuan PDPA untuk teruskan.'; return; }
-  if (!supabase) { msg.textContent = 'Pendaftaran belum dibuka lagi. Cuba sekejap lagi.'; return; }
-  const file = (document.getElementById('fLogo') as HTMLInputElement).files?.[0] ?? null;
-  const logoOk = (document.getElementById('fLogoOk') as HTMLInputElement).checked, termsOk = (document.getElementById('fTerms') as HTMLInputElement).checked;
-  {
-    if (!termsOk) { msg.textContent = 'Tandakan bahawa anda faham syarat percubaan.'; return; }
-    if (file && !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) { msg.textContent = 'Logo mesti PNG, JPG atau WEBP.'; return; }
-    if (file && file.size > 2 * 1024 * 1024) { msg.textContent = 'Logo terlalu besar (maksimum 2 MB).'; return; }
-    if (file && !logoOk) { msg.textContent = 'Tandakan kebenaran untuk guna logo.'; return; }
-  }
-  const btn = document.getElementById('fSubmit') as HTMLButtonElement; btn.disabled = true; msg.textContent = 'Menghantar…';
-  let logoPath: string | null = null;
-  if (file) {
-    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
-    logoPath = `incoming/${crypto.randomUUID()}.${ext}`;
-    const up = await supabase.storage.from('vendor-logos').upload(logoPath, file, { contentType: file.type, upsert: false });
-    if (up.error) { btn.disabled = false; msg.textContent = 'Logo tak dapat dimuat naik. Cuba lagi atau hantar tanpa logo.'; return; }
-  }
-  const { data, error } = await supabase.rpc('submit_application', {
-    p_logo_path: logoPath, p_logo_consent: logoPath ? logoOk : false, p_terms: termsOk,
-    p_kind: 'vendor', p_name: v('name'), p_phone: v('phone'), p_email: v('email'),
-    p_business_type: v('btype'), p_business_name: v('bname'),
-    p_social: v('social'), p_maps: v('maps'),
-    p_consent: true, p_hp: v('website'),
-  });
-  btn.disabled = false;
-  const r = data as { ok: boolean; closed?: boolean; error?: string; kind?: string; player_no?: number; code?: string } | null;
-  if (error || !r) { msg.textContent = 'Tak dapat hantar sekarang. Cuba lagi sekejap.'; return; }
-  if (r.closed) { msg.textContent = 'Permohonan vendor belum dibuka.'; return; }
-  if (!r.ok) { msg.textContent = r.error ?? 'Tak dapat hantar sekarang.'; return; }
-  form.reset();
-  msg.textContent = 'Terima kasih! Permohonan vendor diterima. Kami akan hubungi anda jika terpilih.';
-});
-
 // Public changelog: shows how often the game is updated
 (() => {
   const box = document.getElementById('changelog'); if (!box) return;
@@ -87,9 +28,11 @@ form?.addEventListener('submit', async (e) => {
 (() => {
   const $ = (id: string) => document.getElementById(id) as HTMLElement | null;
   const soon = $('dlgSoon') as HTMLDialogElement | null, fb = $('dlgFb') as HTMLDialogElement | null;
-  const open = (t: string) => { ($('soonT') as HTMLElement).textContent = t; ($('soonD') as HTMLElement).textContent = 'Dibuka mulai 1 Januari 2027. Nantikan pengumuman di sini.'; soon?.showModal(); };
-  $('oVendor')?.addEventListener('click', () => { render(); if (vendorDetails) vendorDetails.open = true; document.getElementById('beta')?.scrollIntoView({ behavior: 'smooth' }); });
+  const open = (t: string) => { ($('soonT') as HTMLElement).textContent = t; ($('soonD') as HTMLElement).textContent = 'Coming Soon'; soon?.showModal(); };
+  $('oVendor')?.addEventListener('click', () => open('Jadi vendor'));
   $('oBoard')?.addEventListener('click', () => open('Sewa papan iklan'));
+  // Legacy vendor links now show the same notice, never an application form.
+  if (location.hash === '#vendor' || location.hash === '#beta') open('Jadi vendor');
   const showFeedback = (kind: 'idea' | 'isu') => { const r = $('fbRes'); if (r) r.textContent = ''; fk = kind; fb?.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String((b as HTMLElement).dataset.k === kind))); fb?.showModal(); };
   $('oFb')?.addEventListener('click', () => showFeedback('idea'));
   $('oIdea')?.addEventListener('click', () => showFeedback('idea'));

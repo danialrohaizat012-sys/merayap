@@ -1,6 +1,12 @@
 // English strings for the website, privacy and vendor-terms pages. Key = exact Malay source text.
 // Brand words stay in BM: Merayap, Kaki Rayap, Perintis, Pitis, Cop, Pasport.
 export const EN_SITE: Record<string, string> = {
+  "Kenalkan kedai dan jenama anda kepada komuniti pemain. Pakej vendor dan papan iklan akan dibuka kemudian.": "Introduce your shop and brand to the player community. Vendor and billboard packages will open later.",
+  "Permohonan vendor ditutup buat masa ini. Nantikan pengumuman pembukaan semula.": "Vendor applications are currently closed. Watch for the reopening announcement.",
+  "Permohonan vendor ditutup sementara": "Vendor applications temporarily closed",
+  "Borang Rakan Vendor dikeluarkan daripada laman utama.": "The Rakan Vendor application form has been removed from the homepage.",
+  "Butang vendor dan sewa papan iklan kekal dengan notis Coming Soon.": "The vendor and billboard rental buttons remain with a Coming Soon notice.",
+
   "Laman Merayap untuk semua": "Merayap website for everyone",
   "Laman utama dikemas kini selepas pembukaan umum.": "The homepage has been updated after public launch.",
   "Galeri permainan terkini menggantikan video lama, dengan ruang untuk kongsi idea dan permohonan vendor.": "An up-to-date gameplay gallery replaces the old video, with space to share ideas and apply as a vendor.",

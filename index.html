@@ -169,13 +169,13 @@ section{padding-block:58px}.section-head{display:flex;align-items:end;justify-co
 <section class="sand" id="bisnes">
   <div class="wrap" style="display:flex;flex-direction:column;gap:18px">
     <div class="eb">Untuk bisnes</div><h2>Bawa perniagaan anda ke Merayap.</h2>
-    <p style="margin:0;color:#5A4E6E">Kenalkan kedai dan jenama anda kepada komuniti pemain. Pakej berbayar bermula 1 Januari 2027.</p>
+    <p style="margin:0;color:#5A4E6E">Kenalkan kedai dan jenama anda kepada komuniti pemain. Pakej vendor dan papan iklan akan dibuka kemudian.</p>
     <div class="business-grid">
       <article class="bizcard"><b>RM50/bulan</b><h3>Rakan Vendor</h3><p>Kedai dalam peta, pautan ke perniagaan dan peluang aktiviti dalam game.</p><button class="btn" id="oVendor" type="button">Mohon jadi vendor</button></article>
-      <article class="bizcard"><b>RM10/bulan</b><h3>Papan iklan</h3><p>Promosi visual di lokasi strategik dalam bandar.</p><button class="btn" id="oBoard" type="button">Minat sewa papan iklan</button></article>
+      <article class="bizcard"><b>RM10/bulan</b><h3>Papan iklan</h3><p>Promosi visual di lokasi strategik dalam bandar.</p><button class="btn" id="oBoard" type="button">Sewa papan iklan</button></article>
       <article class="bizcard"><b>RM100</b><h3>Landing page</h3><p>Laman ringkas perniagaan anda. Bayaran sekali sahaja.</p><a class="btn" href="https://wa.me/60199400004" target="_blank" rel="noopener">Hubungi Danial</a></article>
     </div>
-    <p style="margin:0;font-size:14px;color:#5A4E6E">Merayap tidak menjamin trafik atau jualan. Percubaan vendor edisi pertama terhad dan tertakluk kepada pemilihan.</p>
+    <p style="margin:0;font-size:14px;color:#5A4E6E">Merayap tidak menjamin trafik atau jualan.</p>
   </div>
 </section>
 
@@ -202,36 +202,10 @@ section{padding-block:58px}.section-head{display:flex;align-items:end;justify-co
       <details><summary>Merayap ni projek kerajaan ke?</summary><p>Bukan. Merayap dibuat oleh seorang pembangun solo sebagai projek game indie pertamanya. Ia tiada kaitan dengan kerajaan atau agensi rasmi.</p></details>
       <details><summary>Pitis boleh ditukar duit?</summary><p>Tak. Pitis tiada nilai tunai dan hanya untuk digunakan dalam game.</p></details>
       <details><summary>Siapa itu Perintis?</summary><p>Perintis ialah pemain awal yang membantu menguji Merayap sebelum dibuka kepada umum. Terima kasih atas sumbangan mereka!</p></details>
-      <details><summary>Saya ada kedai. Boleh sertai?</summary><p>Ya. Hantar permohonan vendor di bawah. Pakej berbayar dibuka mulai 1 Januari 2027.</p></details>
+      <details><summary>Saya ada kedai. Boleh sertai?</summary><p>Permohonan vendor ditutup buat masa ini. Nantikan pengumuman pembukaan semula.</p></details>
     </div>
   </div>
 </section>
-<section class="sand" id="beta" style="border-top:2px solid #E9DCC0">
-  <div class="wrap" style="display:flex;flex-direction:column;gap:18px">
-    <div class="eb" style="color:var(--red)">Rakan Vendor</div>
-    <h2>Mohon jadi Rakan Vendor.</h2>
-    <details id="vendorDetails" class="vendor-details"><summary>Buka borang permohonan</summary><p id="slotInfo" class="msg" style="margin:12px 0"></p>
-    <form id="betaForm" novalidate>
-      <div class="hp" aria-hidden="true"><label for="fWeb">Laman web</label><input id="fWeb" name="website" tabindex="-1" autocomplete="off"></div>
-      <label for="fName">Nama</label><input id="fName" name="name" autocomplete="name" required>
-      <label for="fPhone">No. telefon (WhatsApp)</label><input id="fPhone" name="phone" inputmode="tel" autocomplete="tel" placeholder="012-345 6789" required>
-      <label for="fEmail">Emel</label><input id="fEmail" name="email" type="email" inputmode="email" autocomplete="email" required>
-      <div id="vFields">
-        <label for="fBtype">Jenis perniagaan</label><input id="fBtype" name="btype" placeholder="contoh: kafe, kedai kraf, ikan bakar">
-        <label for="fBname">Nama perniagaan</label><input id="fBname" name="bname">
-        <label for="fSocial">Link media sosial (Facebook / Instagram / TikTok)</label><input id="fSocial" name="social" inputmode="url" placeholder="https://">
-        <label for="fMaps">Link Google Maps kedai</label><input id="fMaps" name="maps" inputmode="url" placeholder="https://maps.app.goo.gl/…">
-        <label for="fLogo">Logo perniagaan (pilihan, PNG / JPG / WEBP, maksimum 2 MB)</label><input id="fLogo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" style="height:auto;padding:10px 14px">
-        <label class="chk"><input id="fLogoOk" type="checkbox"> Saya pemilik logo ini atau diberi kuasa, dan membenarkan Merayap KB menggunakannya dalam game, laman web dan bahan pemasaran Merayap.</label>
-        <label class="chk"><input id="fTerms" type="checkbox"> Saya faham percubaan 30 hari ini percuma dan Merayap tidak menjanjikan trafik atau jualan. Ia inisiatif pemasaran daripada pihak Merayap. <a href="/syarat-vendor/" target="_blank">Baca syarat</a></label>
-      </div>
-      <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4"><input id="bConsent" type="checkbox" required style="height:22px;width:22px;flex:none"> Saya setuju data ini disimpan dan saya dihubungi tentang MerayapKB (PDPA). <a href="/privasi/" target="_blank">Dasar Privasi</a></label>
-      <button class="btn" type="submit" id="fSubmit">Hantar permohonan</button>
-      <div class="msg" id="bMsg" role="status" aria-live="polite"></div>
-    </form></details>
-  </div>
-</section>
-
 <dialog id="dlgSoon"><b id="soonT"></b><p id="soonD"></p><button class="btn" type="button" data-close>Okey</button></dialog>
 <dialog id="dlgFb"><form id="fbForm" method="dialog" novalidate>
   <b>Lapor isu atau bagi idea</b>
