@@ -403,6 +403,10 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .wn ul{margin:0;padding-left:18px;font:700 14px/1.4 var(--body);color:#E8E0FF}
 #compass{position:absolute;z-index:12;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 124px);width:46px;height:46px;border-radius:50%;border:0;background:rgba(26,27,58,.55);padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.3)}
 #compass svg{transition:none}
+#cityZoomBtn{position:absolute;z-index:12;left:max(65px,calc(env(safe-area-inset-left,0px) + 65px));top:calc(env(safe-area-inset-top,0px) + 124px);height:46px;border:0;border-radius:23px;padding:0 12px;display:flex;gap:6px;align-items:center;justify-content:center;background:rgba(26,27,58,.78);color:#FFF7E6;font:800 12px var(--body);cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+#cityZoomBtn[aria-pressed=true]{background:#FFC93C;color:#1A1B3A}
+#cityZoomBtn[hidden]{display:none}
+@media (orientation:landscape) and (max-height:520px){#cityZoomBtn{top:calc(env(safe-area-inset-top,0px) + 62px)}}
 @media (orientation:landscape) and (max-height:520px){#compass{top:calc(env(safe-area-inset-top,0px) + 62px)}}
 .fpx{position:fixed;right:14px;top:max(12px,env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:50%;border:3px solid #FFC93C;background:#1A2748;color:#fff;font:800 24px/1 var(--body);z-index:4;cursor:pointer}
 @media (orientation:landscape) and (max-height:520px){
@@ -450,6 +454,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 
   <div id="mini" hidden><canvas id="miniC" width="240" height="274" aria-label="Peta mini Kota Bharu"></canvas><div class="mh"><span id="miniT">Ketik tempat untuk navigasi</span><button id="miniX" aria-label="Tutup peta">✕</button></div></div>
   <button id="compass" hidden aria-label="Kompas: ketik untuk hala ke utara"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#1A1B3A" stroke="#FFF7E6" stroke-width="2"/><path d="M15 4 19.5 15H10.5z" fill="#E03E36"/><path d="M15 26 10.5 15h9z" fill="#FFF7E6"/><circle cx="15" cy="15" r="2" fill="#1A1B3A"/></svg></button>
+  <button id="cityZoomBtn" hidden aria-pressed="false" aria-label="Peta luas"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5M3 3l6 6M21 3l-6 6M21 21l-6-6M3 21l6-6"/></svg><span>Peta luas</span></button>
   <div id="hint" hidden>Seret di skrin (atau WASD) untuk berjalan</div>
   <div id="joy" hidden><i></i></div>
   <div id="steerPad" class="dpad" aria-label="Stereng"><i id="steerKnob"></i></div>

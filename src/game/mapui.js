@@ -78,7 +78,7 @@ export function createMap(cfg) {
 
   // ---------- full-screen map ----------
   let root = null, cv = null, V = { x: 0, z: 0, s: 1, rot: 0 }, sel = null, selRoute = null, cat = 'all', q = '', raf = 0, north = true, tween = null, last = null;
-  const MIN_S = () => Math.max(.5, Math.min(cv.clientWidth / (B.x1 - B.x0), cv.clientHeight / (B.z1 - B.z0)) * .95), MAX_S = 4.2;
+  const MIN_S = () => Math.max(.20, Math.min(cv.clientWidth / (B.x1 - B.x0), cv.clientHeight / (B.z1 - B.z0)) * .95), MAX_S = 4.2;
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   const fit = () => { const r = cv.getBoundingClientRect(), d = dpr(); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); };
   const toWorld = (sx, sy) => { const k = (cv.width / cv.clientWidth), S = V.s * Math.max(1, cv.width / 390), cs = Math.cos(V.rot), sn = Math.sin(V.rot), dx = (sx * k - cv.width / 2) / S, dy = (sy * k - cv.height / 2) / S; return [V.x + dx * cs + dy * sn, V.z - dx * sn + dy * cs]; };

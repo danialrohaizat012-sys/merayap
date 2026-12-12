@@ -19,6 +19,11 @@ const kPut = (parent, name, o) => kPutRaw(parent, name, Object.assign({}, o, { x
 // MerayapKB game (prototype port). Plain JS module; typed modules live in src/lib.
 import * as THREE from 'three';
 import KEL from '../data/kelantan.json';
+import { buildTumpatTerrain, tumpatContains, TUMPAT_BOUNDS, TUMPAT_SPAWN, paintTumpat } from './tumpat.js';
+import { KB_GROUND, KB_BOUNDS, districtShape, buildDistrictContext, paintGeography } from './geography.js';
+import { CITY_ZOOM_MAX, CITY_STREET_MAX, MAP_FOV, clampZoom, pinchZoom, overviewPose } from './cityzoom.js';
+// Keep the new district closed to players until the story and bridge repair are ready.
+const TUMPAT_PREVIEW = import.meta.env.DEV && new URLSearchParams(location.search).has('tumpat');
 import * as CH from './chars.js';
 import { createOnline, EMOTES } from './online.js';
 import { submitScore, openBoard } from './board.js';
@@ -465,11 +470,15 @@ const canalCh = channel({ pts: CANAL.pts, half: CANAL.half, depth: CANAL.depth, 
 PREMAPPED = false;
 box(24, 2.8, 1, '#8F8B82', riverX(-74), -1.3, -74.4); box(25, .5, 1.6, '#B9B4A8', riverX(-74), .1, -74.4); // river barrage at the north end
 (function () {
-  // shape y = -z: the ground simply ends at the shoreline z = -76 (no sea hole, so no stray strip of grass is left in the water)
-  const sh = new THREE.Shape(); sh.moveTo(-130, -350); sh.lineTo(350, -350); sh.lineTo(350, 76); sh.lineTo(-130, 76); sh.lineTo(-130, -350);
-  [riverCh.hole, canalCh.hole].forEach(h => { const pa = new THREE.Path(); h.forEach((q, i) => i ? pa.lineTo(q[0], q[1]) : pa.moveTo(q[0], q[1])); sh.holes.push(pa); });
-  const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
-  const ground = new THREE.Mesh(g, worldDetail(mat('#B4D77E'), 'grass', 9)); ground.receiveShadow = true; ground.userData.fin = true; city.add(ground); // fin: its river/canal holes are already in final coordinates, map v2 must not move it
+  // The real district outline and legacy terrain are fused in the baked geography.
+  // Both existing channels remain cut out at their unchanged gameplay coordinates.
+  const grass = worldDetail(mat('#B4D77E'), 'grass', 9);
+  KB_GROUND.forEach((poly, index) => {
+    const sh = districtShape(poly);
+    if (index === 0) [riverCh.hole, canalCh.hole].forEach(h => { const pa = new THREE.Path(); h.forEach((q,i)=>i?pa.lineTo(q[0],q[1]):pa.moveTo(q[0],q[1])); pa.closePath(); sh.holes.push(pa); });
+    const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
+    const ground = new THREE.Mesh(g, grass); ground.receiveShadow = true; ground.userData.fin = true; city.add(ground);
+  });
 })();
 // Beach: flat sand at the road edge, then a slope into the sea (the ground is cut away at z < -76); wet sand darkens toward the water.
 (function () {
@@ -536,6 +545,7 @@ road(-92, -8, riverX(-8) - 22, -8); // west bank only up to the ramp foot: no as
 const bridgeX = riverX(-8), deckHeight = 3.6, rampRun = 9;
 let BZ = -8; // z of the broken bridge (moves to 1 when map v2 re-spaces the streets)
 function bridgeHeight(x, z) {
+  if (x < -96.1) return 0; // Tumpat has its own north-up coastline, not the KB beach profile
   if (z < -71.5 && z > -83.6 && Math.abs(x - 60) < 1.7) return .45; // Jeti Kuala Besar deck
   if (z < -76) return -1.3 * Math.min(1, (-76 - z) / 10.5); // the sand slopes down into the sea (same profile as the beach mesh)
   if (Math.abs(z - BZ) > 7) return 0;
@@ -2055,6 +2065,11 @@ stateLabels.forEach(l => l.el.style.display = 'none');
 /* ================= game flow ================= */
 let mode = 'title'; // title | state | city | ui
 let zoom = 1;
+const REGION_BOUNDS = { x0: Math.min(KB_BOUNDS.x0,TUMPAT_BOUNDS.x0), x1: Math.max(KB_BOUNDS.x1,TUMPAT_BOUNDS.x1), z0: Math.min(KB_BOUNDS.z0,TUMPAT_BOUNDS.z0), z1: Math.max(KB_BOUNDS.z1,TUMPAT_BOUNDS.z1) };
+const canCityZoom = () => mode === 'city' && !drv && !nsc && !(welcome && !welcome.loading && welcome.phase !== 'leave');
+const cityOverview = () => canCityZoom() && zoom > CITY_STREET_MAX;
+function setCityZoom(n) { zoom = clampZoom(n); if (cityOverview()) { joyId = null; jdx = jdy = 0; joy.hidden = true; } }
+function toggleCityOverview() { if (!canCityZoom()) return; setCityZoom(cityOverview() ? 1 : CITY_ZOOM_MAX); sfx.click(); }
 const MISSIONS = [
   { k: 'Misi pertama', t: 'Cari Pok Su di tepi sungai: dia nak buat kenduri', target: 'Ikan Bakar Pok Su' },
   { k: 'Main quest 1', t: 'Kenduri: cari sayur dan rempah dengan Mek Nab, Pasar Siti Khadijah', target: 'Pasar Siti Khadijah', reward: { item: 'Peta lipat KB', kupang: 100 } },
@@ -2695,7 +2710,7 @@ $('arriveBtn').onclick = () => {
 };
 
 function goState() {
-  mode = 'state'; yawTween = null; stateZooming = false; stateZoomT = 0;
+  mode = 'state'; zoom = 1; yawTween = null; stateZooming = false; stateZoomT = 0;
   stateTween = null; stateTarget.copy(STATE_HOME); sz = 1; stateYaw = 0;
   checkRotate(); $('mini').hidden = true;
   if (!stateHinted) { stateHinted = true; setTimeout(() => { if (mode === 'state') toast('Seret untuk gerak · cubit untuk zum dekat/jauh', 4); }, 900); }
@@ -2711,7 +2726,7 @@ function goCity() {
   refreshMyCar(!myCar && !myBike);
   kstRoute = firstFishingGuide() && !S.flags.kstAsk ? firstKstRoute() : [];
   if (S.flags.introSeen && !S.flags.homeDone && !welcome) { S.flags.homeDone = true; save(); } // interrupted intro: still live at Danial's
-  mode = 'city'; yawTween = null; if (!firstFishingGuide() && !cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan, jari kedua untuk pusing pandangan', 4.5); }, 2500); } dressCops(); startCityOyen(); if (!boatsDressed) { boatsDressed = true; dressBoats(boats); } checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
+  mode = 'city'; yawTween = null; if (!firstFishingGuide() && !cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan. Cubit dua jari untuk zum peta.', 4.5); }, 2500); } dressCops(); startCityOyen(); if (!boatsDressed) { boatsDressed = true; dressBoats(boats); } checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
   stateLabels.forEach(l => l.el.style.display = 'none'); updateHUD();
   if (shouldWelcome()) startWelcome(); else startCoach();
   if (!firstFishingGuide() && !S.seenHint && S.flags.tuto) { $('hint').hidden = false; S.seenHint = true; save(); setTimeout(() => $('hint').hidden = true, 6000); }
@@ -2751,7 +2766,7 @@ $('nKB').onclick = () => { if (mode === 'state') enterCity(); };
   document.addEventListener('pointerdown', e => { if (nav.classList.contains('open') && !e.target.closest('#nav')) set(false); });
 })();
 $('ppBtn').onclick = openPassport;
-$('nView').onclick = () => { if (mode !== 'city' || drv) { toast(T_('Tukar pandangan semasa berjalan di bandar.'), 2.4); return; } setWalkView((wv + 1) % 3); toast(T_(WV_NAMES[wv]) + (wv ? ' · ' + T_('seret skrin untuk pusing') : ''), 2.4); };
+$('nView').onclick = () => { if (mode !== 'city' || drv) { toast(T_('Tukar pandangan semasa berjalan di bandar.'), 2.4); return; } setCityZoom(1); setWalkView((wv + 1) % 3); toast(T_(WV_NAMES[wv]) + (wv ? ' · ' + T_('seret skrin untuk pusing') : ''), 2.4); };
 // Tugasan Harian panel (daily.js)
 function openDaily() {
   if (mode !== 'city') { toast(T_('Tugasan Harian boleh dibuka semasa berjalan di bandar.'), 2.4); return; }
@@ -2797,7 +2812,8 @@ $('nZoom').onclick = () => {
     const target = focusCity ? new THREE.Vector3(kbPos.x, 0, kbPos.z) : STATE_HOME.clone();
     stateTween = { t: 0, p0: stateTarget.clone(), p1: target, z0: sz, z1: focusCity ? .65 : 1 };
     return;
-  } zoom = zoom > 1.2 ? .7 : zoom < .9 ? 1 : 1.5; };
+  } if (mode==='city' && drv) { zoom=zoom>1.2?.7:zoom<.9?1:1.5; return; } toggleCityOverview(); };
+$('cityZoomBtn').onclick = toggleCityOverview;
 
 function spawn(id) {
   if (S.flags.homeDone) { const [hx, hz] = nearestWalkable(...w2(95.5, 91)); player.position.set(hx, 0, hz); player.rotation.y = Math.PI; return; } // respawn in front of Danial's house
@@ -2815,6 +2831,7 @@ const SENS = [.65, 1, 1.5], SENS_N = ['Rendah', 'Biasa', 'Tinggi'], CTL_N = { fl
 const sensK = () => SENS[Math.max(0, Math.min(2, S.flags.sens == null ? 1 : S.flags.sens))], joyR = () => Math.round(54 / sensK());
 function lookDrag(dx, dy) { cityYaw -= dx * .0055 * sensK(); camPitch = Math.max(-1, Math.min(12, camPitch - dy * .045 * sensK())); }
 // Kelantan map: drag to pan, pinch / wheel to zoom, tap a district
+const cPtr = new Map(); let cPinch = null, cPinched = false;
 const sPtr = new Map(); let sTap = null, sPinch = null, sRot = null, cRot = null; // sRot: mouse rotate drag; cRot: second-finger rotate in the city
 const UP = new THREE.Vector3(0, 1, 0), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 const stateWorldPerPx = () => { const D = Math.hypot(W > H ? 24 * .9 : 17 / (W / H) * .9, W > H ? 24 * .44 : 17 / (W / H) * .44) * sz; return 2 * D * Math.tan(19 * Math.PI / 180) / H; };
@@ -2829,12 +2846,30 @@ canvas.addEventListener('pointerdown', e => {
     return;
   }
   if (mode !== 'city') return;
+  if (e.pointerType === 'touch' && canCityZoom()) {
+    cPtr.set(e.pointerId,{x:e.clientX,y:e.clientY}); canvas.setPointerCapture(e.pointerId);
+    // Preserve the existing walking + look gesture when the joystick is in use.
+    // Two fingers resting on the scene (or already in overview) become a pinch.
+    if (cPtr.size === 2 && (cityOverview() || Math.hypot(jdx,jdy) < .18)) {
+      const [a,b]=[...cPtr.values()]; cPinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:zoom}; cPinched=true;
+      joyId=null; jdx=jdy=0; joy.hidden=true; cRot=null; yawTween=null; return;
+    }
+    if (cPinched || cityOverview()) return;
+  }
+  if (cityOverview()) return;
   if (drv && !(e.button === 2 || e.shiftKey)) { cRot = { id: e.pointerId, x: e.clientX, y: e.clientY }; yawTween = null; canvas.setPointerCapture(e.pointerId); return; } // driving: the pads steer, dragging the scene only turns the view
   if (e.button === 2 || e.shiftKey || joyId !== null || (S.flags.ctl === 'dual' && e.clientX >= W * .5)) { cRot = { id: e.pointerId, x: e.clientX, y: e.clientY }; yawTween = null; canvas.setPointerCapture(e.pointerId); return; } // 2nd finger (joystick held) or right-drag rotates the view
   joyId = e.pointerId; jx = e.clientX; jy = e.clientY; jdx = jdy = 0; joy.style.left = jx + 'px'; joy.style.top = jy + 'px'; joy.hidden = false; knob.style.transform = '';
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', e => {
+  if (cPtr.has(e.pointerId)) {
+    const p=cPtr.get(e.pointerId); p.x=e.clientX; p.y=e.clientY;
+    if (cPinched) {
+      if (canCityZoom() && cPinch && cPtr.size>=2) { const [a,b]=[...cPtr.values()]; setCityZoom(pinchZoom(cPinch.z,cPinch.d,Math.hypot(a.x-b.x,a.y-b.y))); }
+      return;
+    }
+  }
   if (mode === 'state' && sPtr.has(e.pointerId)) {
     const p = sPtr.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     if (sPtr.size >= 2 && sPinch) { // two fingers: pinch zooms, twist rotates
@@ -2851,9 +2886,12 @@ const endState = e => {
   if (!sPtr.has(e.pointerId)) return; sPtr.delete(e.pointerId); if (sPtr.size < 2) sPinch = null;
   if (e.type === 'pointerup' && sTap && !sTap.moved && performance.now() - sTap.t < 500 && sPtr.size === 0) stateClick(e); if (sPtr.size === 0) sTap = null;
 };
-canvas.addEventListener('pointerup', e => { endState(e); endJoy(e); }); canvas.addEventListener('pointercancel', e => { endState(e); endJoy(e); });
+const endCityTouch = e => { cPtr.delete(e.pointerId); if (cPtr.size < 2) cPinch=null; if (!cPtr.size) cPinched=false; };
+const releaseScenePointer = e => { endCityTouch(e); endState(e); endJoy(e); };
+canvas.addEventListener('pointerup', releaseScenePointer); canvas.addEventListener('pointercancel', releaseScenePointer); canvas.addEventListener('lostpointercapture', releaseScenePointer);
+window.addEventListener('blur', () => { cPtr.clear(); cPinch=null; cPinched=false; cRot=null; joyId=null; jdx=jdy=0; joy.hidden=true; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('wheel', e => { if (mode === 'city') zoom = Math.max(.6, Math.min(1.7, zoom + e.deltaY * .001)); else if (mode === 'state') { stateTween = null; sz = Math.max(SZ_MIN, Math.min(SZ_MAX, sz * Math.exp(e.deltaY * .0015))); } }, { passive: true });
+canvas.addEventListener('wheel', e => { if (mode === 'city') { e.preventDefault(); const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?H:1); if (canCityZoom()) setCityZoom(zoom * Math.exp(dy*.0022)); else if (drv) zoom=Math.max(.6,Math.min(CITY_STREET_MAX,zoom+dy*.001)); } else if (mode === 'state') { e.preventDefault(); stateTween = null; sz = Math.max(SZ_MIN, Math.min(SZ_MAX, sz * Math.exp(e.deltaY * .0015))); } }, { passive: false });
 const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
 function stateClick(e) {
   const r = canvas.getBoundingClientRect(); mv.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -2864,7 +2902,7 @@ function stateClick(e) {
 
 // compass: shows where north is, tap to turn the view back to north
 $('compass').onclick = () => { camPitch = 0; const y = mode === 'city' ? cityYaw : stateYaw; yawTween = { t: 0, a: y, b: Math.round(y / (Math.PI * 2)) * Math.PI * 2 }; };
-function updateCompass() { const show = mode === 'state' || mode === 'city', y = mode === 'city' ? cityYaw : stateYaw; $('compass').hidden = !show; if (show) $('compass').firstElementChild.style.transform = `rotate(${y}rad)`; }
+function updateCompass() { const show = mode === 'state' || mode === 'city', wide=cityOverview(), y = mode === 'city' ? (wide?0:cityYaw) : stateYaw; $('compass').hidden = !show; if (show) $('compass').firstElementChild.style.transform = `rotate(${y}rad)`; const b=$('cityZoomBtn'); b.hidden=!canCityZoom(); b.setAttribute('aria-pressed',String(wide)); const label=wide?'Kembali ke pemain':'Peta luas'; if (b.dataset.label!==label) { b.dataset.label=label; b.querySelector('span').textContent=T_(label); b.setAttribute('aria-label',T_(label)); } }
 
 /* ----- vendor sheet ----- */
 let nearPOI = null;
@@ -3472,6 +3510,7 @@ function nearestWalkable(x, z) {
   return [x, z];
 }
 function blockedFootprint(x, z, rx, rz) {
+  if (TUMPAT_PREVIEW && x - rx < -96.1) return !tumpatContains(x, z, rx, rz);
   if (x - rx < -96.1 || z - rz < -83.5 || x + rx > 312 || z + rz > EXT_Z) return true; // 312: covers the east compound (Kompleks Belia x 213..305) and Kedai Motor, which the old 203 limit sealed off
   if (x + rx > 111.1 && !(x - rx > 95 && z - rz > 83.4)) return true; // the spur is the full width of the z 91 road (84..98); the old cut-off at z 90 blocked its north half // east of the city only the Pasir Tumboh spur is open
   if (canalDist(x, z) < CANAL.half + .5 + rx * .5 && !(Math.abs(x - 145) + rx < 5.5)) return true; // tali air (AH18 culvert is walkable)
@@ -3570,6 +3609,8 @@ function setCarView(fp, persist = true) {
   if (!fp) { cityCam.fov = W > H * 1.2 ? 48 : 40; cityCam.near = .5; cityCam.updateProjectionMatrix(); }
 }
 function enterCar(want) {
+  if (cityOverview()) return;
+  zoom=Math.min(zoom,CITY_STREET_MAX);
   const slot = want || nearVehicle() || (myCar ? 'car' : myBike ? 'bike' : null);
   if (!slot || drv || mode !== 'city') return;
   const m = slotObj(slot), oc = ownedCar(slot); if (!m || !oc) return;
@@ -3605,6 +3646,36 @@ function leaveCar() {
 const WV_NAMES = ['Pandangan atas', 'Pandangan bahu', 'Pandangan mata'];
 let wv = 1; try { const sv = localStorage.getItem('merayap_wv'); if (sv !== null) wv = Math.max(0, Math.min(2, +sv || 0)); } catch (e) {} /* shoulder view is the default; a saved choice wins */
 const wvPos = new THREE.Vector3();
+const overviewPosition=new THREE.Vector3(), overviewTarget=new THREE.Vector3(), overviewAim=new THREE.Vector3();
+let overviewWasActive=false, overviewWideLens=false, cameraFrameDt=.016;
+function overviewCam(dt) {
+  const pose=overviewPose(zoom,W/H,REGION_BOUNDS,player.position);
+  const k=1-Math.exp(-cameraFrameDt*5.5);
+  player.visible=true; playerRing.visible=true;
+  overviewPosition.set(pose.x,pose.altitude,pose.z+pose.rear);
+  cityCam.position.lerp(overviewPosition,k);
+  // Aim north-up while letting the view rise smoothly from the current camera.
+  if (!overviewWasActive) overviewTarget.copy(player.position);
+  overviewWasActive=true; overviewAim.set(pose.x,0,pose.z); overviewTarget.lerp(overviewAim,k);
+  cityCam.up.set(0,0,-1); // Stable north-up heading even during the last centimetres of the fly-out.
+  cityCam.lookAt(overviewTarget);
+  if (cityCam.fov!==MAP_FOV) { cityCam.fov=MAP_FOV; cityCam.updateProjectionMatrix(); }
+}
+function updateOverviewVisibility() {
+  const active=cityOverview(), wide=active || cityCam.position.y>100;
+  if (!active) overviewWasActive=false;
+  const altitude=Math.max(0,cityCam.position.y);
+  const far=wide?Math.max(650,altitude*2+1500):600;
+  // A larger near plane preserves depth precision for roads and terrain at high altitude.
+  const near=wide?Math.max(.5,altitude*.12):overviewWideLens?(drv?.fp ? .12 : wv && !drv ? .2 : .5):cityCam.near;
+  overviewWideLens=wide;
+  if (Math.abs(cityCam.far-far)>1 || Math.abs(cityCam.near-near)>.001) { cityCam.far=far; cityCam.near=near; cityCam.updateProjectionMatrix(); }
+  city.fog.near=wide?Math.max(120,altitude+550):120;
+  city.fog.far=wide?Math.max(260,altitude+2300):260;
+  // The original sky dome is only 480 units across; it must not occlude high terrain.
+  skyDome.dome.visible=altitude<350;
+  sun.castShadow=altitude<180 && QUAL!=='rendah';
+}
 function walkCam(dt, land) {
   const P = player.position, c = Math.cos(cityYaw), sn = Math.sin(cityYaw), fov = wv === 2 ? (land ? 66 : 74) : (land ? 56 : 62);
   if (cityCam.fov !== fov || cityCam.near > .3) { cityCam.fov = fov; cityCam.near = .2; cityCam.updateProjectionMatrix(); }
@@ -3620,7 +3691,7 @@ function walkCam(dt, land) {
   const dist = 8.5 * Math.max(.8, Math.min(1.4, zoom)), h = 4.6;
   let k = 1; for (; k > .25; k -= .15) { if (!blockedFootprint(P.x - fwdX * dist * k, P.z - fwdZ * dist * k, .6, .6)) break; }
   wvPos.set(P.x - fwdX * dist * k, P.y + 1.2 + (h - 1.2) * Math.max(.5, k), P.z - fwdZ * dist * k);
-  cityCam.position.lerp(wvPos, Math.min(1, dt * 10));
+  cityCam.position.lerp(wvPos, Math.min(1, (overviewWideLens?cameraFrameDt:dt) * 10));
   cityCam.lookAt(P.x + fwdX * 4, P.y + 2.0 + camPitch, P.z + fwdZ * 4);
 }
 function setWalkView(n) {
@@ -3847,7 +3918,7 @@ function dynTick(dt) {
 }
 function tick() {
   updateCompass();
-  const dt = Math.min(.05, clock.getDelta()); time += dt;
+  const elapsed=clock.getDelta(), dt=Math.min(.05,elapsed); cameraFrameDt=Math.min(.25,elapsed); time += dt;
   if (mode === 'city' && $('title').hidden) dynTick(dt);
   if (mode === 'city' && QUAL === 'biasa' && !qChecked) { qT += dt; qN++; if (qT > 6) { qChecked = true; if (qN / qT < 24) { setQual('rendah', false); toast('Grafik dilaraskan ke rendah supaya lancar. Tukar di skrin tajuk.', 4); } } } // auto-lower on slow phones
   ambTick(dt);
@@ -4152,7 +4223,7 @@ function ambTick(dt) {
 }
 /* ---------------- map & navigation ---------------- */
 const mini = $('miniC');
-const MB = { x0: -100, x1: 316, z0: -92, z1: 350 }; // must cover every POI (Kompleks Belia x 262, Min House Camp z 330)
+const MB = { x0: TUMPAT_PREVIEW ? Math.min(TUMPAT_BOUNDS.x0,KB_BOUNDS.x0) : KB_BOUNDS.x0, x1: KB_BOUNDS.x1, z0: TUMPAT_PREVIEW ? Math.min(TUMPAT_BOUNDS.z0,KB_BOUNDS.z0) : KB_BOUNDS.z0, z1: KB_BOUNDS.z1 }; // must cover every POI (Kompleks Belia x 262, Min House Camp z 330)
 let miniOpen = true, frameN = 0;
 try { miniOpen = localStorage.getItem('merayap_mini') !== '0'; } catch (e) {}
 function setMini(open) {
@@ -4162,7 +4233,7 @@ function setMini(open) {
 }
 // street routing: a walkability grid from the real collision test (built on first use), then A* + smoothing
 let navGrid = null, navRoute = null, navKey = '', navT = 0;
-const gridOf = () => navGrid || (navGrid = buildGrid((x, z) => blockedFootprint(x, z, 1.05, 1.05), { x0: MB.x0, x1: 312, z0: -84, z1: EXT_Z }));
+const gridOf = () => navGrid || (navGrid = buildGrid((x, z) => blockedFootprint(x, z, 1.05, 1.05), { x0: TUMPAT_PREVIEW ? MB.x0 : -100, x1: 312, z0: TUMPAT_PREVIEW ? MB.z0 : -84, z1: EXT_Z }));
 const routeBetween = (fx, fz, tx, tz) => findPath(gridOf(), fx, fz, tx, tz);
 // One Oyen wanders the streets around the market and mosque, using the same collision grid as players.
 let cityOyen = null;
@@ -4199,7 +4270,7 @@ function updateCityOyen(dt) {
   cat.update(dt, true);
 }
 const navMe = () => (drv ? { x: drv.x, z: drv.z } : player.position); // the car while driving, else the walker
-const navTarget = () => { if (AMB.run) { const r = AMB.run, q = r.stage === 'go' ? r.spot : r.bay; return { name: r.stage === 'go' ? 'Pesakit' : 'HRPZ', at: [q.x, q.z] }; } if (firstFishingGuide()) return S.flags.kstAsk ? null : wpFind('Ikan Bakar Pok Su'); const m = curMission(); return wpFind(S.wp || (m && m.target)) || null; };
+const navTarget = () => { if (TUMPAT_PREVIEW && player.position.x < -96.1) return null; if (AMB.run) { const r = AMB.run, q = r.stage === 'go' ? r.spot : r.bay; return { name: r.stage === 'go' ? 'Pesakit' : 'HRPZ', at: [q.x, q.z] }; } if (firstFishingGuide()) return S.flags.kstAsk ? null : wpFind('Ikan Bakar Pok Su'); const m = curMission(); return wpFind(S.wp || (m && m.target)) || null; };
 function updateNav(dt) {
   navT -= dt; const t = mode === 'city' ? navTarget() : null;
   if (!t || !t.at) { navRoute = null; navKey = ''; return; }
@@ -4208,14 +4279,15 @@ function updateNav(dt) {
 }
 function paintBase(c, B) {
   const W = B.x1 - B.x0; c.lineJoin = c.lineCap = 'round';
-  c.fillStyle = '#A9CF86'; c.fillRect(B.x0, B.z0, W, B.z1 - B.z0);
-  c.fillStyle = '#4FB3CF'; c.fillRect(B.x0, B.z0, W, -77 - B.z0); c.fillStyle = '#EAD9A6'; c.fillRect(B.x0, -77, W, 6.5); // sea + sand
-  c.fillStyle = '#4FB3CF'; c.beginPath(); for (let z = -71; z <= B.z1; z += 4) c.lineTo(riverX(z) - 8.4, z); for (let z = B.z1; z >= -71; z -= 4) c.lineTo(riverX(z) + 8.4, z); c.closePath(); c.fill(); // river
+  paintGeography(c, B, TUMPAT_PREVIEW);
+  c.fillStyle = '#EAD9A6'; c.fillRect(-125, -77, 370, 6.5); // protected beach
+  c.fillStyle = '#4FB3CF'; c.beginPath(); for (let z = -71; z <= EXT_Z; z += 4) c.lineTo(riverX(z) - 8.4, z); for (let z = EXT_Z; z >= -71; z -= 4) c.lineTo(riverX(z) + 8.4, z); c.closePath(); c.fill(); // river
   c.strokeStyle = '#4FB3CF'; c.lineWidth = CANAL.half * 2; c.beginPath(); CANAL.pts.forEach(([x, z], i) => i ? c.lineTo(x, z) : c.moveTo(x, z)); c.stroke();
   c.fillStyle = '#CFC6B2'; c.fillRect(bridgeX - 22, BZ - 7, 44, 14); // bridge
   const road = (x0, z0, x1, z1) => { c.beginPath(); c.moveTo(x0, z0); c.lineTo(x1, z1); c.strokeStyle = '#C3BBA6'; c.lineWidth = 15; c.stroke(); c.strokeStyle = '#F7F2E7'; c.lineWidth = 12.5; c.stroke(); };
   HZ.forEach(z => road(-48, z, 107, z)); VX.forEach(x => road(x, -76, x, 245)); SOUTH_ST.forEach(z => road(-48, z, 80, z));
   c.beginPath(); c.arc(clockCircle.x, clockCircle.z, clockCircle.outer, 0, 7); c.fillStyle = '#F7F2E7'; c.fill(); c.beginPath(); c.arc(clockCircle.x, clockCircle.z, clockCircle.island, 0, 7); c.fillStyle = '#A9CF86'; c.fill();
+  if (TUMPAT_PREVIEW) paintTumpat(c, B);
   c.fillStyle = '#E2D3BA'; c.strokeStyle = '#BDA98A'; c.lineWidth = .5; // buildings
   colliders.forEach(([a, b, z0, z1]) => { const w = b - a, h = z1 - z0; if (w < 3 || h < 3 || w > 150 || h > 150) return; c.fillRect(a, z0, w, h); c.strokeRect(a, z0, w, h); });
 }
@@ -4263,7 +4335,7 @@ function renderCity(dt) {
   skyT -= dt; if (skyT <= 0) { skyT = 10; applySky(); wakafUpdate(); }
   // movement
   if (mode === 'city' && drv) driveFrame(dt);
-  else if (mode === 'city') {
+  else if (mode === 'city' && !cityOverview()) {
     let mx = jdx, mz = jdy;
     if (keys['w'] || keys['arrowup']) mz -= 1; if (keys['s'] || keys['arrowdown']) mz += 1; if (keys['a'] || keys['arrowleft']) mx -= 1; if (keys['d'] || keys['arrowright']) mx += 1;
     const l = Math.hypot(mx, mz);
@@ -4278,13 +4350,14 @@ function renderCity(dt) {
     } else if (player.userData.rig) player.userData.rig.play('Idle', .25);
     else if (player.userData.legs) { player.userData.legs[0].rotation.x *= .8; player.userData.legs[1].rotation.x *= .8; }
   }
+  if (cityOverview() && player.userData.rig) player.userData.rig.play('Idle',.25);
   if (player.userData.rig) player.userData.rig.mixer.update(dt);
   player.position.y = bridgeHeight(player.position.x, player.position.z); footprints(dt);
   playerRing.position.set(player.position.x, player.position.y + .18, player.position.z); playerRing.material.opacity = .55 + Math.sin(time * 4) * .25;
   // camera
   // portrait: high and far so more of the street fits; landscape: lower and closer, looking ahead
   const land = W > H * 1.2;
-  const bk = drv && drv.T && drv.T.bike ? .42 : 1, off = land ? camOffL.set(0, 22, 27).multiplyScalar(zoom * bk) : camOffP.set(0, 36, 30).multiplyScalar(zoom * bk * (H > W ? 1.55 : 1)); // bikes are small: pull the camera in
+  const bk = drv && drv.T && drv.T.bike ? .42 : 1, off = land ? camOffL.set(0, 22, 27).multiplyScalar(Math.min(zoom,CITY_STREET_MAX) * bk) : camOffP.set(0, 36, 30).multiplyScalar(Math.min(zoom,CITY_STREET_MAX) * bk * (H > W ? 1.55 : 1)); // bikes are small: pull the camera in
   if (!drv) { if (keys['q']) cityYaw += dt * 1.4; if (keys['e']) cityYaw -= dt * 1.4; }
   if (yawTween && mode === 'city' && !drv) { yawTween.t = Math.min(1, yawTween.t + dt / .5); cityYaw = yawTween.a + (yawTween.b - yawTween.a) * (yawTween.t * yawTween.t * (3 - 2 * yawTween.t)); if (yawTween.t >= 1) yawTween = null; }
   const corridor = Math.max(
@@ -4297,7 +4370,9 @@ function renderCity(dt) {
   off.applyAxisAngle(UP, cityYaw); tmpV2.set(0, 0, -(land ? 7 : 2)).applyAxisAngle(UP, cityYaw);
   if (esc) updateEscort(dt);
   if (wv === 2 && !drv && (nsc || mode !== 'city') && !player.visible) { player.visible = true; playerRing.visible = true; }
-  if (nsc) npcSceneCam(dt); else if (drv && drv.fp) cockpitCam(dt); else if (wv && mode === 'city' && !drv && !(welcome && !welcome.loading && welcome.phase !== 'leave')) walkCam(dt, land); else if (welcome && !welcome.loading && welcome.phase !== 'leave') { updateWelcome(dt); if (welcome) welcomeCam(dt); } else { { const f0 = land ? 48 : 40; if (cityCam.fov !== f0 || cityCam.near < .4) { cityCam.fov = f0; cityCam.near = .5; cityCam.updateProjectionMatrix(); } } if (!drv && !player.visible && !welcome && mode === 'city') { player.visible = true; playerRing.visible = true; } tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, dt * 7)); cityCam.lookAt(player.position.x + tmpV2.x, player.position.y + 2, player.position.z + tmpV2.z); if (welcome && !welcome.loading) updateWelcome(dt); }
+  if (!cityOverview()) cityCam.up.set(0,1,0);
+  if (nsc) npcSceneCam(dt); else if (drv && drv.fp) cockpitCam(dt); else if (cityOverview()) overviewCam(dt); else if (wv && mode === 'city' && !drv && !(welcome && !welcome.loading && welcome.phase !== 'leave')) walkCam(dt, land); else if (welcome && !welcome.loading && welcome.phase !== 'leave') { updateWelcome(dt); if (welcome) welcomeCam(dt); } else { { const f0 = land ? 48 : 40; if (cityCam.fov !== f0 || cityCam.near < .4) { cityCam.fov = f0; cityCam.near = .5; cityCam.updateProjectionMatrix(); } } if (!drv && !player.visible && !welcome && mode === 'city') { player.visible = true; playerRing.visible = true; } tmpV.copy(player.position).add(off); cityCam.position.lerp(tmpV, Math.min(1, (overviewWideLens?cameraFrameDt:dt) * 7)); cityCam.lookAt(player.position.x + tmpV2.x, player.position.y + 2, player.position.z + tmpV2.z); if (welcome && !welcome.loading) updateWelcome(dt); }
+  updateOverviewVisibility();
   if (camShake > 0) { camShake = Math.max(0, camShake - dt * 1.6); if (drv) { const a = camShake * .22; cityCam.position.x += (Math.random() - .5) * a; cityCam.position.y += (Math.random() - .5) * a * .6; cityCam.position.z += (Math.random() - .5) * a; } }
   updateNav(dt); updateArrows();
   if (miniOpen && (frameN++ & 1) === 0) drawMini();
@@ -4321,7 +4396,7 @@ function renderCity(dt) {
   const canFish = mode === 'city' && !drv && !guided && S.bag && S.items.includes(OLD_ROD) && !!fishingWater(player.position);
   carUI(dt);
   const toolsOn = fishToolsUI(canFish);
-  $('prompt').hidden = !nearPOI && !canFish && !carPrompt && !toolsOn;
+  $('prompt').hidden = cityOverview() || (!nearPOI && !canFish && !carPrompt && !toolsOn);
   $('shoreFish').hidden = !canFish;
   $('enterBtn').hidden = !nearPOI;
   const cm = curMission(), missionPlace = POIS.find(p => p.name === cm?.target);
@@ -4339,6 +4414,7 @@ function renderCity(dt) {
     ? 'Cakap dengan ' + (MISSION_NPCS[S.mission]?.[0] || 'dia')
     : (nearPOI.kind === 'v' ? 'Masuk ' : 'Lihat ') + nearPOI.name;
   cityLabels.forEach(l => {
+    if (cityOverview()) { l.el.style.display='none'; return; }
     if (guided && l.p.name !== 'Ikan Bakar Pok Su' && l.p.name !== 'Meney Gaming') l.el.style.display = 'none';
     else placeLabel(l.el, l.p.pos, cityCam, LABEL_MAX);
   });
@@ -4357,7 +4433,7 @@ function renderCity(dt) {
   }
   if (!onlineOn && mode === 'city' && !S.flags.hideOnline) { onlineOn = true; online.set(true); }
   online.tick(dt, mode === 'city' && !guided); syncEmo(onlineOn && mode === 'city' && !guided && !!document.getElementById('hud') && !$('hud').hidden);
-  copLabels.forEach(l => { if (guided) { l.el.style.display = 'none'; return; } tmpV.copy(l.g.position); tmpV.y = 4.3; placeLabel(l.el, tmpV, cityCam, 70); });
+  copLabels.forEach(l => { if (guided || cityOverview()) { l.el.style.display = 'none'; return; } tmpV.copy(l.g.position); tmpV.y = 4.3; placeLabel(l.el, tmpV, cityCam, 70); });
   copCool = Math.max(0, copCool - dt); if (!guided) npcChat(dt);
   if (!guided && mode === 'city' && !drv && copCool <= 0) for (const c of COPS) if (Math.hypot(c.position.x - player.position.x, c.position.z - player.position.z) < 6) {
     copCool = 20; toast(S.licence ? 'Polis Trafik: "Lesen kau dah ada? Bagus. Pandu elok-elok, jangan laju sangat."' : 'Polis Trafik: "Hoi, jalan elok-elok! Nak bawa kereta kena ada lesen. Pergi JPJ ambil ujian dulu."', 4.5); break;
@@ -4780,5 +4856,8 @@ function openFishMarket() {
   for (let i = 0; i < 9; i++) box(.7, .7, 1.4, i % 2 ? '#F4F1E8' : '#E03E36', archX + .05, 7.45, RZ - 8 + i * 2, { cast: false }); // chequered flag band
   for (let x = 108; x <= 150; x += 14) for (const k of [-1, 1]) { const lz = RZ + k * (RW + .9); box(.12, 4.2, .12, '#2F2F3A', x, 2.1, lz); box(.9, .1, .1, '#2F2F3A', x, 4.2, lz - k * .4); bulb(x, 4.1, lz - k * .8, .22); }
 })();
+// Tumpat terrain is authored in final world coordinates, after the KB remap.
+city.add(buildDistrictContext(seaWater.material));
+city.add(buildTumpatTerrain({ grass: worldDetail(mat('#B4D77E'), 'grass', 9), road: roadM, water: seaWater.material }));
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, myBike, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
-if (import.meta.env.DEV) window.__mk = { dbgNav: () => ({ mode, tgt: (navTarget() || {}).name, key: navKey, route: !!navRoute, g: firstFishingGuide() }), tp: (x, z) => { mode = 'city'; player.position.set(x, 0, z); }, rescue: () => { mode = 'city'; rescueStart({}, () => {}); }, amb: () => AMB.run && { stage: AMB.run.stage, spot: AMB.run.spot, bay: AMB.run.bay, drv: drv && { x: drv.x, z: drv.z, a: drv.a } }, mini: (k, o) => playMini(k, o || {}), garaj: openGarajUI, S, places: mapPlaces, setWv: v => { wv = v; }, nav: () => navRoute && navRoute.pts, setYaw: v => { cityYaw = v; }, routeBetween, setTime: m => { timeOverride = m; skyT = 0; }, setPitch: v => { camPitch = v; }, skyDome, startKayak, online, player, startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { getCityZoom:()=>zoom, setCityZoom, cityOverview, tumpat: () => { if (!TUMPAT_PREVIEW) return false; goCity(); player.position.set(TUMPAT_SPAWN[0], 0, TUMPAT_SPAWN[1]); cityCam.position.set(TUMPAT_SPAWN[0], 30, TUMPAT_SPAWN[1] + 24); return true; }, dbgNav: () => ({ mode, tgt: (navTarget() || {}).name, key: navKey, route: !!navRoute, g: firstFishingGuide() }), tp: (x, z) => { mode = 'city'; player.position.set(x, 0, z); }, rescue: () => { mode = 'city'; rescueStart({}, () => {}); }, amb: () => AMB.run && { stage: AMB.run.stage, spot: AMB.run.spot, bay: AMB.run.bay, drv: drv && { x: drv.x, z: drv.z, a: drv.a } }, mini: (k, o) => playMini(k, o || {}), garaj: openGarajUI, S, places: mapPlaces, setWv: v => { wv = v; }, nav: () => navRoute && navRoute.pts, setYaw: v => { cityYaw = v; }, routeBetween, setTime: m => { timeOverride = m; skyT = 0; }, setPitch: v => { camPitch = v; }, skyDome, startKayak, online, player, startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };

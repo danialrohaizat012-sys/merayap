@@ -16,9 +16,11 @@ export function flowingWater(color, strength) {
       float b = sin(dot(p,vec2(-.33,.84))+t*.93+a*.7);
       float c = sin(dot(p,vec2(1.4,.98))+t*1.6+b);
       vec3 wave = vec3(a*.09+c*.035,0.,b*.13+c*.045) * ${strength.toFixed(2)};
-      normal = normalize(normal + mat3(viewMatrix)*wave);
+      // Fade the fine wave pattern at aerial distances to avoid high-frequency shimmer.
+      float detail = 1.0 - smoothstep(140., 420., length(vViewPosition));
+      normal = normalize(normal + mat3(viewMatrix)*wave*detail);
       float facing = clamp(dot(normal,normalize(vViewPosition)),0.,1.);
-      diffuseColor.rgb *= .88+.10*b+.025*c;
+      diffuseColor.rgb *= mix(.94,.88+.10*b+.025*c,detail);
       diffuseColor.rgb += vec3(.09,.14,.15)*pow(1.-facing,3.);
     `);
   };
