@@ -2351,6 +2351,7 @@ if (isIOS && !installed) $('rotIos').hidden = false;
   const show = p => { $('instIos').hidden = p !== 'ios'; $('instAnd').hidden = p !== 'and'; card.querySelectorAll('.inst-tabs button').forEach(b => b.classList.toggle('on', b.dataset.p === p)); };
   show(isIOS ? 'ios' : android ? 'and' : 'ios'); card.hidden = false; $('instApp').hidden = !inApp;
   card.querySelector('.inst-tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.p); };
+  $('instT').onclick = () => { const o = !card.classList.contains('open'); card.classList.toggle('open', o); $('instT').setAttribute('aria-expanded', String(o)); };
   $('instLater').onclick = () => { card.hidden = true; try { localStorage.setItem('mk_inst_later', String(Date.now())); } catch (e) {} };
   let deferred = null;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('instGo').hidden = false; show('and'); });

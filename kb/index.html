@@ -428,6 +428,21 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 .in-box .eyebrow{color:#E03E36;margin:0 0 4px}.in-text{font:800 19px/1.4 var(--display);min-height:5.6em}.in-next{text-align:right;font:800 13px var(--body);color:#7A6E90}
 #talk .tag{cursor:pointer}
 #talk.scene{width:auto;border:0;border-radius:0;box-shadow:none;animation:none;overflow:visible;background:none!important;justify-content:flex-end;pointer-events:none;padding-bottom:max(18px,env(safe-area-inset-bottom))}#talk.scene .lqo,#talk.scene .eyebrow{pointer-events:auto}#talk.scene .eyebrow{text-shadow:0 2px 6px rgba(0,0,0,.7)}
+
+/* game UI polish: install card collapsed by default, bigger HUD targets, labelled title shortcuts */
+.inst:not(.open)>:not(.inst-h){display:none}
+.inst:not(.open){padding:4px 6px 4px 14px;border-radius:999px;max-width:none;align-self:flex-start}
+.inst-t{all:unset;cursor:pointer;font:800 15px/1.2 var(--display);color:#FFE6A3;padding:10px 0;display:flex;gap:6px;align-items:center}
+.inst.open .inst-t span{transform:rotate(90deg)}
+#instLater{min-height:44px;min-width:56px;padding:0 10px}
+.inst-tabs button{min-height:44px}
+.fab .fs{display:none}
+@media (max-width:520px){.fab .fs{display:block;font:800 10px/1.1 var(--body);color:#FFF7E6;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.7)}.fabbtn{flex-direction:column;gap:3px;background:none!important;box-shadow:none!important;padding:0!important;width:58px}}
+@media (orientation:portrait) and (max-width:440px){.pill.p2{min-height:40px}.pill:has(.pitis){min-height:40px}.pitis{min-height:32px}#dChip{min-height:40px}}
+#mini .mh button{width:34px;height:34px}
+#mini{top:calc(env(safe-area-inset-top,0px) + 140px)}
+#compass,#cityZoomBtn{top:calc(env(safe-area-inset-top,0px) + 140px)}
+@media (orientation:landscape) and (max-height:520px){#mini .mh button{width:28px;height:28px}#compass,#cityZoomBtn{top:calc(env(safe-area-inset-top,0px) + 62px)}}
 </style>
 </head>
 <body><h1 style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden">Merayap KB, game 3D Kota Bharu</h1>
@@ -474,21 +489,21 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--cream);overfl
 
   <div id="title" class="ov">
     <div class="fab" role="group" aria-label="Pautan pantas">
-      <button class="fabbtn wa" id="lnkKaki" hidden aria-label="Komuniti Kaki Rayap"><span class="fl">Komuniti Kaki Rayap</span><span class="fi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span></button>
-      <button class="fabbtn " id="lnkFb" aria-label="Lapor isu / idea"><span class="fl">Lapor isu / idea</span><span class="fi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M12 14h.01"/></svg></span></button>
-      <button class="fabbtn " id="lnkVendor" aria-label="Jadi vendor"><span class="fl">Jadi vendor</span><span class="fi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8M10 20v-5h4v5"/></svg></span></button>
+      <button class="fabbtn wa" id="lnkKaki" hidden aria-label="Komuniti Kaki Rayap"><span class="fl">Komuniti Kaki Rayap</span><span class="fi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><span class="fs">Komuniti</span></button>
+      <button class="fabbtn " id="lnkFb" aria-label="Lapor isu / idea"><span class="fl">Lapor isu / idea</span><span class="fi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M12 14h.01"/></svg></span><span class="fs">Lapor</span></button>
+      <button class="fabbtn " id="lnkVendor" aria-label="Jadi vendor"><span class="fl">Jadi vendor</span><span class="fi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8M10 20v-5h4v5"/></svg></span><span class="fs">Vendor</span></button>
     </div>
     <div class="title-shell">
       <div class="title-main">
         <div class="eyebrow">Kota Bharu · Kelantan</div>
         <div class="logo"><img src="/logo-mark.svg?v=2" alt="" width="120" height="120"><b>Merayap</b><span>KB</span></div>
-        <p class="title-tag">Main di bandar sebenar.<br>Kenali Kota Bharu dengan merayap.</p>
+        <p class="title-tag">Jalan kaki, pandu kereta, memancing<br>dan kumpul Cop Pasport di Kota Bharu.</p>
         <div class="title-actions">
           <button class="btn" id="contBtn" hidden>Sambung Merayap</button>
           <button class="btn" id="startBtn" hidden>Mula Merayap</button>
         </div>
         <div class="inst" id="inst" hidden>
-          <div class="inst-h"><b>Pasang di skrin utama untuk main skrin penuh</b><button class="linkbtn" id="instLater" type="button">Nanti</button></div>
+          <div class="inst-h"><button class="inst-t" id="instT" type="button" aria-expanded="false">Pasang untuk skrin penuh <span aria-hidden="true">›</span></button><button class="linkbtn" id="instLater" type="button">Nanti</button></div>
           <div class="inst-tabs"><button type="button" data-p="ios">iPhone</button><button type="button" data-p="and">Android</button></div>
           <ol class="inst-s" id="instIos"><li>Buka dalam Safari. Tekan butang Kongsi (kotak dengan anak panah ke atas) di bawah skrin.</li><li>Tatal ke bawah dan pilih "Add to Home Screen".</li><li>Tekan "Add". Lepas itu buka Merayap dari ikon di skrin utama.</li></ol>
           <ol class="inst-s" id="instAnd" hidden><li>Buka dalam Chrome. Tekan menu ⋮ di penjuru atas kanan.</li><li>Pilih "Install app" atau "Add to Home screen".</li><li>Tekan "Install". Lepas itu buka Merayap dari ikon di skrin utama.</li></ol>

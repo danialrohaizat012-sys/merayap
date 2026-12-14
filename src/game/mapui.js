@@ -17,7 +17,7 @@ const addCss = () => { if (css) return; css = true; const s = document.createEle
 #fmap button.on{background:#FFC93C;color:#1A1B3A}
 #fmap .fms{padding:0 12px 6px}#fmap input{width:100%;box-sizing:border-box;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#FFF7E6;border-radius:14px;padding:11px 14px;font:700 16px var(--body,system-ui);outline:0}
 #fmap input::placeholder{color:rgba(255,247,230,.55)}
-#fmap .fmc{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}#fmap .fmc button{white-space:nowrap;flex:none;padding:7px 12px;font-size:13px}
+#fmap .fmc{display:flex;gap:6px;padding:0 24px 8px 12px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}#fmap .fmc button i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;border:2px solid #1A1B3A;vertical-align:0}#fmap .fmc button{white-space:nowrap;flex:none;padding:7px 12px;font-size:13px}
 #fmap .fml{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 112px);max-height:44vh;overflow:auto;background:#1A1B3A;border:2px solid #FFC93C;border-radius:14px;z-index:2}
 #fmap .fml button{display:flex;width:100%;justify-content:space-between;gap:8px;border-radius:0;background:none;text-align:left;padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.1);font-size:15px}#fmap .fml button span{opacity:.7;font-weight:700;white-space:nowrap}
 #fmap .fmr{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);display:flex;flex-direction:column;gap:8px}
@@ -63,7 +63,7 @@ export function createMap(cfg) {
     });
     const placed = []; // greedy: selected/target first, then nearest to the centre; a label that would overlap another is skipped
     labels.sort((a, b) => b[3] - a[3] || Math.hypot(a[1] - w / 2, a[2] - h / 2) - Math.hypot(b[1] - w / 2, b[2] - h / 2));
-    labels.forEach(([s, x, y]) => { const tw = c.measureText(s).width / 2 + 3 * k, th = FS * .65; if (placed.some(r => Math.abs(r[0] - x) < tw + r[2] && Math.abs(r[1] - y) < th + r[3])) return; placed.push([x, y, tw, th]); c.lineWidth = 4 * k; c.strokeStyle = 'rgba(26,27,58,.9)'; c.strokeText(s, x, y); c.fillStyle = CREAM; c.fillText(s, x, y); });
+    labels.forEach(([s, x, y]) => { const tw = c.measureText(s).width / 2 + 7 * k, th = FS * .95; if (placed.some(r => Math.abs(r[0] - x) < tw + r[2] && Math.abs(r[1] - y) < th + r[3])) return; placed.push([x, y, tw, th]); c.lineWidth = 4 * k; c.strokeStyle = 'rgba(26,27,58,.9)'; c.strokeText(s, x, y); c.fillStyle = CREAM; c.fillText(s, x, y); });
     // target pointer on the edge when it is off the view
     if (tgt && !full) { const [x, y] = sp(tgt.at[0], tgt.at[1]), m = 13 * k; if (x < m || y < m || x > w - m || y > h - m) { const a = Math.atan2(y - h / 2, x - w / 2), ex = Math.max(m, Math.min(w - m, w / 2 + Math.cos(a) * w)), ey = Math.max(m, Math.min(h - m, h / 2 + Math.sin(a) * h)); c.save(); c.translate(ex, ey); c.rotate(a + Math.PI / 2); c.fillStyle = '#FFC93C'; c.strokeStyle = INK; c.lineWidth = 2.4 * k; c.beginPath(); c.moveTo(0, -9 * k); c.lineTo(8 * k, 7 * k); c.lineTo(0, 3 * k); c.lineTo(-8 * k, 7 * k); c.closePath(); c.fill(); c.stroke(); c.restore(); } }
     // me: view cone + arrow pointing the way the avatar faces
@@ -113,7 +113,7 @@ export function createMap(cfg) {
     if (root) return; addCss(); root = document.createElement('div'); root.id = 'fmap';
     root.innerHTML = `<div class="fmh"><b>${T('Peta Kota Bharu')}</b><button data-a="mini" class="${cfg.miniOn() ? 'on' : ''}">${T('Peta mini')}</button><button data-a="x" aria-label="${T('Tutup peta')}">✕</button></div>
       <div class="fms"><input type="search" placeholder="${T('Cari tempat…')}" autocomplete="off" enterkeyhint="search"></div>
-      <div class="fmc">${CATS.map(([k, n]) => `<button data-c="${k}" class="${k === 'all' ? 'on' : ''}">${T(n)}</button>`).join('')}</div>
+      <div class="fmc">${CATS.map(([k, n]) => `<button data-c="${k}" class="${k === 'all' ? 'on' : ''}">${KIND[k] ? `<i style="background:${KIND[k]}"></i>` : ''}${T(n)}</button>`).join('')}</div>
       <canvas></canvas><div class="fml" hidden></div>
       <div class="fmr"><button data-a="me" aria-label="${T('Lokasi saya')}">◎</button><button data-a="dir" aria-label="${T('Arah peta')}">${T('U')}</button></div><div class="fmk" hidden></div>`;
     document.body.appendChild(root); cv = root.querySelector('canvas'); fit(); const me = cfg.player(); V = { x: me.x, z: me.z, s: Math.max(1.3, MIN_S()), rot: 0 }; north = true; sel = null; selRoute = null; cat = 'all'; q = ''; last = null;

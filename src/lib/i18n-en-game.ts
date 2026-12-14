@@ -1755,6 +1755,8 @@ export const EN_GAME: Record<string, string> = {
  "Komuniti Kaki Rayap": "Kaki Rayap community",
  "Lapor isu / idea": "Report an issue / idea",
  "Main di bandar sebenar.": "Play in a real city.",
+ "Jalan kaki, pandu kereta, memancing": "Walk, drive, fish",
+ "dan kumpul Cop Pasport di Kota Bharu.": "and collect Cop Pasport stamps in Kota Bharu.",
  "Kenali Kota Bharu dengan merayap.": "Get to know Kota Bharu by merayap-ing.",
  "Sambung Merayap": "Continue Merayap",
  "Mula Merayap": "Start Merayap",
@@ -1969,7 +1971,11 @@ export const EN_GAME: Record<string, string> = {
  "Hai!": "Hi!",
  "Bagus! Dah lebih separuh jalan. +10 Pitis": "Nice! Over halfway there. +10 Pitis",
  "Dah nampak kedai Pok Su. Dekati untuk bercakap.": "Pok Su's shop is in sight. Get close to talk.",
- "Vendor dipilih oleh pasukan Merayap dan masuk percuma, tanpa perlu beli apa-apa. Hubungi Danial di WhatsApp 019-940 0004 jika kedai anda berminat.": "Vendors are hand-picked by the Merayap team and join for free, without buying anything. Contact Danial on WhatsApp 019-940 0004 if your shop is interested.",
+
+ "Pasang untuk skrin penuh": "Install for full screen",
+ "Komuniti": "Community",
+ "Lapor": "Report",
+ "Vendor": "Vendor"
 };
 
 export const PAT_GAME: [RegExp, (...m: string[]) => string][] = [
