@@ -72,12 +72,12 @@ form?.addEventListener('submit', async (e) => {
   const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
   const fmt = (d: string) => { const [y, m, da] = d.split('-').map(Number); return `${da} ${months[m - 1]} ${y}`; };
   const days = new Set(changelog.map((c) => c.d)).size;
-  const sub = document.getElementById('clSub'); if (sub) sub.textContent = `${changelog.length} kemas kini dalam ${days} hari, sejak ${fmt(changelog[changelog.length - 1].d)}. Yang terbaru di atas.`;
+  const sub = document.getElementById('clSub'); if (sub) sub.textContent = `Kemas kini terkini Merayap, yang terbaru di atas.`;
   const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] as string));
   const row = (c: (typeof changelog)[number], i: number) => `<details${i < 1 ? ' open' : ''}><summary><small>v${c.v}</small>${esc(c.title)}<time>${fmt(c.d)} · ${c.t}</time></summary><ul>${c.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`;
   box.innerHTML = changelog.slice(0, 3).map(row).join('');
   if (changelog.length > 3) {
-    const btn = document.createElement('button'); btn.className = 'btn ghost more'; btn.textContent = `Lihat semua ${changelog.length} kemas kini`;
+    const btn = document.createElement('button'); btn.className = 'btn ghost more'; btn.textContent = 'Lihat kemas kini terdahulu';
     btn.onclick = () => { box.insertAdjacentHTML('beforeend', changelog.slice(3).map((c, i) => row(c, i + 3)).join('')); btn.remove(); };
     box.appendChild(btn);
   }
@@ -107,4 +107,14 @@ form?.addEventListener('submit', async (e) => {
     if (error || !r?.ok) { res.textContent = r?.error ?? 'Tak dapat hantar sekarang. Cuba lagi sekejap.'; return; }
     msgEl.value = ''; res.textContent = 'Terima kasih! Kami dah terima.'; setTimeout(() => fb?.close(), 1400);
   });
+})();
+
+// Mobile sticky "Mula Merayap": shows once the hero is scrolled past, hides again near the bottom call to action.
+(() => {
+  const bar = document.getElementById('stickyCta'), hero = document.getElementById('utama'), end = document.querySelector('.footer-cta');
+  if (!bar || !hero || !('IntersectionObserver' in window)) return;
+  let heroOut = false, endIn = false;
+  const sync = () => { bar.hidden = !(heroOut && !endIn); document.body.classList.toggle('has-sticky', !bar.hidden); };
+  new IntersectionObserver((e) => { heroOut = !e[0].isIntersecting; sync(); }).observe(hero);
+  if (end) new IntersectionObserver((e) => { endIn = e[0].isIntersecting; sync(); }).observe(end);
 })();

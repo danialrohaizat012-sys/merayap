@@ -111,7 +111,7 @@ html{scroll-behavior:smooth}
 .topbar .wrap{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:14px;padding-block:0;padding-right:125px;width:100%}
 .topbrand{display:flex;align-items:center;gap:8px;font:800 22px/1 var(--display);color:var(--cream);text-decoration:none}
 .topbrand img{width:34px;height:34px}.topnav{display:flex;gap:20px;align-items:center}.topnav a{font:800 14px/1 var(--body);color:var(--cream);text-decoration:none}
-.hero{min-height:clamp(530px,76vh,720px);align-items:center;background:linear-gradient(90deg,rgba(15,16,38,.94) 0%,rgba(26,27,58,.85) 36%,rgba(26,27,58,.22) 75%),linear-gradient(0deg,var(--night),transparent 28%),url(/img/public-city.jpg) center/cover}
+.hero{min-height:clamp(530px,76vh,720px);align-items:center;background:linear-gradient(90deg,rgba(15,16,38,.9) 0%,rgba(26,27,58,.78) 36%,rgba(26,27,58,.06) 75%),linear-gradient(0deg,var(--night),transparent 28%),url(/img/public-city.jpg) center/cover}
 .hero .wrap.hero-content{width:100%;padding-block:116px 70px;gap:16px;align-items:flex-start}
 .hero h1{max-width:650px;font-size:clamp(38px,5vw,64px)}.hero .logo b{font-size:clamp(46px,7vw,78px)}.hero .logo img{height:clamp(48px,7vw,80px)}.hero .logo span{font-size:24px}
 .launch{background:#E8F8D1;color:#283C21;box-shadow:none;display:inline-flex;align-items:center;gap:8px}.launch::before{content:'';width:8px;height:8px;border-radius:50%;background:#438D30}
@@ -130,6 +130,15 @@ section{padding-block:58px}.section-head{display:flex;align-items:end;justify-co
 .collab{background:#12262b;color:#F4EFD8}.collab .eb{color:#A7FF1B}.collab h2{color:#fff}.collab p{color:#D7D2BC;margin:0;max-width:640px}.kroni{display:flex;gap:16px;align-items:center;margin-top:10px;padding:16px;border:1px solid #2c4a50;border-radius:18px;max-width:640px}.kroni img{width:84px;height:84px;flex:none}.kroni b{font:800 19px/1.2 var(--display);color:#fff}.kroni p{margin-top:6px;font-size:15px}.collab a{color:#A7FF1B}.collab-row a{display:block}.collab-logo{height:46px;width:auto;display:block}.collab-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}.collab-x{font:800 26px var(--display);color:#D7D2BC}.collab-mark{border-radius:16px;padding:14px 22px;font:800 30px/1 var(--display);font-style:italic;letter-spacing:.5px}.collab-mark small{display:block;font:700 11px/1 var(--display);letter-spacing:4px;font-style:normal;margin-top:6px}.collab-m{background:#0B100C;border:2px solid #A7FF1B;color:#fff}.collab-m i{color:#A7FF1B;font-style:inherit}.collab-b{background:#fff;color:#14323A;font-style:normal;border:2px solid #1FA5A0}.collab-b i{color:#1FA5A0;font-style:inherit}
 @media(max-width:700px){.topbar .wrap{padding-left:18px;padding-right:105px}.topnav{gap:12px}.topnav a{font-size:12px}.topbrand{font-size:19px}.topbrand img{width:30px;height:30px}.hero{min-height:650px;background:linear-gradient(0deg,var(--night) 0%,rgba(26,27,58,.9) 36%,rgba(26,27,58,.12) 100%),url(/img/public-city.jpg) 55% center/cover;align-items:flex-end}.hero .wrap.hero-content{padding-block:160px 35px}.hero .logo{gap:7px;max-width:100%}.hero .logo b{font-size:clamp(39px,12vw,50px)}.hero .logo img{height:48px}.hero .logo span{font-size:21px}.hero h1{font-size:38px}.hero-description{font-size:16px}.hero .btns{width:100%;gap:10px}.hero .btns .btn{padding:0 17px;font-size:19px;min-height:52px;height:auto}.section-head{align-items:flex-start;flex-direction:column;gap:10px}.gallery{grid-template-columns:1fr;gap:14px}.community .wrap,.vendor-wrap{grid-template-columns:1fr;gap:24px}.business-grid{grid-template-columns:1fr}.bizcard{padding:18px}.topnav a:first-child{display:none}section{padding-block:40px}}
 @media(max-width:380px){.hero .logo b{font-size:42px}.hero h1{font-size:34px}.hero .btns .btn{width:100%}}
+
+.hero-collab{display:flex;align-items:center;gap:12px;align-self:flex-start;text-decoration:none;background:rgba(10,14,16,.55);border:1px solid rgba(167,255,27,.35);border-radius:16px;padding:10px 14px;backdrop-filter:blur(4px)}.hero-collab span{font:800 11px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;color:#E8E0FF}.hero-collab img{height:30px;width:auto;display:block}.hero-collab i{font:800 18px var(--display);font-style:normal;color:#D7D2BC}
+.collab{padding-block:72px;background:radial-gradient(120% 140% at 85% 0%,#1f4a3a 0%,#12262b 55%)!important;border-block:2px solid #A7FF1B}.collab h2{font-size:clamp(32px,5vw,52px)}.collab-logo{height:62px!important}.collab-row{gap:20px!important;margin-block:8px 6px}.collab-x{font-size:34px!important}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;justify-content:center}.steps li{display:flex;gap:14px;align-items:center}.steps i{flex:none;width:42px;height:42px;border-radius:50%;background:var(--ink);color:var(--gold);display:flex;align-items:center;justify-content:center;font:800 20px var(--display);font-style:normal}.steps b{display:block;font:800 19px/1.2 var(--display);color:var(--ink)}.steps span{font:700 15px/1.4 var(--body);color:#5A4E6E}
+.business-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:28px!important;align-items:center}
+.topnav a,.qlinks button,footer a{display:inline-block;padding-block:12px}
+.sticky-cta{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(26,27,58,.97) 60%,rgba(26,27,58,0));display:none}.sticky-cta .btn{width:100%}
+[aria-label=Language] button{min-height:44px}
+@media(max-width:700px){.sticky-cta:not([hidden]){display:block}body.has-sticky{padding-bottom:84px}.business-grid{grid-template-columns:1fr!important;gap:18px!important}.gallery{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px!important;margin-inline:-18px;padding:0 18px 12px;-webkit-overflow-scrolling:touch}.gallery .game-card{flex:0 0 82%;scroll-snap-align:center}.hero-collab img{height:26px}.hero-collab span{display:none}.collab-logo{height:50px!important}.hero{background:linear-gradient(0deg,var(--night) 0%,rgba(26,27,58,.78) 30%,rgba(26,27,58,0) 62%),url(/img/public-city.jpg) 55% center/cover!important}}
 </style>
 </head>
 <body>
@@ -142,9 +151,19 @@ section{padding-block:58px}.section-head{display:flex;align-items:end;justify-co
     <p class="hero-description">Terokai bandar, selesaikan misi, main mini game dan kumpul Cop Pasport. Percuma, terus dari browser.</p>
     <div class="btns"><a class="btn" href="/kb/">Mula Merayap</a><button class="btn ghost" type="button" id="oFb">Kongsi idea</button></div>
     <div class="gstats" id="gameStats" hidden><span class="gs"><b id="gsTotal">0</b><span>kaki rayap dah singgah</span></span><span class="gs"><i class="dot"></i><b id="gsOn">0</b><span>tengah merayap sekarang</span></span></div>
+    <a class="hero-collab" href="#kolaborasi" aria-label="Kolaborasi Meney Gaming dan BinaLab"><span>Satu kolaborasi</span><img src="/img/logo-meney-gaming.svg" alt="Meney Gaming" width="365" height="140"><i>×</i><img src="/img/logo-binalab.svg" alt="BinaLab" width="414" height="140"></a>
     <div class="qlinks"><span>Percuma · Tiada muat turun · Main di telefon atau komputer</span></div>
   </div>
 </header>
+
+<section class="collab" id="kolaborasi">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:14px">
+    <div class="eb">Kolaborasi</div><h2>Merayap ialah kolaborasi Meney Gaming dan BinaLab.</h2>
+    <div class="collab-row"><a href="https://meney.my" target="_blank" rel="noopener" aria-label="Meney Gaming"><img class="collab-logo" src="/img/logo-meney-gaming.svg" alt="Meney Gaming" width="365" height="140"></a><span class="collab-x">×</span><a href="https://binalab.my" target="_blank" rel="noopener" aria-label="BinaLab"><img class="collab-logo" src="/img/logo-binalab.svg" alt="BinaLab" width="414" height="140"></a></div>
+    <p>Merayap dibina oleh BinaLab bersama Meney Gaming, rakan rasmi pertama Merayap. Kota Bharu dalam 3D, terus dari browser.</p>
+    <div class="kroni"><img src="/img/logo-kroni-meney.svg" alt="Kroni Meney" width="96" height="96"><div><b>Kroni Meney merayap sekali.</b><p>Kroni Meney ialah komuniti Meney Gaming. Dalam Merayap, kroni ada aktiviti khas mereka sendiri: Meney Quest. Butiran menyusul. Ikuti <a href="https://meney.my" target="_blank" rel="noopener">Meney Gaming</a> untuk berita terkini.</p></div></div>
+  </div>
+</section>
 
 <section id="quest">
   <div class="wrap" style="display:flex;flex-direction:column;gap:22px">
@@ -167,24 +186,14 @@ section{padding-block:58px}.section-head{display:flex;align-items:end;justify-co
   </div>
 </section>
 
-<section class="collab" id="kolaborasi">
-  <div class="wrap" style="display:flex;flex-direction:column;gap:14px">
-    <div class="eb">Kolaborasi</div><h2>Merayap ialah kolaborasi Meney Gaming dan BinaLab.</h2>
-    <div class="collab-row"><a href="https://meney.my" target="_blank" rel="noopener" aria-label="Meney Gaming"><img class="collab-logo" src="/img/logo-meney-gaming.svg" alt="Meney Gaming" width="365" height="140"></a><span class="collab-x">×</span><a href="https://binalab.my" target="_blank" rel="noopener" aria-label="BinaLab"><img class="collab-logo" src="/img/logo-binalab.svg" alt="BinaLab" width="414" height="140"></a></div>
-    <p>Merayap dibina oleh BinaLab bersama Meney Gaming, rakan rasmi pertama Merayap. Kota Bharu dalam 3D, terus dari browser.</p>
-    <div class="kroni"><img src="/img/logo-kroni-meney.svg" alt="Kroni Meney" width="96" height="96"><div><b>Kroni Meney merayap sekali.</b><p>Kroni Meney ialah komuniti Meney Gaming. Dalam Merayap, kroni ada aktiviti khas mereka sendiri: Meney Quest. Butiran menyusul. Ikuti <a href="https://meney.my" target="_blank" rel="noopener">Meney Gaming</a> untuk berita terkini.</p></div></div>
-  </div>
-</section>
-
 <section class="sand" id="bisnes">
   <div class="wrap" style="display:flex;flex-direction:column;gap:18px">
     <div class="eb">Untuk bisnes</div><h2>Bawa perniagaan anda ke Merayap.</h2>
     <p style="margin:0;color:#5A4E6E">Merayap memilih sendiri kedai tempatan yang masuk ke dalam game. Vendor tidak perlu bayar untuk berada dalam Merayap.</p>
-    <div class="business-grid" style="grid-template-columns:minmax(0,520px)">
+    <div class="business-grid">
       <article class="bizcard"><b>Percuma</b><h3>Rakan Vendor</h3><p>Vendor terpilih dapat kedai dalam peta, pautan ke perniagaan dan peluang aktiviti dalam game. Vendor tidak perlu bayar untuk berada dalam Merayap.</p><button class="btn" id="oVendor" type="button">Mohon jadi vendor</button></article>
+      <ol class="steps"><li><i>1</i><div><b>Isi borang</b><span>Ceritakan tentang kedai anda.</span></div></li><li><i>2</i><div><b>Kami pilih</b><span>Pasukan Merayap memilih vendor sendiri.</span></div></li><li><i>3</i><div><b>Masuk peta</b><span>Kedai terpilih muncul dalam game.</span></div></li></ol>
     </div>
-    <p style="margin:0;color:#5A4E6E">Merayap juga ialah tempat ahli komuniti Meney Gaming (kroni Meney) buat Meney Quest, aktiviti khas untuk mereka dalam game. Butiran menyusul.</p>
-    <p style="margin:0;font-size:14px;color:#5A4E6E">Merayap tidak menjamin trafik atau jualan.</p>
   </div>
 </section>
 
@@ -240,8 +249,11 @@ section{padding-block:58px}.section-head{display:flex;align-items:end;justify-co
       <button class="btn" type="submit" id="fSubmit">Hantar permohonan</button>
       <div class="msg" id="bMsg" role="status" aria-live="polite"></div>
     </form></details>
+    <p style="margin:0;font-size:14px;color:#5A4E6E">Merayap tidak menjamin trafik atau jualan.</p>
   </div>
 </section>
+
+<div class="sticky-cta" id="stickyCta" hidden><a class="btn" href="/kb/">Mula Merayap</a></div>
 
 <dialog id="dlgSoon"><b id="soonT"></b><p id="soonD"></p><button class="btn" type="button" data-close>Okey</button></dialog>
 <dialog id="dlgFb"><form id="fbForm" method="dialog" novalidate>

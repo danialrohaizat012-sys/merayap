@@ -13,6 +13,7 @@ export function mountStats(): void {
     if (error || !d || typeof d.total !== 'number') return;
     if (d.total < 100) return; // hide the counters until they look healthy
     t.textContent = fmt(d.total); o.textContent = fmt(d.online); box.hidden = false;
+    const chip = o.closest('.gs') as HTMLElement | null; if (chip) chip.hidden = d.online < 5; // a tiny live count looks lonely
   };
   load(); setInterval(() => { if (!document.hidden) load(); }, 30000);
 }
