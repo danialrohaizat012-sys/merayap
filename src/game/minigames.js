@@ -19,7 +19,7 @@ const CSS = `
 #mgame.full .mg-title{display:none}
 #mgame{position:fixed;inset:0;z-index:60;background:linear-gradient(#1B2250,#0A1030);color:#FFF7E6;font-family:"Baloo 2",system-ui,sans-serif;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 #mgame .mg-top{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 8px}
-#mgame .mg-x{width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#FFF7E6;font:800 22px/1 sans-serif;cursor:pointer}
+#mgame .mg-x{flex:none;min-width:44px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#FFF7E6;font:800 22px/1 sans-serif;cursor:pointer}
 #mgame .mg-title{font-weight:800;font-size:20px;flex:1}
 #mgame .mg-hud{font-weight:800;font-size:19px;display:flex;gap:12px;align-items:center}
 #mgame .mg-stage{position:relative;flex:1;min-height:0;overflow:hidden}
@@ -29,6 +29,7 @@ const CSS = `
 #mgame .mg-card h2{margin:0 0 6px;font:800 30px/1.1 "Baloo 2",sans-serif}
 #mgame .mg-card p{margin:6px 0 10px;font-size:17px;line-height:1.35}
 #mgame .mg-card .btn{width:100%;margin-top:8px}
+@media (orientation:landscape) and (max-height:520px){#mgame .mg-card{align-items:flex-start;overflow-y:auto;padding:62px 16px 12px}#mgame.full .mg-card{padding-top:12px}#mgame .mg-card>div{margin:0 auto;padding:14px 18px;width:min(86vw,520px)}#mgame .mg-card h2{font-size:22px}#mgame .mg-card p,#mgame .mg-card li{font-size:14px;line-height:1.3}}
 #mgame .mg-order{display:flex;gap:14px;justify-content:center;font-size:22px;font-weight:800;padding:4px 12px;flex-wrap:wrap}
 #mgame .mg-order b{background:rgba(255,255,255,.12);border-radius:14px;padding:4px 12px}
 #mgame .mg-order b.ok{background:#2E9D5B}

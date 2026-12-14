@@ -42,6 +42,7 @@ export function openPenalties() {
       #stadiumEvent .pk-msg.show{animation:pkpop 1.3s ease-out forwards}
       #stadiumEvent .pk-msg small{display:block;font:700 20px/1.3 "Baloo 2",sans-serif;color:#FFF7E6;text-shadow:0 2px 0 rgba(0,0,0,.6);margin-top:8px}
       @keyframes pkpop{0%{opacity:0;transform:scale(.5)}18%{opacity:1;transform:scale(1.12)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+      @media (orientation:landscape) and (max-height:520px){#stadiumEvent .pk-hint{bottom:auto!important;top:84px;left:14px!important;right:auto!important;width:30%;text-align:left!important;font-size:13px!important;padding:0!important}}
       #stadiumEvent .pk-hint{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));text-align:center;font:700 17px/1.35 "Baloo 2",sans-serif;padding:0 24px;text-shadow:0 2px 6px #000;pointer-events:none;z-index:3}
       #stadiumEvent .pk-end{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,16,48,.82);z-index:4;padding:20px}
       #stadiumEvent .pk-end.show{display:flex}

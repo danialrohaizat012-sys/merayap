@@ -36,10 +36,11 @@ export function playBatik() {
     root.style.cssText = 'position:fixed;inset:0;z-index:90;background:linear-gradient(#3B2414,#1F1209);color:#FFF7E6;font-family:var(--body,system-ui);display:flex;flex-direction:column;align-items:center;touch-action:none;overflow:hidden';
     root.innerHTML = `<style>
       .bk-top{width:100%;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 6px;display:flex;align-items:center;gap:10px}
-      .bk-x{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,247,230,.4);background:rgba(255,255,255,.08);color:#FFF7E6;font:800 22px/1 var(--display,system-ui);cursor:pointer}
+      .bk-x{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,247,230,.4);background:rgba(255,255,255,.08);color:#FFF7E6;font:800 22px/1 var(--display,system-ui);cursor:pointer}
       .bk-title{font:800 20px/1.1 var(--display,system-ui);flex:1}
       .bk-msg{width:100%;box-sizing:border-box;padding:0 16px 8px;text-align:center;font:700 15px/1.35 var(--body,system-ui);color:#FFE7B8;min-height:42px}
-      .bk-stage{position:relative;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+      .bk-stage{position:relative;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:auto}
+      @media (orientation:landscape) and (max-height:520px){.bk-mo{flex-direction:row;width:min(94%,760px)}.bk-mo button{flex:1;flex-direction:column;text-align:center;padding:10px 8px;font-size:16px}.bk-mo canvas{width:44px;height:58px}}
       .bk-cv{border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);touch-action:none;background:${CLOTH}}
       .bk-bar{width:100%;box-sizing:border-box;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
       .bk-btn{border:0;border-radius:14px;padding:13px 20px;font:800 17px/1 var(--display,system-ui);background:#FFC93C;color:#2A1608;cursor:pointer;box-shadow:0 4px 0 #B8861B}
