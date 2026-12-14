@@ -2288,7 +2288,15 @@ function completeSide(q) {
   if (q.onDone && q.id === 'jay4') return; // the bridge toast speaks for itself
   const next = curMission(); toast('Side quest selesai' + (q.reward?.kupang ? ' · +' + q.reward.kupang + ' Pitis' : '') + (next.target ? '. Seterusnya: ' + next.t : '. Kini merayap bebas.'), 4.5);
 }
-const bersih = createBersih({ parent: city, mat, S: () => S, save, blocked: blockedFootprint, canalDist, canalHalf: CANAL.half, sfx, toast, T_, onChange: () => { updateHUD(); checkChapter(); } });
+const CANAL_DIRTY = new THREE.Color('#6B7A5A'), CANAL_CLEAN = new THREE.Color('#4FA79A');
+const bersih = createBersih({
+  parent: city, mat, S: () => S, save, blocked: blockedFootprint, canalDist, canalHalf: CANAL.half, sfx, toast, T_, buzz, nearest: nearestWalkable,
+  place: (el, pos) => placeLabel(el, pos, cityCam),
+  binSpots: () => ['Ikan Bakar Pok Su', 'Pasar Siti Khadijah', 'Tali Air Pasir Tumboh'].map(n => POIS.find(q => q.name === n)).filter(Boolean).map(q => nearestWalkable(q.at[0] + 4, q.at[1] + 4)),
+  decorSpots: () => POIS.filter(q => q.at).slice(0, 16).map(q => nearestWalkable(q.at[0] - 3.5, q.at[1] + 3.5)),
+  onClean: pct => canalWater.material.color.copy(CANAL_DIRTY).lerp(CANAL_CLEAN, pct / 100), // the tali air clears up as the city gets cleaner
+  onChange: () => { updateHUD(); checkChapter(); },
+});
 const MISSION_NPCS = [
   ['Pok Su Mat', '', 'ma'],
   ['Mek Nab', '“Pok Su nak buat kenduri, kena cari sayur dan rempah. Kau boleh tolong Mek Nab susun bakul dan kemas gerai ni dulu?”', 'fa', 'Susun bakul dan kemas gerai'],
@@ -2987,7 +2995,8 @@ function interactAtPlace() {
 }
 $('enterBtn').onclick = interactAtPlace;
 $('shoreFish').onclick = () => { if (mode === 'city') startKstFishing(true); };
-$('cutBtn').onclick = () => { if (mode === 'city' && bersih.cut(player.position)) buzz(20); };
+$('cutBtn').onclick = () => { if (mode === 'city') bersih.cut(player.position); };
+$('binBtn').onclick = () => { if (mode === 'city') bersih.deposit(); };
 window.addEventListener('keydown', e => { if ((e.key === 'e' || e.key === 'Enter') && mode === 'city' && nearPOI && $('sheet').hidden) interactAtPlace(); if (e.key === 'Escape') closeAll(); });
 /* ---------------- KST fishing quest ---------------- */
 const KST_NEED = 5;
@@ -4470,9 +4479,11 @@ function renderCity(dt) {
   carUI(dt);
   const toolsOn = fishToolsUI(canFish);
   const canCut = mode === 'city' && !drv && !nsc && !task && bersih.canCut(player.position);
+  const canBin = mode === 'city' && !drv && !nsc && !task && bersih.canBin(player.position);
+  $('binBtn').hidden = !canBin;
   bersih.update(dt, player.position, mode === 'city' && !drv && !nsc && !cityOverview(), time);
   $('cutBtn').hidden = !canCut;
-  $('prompt').hidden = cityOverview() || (!nearPOI && !canFish && !carPrompt && !toolsOn && !canCut);
+  $('prompt').hidden = cityOverview() || (!nearPOI && !canFish && !carPrompt && !toolsOn && !canCut && !canBin);
   $('shoreFish').hidden = !canFish;
   $('enterBtn').hidden = !nearPOI;
   const cm = curMission(), missionPlace = POIS.find(p => p.name === cm?.target);
