@@ -171,7 +171,7 @@ section{padding-block:58px}.section-head{display:flex;align-items:end;justify-co
     <div class="eb">Untuk bisnes</div><h2>Bawa perniagaan anda ke Merayap.</h2>
     <p style="margin:0;color:#5A4E6E">Merayap memilih sendiri kedai tempatan yang masuk ke dalam game. Vendor terpilih masuk percuma dan tidak perlu beli apa-apa.</p>
     <div class="business-grid">
-      <article class="bizcard"><b>Percuma</b><h3>Rakan Vendor</h3><p>Vendor terpilih dapat kedai dalam peta, pautan ke perniagaan dan peluang aktiviti dalam game. Tiada yuran dan tiada pembelian.</p><a class="btn" href="https://wa.me/60199400004" target="_blank" rel="noopener">Hubungi Danial</a></article>
+      <article class="bizcard"><b>Percuma</b><h3>Rakan Vendor</h3><p>Vendor terpilih dapat kedai dalam peta, pautan ke perniagaan dan peluang aktiviti dalam game. Tiada yuran dan tiada pembelian.</p><button class="btn" id="oVendor" type="button">Mohon jadi vendor</button></article>
       <article class="bizcard"><b>Tidak disewakan</b><h3>Papan iklan</h3><p>Papan iklan dalam bandar dikhaskan untuk Meney Gaming dan BinaLab.</p></article>
       <article class="bizcard"><b>RM100</b><h3>Landing page</h3><p>Pilihan, bukan syarat jadi vendor. Laman ringkas perniagaan anda oleh BinaLab. Bayaran sekali sahaja.</p><a class="btn" href="https://wa.me/60199400004" target="_blank" rel="noopener">Hubungi Danial</a></article>
     </div>
@@ -203,12 +203,39 @@ section{padding-block:58px}.section-head{display:flex;align-items:end;justify-co
       <details><summary>Merayap ni projek kerajaan ke?</summary><p>Bukan. Merayap dibuat oleh seorang pembangun solo sebagai projek game indie pertamanya. Ia tiada kaitan dengan kerajaan atau agensi rasmi.</p></details>
       <details><summary>Pitis boleh ditukar duit?</summary><p>Tak. Pitis tiada nilai tunai dan hanya untuk digunakan dalam game.</p></details>
       <details><summary>Siapa itu Perintis?</summary><p>Perintis ialah pemain awal yang membantu menguji Merayap sebelum dibuka kepada umum. Terima kasih atas sumbangan mereka!</p></details>
-      <details><summary>Saya ada kedai. Boleh sertai?</summary><p>Boleh. Merayap memilih sendiri vendor yang masuk game, dan vendor terpilih masuk percuma tanpa perlu beli apa-apa. Hubungi Danial di WhatsApp 019-940 0004 dan ceritakan tentang kedai kau.</p></details>
+      <details><summary>Saya ada kedai. Boleh sertai?</summary><p>Boleh. Isi borang permohonan vendor di laman ini. Merayap memilih sendiri vendor yang masuk game, dan vendor terpilih masuk percuma tanpa perlu beli apa-apa. Memohon tidak menjamin dipilih.</p></details>
       <details><summary>Boleh sewa papan iklan?</summary><p>Tak. Papan iklan dalam game dikhaskan untuk Meney Gaming dan BinaLab, dan tidak disewakan.</p></details>
       <details><summary>Apa itu Meney Quest?</summary><p>Meney Quest ialah aktiviti yang perlu dibuat oleh ahli komuniti Meney Gaming (kroni Meney) dalam Merayap. Meney Gaming ialah rakan rasmi pertama Merayap. Butiran akan diumumkan nanti.</p></details>
     </div>
   </div>
 </section>
+<section class="sand" id="beta" style="border-top:2px solid #E9DCC0">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:18px">
+    <div class="eb" style="color:var(--red)">Rakan Vendor</div>
+    <h2>Mohon jadi Rakan Vendor.</h2>
+    <p style="margin:0;color:#5A4E6E">Vendor dipilih oleh pasukan Merayap dan masuk percuma. Isi borang di bawah, baca syarat, dan kami akan hubungi anda jika terpilih.</p>
+    <details id="vendorDetails" class="vendor-details"><summary>Buka borang permohonan</summary><p id="slotInfo" class="msg" style="margin:12px 0"></p>
+    <form id="betaForm" novalidate>
+      <div class="hp" aria-hidden="true"><label for="fWeb">Laman web</label><input id="fWeb" name="website" tabindex="-1" autocomplete="off"></div>
+      <label for="fName">Nama</label><input id="fName" name="name" autocomplete="name" required>
+      <label for="fPhone">No. telefon (WhatsApp)</label><input id="fPhone" name="phone" inputmode="tel" autocomplete="tel" placeholder="012-345 6789" required>
+      <label for="fEmail">Emel</label><input id="fEmail" name="email" type="email" inputmode="email" autocomplete="email" required>
+      <div id="vFields">
+        <label for="fBtype">Jenis perniagaan</label><input id="fBtype" name="btype" placeholder="contoh: kafe, kedai kraf, ikan bakar">
+        <label for="fBname">Nama perniagaan</label><input id="fBname" name="bname">
+        <label for="fSocial">Link media sosial (Facebook / Instagram / TikTok)</label><input id="fSocial" name="social" inputmode="url" placeholder="https://">
+        <label for="fMaps">Link Google Maps kedai</label><input id="fMaps" name="maps" inputmode="url" placeholder="https://maps.app.goo.gl/…">
+        <label for="fLogo">Logo perniagaan (pilihan, PNG / JPG / WEBP, maksimum 2 MB)</label><input id="fLogo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" style="height:auto;padding:10px 14px">
+        <label class="chk"><input id="fLogoOk" type="checkbox"> Saya pemilik logo ini atau diberi kuasa, dan membenarkan Merayap KB menggunakannya dalam game, laman web dan bahan pemasaran Merayap.</label>
+        <label class="chk"><input id="fTerms" type="checkbox"> Saya faham vendor terpilih masuk percuma tanpa perlu beli apa-apa, memohon tidak menjamin dipilih, dan Merayap tidak menjanjikan trafik atau jualan. <a href="/syarat-vendor/" target="_blank">Baca syarat</a></label>
+      </div>
+      <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4"><input id="bConsent" type="checkbox" required style="height:22px;width:22px;flex:none"> Saya setuju data ini disimpan dan saya dihubungi tentang MerayapKB (PDPA). <a href="/privasi/" target="_blank">Dasar Privasi</a></label>
+      <button class="btn" type="submit" id="fSubmit">Hantar permohonan</button>
+      <div class="msg" id="bMsg" role="status" aria-live="polite"></div>
+    </form></details>
+  </div>
+</section>
+
 <dialog id="dlgSoon"><b id="soonT"></b><p id="soonD"></p><button class="btn" type="button" data-close>Okey</button></dialog>
 <dialog id="dlgFb"><form id="fbForm" method="dialog" novalidate>
   <b>Lapor isu atau bagi idea</b>

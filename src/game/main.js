@@ -2646,7 +2646,7 @@ const soon = (t, d) => { $('soonT').textContent = t; $('soonD').textContent = d;
 $('soonOk').onclick = () => { $('soon').hidden = true; };
 $('lnkKaki').onclick = () => { if (kakiLink) window.open(kakiLink, '_blank', 'noopener,noreferrer'); };
 if (supabase) supabase.rpc('kaki_rayap_link').then(({ data }) => { if (typeof data === 'string' && /^https:\/\/chat\.whatsapp\.com\//.test(data)) { kakiLink = data; updatePlayAccess(); } });
-$('lnkVendor').onclick = () => soon('Jadi vendor', 'Vendor dipilih oleh pasukan Merayap dan masuk percuma, tanpa perlu beli apa-apa. Hubungi Danial di WhatsApp 019-940 0004 jika kedai anda berminat.');
+$('lnkVendor').onclick = () => { window.open('/#vendor', '_blank', 'noopener'); }; // the application form (with terms and consent) lives on merayap.my
 
 $('startBtn').onclick = () => { if (!canPlay()) return; if (S.watak) { $('contBtn').click(); return; } if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; const toPick = () => { mode = 'title'; $('pick').hidden = false; }; toPick(); };
 $('contBtn').onclick = () => {

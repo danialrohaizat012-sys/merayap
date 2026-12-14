@@ -336,6 +336,11 @@ export const EN_SITE: Record<string, string> = {
  "Halaman pendaratan oleh BinaLab (RM100 sekali bayar) ialah perkhidmatan berasingan dan pilihan. Ia bukan syarat untuk jadi vendor.": "A landing page by BinaLab (RM100 one-off) is a separate, optional service. It is not a condition for becoming a vendor.",
  "Jika ada bayaran wang sebenar, ia hanya melalui Stripe selepas anda setuju.": "Any real-money payment goes only through Stripe after you agree.",
  "Merayap memilih vendor mengikut kategori dan kekosongan. Menghubungi kami tidak menjamin dipilih.": "Merayap selects vendors by category and availability. Contacting us does not guarantee selection.",
+ "Vendor dipilih oleh pasukan Merayap dan masuk percuma. Isi borang di bawah, baca syarat, dan kami akan hubungi anda jika terpilih.": "Vendors are chosen by the Merayap team and join for free. Fill in the form below, read the terms, and we will contact you if you are selected.",
+ "Saya faham vendor terpilih masuk percuma tanpa perlu beli apa-apa, memohon tidak menjamin dipilih, dan Merayap tidak menjanjikan trafik atau jualan.": "I understand that selected vendors join for free without buying anything, that applying does not guarantee selection, and that Merayap does not promise traffic or sales.",
+ "Vendor terpilih masuk percuma dan tidak perlu beli apa-apa. Tertakluk kepada pemilihan oleh pasukan Merayap.": "Selected vendors join for free and do not need to buy anything. Subject to selection by the Merayap team.",
+ "Tandakan bahawa anda faham syarat vendor.": "Tick to confirm you understand the vendor terms.",
+ "Boleh. Isi borang permohonan vendor di laman ini. Merayap memilih sendiri vendor yang masuk game, dan vendor terpilih masuk percuma tanpa perlu beli apa-apa. Memohon tidak menjamin dipilih.": "Yes. Fill in the vendor application form on this page. Merayap hand-picks the vendors that join the game, and selected vendors join for free without buying anything. Applying does not guarantee selection.",
 };
 export const PAT_SITE: [RegExp, (...m: string[]) => string][] = [
   [/^Tinggal (\d+) tempat daripada (\d+) Perintis\.$/, (a, b) => `${a} of ${b} Perintis spots left.`],
