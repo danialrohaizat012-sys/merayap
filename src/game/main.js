@@ -23,7 +23,9 @@ import { buildTumpatTerrain, tumpatContains, TUMPAT_BOUNDS, TUMPAT_SPAWN, paintT
 import { KB_GROUND, KB_BOUNDS, districtShape, buildDistrictContext, paintGeography } from './geography.js';
 import { CITY_ZOOM_MAX, CITY_STREET_MAX, MAP_FOV, clampZoom, pinchZoom, overviewPose } from './cityzoom.js';
 // Keep the new district closed to players until the story and bridge repair are ready.
-const TUMPAT_PREVIEW = import.meta.env.DEV && new URLSearchParams(location.search).has('tumpat');
+// TUMPAT_OPEN stays false until the Tumpat map is ready and the owner approves. The repaired bridge (flags.jambatan 3) is the only way across, so this one switch is all that is needed.
+const TUMPAT_OPEN = false;
+const TUMPAT_PREVIEW = TUMPAT_OPEN || (import.meta.env.DEV && new URLSearchParams(location.search).has('tumpat'));
 import * as CH from './chars.js';
 import { createOnline, EMOTES } from './online.js';
 import { submitScore, openBoard } from './board.js';
@@ -66,6 +68,7 @@ import { supabase, ensureSession, signInWithGoogle, isInAppBrowser, startErrorRe
 import { getMyPlayer, claimPerintis, fmtNo } from '../lib/player';
 import { buildGrid, findPath, progress, sample as sampleRoute } from './nav.js';
 import { createMap, etaText } from './mapui.js';
+import { createBersih } from './bersih.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('en-US');
@@ -555,9 +558,14 @@ function bridgeHeight(x, z) {
 const BRIDGE_GAP = 8; // half of the deck width removed in the middle
 box(26 / 2 - BRIDGE_GAP / 2, .55, 14, '#BEBBB1', bridgeX + (26 / 2 + BRIDGE_GAP / 2) / 2, deckHeight - .275, -8); // east stub
 box(5, .55, 14, '#A9A69C', bridgeX - 13 + 2.5, deckHeight - .275, -8); // west stub
+const bridgeBar = new THREE.Group(); bridgeBar.userData.dyn = true; city.add(bridgeBar); // the broken-bridge props: hidden once the bridge is repaired (flags.jambatan 3)
+const bridgeWork = new THREE.Group(); bridgeWork.userData.dyn = true; city.add(bridgeWork); // repair scaffolding / new deck, rebuilt per level
+const _bn0 = city.children.length;
 { const slab = box(7, .55, 13.4, '#9C998F', bridgeX - 6.2, deckHeight - 2.6, -8); slab.rotation.z = .62; }
 for (let i = 0; i < 6; i++) box(.18, 1.4 + (i % 3) * .4, .18, '#6B5A4C', bridgeX + 4.3 + (i % 2) * .5, deckHeight - .7, -14.4 + i * 2.5).rotation.z = ((i % 3) - 1) * .35; // bent rebar
+city.children.slice(_bn0).forEach(m => { if (m !== bridgeBar && m !== bridgeWork) bridgeBar.add(m); });
 addCol(bridgeX + 3.3, -8, BRIDGE_GAP + 7.6, 16); // nobody crosses the gap (stops at the barrier)
+const GAP_COL = colliders[colliders.length - 1];
 for (const side of [-1, 1]) {
   const angle = -side * Math.atan2(deckHeight, rampRun);
   const ramp = box(Math.hypot(rampRun, deckHeight), .24, 14, roadM,
@@ -640,6 +648,7 @@ function signPost(text, bg, fg, x, y, z, w) {
   box(w + .2, w / 4 + .2, .12, '#1A1B3A', x, y, z - .1, { cast: false }); return m;
 }
 // hazard barrier, cones and signs at the broken bridge (faces the road from the east)
+const _bn1 = city.children.length;
 {
   const bx = bridgeX + BRIDGE_GAP / 2 + 3.2, by = deckHeight;
   for (const z of [-14, -11, -8, -5, -2]) { box(.5, 1.1, 2.6, '#F2F2EE', bx, by + .55, z); box(.52, .3, 2.62, '#E03E36', bx, by + .85, z); box(.52, .3, 2.62, '#E03E36', bx, by + .3, z); }
@@ -658,6 +667,34 @@ function signPost(text, bg, fg, x, y, z, w) {
     const dx = Math.cos(ry) * bw / 2 - .1, dz = -Math.sin(ry) * bw / 2 + .1;
     for (const k of [-1, 1]) box(.22, 5.4, .22, '#3A3A48', cx + k * dx, by + 2.7, -8 + k * dz);
   }
+}
+city.children.slice(_bn1).forEach(m => { if (m !== bridgeBar && m !== bridgeWork) bridgeBar.add(m); });
+// Bridge repair (Bab 3): flags.jambatan 0 broken, 1 scaffolding, 2 half deck, 3 open. Rebuilt from the flag, so reloads keep the state and old saves (no flag) stay broken.
+let bridgeLv = 0;
+function applyBridge() {
+  const lv = Math.max(0, Math.min(3, ((S.flags && S.flags.jambatan) | 0)));
+  if (lv === bridgeLv && bridgeWork.userData.built) return;
+  bridgeLv = lv; bridgeWork.userData.built = true;
+  bridgeWork.children.slice().forEach(m => { bridgeWork.remove(m); m.geometry && m.geometry.dispose(); if (m.material && m.material.map) { m.material.map.dispose(); m.material.dispose(); } });
+  const wb = (w, h, d, col, x, y, z) => { const m = box(w, h, d, col, x, y, z); bridgeWork.add(m); return m; };
+  const wood = '#8A6A45', plank = '#B08A5A', gx = bridgeX - 2, gy = deckHeight; // gap spans x = bridgeX - 8 .. bridgeX + 4
+  if (lv >= 1 && lv < 3) { // scaffolding: posts into the river, cross beams
+    for (const x of [-7.4, -2, 3.4]) for (const z of [-13.4, -2.6]) wb(.4, 5.2, .4, wood, bridgeX + x, gy - 2.4, z);
+    for (const z of [-13.4, -2.6]) wb(11.6, .3, .3, wood, gx, gy - .5, z);
+    wb(.3, .3, 10.8, wood, bridgeX - 7.4, gy - .5, -8); wb(.3, .3, 10.8, wood, bridgeX + 3.4, gy - .5, -8);
+  }
+  if (lv === 2) { // half of the deck is planked
+    for (let i = 0; i < 6; i++) wb(.9, .16, 12.4, plank, bridgeX - 7.4 + i * .95, gy - .2, -8);
+  }
+  if (lv === 3) { // finished deck, red rails, and an honest sign: the far side is not open yet
+    wb(12, .55, 14, '#BEBBB1', gx, gy - .275, -8);
+    for (const z of [-14.8, -1.2]) wb(12, .65, .4, '#C3473E', gx, gy + .55, z);
+    const m = sign(T_('Tumpat belum dibuka'), '#2E9D9A', '#FFF7E6', bridgeX - 10.4, gy + 2.6, -8, 5, Math.PI / 2); bridgeWork.add(m);
+    for (const z of [-10.6, -5.4]) wb(.2, 2.6, .2, '#3A3A48', bridgeX - 10.5, gy + 1.3, z);
+  }
+  bridgeBar.visible = lv < 3;
+  const i = colliders.indexOf(GAP_COL);
+  if (lv >= 3 && i >= 0) colliders.splice(i, 1); else if (lv < 3 && i < 0) colliders.push(GAP_COL);
 }
 
 // shophouse row (rumah kedai)
@@ -2207,21 +2244,51 @@ function showChoice(idx) {
 }
 const helpCount = () => [1, 2, 3].filter(i => S.flags['ch' + i] === 'bantu').length;
 const MAIN_N = 8; // main quests; index 8 onwards is the free-roam entry
+// Bab 2 (Operasi Selamatkan KB) and Bab 3 (Seberang Sungai): a chain of quests that unlocks after the Kenduri Besar. `need` quests finish by themselves when the
+// clean-up counter (flags.bersih) reaches the number; Jay quests are talks. Jay is a stand-in model (no final Jay or Abe Din model yet). Rewards are Pitis only.
+const JAY = 'Jay', JAY_CV = 'mc', JAY_AT = 'Ikan Bakar Pok Su';
+const setBridge = n => { S.flags.jambatan = Math.max(S.flags.jambatan | 0, n); applyBridge(); };
+const CHAIN_QUESTS = [
+  { side: true, ch: 2, id: 'jay1', k: 'Bab 2 · Selamatkan KB', t: 'Jumpa Jay di Ikan Bakar Pok Su', target: JAY_AT, reward: { kupang: 50 }, npc: [JAY, '“Hoi, kau yang tolong Pok Su buat kenduri hari tu, kan? Aku Jay. Sejak kebelakangan ni tin dan botol bersepah satu Kota Bharu, semak tepi tali air pun naik tinggi. Orang kata Abe Din punya kerja, tapi dia asyik mengelak. Jom kita bersihkan bandar dulu. Kutip tin dan botol bila kau jalan, dan tebas semak di tebing tali air Pasir Tumboh.”', JAY_CV, 'Jom bersihkan KB'] },
+  { side: true, ch: 2, id: 'tin1', k: 'Bab 2 · Selamatkan KB', t: 'Kutip tin dan botol di bandar', need: ['tin', 15], reward: { kupang: 50 } },
+  { side: true, ch: 2, id: 'semak1', k: 'Bab 2 · Selamatkan KB', t: 'Tebas semak di tebing tali air Pasir Tumboh', need: ['semak', 10], reward: { kupang: 50 } },
+  { side: true, ch: 2, id: 'jay2', k: 'Bab 2 · Selamatkan KB', t: 'Lapor kepada Jay di Ikan Bakar Pok Su', target: JAY_AT, reward: { kupang: 100 }, onDone: () => setBridge(1), npc: [JAY, '“Cantik kerja kau! Tapi sampah ni tak datang sendiri. Aku jumpa kad nama bengkel Abe Din tersangkut dalam semak. Nanti kita siasat dia. Sementara tu, tukang kata jambatan ke Tumpat boleh dibaiki kalau ada bahan terpakai. Perancah dah mula dipasang. Jom kumpul bahan lagi.”', JAY_CV, 'Lapor kepada Jay'] },
+  { side: true, ch: 3, id: 'tin2', k: 'Bab 3 · Seberang Sungai', t: 'Kutip tin dan botol untuk bahan jambatan', need: ['tin', 40], reward: { kupang: 100 } },
+  { side: true, ch: 3, id: 'jay3', k: 'Bab 3 · Seberang Sungai', t: 'Hantar bahan kepada Jay', target: JAY_AT, reward: { kupang: 100 }, onDone: () => setBridge(2), npc: [JAY, '“Bahan cukup! Tukang dah pasang geladak separuh jalan. Tinggal tali dan tikar untuk kemaskan hujung jambatan. Tebas lagi semak di tali air, daunnya boleh dianyam.”', JAY_CV, 'Hantar bahan'] },
+  { side: true, ch: 3, id: 'semak2', k: 'Bab 3 · Seberang Sungai', t: 'Tebas lebih banyak semak untuk anyaman tali', need: ['semak', 25], reward: { kupang: 100 } },
+  { side: true, ch: 3, id: 'jay4', k: 'Bab 3 · Seberang Sungai', t: 'Jumpa Jay untuk siapkan jambatan', target: JAY_AT, reward: { kupang: 200 }, onDone: () => { setBridge(3); setTimeout(() => toast('Jambatan ke Tumpat siap! Tumpat belum dibuka, tunggu kemas kini seterusnya.', 5), 600); }, npc: [JAY, '“Siap! Jambatan ke Tumpat dah boleh dilalui. Tapi sebelah sana belum dibuka lagi, tunggu kemas kini seterusnya. Terima kasih, kawan. Kau boleh sambung kutip tin dan tebas semak bila-bila, dapat Pitis sikit.”', JAY_CV, 'Siapkan jambatan'] },
+];
 const SIDE_QUESTS = [
+  ...CHAIN_QUESTS,
   { side: true, id: 'stadium', k: 'Side quest', t: 'Tengok acara di Stadium', target: 'Stadium', reward: { kupang: 100 }, npc: ['Petugas Stadium', '“Selamat datang! Acara sepakan penalti ada di stadium hari ni.”', 'mb', 'Tanya tentang acara'] },
   { side: true, id: 'kart', k: 'Side quest', t: 'Lawat Mos Kart', target: 'Mos Kart', reward: { kupang: 100 }, npc: ['Petugas Mos Kart', '“Mari tengok litar. Kalau kau nak berlumba, boleh daftar di sini.”', 'mf', 'Daftar kunjungan'] },
 ];
 // The quest the HUD, arrow and NPC follow: main quests first, then unfinished side quests, then free roam.
+const afterKenduri = () => !!(S.flags.ending || S.mission >= MAIN_N);
+const sideOpen = q => !(S.flags.side && S.flags.side[q.id]) && (!q.ch || afterKenduri());
 function curMission() {
   if (S.mission < MAIN_N) return MISSIONS[S.mission];
-  const side = SIDE_QUESTS.find(q => !(S.flags.side && S.flags.side[q.id]));
-  return side || MISSIONS[Math.min(S.mission, MISSIONS.length - 1)];
+  const side = SIDE_QUESTS.find(sideOpen);
+  if (side && side.need) { const c = Math.min(bersih.counts()[side.need[0]], side.need[1]); return { ...side, t: T_(side.t) + ' (' + c + '/' + side.need[1] + ')' }; }
+  if (side) return side;
+  const free = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)];
+  return (S.flags.jambatan | 0) >= 3 ? { ...free, t: 'Merayap bebas dan kumpul cop. Kutip tin dan tebas semak bila-bila untuk Pitis' } : free;
+}
+// finishes the clean-up quests whose counter is already reached (called after each pick-up and on entering the city)
+function checkChapter() {
+  for (let n = 0; n < 8; n++) {
+    const q = SIDE_QUESTS.find(sideOpen); if (!q || !q.need) return;
+    if (bersih.counts()[q.need[0]] < q.need[1]) return;
+    completeSide(q);
+  }
 }
 function completeSide(q) {
   S.flags.side = S.flags.side || {}; if (S.flags.side[q.id]) return;
-  S.flags.side[q.id] = true; if (q.reward?.kupang) S.kupang += q.reward.kupang; save(); updateHUD(); sfx.draw();
+  S.flags.side[q.id] = true; if (q.reward?.kupang) S.kupang += q.reward.kupang; if (q.onDone) q.onDone(); save(); updateHUD(); sfx.draw();
+  if (q.onDone && q.id === 'jay4') return; // the bridge toast speaks for itself
   const next = curMission(); toast('Side quest selesai' + (q.reward?.kupang ? ' · +' + q.reward.kupang + ' Pitis' : '') + (next.target ? '. Seterusnya: ' + next.t : '. Kini merayap bebas.'), 4.5);
 }
+const bersih = createBersih({ parent: city, mat, S: () => S, save, blocked: blockedFootprint, canalDist, canalHalf: CANAL.half, sfx, toast, T_, onChange: () => { updateHUD(); checkChapter(); } });
 const MISSION_NPCS = [
   ['Pok Su Mat', '', 'ma'],
   ['Mek Nab', '“Pok Su nak buat kenduri, kena cari sayur dan rempah. Kau boleh tolong Mek Nab susun bakul dan kemas gerai ni dulu?”', 'fa', 'Susun bakul dan kemas gerai'],
@@ -2414,7 +2481,7 @@ const introLines = () => [INTRO_MEET[S.arrival] || INTRO_MEET.ecrl, ...(S.watak 
 const ENDING = [
   'Alhamdulillah, kenduri jadi! Terima kasih sebab tolong satu Kota Bharu.',
   'Tapi tengok sungai tu. Jambatan ke Tumpat dah roboh, dan sampah bersepah di merata tempat. Orang kata Abe Din punya kerja.',
-  'Kalau jambatan tu tak dibaiki, kita tak boleh ke Tumpat. Nanti aku cari orang yang boleh tolong. Tunggu kemas kini seterusnya.',
+  'Kalau jambatan tu tak dibaiki, kita tak boleh ke Tumpat. Ada seorang kawan aku, Jay, yang pandai bab bersih-bersih. Cari dia di kedai Pok Su.',
   'Sementara tu, kau boleh merayap bebas: pancing, lumba kart, kumpul cop pasport.',
   'Quest sampingan akan datang sikit demi sikit, mungkin ada main quest baharu juga. Jangan lupa singgah selalu!',
 ];
@@ -2730,6 +2797,7 @@ function goCity() {
   refreshMyCar(!myCar && !myBike);
   kstRoute = firstFishingGuide() && !S.flags.kstAsk ? firstKstRoute() : [];
   if (S.flags.introSeen && !S.flags.homeDone && !welcome) { S.flags.homeDone = true; save(); } // interrupted intro: still live at Danial's
+  applyBridge(); bersih.setActive(afterKenduri()); checkChapter();
   mode = 'city'; yawTween = null; if (!firstFishingGuide() && !cityHinted && S.flags.tuto) { cityHinted = true; setTimeout(() => { if (mode === 'city') toast('Seret jari untuk berjalan. Cubit dua jari untuk zum peta.', 4.5); }, 2500); } dressCops(); startCityOyen(); if (!boatsDressed) { boatsDressed = true; dressBoats(boats); } checkRotate(); $('mini').hidden = !miniOpen; $('hud').hidden = false; $('nav').hidden = false; $('nKB').classList.add('on'); $('nKel').classList.remove('on');
   stateLabels.forEach(l => l.el.style.display = 'none'); updateHUD();
   if (shouldWelcome()) startWelcome(); else startCoach();
@@ -2919,6 +2987,7 @@ function interactAtPlace() {
 }
 $('enterBtn').onclick = interactAtPlace;
 $('shoreFish').onclick = () => { if (mode === 'city') startKstFishing(true); };
+$('cutBtn').onclick = () => { if (mode === 'city' && bersih.cut(player.position)) buzz(20); };
 window.addEventListener('keydown', e => { if ((e.key === 'e' || e.key === 'Enter') && mode === 'city' && nearPOI && $('sheet').hidden) interactAtPlace(); if (e.key === 'Escape') closeAll(); });
 /* ---------------- KST fishing quest ---------------- */
 const KST_NEED = 5;
@@ -3970,7 +4039,7 @@ function completeMission(m) {
   const mp = POIS.find(q => q.name === m.target); if (mp) giveStamp(mp, true);
   S.mission++; save(); updateHUD(); sfx.draw();
   if (r.bag) { if (!S.items.includes(OLD_ROD)) { S.wp = 'Ikan Bakar Pok Su'; save(); updateHUD(); } toast('Beg Merayap dibuka! Jumpa Pok Su Mat di kedai Pok Su untuk ambil joran.', 5); }
-  else if (m.k === 'Main quest 7') { S.flags.ending = true; setTimeout(() => toast('Watak Khas dibuka! Pilih di Rupa > Gaya.', 4.5), 4200); const hc = helpCount(); if (hc) { S.kupang += hc * 50; updateHUD(); } save(); toast(hc ? 'Kenduri Besar meriah sebab bantuan kau! +' + hc * 50 + ' Pitis' : 'Kenduri Besar selesai!', 3.5); setTimeout(() => runIntro(() => { mode = 'city'; toast('Jambatan ke Tumpat masih rosak. Cerita bersambung nanti. Merayap bebas dulu.', 5); }, (helpCount() >= 2 ? ['Rempah ratus, tikar dan lampu hiasan, semua orang puas hati. Kenduri ni meriah sebab kau.'] : []).concat(ENDING), 'endingSeen'), 1800); }
+  else if (m.k === 'Main quest 7') { S.flags.ending = true; bersih.setActive(true); setTimeout(() => toast('Watak Khas dibuka! Pilih di Rupa > Gaya.', 4.5), 4200); const hc = helpCount(); if (hc) { S.kupang += hc * 50; updateHUD(); } save(); toast(hc ? 'Kenduri Besar meriah sebab bantuan kau! +' + hc * 50 + ' Pitis' : 'Kenduri Besar selesai!', 3.5); setTimeout(() => runIntro(() => { mode = 'city'; toast('Jambatan ke Tumpat masih rosak. Cerita bersambung nanti. Merayap bebas dulu.', 5); }, (helpCount() >= 2 ? ['Rempah ratus, tikar dan lampu hiasan, semua orang puas hati. Kenduri ni meriah sebab kau.'] : []).concat(ENDING), 'endingSeen'), 1800); }
   else toast('Quest selesai' + (r.item && S.bag ? ' · ' + r.item + ' masuk beg' : '') + '. Seterusnya: ' + curMission().t);
 }
 const BAG_SLOTS = 8;
@@ -4400,7 +4469,10 @@ function renderCity(dt) {
   const canFish = mode === 'city' && !drv && !guided && S.bag && S.items.includes(OLD_ROD) && !!fishingWater(player.position);
   carUI(dt);
   const toolsOn = fishToolsUI(canFish);
-  $('prompt').hidden = cityOverview() || (!nearPOI && !canFish && !carPrompt && !toolsOn);
+  const canCut = mode === 'city' && !drv && !nsc && !task && bersih.canCut(player.position);
+  bersih.update(dt, player.position, mode === 'city' && !drv && !nsc && !cityOverview(), time);
+  $('cutBtn').hidden = !canCut;
+  $('prompt').hidden = cityOverview() || (!nearPOI && !canFish && !carPrompt && !toolsOn && !canCut);
   $('shoreFish').hidden = !canFish;
   $('enterBtn').hidden = !nearPOI;
   const cm = curMission(), missionPlace = POIS.find(p => p.name === cm?.target);
@@ -4415,7 +4487,7 @@ function renderCity(dt) {
   if (nearPOI) $('enterBtn').textContent = nearPOI.name === 'Meney Gaming'
     ? 'Sembang dengan Danial'
     : nearPOI === missionPlace
-    ? 'Cakap dengan ' + (MISSION_NPCS[S.mission]?.[0] || 'dia')
+    ? 'Cakap dengan ' + ((cm.side ? cm.npc?.[0] : MISSION_NPCS[S.mission]?.[0]) || 'dia')
     : (nearPOI.kind === 'v' ? 'Masuk ' : 'Lihat ') + nearPOI.name;
   cityLabels.forEach(l => {
     if (cityOverview()) { l.el.style.display='none'; return; }
@@ -4864,4 +4936,4 @@ function openFishMarket() {
 city.add(buildDistrictContext(seaWater.material));
 city.add(buildTumpatTerrain({ grass: worldDetail(mat('#B4D77E'), 'grass', 9), road: roadM, water: seaWater.material }));
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, myBike, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
-if (import.meta.env.DEV) window.__mk = { runFps, fishDbg: () => startFishing({ need: 0, have: 0, title: 'Ikan', onCatch: () => {}, onClose: () => {} }), startBatik, openPenalties, boards: () => billboards.map(g => [g.position.x, g.position.z]), getCityZoom:()=>zoom, setCityZoom, cityOverview, tumpat: () => { if (!TUMPAT_PREVIEW) return false; goCity(); player.position.set(TUMPAT_SPAWN[0], 0, TUMPAT_SPAWN[1]); cityCam.position.set(TUMPAT_SPAWN[0], 30, TUMPAT_SPAWN[1] + 24); return true; }, dbgNav: () => ({ mode, tgt: (navTarget() || {}).name, key: navKey, route: !!navRoute, g: firstFishingGuide() }), tp: (x, z) => { mode = 'city'; player.position.set(x, 0, z); }, rescue: () => { mode = 'city'; rescueStart({}, () => {}); }, amb: () => AMB.run && { stage: AMB.run.stage, spot: AMB.run.spot, bay: AMB.run.bay, drv: drv && { x: drv.x, z: drv.z, a: drv.a } }, mini: (k, o) => playMini(k, o || {}), garaj: openGarajUI, S, places: mapPlaces, setWv: v => { wv = v; }, nav: () => navRoute && navRoute.pts, setYaw: v => { cityYaw = v; }, routeBetween, setTime: m => { timeOverride = m; skyT = 0; }, setPitch: v => { camPitch = v; }, skyDome, startKayak, online, player, startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { curMission, completeSide, SS: () => S, blockedFootprint, canalDist, CANAL, bersih, applyBridge, setBridge, checkChapter, runFps, fishDbg: () => startFishing({ need: 0, have: 0, title: 'Ikan', onCatch: () => {}, onClose: () => {} }), startBatik, openPenalties, boards: () => billboards.map(g => [g.position.x, g.position.z]), getCityZoom:()=>zoom, setCityZoom, cityOverview, tumpat: () => { if (!TUMPAT_PREVIEW) return false; goCity(); player.position.set(TUMPAT_SPAWN[0], 0, TUMPAT_SPAWN[1]); cityCam.position.set(TUMPAT_SPAWN[0], 30, TUMPAT_SPAWN[1] + 24); return true; }, dbgNav: () => ({ mode, tgt: (navTarget() || {}).name, key: navKey, route: !!navRoute, g: firstFishingGuide() }), tp: (x, z) => { mode = 'city'; player.position.set(x, 0, z); }, rescue: () => { mode = 'city'; rescueStart({}, () => {}); }, amb: () => AMB.run && { stage: AMB.run.stage, spot: AMB.run.spot, bay: AMB.run.bay, drv: drv && { x: drv.x, z: drv.z, a: drv.a } }, mini: (k, o) => playMini(k, o || {}), garaj: openGarajUI, S, places: mapPlaces, setWv: v => { wv = v; }, nav: () => navRoute && navRoute.pts, setYaw: v => { cityYaw = v; }, routeBetween, setTime: m => { timeOverride = m; skyT = 0; }, setPitch: v => { camPitch = v; }, skyDome, startKayak, online, player, startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
