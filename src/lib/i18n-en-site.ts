@@ -332,6 +332,10 @@ export const EN_SITE: Record<string, string> = {
  "Vendor tidak perlu bayar untuk berada dalam Merayap. Tertakluk kepada pemilihan oleh pasukan Merayap.": "Vendors do not need to pay to be in Merayap. Subject to selection by the Merayap team.",
  "Tandakan bahawa anda faham syarat vendor.": "Tick to confirm you understand the vendor terms.",
  "Boleh. Isi borang permohonan vendor di laman ini. Merayap memilih sendiri vendor yang masuk game, dan vendor tidak perlu bayar untuk berada dalam Merayap. Memohon tidak menjamin dipilih.": "Yes. Fill in the vendor application form on this page. Merayap hand-picks the vendors that join the game, and vendors do not need to pay to be in Merayap. Applying does not guarantee selection.",
+ "Kolaborasi": "Collaboration",
+ "Merayap ialah kolaborasi Meney Gaming dan BinaLab.": "Merayap is a collaboration between Meney Gaming and BinaLab.",
+ "Merayap dibina oleh BinaLab bersama Meney Gaming, rakan rasmi pertama Merayap. Kota Bharu dalam 3D, terus dari browser.": "Merayap is built by BinaLab together with Meney Gaming, Merayap's first official partner. Kota Bharu in 3D, straight from the browser.",
+ "PEMBANGUN MERAYAP": "MERAYAP DEVELOPER"
 };
 export const PAT_SITE: [RegExp, (...m: string[]) => string][] = [
   [/^Tinggal (\d+) tempat daripada (\d+) Perintis\.$/, (a, b) => `${a} of ${b} Perintis spots left.`],
