@@ -39,8 +39,7 @@ export function playBatik() {
       .bk-x{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,247,230,.4);background:rgba(255,255,255,.08);color:#FFF7E6;font:800 22px/1 var(--display,system-ui);cursor:pointer}
       .bk-title{font:800 20px/1.1 var(--display,system-ui);flex:1}
       .bk-msg{width:100%;box-sizing:border-box;padding:0 16px 8px;text-align:center;font:700 15px/1.35 var(--body,system-ui);color:#FFE7B8;min-height:42px}
-      .bk-stage{position:relative;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:auto}
-      @media (orientation:landscape) and (max-height:520px){.bk-mo{flex-direction:row;width:min(94%,760px)}.bk-mo button{flex:1;flex-direction:column;text-align:center;padding:10px 8px;font-size:16px}.bk-mo canvas{width:44px;height:58px}}
+      .bk-stage{position:relative;flex:1;min-height:0;width:100%;display:flex;align-items:safe center;justify-content:center;overflow:auto}
       .bk-cv{border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);touch-action:none;background:${CLOTH}}
       .bk-bar{width:100%;box-sizing:border-box;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
       .bk-btn{border:0;border-radius:14px;padding:13px 20px;font:800 17px/1 var(--display,system-ui);background:#FFC93C;color:#2A1608;cursor:pointer;box-shadow:0 4px 0 #B8861B}
@@ -52,6 +51,7 @@ export function playBatik() {
       .bk-mo button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid rgba(255,247,230,.25);background:rgba(255,247,230,.08);color:#FFF7E6;border-radius:16px;padding:12px 14px;cursor:pointer;font:800 18px/1.1 var(--display,system-ui)}
       .bk-mo small{display:block;font:600 13px/1.3 var(--body,system-ui);color:#E8D2A8;margin-top:3px}
       .bk-mo canvas{width:54px;height:72px;background:${CLOTH};border-radius:8px;flex:none}
+      @media (orientation:landscape) and (max-height:520px){.bk-mo{flex-direction:row;width:min(94%,760px)}.bk-mo button{flex:1;flex-direction:column;text-align:center;padding:10px 8px;font-size:16px}.bk-mo canvas{width:44px;height:58px}}
       .bk-res{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding:0 20px 18px;background:linear-gradient(transparent 45%,rgba(20,10,4,.92));text-align:center}
       .bk-res h2{margin:0;font:800 34px/1 var(--display,system-ui);color:#FFC93C}
       .bk-res p{margin:0;font:600 14px/1.4 var(--body,system-ui);color:#FFF1D6;max-width:340px}
