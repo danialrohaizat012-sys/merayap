@@ -24,13 +24,11 @@ initI18n(EN_SITE, PAT_SITE); mountLangSwitch(); mountStats();
   }
 })();
 
-// Home buttons: report / idea (works now), vendor and billboard (coming soon)
+// Home buttons: report / idea. Vendors are hand-picked and free (WhatsApp link on the card); billboards are not for rent.
 (() => {
   const $ = (id: string) => document.getElementById(id) as HTMLElement | null;
   const soon = $('dlgSoon') as HTMLDialogElement | null, fb = $('dlgFb') as HTMLDialogElement | null;
   const open = (t: string) => { ($('soonT') as HTMLElement).textContent = t; ($('soonD') as HTMLElement).textContent = 'Coming Soon'; soon?.showModal(); };
-  $('oVendor')?.addEventListener('click', () => open('Jadi vendor'));
-  $('oBoard')?.addEventListener('click', () => open('Sewa papan iklan'));
   // Legacy vendor links now show the same notice, never an application form.
   if (location.hash === '#vendor' || location.hash === '#beta') open('Jadi vendor');
   const showFeedback = (kind: 'idea' | 'isu') => { const r = $('fbRes'); if (r) r.textContent = ''; fk = kind; fb?.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String((b as HTMLElement).dataset.k === kind))); fb?.showModal(); };

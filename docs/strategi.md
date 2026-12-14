@@ -1,3 +1,5 @@
+> **Nota 14 Dis 2026:** model bayar-untuk-muncul dalam dokumen ini sudah ditukar. Vendor terpilih masuk percuma, papan iklan tidak disewakan (khas untuk Meney Gaming dan BinaLab), dan harga di bawah tidak lagi dilaksanakan. Lihat `CLAUDE.md`.
+
 # MerayapKB · Kertas Strategi (Draf 4)
 
 **Oleh:** BinaLab

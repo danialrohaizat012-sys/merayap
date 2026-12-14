@@ -1968,7 +1968,8 @@ export const EN_GAME: Record<string, string> = {
  "Acara telah ditutup.": "The event has closed.",
  "Hai!": "Hi!",
  "Bagus! Dah lebih separuh jalan. +10 Pitis": "Nice! Over halfway there. +10 Pitis",
- "Dah nampak kedai Pok Su. Dekati untuk bercakap.": "Pok Su's shop is in sight. Get close to talk."
+ "Dah nampak kedai Pok Su. Dekati untuk bercakap.": "Pok Su's shop is in sight. Get close to talk.",
+ "Vendor dipilih oleh pasukan Merayap dan masuk percuma, tanpa perlu beli apa-apa. Hubungi Danial di WhatsApp 019-940 0004 jika kedai anda berminat.": "Vendors are hand-picked by the Merayap team and join for free, without buying anything. Contact Danial on WhatsApp 019-940 0004 if your shop is interested.",
 };
 
 export const PAT_GAME: [RegExp, (...m: string[]) => string][] = [

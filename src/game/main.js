@@ -1545,18 +1545,22 @@ for (let i = 0; i < 10; i++) {
   if (i < 2) Object.assign(c.userData, { route: clockRoute, progress: i * .5, sp: 5.8 });
   city.add(c); cars.push(c);
 }
-// Billboards for rent: tall roadside boards at busy spots (arrival points, main crossings, landmarks).
-// Each shows who to call. Posts get small colliders; a board is skipped if its posts would sit inside a building.
+// Roadside boards at busy spots (arrival points, main crossings, landmarks); each shows one of the two reserved advertisers. Posts get small colliders; a board is skipped if its posts would sit inside a building.
 const BB_THEMES = { emas: ['#FFC93C', '#1A1B3A', '#E03E36'], teal: ['#1FA5A0', '#FFF7E6', '#FFC93C'], merah: ['#E03E36', '#FFF7E6', '#FFC93C'], malam: ['#1A1B3A', '#FFC93C', '#7AE2FF'] };
-function billTex(where, theme) {
-  const [bg, fg, ac] = BB_THEMES[theme], c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
-  x.fillStyle = bg; x.fillRect(0, 0, 1024, 512); x.fillStyle = ac; x.fillRect(0, 0, 1024, 26); x.fillRect(0, 486, 1024, 26);
-  x.globalAlpha = .12; x.fillStyle = fg; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(110 + i * 110, 256 + (i % 2 ? 60 : -60), 70, 0, 7); x.fill(); } x.globalAlpha = 1;
-  x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.font = '800 118px "Baloo 2", sans-serif'; x.fillText('RUANG IKLAN', 512, 150); x.fillText('DISEWA', 512, 262);
-  x.fillStyle = ac; x.fillRect(250, 322, 524, 8);
-  x.fillStyle = fg; x.font = '700 40px "Baloo 2", sans-serif'; x.fillText(where, 512, 372);
-  x.font = '800 46px "Baloo 2", sans-serif'; x.fillText('WhatsApp Danial 019-940 0004', 512, 430);
+// Board art. The city's boards are not for rent: they carry only Meney Gaming and BinaLab (wordmarks, no logo files).
+const BB_BRANDS = [
+  { bg: '#101711', fg: '#F4F2EA', ac: '#A7FF1B', name: 'MENEY GAMING', size: 112, sub: 'Game · Konsol · Aksesori · Repair', foot: 'meney.my · Rakan rasmi Merayap' },
+  { bg: '#1FA5A0', fg: '#FFF7E6', ac: '#FFC93C', name: 'BINALAB', size: 150, sub: 'Pembangun Merayap', foot: 'binalab.my' },
+];
+function billTex(where, brand) {
+  const B = BB_BRANDS[brand % BB_BRANDS.length], c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = B.bg; x.fillRect(0, 0, 1024, 512); x.fillStyle = B.ac; x.fillRect(0, 0, 1024, 26); x.fillRect(0, 486, 1024, 26);
+  x.globalAlpha = .1; x.fillStyle = B.fg; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(110 + i * 110, 256 + (i % 2 ? 60 : -60), 70, 0, 7); x.fill(); } x.globalAlpha = 1;
+  x.fillStyle = B.fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = `800 ${B.size}px "Baloo 2", sans-serif`; x.fillText(B.name, 512, 150, 940);
+  x.fillStyle = B.ac; x.font = '700 48px "Baloo 2", sans-serif'; x.fillText(B.sub, 512, 262, 940); x.fillRect(250, 318, 524, 8);
+  x.fillStyle = B.fg; x.font = '700 38px "Baloo 2", sans-serif'; x.fillText(where, 512, 372, 940);
+  x.font = '800 44px "Baloo 2", sans-serif'; x.fillText(B.foot, 512, 430, 940);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const billboards = [];
@@ -1567,7 +1571,7 @@ function billboard(x, z, rotY, where, theme) {
   const g = new THREE.Group(), post = mat('#3B3F4C');
   [-7, 7].forEach(o => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.55, .7, 9, 8), post); p.position.set(o, 4.5, 0); g.add(p); });
   const frame = new THREE.Mesh(new THREE.BoxGeometry(21.2, 11.2, .7), mat('#26272E')); frame.position.set(0, 14.2, -.05); g.add(frame);
-  const tex = billTex(where, theme);
+  const tex = billTex(where, billboards.length);
   [1, -1].forEach(s => { const pl = new THREE.Mesh(new THREE.PlaneGeometry(20, 10), new THREE.MeshBasicMaterial({ map: tex })); pl.position.set(0, 14.2, .32 * s); if (s < 0) pl.rotation.y = Math.PI; g.add(pl); });
   [-8, 0, 8].forEach(o => { const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, .5, 1.6), mat('#FFE9A8', { emissive: '#FFE9A8', emissiveIntensity: .6 })); l.position.set(o, 20.2, .9); g.add(l); });
   g.position.set(x, 0, z); g.rotation.y = rotY; g.scale.setScalar(.45); g.traverse(o => { o.castShadow = true; }); city.add(g);
@@ -1599,11 +1603,11 @@ function placeNear(poiName, caption, theme) {
 
 // Keep sponsor panels separate from wayfinding and the start/finish gantry.
 (function () {
-  const PW = 5.6, PH = 1.15, texs = ['emas', 'teal', 'merah', 'malam'].map((t, v) => {
-    const [bg, fg, ac] = BB_THEMES[t], c = document.createElement('canvas'); c.width = 1024; c.height = 210; const x = c.getContext('2d');
-    x.fillStyle = bg; x.fillRect(0, 0, 1024, 210); x.fillStyle = ac; x.fillRect(0, 0, 1024, 14); x.fillRect(0, 196, 1024, 14); x.textBaseline = 'middle';
-    x.fillStyle = fg; x.textAlign = 'left'; x.font = '800 88px "Baloo 2",sans-serif'; x.fillText(v % 2 ? 'KEDAI ANDA DI SINI' : 'RUANG IKLAN DISEWA', 36, 82);
-    x.font = '700 46px "Baloo 2",sans-serif'; x.fillStyle = ac; x.fillText('WhatsApp Danial 019-940 0004', 36, 158); x.fillStyle = fg; x.globalAlpha = .18; x.font = '800 150px "Baloo 2",sans-serif'; x.textAlign = 'right'; x.fillText('MK', 1000, 112);
+  const PW = 5.6, PH = 1.15, texs = [0, 1, 0, 1].map(v => {
+    const B = BB_BRANDS[v], c = document.createElement('canvas'); c.width = 1024; c.height = 210; const x = c.getContext('2d');
+    x.fillStyle = B.bg; x.fillRect(0, 0, 1024, 210); x.fillStyle = B.ac; x.fillRect(0, 0, 1024, 14); x.fillRect(0, 196, 1024, 14); x.textBaseline = 'middle';
+    x.fillStyle = B.fg; x.textAlign = 'left'; x.font = '800 92px "Baloo 2",sans-serif'; x.fillText(B.name, 36, 82, 940);
+    x.font = '700 46px "Baloo 2",sans-serif'; x.fillStyle = B.ac; x.fillText(v ? 'binalab.my · Pembangun Merayap' : 'meney.my · Game · Konsol · Repair', 36, 158, 940);
     const t2 = new THREE.CanvasTexture(c); t2.colorSpace = THREE.SRGBColorSpace; t2.anisotropy = 4; return t2;
   });
   kartAdBays.forEach(([x, z], i) => {
@@ -2642,8 +2646,7 @@ const soon = (t, d) => { $('soonT').textContent = t; $('soonD').textContent = d;
 $('soonOk').onclick = () => { $('soon').hidden = true; };
 $('lnkKaki').onclick = () => { if (kakiLink) window.open(kakiLink, '_blank', 'noopener,noreferrer'); };
 if (supabase) supabase.rpc('kaki_rayap_link').then(({ data }) => { if (typeof data === 'string' && /^https:\/\/chat\.whatsapp\.com\//.test(data)) { kakiLink = data; updatePlayAccess(); } });
-$('lnkVendor').onclick = () => soon('Jadi vendor', 'Coming Soon');
-$('lnkBoard').onclick = () => soon('Sewa papan iklan', 'Coming Soon');
+$('lnkVendor').onclick = () => soon('Jadi vendor', 'Vendor dipilih oleh pasukan Merayap dan masuk percuma, tanpa perlu beli apa-apa. Hubungi Danial di WhatsApp 019-940 0004 jika kedai anda berminat.');
 
 $('startBtn').onclick = () => { if (!canPlay()) return; if (S.watak) { $('contBtn').click(); return; } if (!firstFishingGuide()) wantLandscape(); $('title').hidden = true; const toPick = () => { mode = 'title'; $('pick').hidden = false; }; toPick(); };
 $('contBtn').onclick = () => {
@@ -4860,4 +4863,4 @@ function openFishMarket() {
 city.add(buildDistrictContext(seaWater.material));
 city.add(buildTumpatTerrain({ grass: worldDetail(mat('#B4D77E'), 'grass', 9), road: roadM, water: seaWater.material }));
 if (!/[?&]nomerge\b/.test(location.search)) { const r = mergeStatic(city, new Set([player, playerRing, marker, missionNpc, AMB.model, myCar, myBike, jtMark, jtLamp && jtLamp.r, jtLamp && jtLamp.g, ...jtCones.map(c => c.m), ...cars, ...npcs, ...COPS, ...boats, ...jetBoats, ...karts, ...smoke].filter(Boolean))); window.__merge = r; if (import.meta.env.DEV) console.log('[merayap] static merge', r); }
-if (import.meta.env.DEV) window.__mk = { getCityZoom:()=>zoom, setCityZoom, cityOverview, tumpat: () => { if (!TUMPAT_PREVIEW) return false; goCity(); player.position.set(TUMPAT_SPAWN[0], 0, TUMPAT_SPAWN[1]); cityCam.position.set(TUMPAT_SPAWN[0], 30, TUMPAT_SPAWN[1] + 24); return true; }, dbgNav: () => ({ mode, tgt: (navTarget() || {}).name, key: navKey, route: !!navRoute, g: firstFishingGuide() }), tp: (x, z) => { mode = 'city'; player.position.set(x, 0, z); }, rescue: () => { mode = 'city'; rescueStart({}, () => {}); }, amb: () => AMB.run && { stage: AMB.run.stage, spot: AMB.run.spot, bay: AMB.run.bay, drv: drv && { x: drv.x, z: drv.z, a: drv.a } }, mini: (k, o) => playMini(k, o || {}), garaj: openGarajUI, S, places: mapPlaces, setWv: v => { wv = v; }, nav: () => navRoute && navRoute.pts, setYaw: v => { cityYaw = v; }, routeBetween, setTime: m => { timeOverride = m; skyT = 0; }, setPitch: v => { camPitch = v; }, skyDome, startKayak, online, player, startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
+if (import.meta.env.DEV) window.__mk = { boards: () => billboards.map(g => [g.position.x, g.position.z]), getCityZoom:()=>zoom, setCityZoom, cityOverview, tumpat: () => { if (!TUMPAT_PREVIEW) return false; goCity(); player.position.set(TUMPAT_SPAWN[0], 0, TUMPAT_SPAWN[1]); cityCam.position.set(TUMPAT_SPAWN[0], 30, TUMPAT_SPAWN[1] + 24); return true; }, dbgNav: () => ({ mode, tgt: (navTarget() || {}).name, key: navKey, route: !!navRoute, g: firstFishingGuide() }), tp: (x, z) => { mode = 'city'; player.position.set(x, 0, z); }, rescue: () => { mode = 'city'; rescueStart({}, () => {}); }, amb: () => AMB.run && { stage: AMB.run.stage, spot: AMB.run.spot, bay: AMB.run.bay, drv: drv && { x: drv.x, z: drv.z, a: drv.a } }, mini: (k, o) => playMini(k, o || {}), garaj: openGarajUI, S, places: mapPlaces, setWv: v => { wv = v; }, nav: () => navRoute && navRoute.pts, setYaw: v => { cityYaw = v; }, routeBetween, setTime: m => { timeOverride = m; skyT = 0; }, setPitch: v => { camPitch = v; }, skyDome, startKayak, online, player, startPasar: () => playMini("pasar"), startKopi: () => startKopi(POIS.find(p => p.game === "kopi")), startRepair, fishingWater, fishFx, pickWaterSpot, cols: () => colliders.map(c => c.slice()), kstRouteDbg: () => kstRoute.map(q => q.slice()), startKayak, startAtv, openCamp, setYaw: v => { cityYaw = v; yawTween = null; }, startTackle, openFishBook, startTalk, rescueEnd, licenceResult, startGrill, startKopi, startBoatTrip, openShelf, POIS_FIND: n => POIS.find(p => p.name === n), startDriveTest, jtState: () => ({ jt, drv, cones: jtCones.length }), kstReward, nearestWalkable, renderer, city, cityCam, W2: WORLD2, AMB, rescueStart, rescueEnd, rescueDbg: () => ({ run: AMB.run, drv }), bf: blockedFootprint, startDriveTest, jtDbg: () => jt, carDbg: () => ({ drv, carPose, myCar, GARAGE }), openCarShop, enterCar, leaveCar, refreshMyCar, excl, startKstFishing, homeScene, runKart, IS, introStageStart, startWelcome, welcomeRoute, spawn, player, get welcome() { return welcome; }, S, CB, THREE, setFounder: () => { PLAYER = { player_no: 1, title: 'Pengasas' }; }, cars, npcs, colliders, treePts, palmPts, billboards, get task() { return task; }, kstAsk, completeMission, MISSIONS, get yaw() { return mode === 'city' ? cityYaw : stateYaw; }, music, copPos: () => [COPS[0].position.x, COPS[0].position.z], setTime: v => { timeOverride = v; skyT = 0; }, S, POIS, player, goCity, goState, enterCity, startGrill, openSheet, spawn, buildPlayer, openLook, showArrival, sfx, stampPop, openPassport, openProfile, billboards, city, startFishing, setZoom: v => { zoom = v; }, setLabelMax: v => { LABEL_MAX = v; },  startKstFishing, kstAsk, get race() { return raceCtl; }, kartPath: () => kartPath, get mode() { return mode; } };
