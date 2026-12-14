@@ -26,7 +26,7 @@ const CSS = `
 .h3-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .h3-pill{background:rgba(26,27,58,.86);border:2px solid #FFC93C;border-radius:12px;padding:1px 9px;font:800 15px "Baloo 2",sans-serif}.h3-pill.red{border-color:#E03E36}
 .h3-bar{height:10px;border-radius:6px;background:rgba(26,27,58,.7);overflow:hidden;border:2px solid rgba(255,247,230,.5)}.h3-bar b{display:block;height:100%;background:linear-gradient(90deg,#4ADE80,#FFC93C);width:0}
-.h3-msg{position:absolute;left:12px;right:12px;top:15%;text-align:center;font:800 20px "Baloo 2",sans-serif;background:rgba(26,27,58,.9);border:2px solid #FFC93C;border-radius:14px;padding:6px 10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.h3-msg{position:absolute;left:12px;right:12px;bottom:22%;text-align:center;font:800 16px "Baloo 2",sans-serif;background:rgba(26,27,58,.9);border:2px solid #FFC93C;border-radius:14px;padding:6px 10px;opacity:0;transition:opacity .2s;pointer-events:none}
 .h3-leg{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;gap:5px;pointer-events:none}.h3-leg span{flex:1;text-align:center;font:800 11px "Baloo 2",sans-serif;border-radius:10px;padding:2px 2px;background:rgba(26,27,58,.86);border:2px solid var(--c)}
 `;
 

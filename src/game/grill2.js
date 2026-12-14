@@ -128,7 +128,7 @@ export function playGrill(host) {
       const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2F2338'); g.addColorStop(1, '#1D1626'); c.fillStyle = g; c.fillRect(0, 0, W, H);
       const sx = st.shake > 0 ? Math.sin(st.anim * 60) * 4 : 0; c.save(); c.translate(sx, 0);
       // HUD
-      text(T_('Ikan Bakar Pok Su'), 56, 18, 12, '#FFD98A', 'left', 800); text(T_('Panggang Kilat'), 56, 38, 22, '#FFF7E6', 'left');
+      text(T_('Ikan Bakar Pok Su'), 56, 18, 12, '#FFD98A', 'left', 800); text(T_('Panggang Kilat'), 56, 38, W < 460 ? 17 : 22, '#FFF7E6', 'left');
       rr(c, 10, 8, 38, 38, 19); c.fillStyle = 'rgba(255,255,255,.14)'; c.fill(); text('×', 29, 27, 26); regions.push({ x: 4, y: 2, w: 50, h: 50, fn: () => { if (st.phase === 'intro' || st.phase === 'end') finish(true); else { st.phase = 'confirm'; } } });
       rr(c, W - 192, 10, 84, 32, 16); c.fillStyle = 'rgba(0,0,0,.35)'; c.fill(); text('{coin} ' + st.score, W - 150, 27, 16);
       rr(c, W - 100, 10, 88, 32, 16); c.fillStyle = st.t < 10 && st.phase === 'play' ? '#E03E36' : '#2E9D9A'; c.fill(); text(Math.max(0, Math.ceil(st.t)) + 's', W - 56, 27, 17);
