@@ -3,7 +3,7 @@
 Baca fail ini dahulu. Peraturan penuh ada dalam `CLAUDE.md`; ringkasannya di sini.
 
 ## Peraturan
-- **Hala tuju bisnes (14 Dis 2026):** vendor terpilih masuk percuma, tiada pembelian. Papan iklan tidak disewakan; hanya Meney Gaming dan BinaLab. Merayap ialah tempat pelanggan Meney main Meney Quest (belum direka). Lihat `CLAUDE.md`.
+- **Hala tuju bisnes (14 Dis 2026):** vendor terpilih masuk percuma, tiada pembelian. Papan iklan tidak disewakan; hanya Meney Gaming dan BinaLab. Meney Quest ialah aktiviti untuk ahli komuniti Meney Gaming (kroni Meney) dalam game (butiran belum ditetapkan). Lihat `CLAUDE.md`.
 - UI dalam Bahasa Melayu biasa (dialog NPC bukan loghat Kelantan supaya pemain luar faham; aku/kamu). Kod dan komen dalam Bahasa Inggeris.
 - Jangan commit `.env*`, kata laluan database, `service_role`, kunci Stripe atau rahsia Google. Repo ini awam. Jangan tampal rahsia dalam chat.
 - Nilai dunia sebenar (Cop Emas, baucar, imbasan kad, bayaran) hanya melalui `supabase/functions/*`. Jangan tambah polisi RLS yang benarkan klien tulis ke `stamps`, `cards` atau `voucher_claims`. Bayaran guna Stripe sahaja, disahkan di server.
