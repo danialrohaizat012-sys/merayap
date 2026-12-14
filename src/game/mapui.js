@@ -46,8 +46,9 @@ export function createMap(cfg) {
     if (o.selRoute) { path(o.selRoute.pts); c.setLineDash([7 * k / S, 6 * k / S]); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 5 * k / S; c.stroke(); c.strokeStyle = '#6E86B8'; c.lineWidth = 3 * k / S; c.stroke(); c.setLineDash([]); }
     const rt = cfg.route(); if (rt) { path(rt.pts); c.strokeStyle = '#fff'; c.lineWidth = 7.5 * k / S; c.stroke(); c.strokeStyle = ROUTE; c.lineWidth = 4.5 * k / S; c.stroke(); }
     c.restore();
+    const ks = full ? Math.max(1, Math.min(w, h) / 390) : k; // marker and text scale follows the short side, so landscape markers stay phone-sized
     // places, drawn upright in screen space
-    const tgt = cfg.target(), me = cfg.player(), t = cfg.time(), R = (full ? 10 : 6.2) * k, FS = (full ? 12 : 10) * k;
+    const tgt = cfg.target(), me = cfg.player(), t = cfg.time(), R = (full ? 10 : 6.2) * ks, FS = (full ? 12 : 10) * ks;
     c.font = `800 ${FS}px var(--body, system-ui)`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     const q = (o.q || '').toLowerCase(), places = cfg.places();
     const match = p => (!q || T(p.name).toLowerCase().includes(q) || p.name.toLowerCase().includes(q)) && (!o.cat || o.cat === 'all' || (o.cat === 'new' ? !cfg.stamped(p) : p.kind === o.cat));
@@ -56,20 +57,20 @@ export function createMap(cfg) {
       const [x, y] = sp(p.at[0], p.at[1]); if (x < -20 || y < -20 || x > w + 20 || y > h + 20) return;
       const on = match(p), isT = tgt && tgt.name === p.name, isS = o.sel && o.sel.name === p.name;
       c.globalAlpha = on ? 1 : .28;
-      if (isT || isS) { c.strokeStyle = isS ? '#fff' : '#FFF7E6'; c.lineWidth = 3 * k; c.beginPath(); c.arc(x, y, R + 4 * k + Math.sin(t * 5) * 1.6 * k, 0, 7); c.stroke(); }
-      c.fillStyle = KIND[p.kind] || '#fff'; c.strokeStyle = INK; c.lineWidth = 2.2 * k; c.beginPath(); c.arc(x, y, R * (isS ? 1.25 : 1), 0, 7); c.fill(); c.stroke();
-      if (cfg.stamped(p)) { c.strokeStyle = CREAM; c.lineWidth = 2.2 * k; c.beginPath(); c.moveTo(x - R * .42, y); c.lineTo(x - R * .08, y + R * .36); c.lineTo(x + R * .46, y - R * .34); c.stroke(); }
-      c.globalAlpha = 1; if (full && on && (V.s >= .95 || isS || isT)) labels.push([T(p.name), x, y + R + 9 * k, isS || isT ? 1 : 0]);
+      if (isT || isS) { c.strokeStyle = isS ? '#fff' : '#FFF7E6'; c.lineWidth = 3 * ks; c.beginPath(); c.arc(x, y, R + 4 * ks + Math.sin(t * 5) * 1.6 * ks, 0, 7); c.stroke(); }
+      c.fillStyle = KIND[p.kind] || '#fff'; c.strokeStyle = INK; c.lineWidth = 2.2 * ks; c.beginPath(); c.arc(x, y, R * (isS ? 1.25 : 1), 0, 7); c.fill(); c.stroke();
+      if (cfg.stamped(p)) { c.strokeStyle = CREAM; c.lineWidth = 2.2 * ks; c.beginPath(); c.moveTo(x - R * .42, y); c.lineTo(x - R * .08, y + R * .36); c.lineTo(x + R * .46, y - R * .34); c.stroke(); }
+      c.globalAlpha = 1; if (full && on && (V.s >= .95 || isS || isT)) labels.push([T(p.name), x, y + R + 9 * ks, isS || isT ? 1 : 0]);
     });
     const placed = []; // greedy: selected/target first, then nearest to the centre; a label that would overlap another is skipped
     labels.sort((a, b) => b[3] - a[3] || Math.hypot(a[1] - w / 2, a[2] - h / 2) - Math.hypot(b[1] - w / 2, b[2] - h / 2));
-    labels.forEach(([s, x, y]) => { const tw = c.measureText(s).width / 2 + 7 * k, th = FS * .95; if (placed.some(r => Math.abs(r[0] - x) < tw + r[2] && Math.abs(r[1] - y) < th + r[3])) return; placed.push([x, y, tw, th]); c.lineWidth = 4 * k; c.strokeStyle = 'rgba(26,27,58,.9)'; c.strokeText(s, x, y); c.fillStyle = CREAM; c.fillText(s, x, y); });
+    labels.forEach(([s, x, y]) => { const tw = c.measureText(s).width / 2 + 7 * ks, th = FS * .95; if (placed.some(r => Math.abs(r[0] - x) < tw + r[2] && Math.abs(r[1] - y) < th + r[3])) return; placed.push([x, y, tw, th]); c.lineWidth = 4 * ks; c.strokeStyle = 'rgba(26,27,58,.9)'; c.strokeText(s, x, y); c.fillStyle = CREAM; c.fillText(s, x, y); });
     // target pointer on the edge when it is off the view
-    if (tgt && !full) { const [x, y] = sp(tgt.at[0], tgt.at[1]), m = 13 * k; if (x < m || y < m || x > w - m || y > h - m) { const a = Math.atan2(y - h / 2, x - w / 2), ex = Math.max(m, Math.min(w - m, w / 2 + Math.cos(a) * w)), ey = Math.max(m, Math.min(h - m, h / 2 + Math.sin(a) * h)); c.save(); c.translate(ex, ey); c.rotate(a + Math.PI / 2); c.fillStyle = '#FFC93C'; c.strokeStyle = INK; c.lineWidth = 2.4 * k; c.beginPath(); c.moveTo(0, -9 * k); c.lineTo(8 * k, 7 * k); c.lineTo(0, 3 * k); c.lineTo(-8 * k, 7 * k); c.closePath(); c.fill(); c.stroke(); c.restore(); } }
+    if (tgt && !full) { const [x, y] = sp(tgt.at[0], tgt.at[1]), m = 13 * ks; if (x < m || y < m || x > w - m || y > h - m) { const a = Math.atan2(y - h / 2, x - w / 2), ex = Math.max(m, Math.min(w - m, w / 2 + Math.cos(a) * w)), ey = Math.max(m, Math.min(h - m, h / 2 + Math.sin(a) * h)); c.save(); c.translate(ex, ey); c.rotate(a + Math.PI / 2); c.fillStyle = '#FFC93C'; c.strokeStyle = INK; c.lineWidth = 2.4 * ks; c.beginPath(); c.moveTo(0, -9 * ks); c.lineTo(8 * ks, 7 * ks); c.lineTo(0, 3 * ks); c.lineTo(-8 * ks, 7 * ks); c.closePath(); c.fill(); c.stroke(); c.restore(); } }
     // me: view cone + arrow pointing the way the avatar faces
-    { const [x, y] = sp(me.x, me.z), fx = -Math.sin(me.a), fz = -Math.cos(me.a), vx = fx * cs - fz * sn, vy = fx * sn + fz * cs, phi = Math.atan2(vx, -vy), r = (full ? 9 : 6.5) * k;
+    { const [x, y] = sp(me.x, me.z), fx = -Math.sin(me.a), fz = -Math.cos(me.a), vx = fx * cs - fz * sn, vy = fx * sn + fz * cs, phi = Math.atan2(vx, -vy), r = (full ? 9 : 6.5) * ks;
       c.save(); c.translate(x, y); c.rotate(phi); const g = c.createRadialGradient(0, 0, 0, 0, 0, r * 5); g.addColorStop(0, 'rgba(47,125,246,.55)'); g.addColorStop(1, 'rgba(47,125,246,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r * 5, -Math.PI / 2 - .5, -Math.PI / 2 + .5); c.closePath(); c.fill();
-      c.fillStyle = ROUTE; c.strokeStyle = '#fff'; c.lineWidth = 2.6 * k; c.beginPath(); c.moveTo(0, -r * 1.15); c.lineTo(r * .9, r * .8); c.lineTo(0, r * .35); c.lineTo(-r * .9, r * .8); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+      c.fillStyle = ROUTE; c.strokeStyle = '#fff'; c.lineWidth = 2.6 * ks; c.beginPath(); c.moveTo(0, -r * 1.15); c.lineTo(r * .9, r * .8); c.lineTo(0, r * .35); c.lineTo(-r * .9, r * .8); c.closePath(); c.fill(); c.stroke(); c.restore(); }
     return { sp, S, cs, sn };
   }
 
