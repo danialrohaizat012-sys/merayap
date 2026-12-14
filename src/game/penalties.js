@@ -140,7 +140,7 @@ export function openPenalties() {
   function fit() {
     const w = panel.clientWidth || innerWidth, h = panel.clientHeight || innerHeight, a = w / h;
     renderer.setSize(w, h, false); ov.width = w; ov.height = h; camera.aspect = a;
-    camera.fov = clamp(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(23)) / Math.min(a, 1.25)) * 180 / Math.PI, 38, 92); // keep the whole goal in frame on tall phones
+    camera.fov = a > 1.4 ? 54 : clamp(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(23)) / Math.min(a, 1.25)) * 180 / Math.PI, 38, 92); // keep the whole goal in frame on tall phones
     camera.updateProjectionMatrix();
   }
   const toScreen = v => { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * ov.width, y: (1 - p.y) / 2 * ov.height }; };

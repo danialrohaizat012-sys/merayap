@@ -25,7 +25,7 @@ const CSS = `
 .pr-tools button svg{width:26px;height:20px}.pr-tools button.on{background:#FFC93C;color:#1A1B3A;border-color:#fff}.pr-tools button.hint{animation:prHint 1s ease-in-out infinite}
 @keyframes prHint{50%{box-shadow:0 0 0 4px rgba(255,201,60,.9)}}
 .pr-card{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(10,12,24,.6);padding:18px}.pr-card>div{width:min(340px,100%);background:#FFF7E6;color:#1A1B3A;border-radius:18px;padding:16px;font:700 15px/1.4 "Baloo 2",sans-serif;box-shadow:0 6px 0 rgba(0,0,0,.3)}
-.pr-card h3{margin:0 0 4px;font:800 22px "Baloo 2",sans-serif}.pr-card .k{display:flex;justify-content:space-between;gap:8px;border-top:1px dashed rgba(26,27,58,.25);padding:5px 0}.pr-card .k b{color:#C2410C}
+.pr-card h3{margin:0 0 4px;font:800 22px "Baloo 2",sans-serif}@media (orientation:landscape) and (max-height:520px){.pr-card{align-items:flex-start;overflow-y:auto;padding:8px 14px}.pr-card>div{margin:auto;padding:10px 14px;font-size:13px;line-height:1.3}.pr-card h3{font-size:18px}.pr-card p{margin:4px 0}}.pr-card .k{display:flex;justify-content:space-between;gap:8px;border-top:1px dashed rgba(26,27,58,.25);padding:5px 0}.pr-card .k b{color:#C2410C}
 @media (orientation:landscape) and (max-height:520px){.pr-msg{top:70px}.pr-gauge{top:90px}.pr-g{height:90px}.pr-tools button{height:44px}.pr-tools button svg{display:none}}
 `;
 
