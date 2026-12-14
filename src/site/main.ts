@@ -16,7 +16,7 @@ function render() {
   if (!form || !slotInfo || !vFields) return;
   vFields.hidden = false;
   form.hidden = !VENDOR_OPEN;
-  slotInfo.textContent = VENDOR_OPEN ? 'Vendor terpilih masuk percuma dan tidak perlu beli apa-apa. Tertakluk kepada pemilihan oleh pasukan Merayap.' : 'Permohonan vendor belum dibuka.';
+  slotInfo.textContent = VENDOR_OPEN ? 'Vendor tidak perlu bayar untuk berada dalam Merayap. Tertakluk kepada pemilihan oleh pasukan Merayap.' : 'Permohonan vendor belum dibuka.';
 }
 render();
 const vendorDetails = document.getElementById('vendorDetails') as HTMLDetailsElement | null;
@@ -83,7 +83,7 @@ form?.addEventListener('submit', async (e) => {
   }
 })();
 
-// Home buttons: report / idea, and the vendor card (opens the application form). Billboards are not for rent.
+// Home buttons: report / idea, and the vendor card (opens the application form).
 (() => {
   const $ = (id: string) => document.getElementById(id) as HTMLElement | null;
   const soon = $('dlgSoon') as HTMLDialogElement | null, fb = $('dlgFb') as HTMLDialogElement | null;
