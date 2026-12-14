@@ -335,7 +335,6 @@ export const EN_SITE: Record<string, string> = {
  "Kolaborasi": "Collaboration",
  "Merayap ialah kolaborasi Meney Gaming dan BinaLab.": "Merayap is a collaboration between Meney Gaming and BinaLab.",
  "Merayap dibina oleh BinaLab bersama Meney Gaming, rakan rasmi pertama Merayap. Kota Bharu dalam 3D, terus dari browser.": "Merayap is built by BinaLab together with Meney Gaming, Merayap's first official partner. Kota Bharu in 3D, straight from the browser.",
- "PEMBANGUN MERAYAP": "MERAYAP DEVELOPER"
 };
 export const PAT_SITE: [RegExp, (...m: string[]) => string][] = [
   [/^Tinggal (\d+) tempat daripada (\d+) Perintis\.$/, (a, b) => `${a} of ${b} Perintis spots left.`],
